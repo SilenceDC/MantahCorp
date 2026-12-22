@@ -63,8 +63,8 @@ public final class Medical {
     static final int RECOVERY = 1200;
     static final int QUARANTINE = 6000;
     /** Part of its health a patient gains per second from the first arm. Every further arm adds half of that. */
-    private static final float HEALING = 0.01F;
-    private static final float LEAST_HEALING = 0.5F;
+    private static final float HEALING = 0.006F;
+    private static final float LEAST_HEALING = 0.3F;
     private static final int MOST_ARMS = 4;
     /** Without medicine the arms can only clean and close the wounds. */
     private static final float WITHOUT_MEDICINE = 1 / 3F;

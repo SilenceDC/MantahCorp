@@ -23,6 +23,8 @@ public final class TreatmentArmRenderer extends GeoBlockRenderer<TreatmentArmBlo
     private static final int WORKING = 0xFF6FF0FF;
     private static final int RESTING = 0xFF3E7C8C;
     private static final double RANGE = 6;
+    /** How far the light reaches from the hand. */
+    private static final double LIGHT = 0.8;
 
     private boolean drawingGlow;
 
@@ -37,15 +39,16 @@ public final class TreatmentArmRenderer extends GeoBlockRenderer<TreatmentArmBlo
         if (work == null) {
             return;
         }
-        double[] hand = arm.pose(partialTick).hand();
+        ArmPose bent = arm.pose(partialTick);
+        double[] hand = bent.hand();
+        double[] along = bent.pointing();
         Vec3 from = new Vec3(hand[0], hand[1], hand[2]);
         Vec3 to = work.subtract(Vec3.atBottomCenterOf(arm.getBlockPos()));
         if (from.distanceTo(to) < 2.5) {
             float flicker = 0.75F + 0.25F * (float) Math.sin((arm.age() + partialTick) * 1.7);
             pose.pushPose();
             pose.translate(0.5, 0, 0.5);
-            // Down to the body from wherever the hand is.
-            Beams.ray(pose, buffers, from, new Vec3(from.x, Math.min(to.y, from.y - 0.1), from.z), 0.07, 0x9FF6FF, (int) (190 * flicker));
+            Beams.ray(pose, buffers, from, from.add(along[0] * LIGHT, along[1] * LIGHT, along[2] * LIGHT), 0.06, 0x9FF6FF, (int) (190 * flicker));
             pose.popPose();
         }
     }

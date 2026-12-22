@@ -585,6 +585,7 @@
   "tablet.mantahcorp.results": "%s shown",
   "tablet.mantahcorp.scan.advice_bay": "Take it to a treatment bay",
   "tablet.mantahcorp.scan.advice_feed": "Give it food and water, or medicine",
+  "tablet.mantahcorp.scan.advice_in_care": "It is already being looked after",
   "tablet.mantahcorp.scan.advice_medicine": "Give it medicine",
   "tablet.mantahcorp.scan.advice_medicine_illness": "Give it medicine against the illness",
   "tablet.mantahcorp.scan.advice_none": "No treatment needed",

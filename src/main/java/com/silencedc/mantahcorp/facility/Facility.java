@@ -12,6 +12,7 @@ import com.silencedc.mantahcorp.dinosaur.DinosaurRecord;
 import com.silencedc.mantahcorp.dinosaur.LiveDinosaurs;
 import com.silencedc.mantahcorp.log.LogEntry;
 import com.silencedc.mantahcorp.log.LogEntry.Severity;
+import com.silencedc.mantahcorp.medical.MedicalCase;
 import com.silencedc.mantahcorp.medical.ScanReport;
 import com.silencedc.mantahcorp.medical.Vitals;
 import com.silencedc.mantahcorp.security.Incident;
@@ -404,7 +405,8 @@ public final class Facility {
         Vitals vitals = gateway.vitals(dinosaur);
         String care = medical.caseOf(dinosaur.getUUID()).map(c -> c.stage().name().toLowerCase(Locale.ROOT)).orElse("");
         return new ScanReport(dinosaur.getUUID(), record == null ? "" : record.name(), record == null ? "" : record.tag(), reading.speciesId(), reading.speciesName(),
-                reading.growthPercent(), reading.growthStage(), vitals, tracking.isTracked(dinosaur.getUUID()), displays.chip(dinosaur.getUUID()), Medical.advice(vitals), care);
+                reading.growthPercent(), reading.growthStage(), vitals, tracking.isTracked(dinosaur.getUUID()), displays.chip(dinosaur.getUUID()),
+                medical.caseOf(dinosaur.getUUID()).filter(MedicalCase::isActive).isPresent() ? "in_care" : Medical.advice(vitals), care);
     }
 
     /** Where a dinosaur has to be at the moment: its own area, or the one where it recovers. */

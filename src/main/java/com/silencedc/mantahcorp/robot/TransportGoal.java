@@ -104,6 +104,12 @@ final class TransportGoal extends Goal {
         }
     }
 
+    /** How far the nearest door is. A dinosaur that wakes up next to a gate keeps it shut, and the truck inside. */
+    private double fromDoors(Facility facility, Vec3 place) {
+        return Math.sqrt(facility.data().doors().stream().filter(door -> door.area().isIn(truck.level()))
+                .mapToDouble(door -> door.area().box().distanceToSqr(place)).min().orElse(0));
+    }
+
     /** Lines up in front of the bay, rolls in, and stands still. The deck is the operating table. */
     private void park(BayRecord bay) {
         reverseSince = 0;
@@ -200,7 +206,7 @@ final class TransportGoal extends Goal {
         if (hurt && truck.tickCount - treatedSince < TREAT_FOR_AT_MOST) {
             return;
         }
-        if (!truck.unload(place -> facility.isAtHome(id, place), home)) {
+        if (!truck.unload(place -> facility.isAtHome(id, place), place -> fromDoors(facility, place))) {
             retryAt = truck.tickCount + RETRY_INTERVAL;
         }
     }

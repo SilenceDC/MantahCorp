@@ -39,6 +39,12 @@ public record ArmPose(float yaw, float upper, float fore) {
         return new double[]{-Math.sin(yaw) * far, up, -Math.cos(yaw) * far};
     }
 
+    /** The direction from the elbow to the hand, one block long. */
+    public double[] pointing() {
+        double far = Math.sin(upper + fore);
+        return new double[]{-Math.sin(yaw) * far, Math.cos(upper + fore), -Math.cos(yaw) * far};
+    }
+
     public ArmPose towards(ArmPose goal, float part) {
         float turn = Mth.wrapDegrees((goal.yaw - yaw) * Mth.RAD_TO_DEG) * Mth.DEG_TO_RAD;
         return new ArmPose(yaw + turn * part, Mth.lerp(part, upper, goal.upper), Mth.lerp(part, fore, goal.fore));

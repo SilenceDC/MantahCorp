@@ -260,7 +260,7 @@ public final class TabletViews {
             boolean equipped = facility.bays().isEquipped(bay);
             String patient = facility.bays().patient(bay.id()).map(c -> facility.data().dinosaur(c.dinosaurId())).map(DinosaurRecord::name).orElse(null);
             rows.add(new TabletRow(Optional.empty(), Component.literal(bay.name()),
-                    text("bay.detail", facility.bays().devices(bay, DeviceRecord.Type.ARM).size(), facility.bays().supplies(bay), bay.floor().sizeX(), bay.floor().sizeZ()),
+                    text("bay.detail", facility.bays().devices(bay, DeviceRecord.Type.ARM).size(), facility.bays().supplies(bay) < 0 ? "?" : facility.bays().supplies(bay), bay.floor().sizeX(), bay.floor().sizeZ()),
                     patient != null ? text("bay.taken", patient) : text(equipped ? "bay.free" : "bay.no_arm"), patient != null ? Tone.WARNING : equipped ? Tone.GOOD : Tone.MUTED));
         }
         List<HistoryEntry> history = new ArrayList<>(facility.data().medicalHistory());

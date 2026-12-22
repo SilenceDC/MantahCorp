@@ -18,7 +18,9 @@ import net.minecraft.world.level.Level;
 
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -30,6 +32,7 @@ public final class Bays {
 
     private final Facility facility;
     private final FacilityData data;
+    private final Map<UUID, Integer> counted = new HashMap<>();
 
     Bays(Facility facility) {
         this.facility = facility;
@@ -117,6 +120,7 @@ public final class Bays {
         BayRecord bay = data.bay(id);
         if (bay != null) {
             data.removeBay(id);
+            counted.remove(id);
             facility.medical().bayGone(id);
             facility.log(Severity.WARNING, "bay_removed", bay.name());
         }
@@ -163,8 +167,18 @@ public final class Bays {
         return isEquipped(bay) && patient(bay.id()).isEmpty();
     }
 
-    /** Doses in the cabinets of a bay. */
+    /** Doses in the cabinets of a bay. Far from all players it is the last number known, or -1. */
     public int supplies(BayRecord bay) {
+        ServerLevel world = facility.levelOf(bay.floor().dimension());
+        if (world == null || !devices(bay, Type.CABINET).stream().allMatch(device -> world.isLoaded(device.pos()))) {
+            return counted.getOrDefault(bay.id(), -1);
+        }
+        int count = count(bay);
+        counted.put(bay.id(), count);
+        return count;
+    }
+
+    private int count(BayRecord bay) {
         ServerLevel level = facility.levelOf(bay.floor().dimension());
         int count = 0;
         for (DeviceRecord device : devices(bay, Type.CABINET)) {
