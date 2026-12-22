@@ -30,6 +30,7 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
@@ -144,17 +145,42 @@ public class ControlRemoteItem extends Item implements ControlTool {
         Facility facility = FacilityEvents.facility();
         Vec3 center = Vec3.atBottomCenterOf(hit.getBlockPos().relative(hit.getDirection()));
         double radius = selected.size() == 1 ? 0 : 1.5 + selected.size();
-        int sent = 0;
+        List<Vec3> from = new ArrayList<>();
+        List<Vec3> places = new ArrayList<>();
         for (int i = 0; i < selected.size(); i++) {
             double angle = Math.PI * 2 * i / selected.size();
-            FacilityPos place = new FacilityPos(player.level().dimension().location().toString(),
-                    center.x + radius * Math.cos(angle), center.y, center.z + radius * Math.sin(angle));
+            places.add(center.add(radius * Math.cos(angle), 0, radius * Math.sin(angle)));
+            from.add(facility.liveDinosaurs().find(selected.get(i)).map(Entity::position).orElse(center));
+        }
+        uncross(from, places);
+        int sent = 0;
+        for (int i = 0; i < selected.size(); i++) {
+            Vec3 to = places.get(i);
+            FacilityPos place = new FacilityPos(player.level().dimension().location().toString(), to.x, to.y, to.z);
             if (facility.mindControl().move(selected.get(i), place)) {
                 sent++;
             }
         }
         player.serverLevel().sendParticles(player, ParticleTypes.END_ROD, true, center.x, center.y + 0.3, center.z, 12, 0.3, 0.5, 0.3, 0.02);
         ControlTool.tell(player, "sent", sent);
+    }
+
+    /** Swaps places until nobody's way crosses another's. Dinosaurs that meet head-on can block each other. */
+    static void uncross(List<Vec3> from, List<Vec3> places) {
+        boolean swapped = true;
+        while (swapped) {
+            swapped = false;
+            for (int i = 0; i < from.size(); i++) {
+                for (int j = i + 1; j < from.size(); j++) {
+                    double now = from.get(i).distanceTo(places.get(i)) + from.get(j).distanceTo(places.get(j));
+                    double then = from.get(i).distanceTo(places.get(j)) + from.get(j).distanceTo(places.get(i));
+                    if (then < now - 0.01) { // Always shorter in total, so this ends.
+                        Collections.swap(places, i, j);
+                        swapped = true;
+                    }
+                }
+            }
+        }
     }
 
     /** Rings around selected dinosaurs, visible only to the holder. */

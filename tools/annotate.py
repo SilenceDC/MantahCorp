@@ -23,7 +23,7 @@ if level == "error":
             failed += lines[i:i + 40]
             break
     lines = failed + [lines[i] for i in sorted(keep)]
-text = "\n".join(line[:400] for line in lines)
+text = "\n".join(line[:1500 if "LogTestReporter" in line else 400] for line in lines)
 chunks = [text[i:i + CHUNK] for i in range(0, len(text), CHUNK)]
 for chunk in chunks[:CHUNKS - 2] + chunks[max(CHUNKS - 2, len(chunks) - 2):]:
     print(f"::{level} title={title}::" + chunk.replace("%", "%25").replace("\r", "").replace("\n", "%0A"))

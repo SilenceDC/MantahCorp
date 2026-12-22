@@ -270,6 +270,7 @@ public final class InfrastructureGameTests {
     public static void elevatorCarriesItsBlocksAndPassengersBothWays(GameTestHelper helper) {
         UUID id = buildElevator(helper, true);
         Mob cow = (Mob) helper.spawn(EntityType.COW, new BlockPos(6, 2, 6));
+        cow.goalSelector.removeAllGoals(goal -> true); // The car has open sides, and it might walk out before the ride.
         double[] fastest = new double[1];
         double[] last = {cow.getY()};
         helper.onEachTick(() -> {

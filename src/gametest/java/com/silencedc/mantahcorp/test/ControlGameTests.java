@@ -316,7 +316,7 @@ public final class ControlGameTests {
                 .thenWaitUntil(() -> {
                     for (Mob mob : List.of(first, second)) {
                         helper.assertTrue(order(mob.getUUID()) == ControlOrder.STAY && mob.position().distanceTo(aim) < 7,
-                                "%.1f blocks away, %s, %s health, asleep %s, goals %s, moving %s, path %s".formatted(mob.position().distanceTo(aim),
+                                "%.1f blocks away, both at %s, %s, %s health, asleep %s, goals %s, moving %s, path %s".formatted(mob.position().distanceTo(aim), List.of(helper.relativeVec(first.position()), helper.relativeVec(second.position())),
                                         control().chip(mob.getUUID()), mob.getHealth(), FacilityEvents.GATEWAY.read(mob).asleep(),
                                         mob.goalSelector.getAvailableGoals().stream().filter(goal -> goal.isRunning()).map(goal -> goal.getGoal().getClass().getSimpleName()).toList(),
                                         mob.getDeltaMovement(), mob.getNavigation().getPath()));
