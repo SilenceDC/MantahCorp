@@ -377,8 +377,9 @@ public final class InfrastructureGameTests {
                 .thenSucceed();
     }
 
-    @GameTest(template = "empty", batch = ELEVATORS, skyAccess = true, timeoutTicks = 900)
+    @GameTest(template = "empty", batch = "large_elevator", skyAccess = true, timeoutTicks = 900, attempts = 12, requiredSuccesses = 12)
     public static void industrialElevatorLiftsATriceratops(GameTestHelper helper) {
+        BatchCleanup.reset(helper.getLevel());
         fill(helper, new BlockPos(2, LOW, 2), new BlockPos(10, LOW, 10), ModBlocks.ELEVATOR_PLATFORM.get());
         helper.setBlock(new BlockPos(12, LOW, 6), ModBlocks.FLOOR_MARKER.get());
         helper.setBlock(new BlockPos(12, HIGH, 6), ModBlocks.FLOOR_MARKER.get());
@@ -386,13 +387,20 @@ public final class InfrastructureGameTests {
         UUID id = elevator(helper, new BlockPos(5, LOW, 5)).id();
         Mob trike = dinosaur(helper, "triceratops", new BlockPos(6, 2, 6));
         int up = helper.absolutePos(new BlockPos(0, HIGH, 0)).getY();
+        StringBuilder path = new StringBuilder();
+        helper.onEachTick(() -> {
+            if (facility().elevators().isReady(id, up)) {
+                Vec3 at = helper.relativeVec(trike.position());
+                path.append(" %.1f/%.2f/%.1f%s".formatted(at.x, trike.getY() - up - 1, at.z, trike.onGround() ? "" : "*"));
+            }
+        });
         helper.startSequence()
                 .thenIdle(20)
                 .thenExecute(() -> facility().elevators().call(id, up))
                 .thenWaitUntil(() -> helper.assertTrue(facility().elevators().isReady(id, up), "not at the top"))
                 .thenIdle(20)
                 .thenExecute(() -> {
-                    helper.assertTrue(Math.abs(trike.getY() - up - 1) < 0.2, "it is at %.1f, the floor at %d".formatted(trike.getY(), up + 1));
+                    helper.assertTrue(Math.abs(trike.getY() - up - 1) < 0.2, "%.1f wide, x/above the floor/z:%s".formatted(trike.getBbWidth(), path));
                     trike.discard();
                 })
                 .thenSucceed();

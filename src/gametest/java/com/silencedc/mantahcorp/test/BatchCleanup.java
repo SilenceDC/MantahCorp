@@ -122,6 +122,11 @@ public final class BatchCleanup {
         reset(level);
     }
 
+    @AfterBatch(batch = "large_elevator")
+    public static void afterLargeElevator(ServerLevel level) {
+        reset(level);
+    }
+
     @AfterBatch(batch = "zones")
     public static void zones(ServerLevel level) {
         reset(level);
