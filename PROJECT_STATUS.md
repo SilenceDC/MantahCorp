@@ -24,6 +24,10 @@ Version 0.3.0. **Phases 1 (foundation) and 2 (normal B.R.A.D.) are complete. Pha
 | Battery and charging: goes to a free station when low, docks, charges, is repaired, returns to work; two robots never share a station; gives up on one it cannot reach | In-game tests; a charging robot survives a server restart |
 | Empty battery stops the robot, and it restarts once charged | In-game test |
 | Tracking: sent by the security network, shadows the escaped dinosaur at a distance with red eyes and open jaw, then returns to its post | In-game test with a real velociraptor |
+| Orders by hand: follow, guard, stand by, and an emergency charge with redstone; strangers are refused | In-game tests with a simulated player |
+| Patrol Planner: marking, undoing, and giving a route to a robot | In-game test with a simulated player |
+| Tablet orders for robots | In-game test with a simulated player |
+| Placing robots and stations | In-game test with a simulated player |
 | Reporting unregistered dinosaurs it sees, once each per day | In-game test |
 | Charging station and patrol route display | Inspected in game |
 | Server load | Average tick with 0 robots 0.2 ms, with 25 patrolling robots 0.9 ms, of 50 ms available (CI machine, small room) |
@@ -31,11 +35,8 @@ Version 0.3.0. **Phases 1 (foundation) and 2 (normal B.R.A.D.) are complete. Pha
 
 ## Works, but not verified in game
 
-- B.R.A.D. orders by hand: use it to make it follow you or guard the spot, sneak and use it to make it stand by, use redstone to charge it a little.
-- B.R.A.D. following (it walks, and runs when far behind), turning on the spot, and looking at players.
-- Marking waypoints with the Patrol Planner, and giving the route to a robot with it.
-- The tablet's order buttons. Selecting units is verified; pressing an order for a robot is not.
-- Placing robots and stations from their items, and all crafting recipes.
+- Turning on the spot, and looking at players.
+- The crafting recipes load, but nobody has crafted them in game.
 - Access levels with several players online. The rules are in place, but only an administrator has been tested.
 - Search typing, list scrolling, and the approve and response-mode buttons.
 - FPS with many robots on screen. That needs a real graphics card.
@@ -48,7 +49,7 @@ Version 0.3.0. **Phases 1 (foundation) and 2 (normal B.R.A.D.) are complete. Pha
 - B.R.A.D.-Xs and drones do not exist. Tests use stand-ins.
 - Dinosaurs and areas are managed with `/mantah` commands. Collars, chips and the boundary tool come in later phases.
 - The tablet shows only pages with real content. The other planned pages arrive with their features.
-- No sounds, blocks, doors, domes, map, holograms or mind control.
+- No original sounds, building blocks, doors, domes, map, holograms or mind control.
 
 ## Known limits
 

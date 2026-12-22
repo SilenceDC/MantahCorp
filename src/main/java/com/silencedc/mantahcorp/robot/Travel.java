@@ -24,6 +24,8 @@ final class Travel {
     private int stalled;
     private int checkIn;
     private boolean ran;
+    /** Stepping aside is not progress, or an unreachable target would be tried forever. */
+    private boolean sidestepping;
 
     Travel(SecurityRobot robot) {
         this.robot = robot;
@@ -37,6 +39,7 @@ final class Travel {
         bestDistance = Double.MAX_VALUE;
         stalled = 0;
         checkIn = 0;
+        sidestepping = false;
     }
 
     void stop() {
@@ -65,8 +68,9 @@ final class Travel {
         boolean targetMoved = lastTarget != null && lastTarget.distanceToSqr(target) > 4;
         // On a complete path, moving is progress even when a detour leads away from the target.
         Path path = robot.getNavigation().getPath();
-        boolean onDetour = path != null && path.canReach() && lastPosition != null && robot.position().distanceTo(lastPosition) > 0.5;
+        boolean onDetour = !sidestepping && path != null && path.canReach() && lastPosition != null && robot.position().distanceTo(lastPosition) > 0.5;
         lastPosition = robot.position();
+        sidestepping = false;
         if (distance < bestDistance - 0.4 || targetMoved || onDetour) {
             bestDistance = Math.min(bestDistance, distance);
             if (targetMoved) {
@@ -84,6 +88,7 @@ final class Travel {
             if (aside != null) {
                 robot.getNavigation().moveTo(aside.x, aside.y, aside.z, speed);
                 plannedFor = null;
+                sidestepping = true;
                 return Status.MOVING;
             }
         }
