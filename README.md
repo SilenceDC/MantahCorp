@@ -55,6 +55,24 @@ Operators can use `/mantah dome build|climate|supports|remove`.
 
 Commands for operators: `/mantah tracker implant|remove`, `/mantah dinosaur transfer`, `/mantah area seal|unseal`.
 
+## Medical care
+
+1. **Look**: hold the **Veterinary Scanner** on a dinosaur, up to 16 blocks away, until the ring of light has gone over it.
+2. **Help by hand**: the **Medicine Injector** gives one **Dinosaur Medicine** from your inventory. It heals slowly and ends poison and hunger.
+3. **Build a treatment bay**: lay a **Medical Floor** of at least 5 by 9 blocks and use the Builder's Tool on two opposite corners. The transporter drives onto it, and its deck is the operating table. Use the tool on two blocks of the finished bay to make trucks come from the other end, or sneak to take it apart.
+4. Put one or more **Treatment Arms** within five blocks of the floor, a **Medical Supply Cabinet** with Dinosaur Medicine, and a **Medical Monitor** on a wall. More arms heal faster, up to four. Without medicine it takes three times as long.
+5. Leave about eight free blocks in front of the bay, so the truck can line up. Platforms, **Service Stairs**, **Service Railings**, **Medical Curtains** and **Surgical Lights** are yours to place.
+
+The rest happens by itself: a B.R.A.D. goes to a hurt or ill dinosaur and scans it. Light cases get medicine on the spot.
+Serious ones are put to sleep, driven to the next free bay, treated, and brought home. On the **Medical** page of the tablet
+you can switch to **Help: ask first**, send help, choose another bay, bring a patient home, or call it all off.
+
+For **quarantine** open an area on the Paddocks page and press **Use** until it says quarantine or recovery. Doors of a
+quarantine area only open for security staff and robots. A dinosaur leaves quarantine only when somebody says so; the
+**Quarantine Panel** next to the area turns green when it may. A recovery area is used after critical cases.
+
+Commands for operators: `/mantah medical help|quarantine|return|automatic|manual`, `/mantah area purpose`.
+
 ## Building
 
 | Command | What it does |

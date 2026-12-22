@@ -68,7 +68,10 @@ class Server:
             if any("Test passed" in line for line in self.lines[since:]):
                 return
             time.sleep(1)
-        self.fail(f"Never passed: {test}")
+        since = len(self.lines)
+        self.command("execute as @e[type=mantahcorp:brad] run data get entity @s")
+        time.sleep(2)
+        self.fail(f"Never passed: {test}. Robot: {self.lines[since:]}")
 
     def stop(self):
         self.command("stop")

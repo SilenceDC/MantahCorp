@@ -32,6 +32,7 @@ Jurassic Reborn dinosaurs
 | `dome` | Shapes, climates and the builder of biome domes. The rules are in `facility.Domes`, the skies in `client.dome`. |
 | `tracking` | Transmitters, and what clients are told: profiles, map, borders and holograms. The rules are in `facility.Tracking`, `facility.Areas` and `facility.Displays`. |
 | `containment` | Areas, the boundary tool, and the rule for when a dinosaur counts as escaped. |
+| `medical` | What a scan says, treatment bays, equipment, and what is saved about a case. The rules are in `facility.Medical` and `facility.Bays`. |
 | `access` | Who may do what. |
 | `tablet`, `network` | Pages built on the server, and the packets that carry them. |
 | `client` | Everything that draws. Never loaded on a dedicated server. |
@@ -235,6 +236,34 @@ client has, a few per tick, while a map is open.
 with plain arithmetic, so a test proves for every size of dome that they hang inside the sky. For the figure,
 `HologramFigures` asks the real renderer of the species once to draw into a recorder that keeps only the
 shape. After that it is a mesh drawn twice, first its depth and then its color, so nothing shines through.
+
+## Medical care
+
+`DinosaurTracker` looks at every registered dinosaur once a second anyway, and shows `Medical.observe` the same
+one. Two bad looks in a row open a `MedicalCase`. There is at most one per dinosaur, and it goes from stage to stage once a second:
+
+```
+WAITING ─► EXAMINING ─► FIRST_AID ─► (well)
+              │             │ gets worse
+              ▼             ▼
+          TRANSPORT ─► TREATMENT ─► MOVING ─► (home)
+                                      ├─► RECOVERING ─► (home)
+                                      └─► QUARANTINED ─► READY ─► a person lets it go
+```
+
+Units come from the security network. An `Incident` with `care()` set is an order like any other, without an alarm:
+`EXAMINE` wants one B.R.A.D., `CARRY` one transporter. Sedation is the ordinary errand. While there is an escape, or the
+dinosaur follows its chip, the case waits and says why in `hold`.
+
+**The bay is a place, not a machine.** `BayRecord` is a floor and an entry. `TransportGoal` lines the truck up in
+front of it, rolls in, and stays; the dinosaur never leaves the deck, so nothing has to be moved. Arms, monitors and
+cabinets are found among the `DeviceRecord`s near the floor. With a bay in the facility, the truck only keeps a patient
+above half of its health.
+
+`Facility.areaOf` answers where a dinosaur has to be: its own area, or the one where it stays for now. So recovery and
+quarantine need no rules of their own for escapes, drives and transfers.
+
+`ArmPose` solves the two joints of a treatment arm. The server only says where the patient is. Clients move the arm.
 
 ## Models and animations
 

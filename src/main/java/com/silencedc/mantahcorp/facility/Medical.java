@@ -355,6 +355,13 @@ public final class Medical {
             hold(c, "busy");
             return true;
         }
+        // On its way out. Whether that is an escape shows in a moment, and until then nobody walks up to it.
+        DinosaurRecord dinosaur = data.dinosaur(c.dinosaurId());
+        ContainmentArea area = facility.areaOf(dinosaur).orElse(null);
+        if (incident == null && c.stage() != Stage.TRANSPORT && area != null && !dinosaur.away() && !facility.areas().contains(area, dinosaur.lastPosition())) {
+            hold(c, "busy");
+            return true;
+        }
         return false;
     }
 

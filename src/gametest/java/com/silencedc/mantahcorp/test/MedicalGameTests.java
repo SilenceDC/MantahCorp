@@ -288,8 +288,8 @@ public final class MedicalGameTests {
     public static void twoPatientsShareOneBay(GameTestHelper helper) {
         clinic(helper);
         TransporterEntity truck = team(helper);
-        Mob first = dinosaur(helper, "velociraptor", new BlockPos(30, 2, 18));
-        Mob second = dinosaur(helper, "dilophosaurus", new BlockPos(34, 2, 24));
+        Mob first = dinosaur(helper, "velociraptor", new BlockPos(36, 2, 15));
+        Mob second = dinosaur(helper, "dilophosaurus", new BlockPos(36, 2, 26));
         first.setNoAi(true);
         second.setNoAi(true);
         UUID a = assign(helper, first);
