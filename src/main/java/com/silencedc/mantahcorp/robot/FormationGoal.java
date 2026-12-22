@@ -33,7 +33,7 @@ import java.util.UUID;
 final class FormationGoal extends Goal {
     /** Fewer cannot surround anything. */
     private static final int MIN_RING = 3;
-    private static final double SPACING = 2.3;
+    private static final double SPACING = 1.8;
     private static final double ARRIVED = 1.3;
     private static final double LOST = 3;
     private static final int SEDATION = 600;
@@ -164,7 +164,8 @@ final class FormationGoal extends Goal {
             return false;
         }
         double height = Mth.clamp(reading.height() * 0.75, 1.6, 6);
-        double radius = Math.max(reading.width(), reading.height() * 0.8) / 2 + SPACING;
+        // Heads and tails reach far beyond a dinosaur's hitbox, about as far as it is tall.
+        double radius = Math.max(reading.width() / 2, reading.height()) + SPACING;
         Vec3 place = place(dinosaur, index, ring.size(), radius, height);
         double away = drone.position().distanceTo(place);
         drone.inPlace = away < (drone.inPlace ? LOST : ARRIVED);

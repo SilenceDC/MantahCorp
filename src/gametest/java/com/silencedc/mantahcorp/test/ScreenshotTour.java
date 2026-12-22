@@ -369,12 +369,12 @@ public final class ScreenshotTour {
                 () -> wait = 30);
         add("photograph the docked drone", () -> true, () -> photograph("drone_station_docked"));
         add("stage the containment", () -> true, () -> {
-            minecraft().options.fov().set(65);
+            minecraft().options.fov().set(55);
             onServer(player -> {
                 ServerLevel level = player.serverLevel();
                 Facility facility = FacilityEvents.facility();
                 BlockPos at = studio.offset(130, 0, 0);
-                player.teleportTo(level, at.getX() + 0.5, at.getY() + 4, at.getZ() + 15, 180, 14);
+                player.teleportTo(level, at.getX() + 0.5, at.getY() + 4, at.getZ() + 12, 180, 14);
                 ContainmentArea valley = ContainmentArea.between(UUID.randomUUID(), "Valley", level.dimension().location().toString(),
                         at.getX() - 60, at.getY() - 3, at.getZ() - 10, at.getX() - 30, at.getY() + 20, at.getZ() + 10);
                 facility.addArea(valley);

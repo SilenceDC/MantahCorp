@@ -138,7 +138,7 @@ def drone():
                 gap = abs(y - middle)
                 light += 1.1 * math.exp(-(gap / 1.3) ** 2) + .38 * math.exp(-gap / 5)
             light *= 1 - .10 * (x % 16 == 0)
-            art.putpixel((x, y), tuple(round(min(1, c * light + max(0, light - 1) * .8) * 255) for c in (1.0, .50, .08)))
+            art.putpixel((x, y), tuple(round(min(1, c * light + max(0, light - 1) * .5) * 255) for c in (1.0, .36, .03)))
     art.convert("RGBA").save(OUT / "entity/barrier.png")
 
     for frame in range(3):

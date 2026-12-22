@@ -267,8 +267,14 @@ public final class DroneGameTests {
     }
 
     private static void assertAbove(GameTestHelper helper, DroneEntity drone, int x, int z) {
-        helper.assertTrue(horizontal(helper, drone, x, z) < 2, "%.1f blocks from its waypoint, at %s".formatted(
-                horizontal(helper, drone, x, z), helper.relativePos(drone.blockPosition())));
+        helper.assertTrue(horizontal(helper, drone, x, z) < 2, "%.1f blocks from its waypoint, at %s, following %s".formatted(
+                horizontal(helper, drone, x, z), drone.position().subtract(Vec3.atLowerCornerOf(helper.absolutePos(BlockPos.ZERO))), route(helper, drone)));
+    }
+
+    private static String route(GameTestHelper helper, DroneEntity drone) {
+        var path = drone.getNavigation().getPath();
+        return path == null ? "no path" : "%s of %s, reaches %s: %s".formatted(path.getNextNodeIndex(), path.getNodeCount(), path.canReach(),
+                java.util.stream.IntStream.range(0, path.getNodeCount()).mapToObj(i -> path.getNodePos(i).subtract(helper.absolutePos(BlockPos.ZERO)).toShortString()).toList());
     }
 
     private DroneGameTests() {}
