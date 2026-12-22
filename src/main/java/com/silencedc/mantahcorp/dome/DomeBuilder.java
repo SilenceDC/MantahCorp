@@ -69,6 +69,16 @@ public final class DomeBuilder {
         return (dome.dig() && dome.stage() == DomeRecord.Stage.BUILDING ? 2 * layersToDig(dome.shape()) : 0) + dome.shape().height() + 3;
     }
 
+    /** How high the shell stands at the moment, for whoever watches the work. */
+    public static int builtHeight(DomeRecord dome) {
+        int height = dome.shape().height();
+        return switch (dome.stage()) {
+            case BUILDING -> Math.min(height, dome.step() - (dome.dig() ? 2 * layersToDig(dome.shape()) : 0)) - 1;
+            case REMOVING -> height + 1 - Math.max(0, dome.step());
+            default -> height + 1;
+        };
+    }
+
     /** False while a part of the dome is not loaded. Chunks are never loaded for it. */
     public boolean tick() {
         changes = 0;
@@ -200,7 +210,8 @@ public final class DomeBuilder {
     }
 
     private BlockState material(boolean rib) {
-        return (rib && dome.supports() ? ModBlocks.DOME_FRAME : ModBlocks.DOME_GLASS).get().defaultBlockState();
+        return rib && dome.supports() ? ModBlocks.DOME_FRAME.get().defaultBlockState()
+                : ModBlocks.DOME_GLASS.get().defaultBlockState().setValue(DomeGlassBlock.CLEAR, true);
     }
 
     private void dig(BlockPos pos, BlockPos in) {

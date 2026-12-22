@@ -1,6 +1,7 @@
 package com.silencedc.mantahcorp.registry;
 
 import com.silencedc.mantahcorp.MantahCorp;
+import com.silencedc.mantahcorp.dome.DomeGlassBlock;
 import com.silencedc.mantahcorp.infrastructure.AlarmBlock;
 import com.silencedc.mantahcorp.infrastructure.ClimatePanelBlock;
 import com.silencedc.mantahcorp.infrastructure.ControlPanelBlock;
@@ -14,7 +15,6 @@ import com.silencedc.mantahcorp.security.UnitType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
-import net.minecraft.world.level.block.TransparentBlock;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
@@ -51,7 +51,7 @@ public final class ModBlocks {
     public static final DeferredBlock<ClimatePanelBlock> CLIMATE_PANEL = BLOCKS.registerBlock("climate_panel", ClimatePanelBlock::new,
             solid().noOcclusion().noCollission().lightLevel(state -> 6));
     /** Strong enough that no dinosaur or explosion gets through by accident. */
-    public static final DeferredBlock<TransparentBlock> DOME_GLASS = BLOCKS.registerBlock("dome_glass", TransparentBlock::new,
+    public static final DeferredBlock<DomeGlassBlock> DOME_GLASS = BLOCKS.registerBlock("dome_glass", DomeGlassBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.NONE).strength(4, 1200).sound(SoundType.GLASS).noOcclusion()
                     .isValidSpawn((state, level, pos, type) -> false).isRedstoneConductor((state, level, pos) -> false)
                     .isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos) -> false));

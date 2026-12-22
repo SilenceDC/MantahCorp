@@ -26,7 +26,6 @@ uniform vec4 Entrance0; // Direction, half width and height.
 uniform vec4 Entrance1;
 uniform float Cover;     // Which hidden door this covers, or less than nothing for the dome itself.
 uniform vec2 Revealed;   // How far the panels in front of each door have opened.
-uniform vec3 Extent;     // Half the size of the cover.
 
 in vec3 spot;
 

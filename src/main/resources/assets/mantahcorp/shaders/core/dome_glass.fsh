@@ -5,6 +5,7 @@
 uniform vec3 Size;
 uniform vec3 CameraSpot;
 uniform vec3 Shine; // The color of the real sky.
+uniform float Top;  // How far it has been built.
 uniform vec4 Entrance0;
 uniform vec4 Entrance1;
 
@@ -22,7 +23,7 @@ void main() {
     vec3 out_ = normalize(vec3(spot.x, max(spot.y, 0.0) * Size.x * Size.x / (Size.y * Size.y), spot.z));
     vec3 dir = normalize(spot - CameraSpot);
     float facing = -dot(out_, dir);
-    if (facing <= 0.0 || spot.y < 0.0 || doorway(Entrance0) || doorway(Entrance1)) {
+    if (facing <= 0.0 || spot.y < 0.0 || spot.y > Top || doorway(Entrance0) || doorway(Entrance1)) {
         discard; // Only the side turned to the viewer.
     }
     float glance = pow(1.0 - facing, 2.5);

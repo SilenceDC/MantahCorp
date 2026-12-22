@@ -9,6 +9,7 @@ import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.silencedc.mantahcorp.MantahCorp;
 import com.silencedc.mantahcorp.dome.ClimatePreset;
+import com.silencedc.mantahcorp.dome.DomeBuilder;
 import com.silencedc.mantahcorp.dome.DomeRecord;
 import com.silencedc.mantahcorp.dome.DomeShape;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -70,6 +71,7 @@ public final class DomeSky {
         ShaderInstance shader = skyShader;
         shared(shader, view, level, camera, partialTick);
         set(shader, "Size", size);
+        set(shader, "Extent", size);
         Vector3f sun = view.sun(partialTick);
         set(shader, "SunDir", sun);
         shader.safeGetUniform("Night").set(Math.clamp(0.25F - sun.y * 2.5F, 0F, 1F));
@@ -116,7 +118,7 @@ public final class DomeSky {
             Vector3f offset = new Vector3f(alongX ? middle : 0, 0, alongX ? 0 : middle);
             shader.safeGetUniform("Cover").set((float) i);
             set(shader, "Offset", offset);
-            shader.safeGetUniform("Extent").set(size.x, size.y, size.z);
+            set(shader, "Extent", size);
             draw(cover, shader, dome, camera, offset, size, event);
         }
     }
@@ -134,6 +136,7 @@ public final class DomeSky {
         ShaderInstance shader = glassShader;
         Vector3f size = new Vector3f(radius + 1.4F, dome.shape().height() + 1.4F, radius + 1.4F);
         set(shader, "Size", size);
+        shader.safeGetUniform("Top").set(DomeBuilder.builtHeight(dome) + 1.5F);
         Vec3 in = dome.inward(camera);
         shader.safeGetUniform("CameraSpot").set((float) in.x, (float) in.y, (float) in.z);
         Vec3 sky = level.getSkyColor(camera, partialTick);

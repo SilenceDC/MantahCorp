@@ -34,10 +34,13 @@ public final class Domes {
     /** How far under the floor the containment area reaches, for ground that is not level. */
     private static final int AREA_BELOW = 4;
     private static final int WAITING_CHECK = 40;
+    /** Watchers see a dome grow this often. */
+    private static final int SHOW_WORK_INTERVAL = 4;
 
     private final Facility facility;
     private final FacilityData data;
     private final Map<UUID, DomeBuilder> builders = new HashMap<>();
+    private long shownAt;
 
     Domes(Facility facility) {
         this.facility = facility;
@@ -176,6 +179,10 @@ public final class Domes {
             tellClients();
         } else if (builder.step() != dome.step()) {
             data.put(dome.at(dome.stage(), builder.step()));
+            if (now - shownAt >= SHOW_WORK_INTERVAL) {
+                shownAt = now;
+                tellClients();
+            }
         }
     }
 

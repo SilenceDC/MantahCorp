@@ -777,7 +777,7 @@ public final class ScreenshotTour {
         add("look from outside", () -> minecraft().screen == null, () -> {
             minecraft().options.hideGui = true;
             stand(34, 12, 48, 145, 14);
-            wait = 12;
+            wait = 14;
         });
         add("photograph the construction", () -> true, () -> photograph("dome_building"));
         add("wait for the dome", () -> ClientDomes.all().stream().anyMatch(dome -> dome.stage() == DomeRecord.Stage.READY), () -> {
