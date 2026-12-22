@@ -232,7 +232,8 @@ public final class MantahCommand {
         Facility f = FacilityEvents.facility();
         reply(context, "status", f.data().dinosaurs().size(), f.liveDinosaurs().all().size(), f.data().units().size(),
                 f.data().areas().size(), f.security().incidents().size(), f.mindControl().chips().size(),
-                Component.translatable("command.mantahcorp.response." + (f.security().automaticResponse() ? "automatic" : "manual")));
+                Component.translatable("command.mantahcorp.response." + (f.security().automaticResponse() ? "automatic" : "manual")),
+                f.data().cases().size(), f.data().bays().size(), Component.translatable("command.mantahcorp.response." + (f.data().automaticMedicine() ? "automatic" : "manual")));
         return 1;
     }
 

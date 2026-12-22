@@ -1,5 +1,6 @@
 package com.silencedc.mantahcorp.facility;
 
+import com.silencedc.mantahcorp.MantahCorp;
 import com.silencedc.mantahcorp.access.AccessLevel;
 import com.silencedc.mantahcorp.containment.AreaPurpose;
 import com.silencedc.mantahcorp.containment.ContainmentArea;
@@ -160,6 +161,7 @@ public final class Medical {
         }
         if (unwell.merge(dinosaur.id(), 1, Integer::sum) >= 2) {
             unwell.remove(dinosaur.id());
+            MantahCorp.LOGGER.info("{} needs medical care: {}", dinosaur.name(), vitals);
             open(dinosaur, triage, !data.automaticMedicine());
         }
     }

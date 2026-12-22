@@ -62,7 +62,7 @@
   "command.mantahcorp.response.automatic": "automatic",
   "command.mantahcorp.response.manual": "ask first",
   "command.mantahcorp.response_set": "Escape response is now %s",
-  "command.mantahcorp.status": "Dinosaurs: %s registered, %s loaded. Units: %s. Areas: %s. Escapes: %s. Chips: %s. Response: %s.",
+  "command.mantahcorp.status": "Dinosaurs: %s registered, %s loaded. Units: %s. Areas: %s. Escapes: %s. Chips: %s. Response: %s. Medical: %s cases, %s bays, %s.",
   "command.mantahcorp.tracker_implanted": "Implanted a tracker in %s",
   "command.mantahcorp.tracker_removed": "Removed the tracker from %s",
   "command.mantahcorp.transferred": "%s will be moved to %s",
