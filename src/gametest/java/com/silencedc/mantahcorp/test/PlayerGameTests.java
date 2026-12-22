@@ -1,5 +1,6 @@
 package com.silencedc.mantahcorp.test;
 
+import com.mojang.authlib.GameProfile;
 import com.silencedc.mantahcorp.MantahCorp;
 import com.silencedc.mantahcorp.access.AccessLevel;
 import com.silencedc.mantahcorp.facility.Facility;
@@ -17,15 +18,18 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
+import java.util.UUID;
 
 /** What a person does with the items and robots, performed by a simulated player. */
 @GameTestHolder(MantahCorpTests.MOD_ID)
@@ -154,11 +158,12 @@ public final class PlayerGameTests {
         return FacilityEvents.facility();
     }
 
-    @SuppressWarnings("removal")
+    /** In the world, but without a client, so nothing is sent to it. */
     private static ServerPlayer player(GameTestHelper helper, AccessLevel level) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        FakePlayer player = new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), "Tester"));
         facility().setAccess(player.getUUID(), "Tester", level);
         stand(helper, player, 5, 5);
+        helper.getLevel().addNewPlayer(player);
         return player;
     }
 
@@ -168,7 +173,7 @@ public final class PlayerGameTests {
     }
 
     private static void leave(GameTestHelper helper, ServerPlayer player) {
-        helper.getLevel().getServer().getPlayerList().remove(player);
+        helper.getLevel().removePlayerImmediately(player, Entity.RemovalReason.DISCARDED);
     }
 
     private static void use(ServerPlayer player, BradEntity brad, ItemStack held) {
