@@ -126,8 +126,36 @@ def control():
     image.save(OUT / "item/control_remote.png")
 
 
+def drone():
+    """The energy barrier, on black because it is drawn as light, and puffs of gas."""
+    w, h, art = 64, 128, Image.new("RGB", (64, 128))
+    for y in range(h):
+        for x in range(w):
+            light = .10 + .05 * math.sin(2 * math.pi * (x / w * 2 + y / h * 5))
+            for bar in (3, 33, 64, 95, 124):
+                # Each bar ripples, and repeats exactly at the edge of the picture.
+                middle = bar + 1.6 * math.sin(2 * math.pi * (2 * x / w) + bar)
+                gap = abs(y - middle)
+                light += 1.1 * math.exp(-(gap / 1.3) ** 2) + .38 * math.exp(-gap / 5)
+            light *= 1 - .10 * (x % 16 == 0)
+            art.putpixel((x, y), tuple(round(min(1, c * light + max(0, light - 1) * .8) * 255) for c in (1.0, .50, .08)))
+    art.convert("RGBA").save(OUT / "entity/barrier.png")
+
+    for frame in range(3):
+        state, puff = random.Random(70 + frame), Image.new("L", (32, 32))
+        d = ImageDraw.Draw(puff)
+        for _ in range(9):
+            x, y, r = state.uniform(9, 23), state.uniform(9, 23), state.uniform(4, 8)
+            d.ellipse((x - r, y - r, x + r, y + r), fill=state.randrange(150, 230))
+        puff = puff.filter(ImageFilter.GaussianBlur(2.2))
+        cloud = Image.new("RGBA", (32, 32), "#ffffff")
+        cloud.putalpha(puff)
+        cloud.save(OUT / f"particle/gas_{frame}.png")
+
+
 if __name__ == "__main__":
     command_tablet()
     patrol_planner()
     emp()
     control()
+    drone()

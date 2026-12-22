@@ -14,6 +14,7 @@ import com.silencedc.mantahcorp.registry.ModEntities;
 import com.silencedc.mantahcorp.registry.ModItems;
 import com.silencedc.mantahcorp.robot.BradXEntity;
 import com.silencedc.mantahcorp.robot.ChargingStationBlock;
+import com.silencedc.mantahcorp.robot.DroneEntity;
 import com.silencedc.mantahcorp.robot.EmpPulseEntity;
 import com.silencedc.mantahcorp.robot.PatrolRoute;
 import com.silencedc.mantahcorp.robot.RobotStance;
@@ -33,6 +34,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
@@ -125,6 +127,7 @@ public final class ScreenshotTour {
         photographPatrol();
         photographRobots(ModEntities.BRAD_X, "brad_x", ModBlocks.BRAD_X_STATION, -400, 6);
         photographPulse();
+        photographDrones();
         returnHome();
         add("use tablet", () -> minecraft().player.getMainHandItem().is(ModItems.COMMAND_TABLET.get()),
                 () -> minecraft().gameMode.useItem(minecraft().player, InteractionHand.MAIN_HAND));
@@ -317,6 +320,102 @@ public final class ScreenshotTour {
                 wait = 40;
             });
         }
+    }
+
+    /** Hovering, docked, and around a tyrannosaur that has left its paddock. */
+    private static void photographDrones() {
+        add("line up drones", () -> true, () -> {
+            minecraft().options.fov().set(42);
+            onServer(player -> {
+                ServerLevel level = player.serverLevel();
+                studio = home.offset(0, 0, -600);
+                for (int i = 0; i < 4; i++) {
+                    DroneEntity drone = ModEntities.DRONE.get().create(level);
+                    drone.moveTo(studio.getX() + i * 20 + 0.5, studio.getY() + 1.2, studio.getZ() + 0.5, new float[]{40, 0, 90, 200}[i], 0);
+                    drone.yBodyRot = drone.getYRot();
+                    drone.setNoAi(true);
+                    level.addFreshEntity(drone);
+                }
+                level.setBlockAndUpdate(studio.offset(80, 0, 0), ModBlocks.DRONE_STATION.get().defaultBlockState()
+                        .setValue(ChargingStationBlock.FACING, Direction.SOUTH));
+            });
+            wait = 20;
+        });
+        String[] names = {"idle", "front", "side", "back"};
+        for (int i = 0; i < names.length; i++) {
+            int x = i * 20;
+            String name = names[i];
+            add("fly to " + name, () -> true, () -> {
+                camera(x, 4.5);
+                minecraft().options.hideGui = true;
+                wait = 60;
+            });
+            add("photograph drone " + name, () -> true, () -> photograph("drone_" + name));
+        }
+        add("walk to the dock", () -> true, () -> {
+            camera(80, 5);
+            wait = 60;
+        });
+        add("send a tired drone", () -> true, () -> {
+            photograph("drone_station_empty");
+            onServer(player -> {
+                DroneEntity drone = ModEntities.DRONE.get().create(player.serverLevel());
+                drone.moveTo(studio.getX() + 83.5, studio.getY(), studio.getZ() - 2.5, 0, 0);
+                drone.setBattery(0.2F);
+                player.serverLevel().addFreshEntity(drone);
+            });
+        });
+        add("wait for the drone", () -> minecraft().level.getBlockState(studio.offset(80, 0, 0)).getOptionalValue(ChargingStationBlock.CHARGING).orElse(false),
+                () -> wait = 30);
+        add("photograph the docked drone", () -> true, () -> photograph("drone_station_docked"));
+        add("stage the containment", () -> true, () -> {
+            minecraft().options.fov().set(65);
+            onServer(player -> {
+                ServerLevel level = player.serverLevel();
+                Facility facility = FacilityEvents.facility();
+                BlockPos at = studio.offset(130, 0, 0);
+                player.teleportTo(level, at.getX() + 0.5, at.getY() + 4, at.getZ() + 15, 180, 14);
+                ContainmentArea valley = ContainmentArea.between(UUID.randomUUID(), "Valley", level.dimension().location().toString(),
+                        at.getX() - 60, at.getY() - 3, at.getZ() - 10, at.getX() - 30, at.getY() + 20, at.getZ() + 10);
+                facility.addArea(valley);
+                dinosaur(facility, level, "tyrannosaurus", "Rexy", at, valley);
+                for (int i = 0; i < 4; i++) {
+                    DroneEntity drone = ModEntities.DRONE.get().create(level);
+                    drone.moveTo(at.getX() + 8 + i * 2, at.getY(), at.getZ() + 4 - i * 4, 90, 0);
+                    level.addFreshEntity(drone);
+                }
+            });
+            wait = 60;
+        });
+        add("wait for the barrier", () -> minecraft().level.getEntitiesOfClass(DroneEntity.class, minecraft().player.getBoundingBox().inflate(40)).stream()
+                .filter(DroneEntity::hasBarrier).count() == 4, () -> wait = 40);
+        for (int i = 0; i < 2; i++) {
+            String frame = "drone_barrier_" + i;
+            add("photograph " + frame, () -> true, () -> {
+                photograph(frame);
+                wait = 6;
+            });
+        }
+        add("provoke it", () -> true, () -> {
+            onServer(player -> FacilityEvents.facility().liveDinosaurs().all().stream()
+                    .filter(entity -> entity.distanceTo(player) < 40 && entity instanceof Mob)
+                    .forEach(entity -> ((Mob) entity).setTarget(player.serverLevel().getEntitiesOfClass(DroneEntity.class, entity.getBoundingBox().inflate(30)).getFirst())));
+            wait = 75;
+        });
+        add("photograph the gas", () -> true, () -> photograph("drone_gas"));
+        add("wait for sleep", () -> true, () -> wait = 80);
+        add("photograph the sleeping dinosaur", () -> true, () -> {
+            photograph("drone_asleep");
+            onServer(player -> {
+                Facility facility = FacilityEvents.facility();
+                facility.data().dinosaurs().stream().filter(record -> record.name().equals("Rexy")).map(DinosaurRecord::id).toList().forEach(id -> {
+                    facility.liveDinosaurs().find(id).ifPresent(Entity::discard);
+                    facility.unregister(id);
+                });
+                facility.areaByName("Valley").ifPresent(area -> facility.removeArea(area.id()));
+                player.serverLevel().getEntitiesOfClass(DroneEntity.class, player.getBoundingBox().inflate(200)).forEach(DroneEntity::discard);
+            });
+        });
     }
 
     private static void shooter(Consumer<BradXEntity> action) {

@@ -9,7 +9,7 @@ import java.util.EnumSet;
 
 /** Walks back to the guarded spot whenever something has drawn the robot away from it. */
 final class KeepPostGoal extends Goal {
-    private static final double LEFT_POST = 2.5;
+    private static final double AT_POST = 0.8;
     private static final double RUN_FROM = 24;
     private static final int RETRY_AFTER_FAILURE = 600;
 
@@ -19,21 +19,24 @@ final class KeepPostGoal extends Goal {
 
     KeepPostGoal(SecurityRobot robot) {
         this.robot = robot;
-        this.travel = new Travel(robot);
+        this.travel = robot.newTravel();
         setFlags(EnumSet.of(Flag.MOVE));
     }
 
     @Override
     public boolean canUse() {
-        BlockPos post = robot.post();
-        return robot.order() == UnitOrder.STAY && post != null && robot.tickCount >= notBefore
-                && !post.closerToCenterThan(robot.position(), LEFT_POST);
+        return isAwayBy(robot.postSlack());
     }
 
     @Override
     public boolean canContinueToUse() {
-        return robot.order() == UnitOrder.STAY && robot.post() != null && robot.tickCount >= notBefore
-                && !robot.post().closerToCenterThan(robot.position(), 1);
+        return isAwayBy(AT_POST);
+    }
+
+    private boolean isAwayBy(double distance) {
+        BlockPos post = robot.post();
+        return robot.order() == UnitOrder.STAY && post != null && robot.tickCount >= notBefore
+                && robot.position().distanceTo(Vec3.atBottomCenterOf(post)) > distance;
     }
 
     @Override
@@ -55,7 +58,7 @@ final class KeepPostGoal extends Goal {
     public void tick() {
         Vec3 post = Vec3.atBottomCenterOf(robot.post());
         boolean run = robot.position().distanceTo(post) > RUN_FROM;
-        if (travel.tick(post, 0.8, run) == Travel.Status.BLOCKED) {
+        if (travel.tick(post, AT_POST, run) == Travel.Status.BLOCKED) {
             notBefore = robot.tickCount + RETRY_AFTER_FAILURE;
             robot.facility().ifPresent(facility -> facility.warnAbout(robot, "unit_blocked"));
         }

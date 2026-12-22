@@ -18,7 +18,7 @@ final class PatrolGoal extends Goal {
 
     PatrolGoal(SecurityRobot robot) {
         this.robot = robot;
-        this.travel = new Travel(robot);
+        this.travel = robot.newTravel();
         setFlags(EnumSet.of(Flag.MOVE));
     }
 
@@ -49,7 +49,7 @@ final class PatrolGoal extends Goal {
             pause--;
             return;
         }
-        Vec3 waypoint = Vec3.atBottomCenterOf(robot.route().get(robot.routeIndex()));
+        Vec3 waypoint = robot.workingPlace(Vec3.atBottomCenterOf(robot.route().get(robot.routeIndex())));
         switch (travel.tick(waypoint, 1.2, false)) {
             case ARRIVED -> {
                 robot.advanceRoute();

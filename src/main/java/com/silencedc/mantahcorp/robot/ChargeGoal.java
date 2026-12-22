@@ -10,11 +10,13 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.EnumSet;
 
-/** Claims a station, walks to it, settles on the pad, and charges. Also repairs damage while docked. */
+/** Claims a station, goes to it, settles on the pad, and charges. Also repairs damage while docked. */
 final class ChargeGoal extends Goal {
     private static final int SEARCH_INTERVAL = 60;
     private static final int RETRY_AFTER_FAILURE = 400;
     private static final int REPAIR_INTERVAL = 40;
+    private static final double TOUCHDOWN = 0.05;
+    private static final double DESCENT = 0.05;
     private static final int WARNING_INTERVAL = 6000;
 
     private final SecurityRobot robot;
@@ -26,7 +28,7 @@ final class ChargeGoal extends Goal {
 
     ChargeGoal(SecurityRobot robot) {
         this.robot = robot;
-        this.travel = new Travel(robot);
+        this.travel = robot.newTravel();
         setFlags(EnumSet.of(Flag.MOVE, Flag.JUMP, Flag.LOOK));
     }
 
@@ -83,7 +85,7 @@ final class ChargeGoal extends Goal {
         }
         Vec3 pad = Vec3.atBottomCenterOf(station).add(0, ChargingStationBlock.PAD_HEIGHT, 0);
         if (!docked) {
-            switch (travel.tick(pad, 0.9, robot.position().distanceTo(pad) > 24)) {
+            switch (travel.tick(pad.add(0, robot.dockingHeight(), 0), robot.dockingHeight() > 0 ? 0.3 : 0.9, robot.position().distanceTo(pad) > 24)) {
                 case ARRIVED -> dock();
                 case BLOCKED -> {
                     searchAt = robot.tickCount + RETRY_AFTER_FAILURE;
@@ -100,6 +102,12 @@ final class ChargeGoal extends Goal {
             return;
         }
         settle(pad, state.getValue(ChargingStationBlock.FACING));
+        if (robot.stance() != RobotStance.CHARGING) {
+            if (robot.position().distanceTo(pad) > TOUCHDOWN) {
+                return;
+            }
+            connect();
+        }
         robot.setBattery(robot.batteryLevel() + SecurityRobot.CHARGE_RATE);
         if (robot.tickCount % REPAIR_INTERVAL == 0) {
             robot.heal(1);
@@ -115,6 +123,12 @@ final class ChargeGoal extends Goal {
             return;
         }
         docked = true;
+        if (robot.dockingHeight() == 0) {
+            connect();
+        }
+    }
+
+    private void connect() {
         robot.setStance(RobotStance.CHARGING);
         showCharging(true);
     }
@@ -123,7 +137,9 @@ final class ChargeGoal extends Goal {
     private void settle(Vec3 pad, Direction facing) {
         Vec3 here = robot.position();
         if (here.distanceToSqr(pad) > 0.0004) {
-            Vec3 next = here.lerp(pad, 0.25);
+            Vec3 step = pad.subtract(here).scale(0.25);
+            // A drone comes down slowly.
+            Vec3 next = here.add(robot.dockingHeight() > 0 && step.length() > DESCENT ? step.normalize().scale(DESCENT) : step);
             robot.setPos(next.x, next.y, next.z);
         }
         robot.setDeltaMovement(0, 0, 0);

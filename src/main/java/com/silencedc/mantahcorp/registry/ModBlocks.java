@@ -15,6 +15,7 @@ public final class ModBlocks {
 
     public static final DeferredBlock<ChargingStationBlock> BRAD_STATION = station("brad_station", UnitType.BRAD);
     public static final DeferredBlock<ChargingStationBlock> BRAD_X_STATION = station("brad_x_station", UnitType.BRAD_X);
+    public static final DeferredBlock<ChargingStationBlock> DRONE_STATION = station("drone_station", UnitType.DRONE);
 
     private static DeferredBlock<ChargingStationBlock> station(String name, UnitType type) {
         return BLOCKS.registerBlock(name, properties -> new ChargingStationBlock(type, properties),

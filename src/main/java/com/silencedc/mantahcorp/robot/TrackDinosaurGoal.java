@@ -21,7 +21,7 @@ final class TrackDinosaurGoal extends Goal {
 
     TrackDinosaurGoal(SecurityRobot robot) {
         this.robot = robot;
-        this.travel = new Travel(robot);
+        this.travel = robot.newTravel();
         setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
     }
 

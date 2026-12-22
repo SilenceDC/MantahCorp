@@ -62,7 +62,7 @@ for text in sources.values():
 for text in sources.values():
     for name in re.findall(r'TYPES\.register\("(\w+)"', text):
         check(f"entity.mantahcorp.{name}" in lang, f"entity {name}: missing name")
-        if not name.startswith("brad"):
+        if name == "emp_pulse":
             continue  # Drawn by code.
         check((ASSETS / f"textures/entity/{name}.png").is_file(), f"entity {name}: missing texture")
         geometry = documents.get(ASSETS / f"geo/entity/{name}.geo.json")
@@ -76,7 +76,8 @@ for text in sources.values():
             for clip, data in clips["animations"].items():
                 for bone in data["bones"]:
                     check(bone in names, f"entity {name}: animation {clip} moves unknown bone {bone}")
-            for clip in re.findall(r'thenLoop\("(\w+)"\)', "".join(sources.values())):
+            users = [t for p, t in sources.items() if (p.name == "DroneEntity.java") == (name == "drone")]
+            for clip in re.findall(r'thenLoop\("(\w+)"\)', "".join(users)):
                 check(clip in clips["animations"], f"entity {name}: missing animation {clip}")
 
 clips = {clip for path, data in documents.items() if path.name.endswith(".animation.json") for clip in data["animations"]}

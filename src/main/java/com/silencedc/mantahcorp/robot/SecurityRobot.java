@@ -40,6 +40,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
@@ -56,7 +57,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * What every ground robot shares: a standing order, a battery, a place in the facility, and the
+ * What every robot shares, on the ground or in the air: a standing order, a battery, a place in the facility, and the
  * behaviors that follow from them. Goals are ranked: power first, then incidents, charging, and the
  * standing order last, so a robot always returns to its order by itself.
  */
@@ -118,8 +119,33 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
     protected abstract double runPace();
 
     /** Speed factor for running, relative to walking. */
-    public final double runFactor() {
+    public double runFactor() {
         return attributeFor(runPace()) / attributeFor(walkPace());
+    }
+
+    /** Called while the robot is still being constructed. */
+    Travel newTravel() {
+        return new GroundTravel(this);
+    }
+
+    /** Where it goes to be at a place that is given as a spot on the ground. */
+    Vec3 workingPlace(Vec3 ground) {
+        return ground;
+    }
+
+    /** The spot to guard when it is told to stay here. */
+    BlockPos postHere() {
+        return blockPosition();
+    }
+
+    /** How far it may drift from its post before it goes back. */
+    double postSlack() {
+        return 2.5;
+    }
+
+    /** How high above a station it arrives before it settles on it. */
+    double dockingHeight() {
+        return 0;
     }
 
     /** What the robot does while the security network has assigned it an incident. */
@@ -178,7 +204,7 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
         this.order = order;
         leader = order == UnitOrder.FOLLOW ? issuedBy : null;
         if (order == UnitOrder.STAY) {
-            post = blockPosition();
+            post = postHere();
         }
         return true;
     }
@@ -264,7 +290,7 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
         float drain = switch (stance()) {
             case CHARGING -> 0;
             case SITTING, OFF -> STANDBY_DRAIN;
-            case STANDING -> pace < 0.01 ? WAITING_DRAIN : pace > 0.16 ? RUNNING_DRAIN : WALKING_DRAIN;
+            case STANDING -> pace < 0.01 ? WAITING_DRAIN : pace > (walkPace() + runPace()) / 2 ? RUNNING_DRAIN : WALKING_DRAIN;
         };
         setBattery(battery - drain);
     }
@@ -297,8 +323,8 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
-        if (post == null && onGround()) {
-            post = blockPosition();
+        if (post == null && (onGround() || isNoGravity())) {
+            post = postHere();
         }
         if ((tickCount + getId()) % UPDATE_INTERVAL == 0) {
             FacilityEvents.running().ifPresent(this::updateFromFacility);

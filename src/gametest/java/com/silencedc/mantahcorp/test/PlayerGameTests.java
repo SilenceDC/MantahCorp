@@ -149,7 +149,7 @@ public final class PlayerGameTests {
 
     @GameTest(template = "empty", batch = BATCH)
     public static void everyRecipeLoads(GameTestHelper helper) {
-        for (String name : List.of("command_tablet", "brad", "brad_station", "brad_x", "brad_x_station", "patrol_planner", "control_chip", "control_remote")) {
+        for (String name : List.of("command_tablet", "brad", "brad_station", "brad_x", "brad_x_station", "patrol_planner", "control_chip", "control_remote", "drone", "drone_station")) {
             helper.assertTrue(helper.getLevel().getRecipeManager().byKey(MantahCorp.id(name)).isPresent(), "no recipe for " + name);
         }
         helper.succeed();

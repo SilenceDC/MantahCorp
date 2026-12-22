@@ -1,7 +1,10 @@
 package com.silencedc.mantahcorp.dinosaur;
 
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
+
+import java.util.Optional;
 
 /**
  * The only door between MantahCorp and Jurassic Reborn. Everything else works with this interface,
@@ -20,6 +23,9 @@ public interface DinosaurGateway {
      * asleep, dead, a swimmer or a flier.
      */
     boolean drive(Entity entity, Vec3 destination);
+
+    /** Whom the dinosaur is attacking or hunting. */
+    Optional<LivingEntity> prey(Entity entity);
 
     /**
      * Takes over the dinosaur's body. Must be repeated to keep control; when it stops, the dinosaur

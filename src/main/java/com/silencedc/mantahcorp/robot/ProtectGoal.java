@@ -32,7 +32,7 @@ final class ProtectGoal extends Goal {
 
     ProtectGoal(BradXEntity robot) {
         this.robot = robot;
-        this.travel = new Travel(robot);
+        this.travel = robot.newTravel();
         setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
     }
 
