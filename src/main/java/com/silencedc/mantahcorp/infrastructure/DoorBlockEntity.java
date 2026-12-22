@@ -47,12 +47,12 @@ public class DoorBlockEntity extends BlockEntity {
         return locked;
     }
 
-    void resize(int width, int height) {
+    public void resize(int width, int height) {
         this.width = width;
         this.height = height;
     }
 
-    void show(boolean open, boolean locked) {
+    public void show(boolean open, boolean locked) {
         if (this.open == open && this.locked == locked) {
             return;
         }

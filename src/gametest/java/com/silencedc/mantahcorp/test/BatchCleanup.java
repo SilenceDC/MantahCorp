@@ -69,6 +69,22 @@ public final class BatchCleanup {
         reset(level);
     }
 
+    @AfterBatch(batch = "doors")
+    public static void doors(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "elevators")
+    public static void elevators(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "lockdown")
+    public static void lockdown(ServerLevel level) {
+        FacilityEvents.facility().setLockdown(false, "Test");
+        reset(level);
+    }
+
     private static void reset(ServerLevel level) {
         Facility facility = FacilityEvents.facility();
         List.copyOf(facility.data().dinosaurs()).forEach(dinosaur -> facility.unregister(dinosaur.id()));
