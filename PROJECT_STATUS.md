@@ -1,6 +1,6 @@
 # Project status
 
-Version 0.3.0. **Phases 1 (foundation) and 2 (normal B.R.A.D.) are complete. Phases 3 to 12 have not been started.**
+Version 0.4.0. **Phases 1 (foundation), 2 (normal B.R.A.D.) and 3 (B.R.A.D.-X) are complete. Phases 4 to 12 have not been started.**
 
 "Verified" below means CI checked it in a running game or server, not just that it compiled.
 
@@ -32,9 +32,15 @@ Version 0.3.0. **Phases 1 (foundation) and 2 (normal B.R.A.D.) are complete. Pha
 | Charging station and patrol route display | Inspected in game |
 | Server load | Average tick with 0 robots 0.2 ms, with 25 patrolling robots 0.9 ms, of 50 ms available (CI machine, small room) |
 | B.R.A.D. unit number, name, renaming with a name tag, removal when destroyed | In-game test |
+| B.R.A.D.-X model, icon, charging station, and animations: idle, walk, gallop on all fours, sit, charge, strike, open jaw | Inspected in game; tests confirm its speeds match the animations, and its script fails if a planted foot or hand slides |
+| B.R.A.D.-X drives an escaped dinosaur back into its area, then lets it go | In-game test with a real velociraptor using its own AI, on open ground |
+| B.R.A.D.-X protects the person it follows: fights attackers, sedates dinosaurs without hurting them, never attacks people | In-game tests with a simulated player |
+| B.R.A.D.-X uses only its own type of station | In-game test |
 
 ## Works, but not verified in game
 
+- Driving species other than the velociraptor. Very large ones may struggle in tight spaces.
+- Several B.R.A.D.-Xs driving one dinosaur together.
 - Turning on the spot, and looking at players.
 - The crafting recipes load, but nobody has crafted them in game.
 - Access levels with several players online. The rules are in place, but only an administrator has been tested.
@@ -43,10 +49,11 @@ Version 0.3.0. **Phases 1 (foundation) and 2 (normal B.R.A.D.) are complete. Pha
 
 ## Not built yet
 
-- A B.R.A.D. tracks an escaped dinosaur but cannot bring it home. Herding needs the B.R.A.D.-X and the drones.
+- Escaped dinosaurs are driven home only if there is an open way in. Automatic gates come in phases 6 and 7; until then the log says when a robot is stuck.
+- Swimming, flying and sleeping dinosaurs cannot be driven. The robot stays with them.
 - Robots do not open doors yet; doors come in phase 6.
-- B.R.A.D. sounds are stand-ins from the base game.
-- B.R.A.D.-Xs and drones do not exist. Tests use stand-ins.
+- Robot sounds are stand-ins from the base game.
+- Drones do not exist. Tests use stand-ins.
 - Dinosaurs and areas are managed with `/mantah` commands. Collars, chips and the boundary tool come in later phases.
 - The tablet shows only pages with real content. The other planned pages arrive with their features.
 - No original sounds, building blocks, doors, domes, map, holograms or mind control.
@@ -55,5 +62,6 @@ Version 0.3.0. **Phases 1 (foundation) and 2 (normal B.R.A.D.) are complete. Pha
 
 - One facility per world.
 - Containment areas are boxes.
+- The B.R.A.D.-X is 2.4 blocks tall and needs passages three blocks high.
 - Jurassic Reborn 1.4.2 needs JEI on the client. Its metadata marks JEI optional in a way NeoForge ignores.
 - CI renders in software, so its screenshots say nothing about FPS. That needs a real graphics card.
