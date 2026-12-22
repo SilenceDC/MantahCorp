@@ -875,8 +875,8 @@ public final class ScreenshotTour {
         fill(level, at.offset(-13, 1, -14), at.offset(-13, 9, 11), "wall_panel");
         fill(level, at.offset(13, 1, -14), at.offset(13, 9, 11), "wall_panel");
         fill(level, at.offset(-13, 10, -14), at.offset(13, 10, 11), "wall_panel");
-        for (int x = -9; x <= 9; x += 6) {
-            for (int z = -10; z <= 8; z += 6) {
+        for (int x = -12; x <= 12; x += 3) {
+            for (int z = -13; z <= 11; z += 3) {
                 level.setBlockAndUpdate(at.offset(x, 10, z), block("ceiling_light").defaultBlockState());
             }
         }

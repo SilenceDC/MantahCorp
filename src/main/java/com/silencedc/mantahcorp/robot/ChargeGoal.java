@@ -85,7 +85,7 @@ final class ChargeGoal extends Goal {
         }
         Vec3 pad = Vec3.atBottomCenterOf(station).add(0, ChargingStationBlock.PAD_HEIGHT, 0);
         if (!docked) {
-            switch (travel.tick(pad.add(0, robot.dockingHeight(), 0), robot.dockingHeight() > 0 ? 0.3 : 0.9, robot.position().distanceTo(pad) > 24)) {
+            switch (travel.tick(pad.add(0, robot.dockingHeight(), 0), robot.dockingHeight() > 0 ? 0.3 : 1.3, robot.position().distanceTo(pad) > 24)) {
                 case ARRIVED -> dock();
                 case BLOCKED -> {
                     searchAt = robot.tickCount + RETRY_AFTER_FAILURE;

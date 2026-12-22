@@ -190,12 +190,12 @@ public final class MedicalGameTests {
 
     @GameTest(template = "hall", batch = "medical_raptor", timeoutTicks = 8000, skyAccess = true)
     public static void hurtRaptorIsTreatedInTheBayAndBroughtHome(GameTestHelper helper) {
-        rescue(helper, "velociraptor", 0.35F);
+        rescue(helper, "velociraptor", 0.2F);
     }
 
     @GameTest(template = "hall", batch = "medical_trike", timeoutTicks = 12000, skyAccess = true)
     public static void hurtTriceratopsIsTreatedInTheBayAndBroughtHome(GameTestHelper helper) {
-        rescue(helper, "triceratops", 0.4F);
+        rescue(helper, "triceratops", 0.3F);
     }
 
     /** Alert, examination, sleep, transport through a gate, treatment, and all the way back, without anybody's help. */

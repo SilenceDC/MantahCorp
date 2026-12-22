@@ -33,9 +33,11 @@ import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib.animation.AnimatableManager;
 
 import java.util.Comparator;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Predicate;
+import java.util.stream.Stream;
 
 /**
  * The transporter: a flatbed that carries sleeping dinosaurs, keeps them asleep and treats their wounds.
@@ -179,11 +181,16 @@ public class TransporterEntity extends SecurityRobot {
 
     /** Puts the load down on free ground beside the truck. False if there is none that is allowed. */
     public boolean unload(Predicate<Vec3> allowed) {
+        return unload(allowed, null);
+    }
+
+    /** On the side towards the middle of its home, if there is one. Next to the gate it would keep the gate shut. */
+    boolean unload(Predicate<Vec3> allowed, @Nullable Vec3 home) {
         LivingEntity cargo = cargo().orElse(null);
         if (cargo == null || isWinching()) {
             return false;
         }
-        Vec3 place = freePlace(cargo, allowed);
+        Vec3 place = freePlace(cargo, allowed, home);
         if (place == null) {
             return false;
         }
@@ -191,15 +198,19 @@ public class TransporterEntity extends SecurityRobot {
         return true;
     }
 
-    /** Behind the truck if possible, then beside it, then in front. */
+    /** Behind the truck if possible, then beside it, then in front. With a home, the nearest to its middle comes first. */
     @Nullable
-    private Vec3 freePlace(LivingEntity cargo, Predicate<Vec3> allowed) {
+    private Vec3 freePlace(LivingEntity cargo, Predicate<Vec3> allowed, @Nullable Vec3 home) {
         double half = cargo.getBbWidth() / 2;
         for (double gap = 0.6; gap < 4; gap += 1) {
             double back = LENGTH / 2 + half + gap;
             double side = WIDTH / 2 + half + gap;
-            for (Vec3 offset : new Vec3[]{new Vec3(0, 0, -back), new Vec3(side, 0, 0), new Vec3(-side, 0, 0), new Vec3(0, 0, back)}) {
-                Vec3 place = position().add(turned(offset));
+            List<Vec3> places = Stream.of(new Vec3(0, 0, -back), new Vec3(side, 0, 0), new Vec3(-side, 0, 0), new Vec3(0, 0, back))
+                    .map(offset -> position().add(turned(offset))).toList();
+            if (home != null) {
+                places = places.stream().sorted(Comparator.comparingDouble(home::distanceToSqr)).toList();
+            }
+            for (Vec3 place : places) {
                 for (int step = 1; step >= -2; step--) {
                     Vec3 candidate = new Vec3(place.x, Math.floor(getY() + 0.5) + step, place.z);
                     AABB box = cargo.getDimensions(cargo.getPose()).makeBoundingBox(candidate).deflate(0.01);

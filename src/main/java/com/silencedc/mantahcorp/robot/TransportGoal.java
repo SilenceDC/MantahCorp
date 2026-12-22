@@ -200,7 +200,7 @@ final class TransportGoal extends Goal {
         if (hurt && truck.tickCount - treatedSince < TREAT_FOR_AT_MOST) {
             return;
         }
-        if (!truck.unload(place -> facility.isAtHome(id, place))) {
+        if (!truck.unload(place -> facility.isAtHome(id, place), home)) {
             retryAt = truck.tickCount + RETRY_INTERVAL;
         }
     }

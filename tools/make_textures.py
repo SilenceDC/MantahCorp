@@ -452,11 +452,12 @@ def medical():
     def save(image, name):
         image.convert("RGBA").save(block / f"{name}.png")
 
-    floor = grain(32, 32, (176, 186, 191), 3, 41)
+    floor = grain(32, 32, (192, 202, 207), 3, 41)
     d = ImageDraw.Draw(floor)
     bevel(d, (0, 0, 31, 31), (202, 211, 215), (138, 148, 154))
-    d.rectangle((14, 9, 17, 22), fill=teal)
-    d.rectangle((9, 14, 22, 17), fill=teal)
+    d.rectangle((4, 4, 27, 27), outline=(186, 196, 201))
+    for x, y in ((15, 13), (13, 15), (15, 15), (17, 15), (15, 17)):
+        d.rectangle((x, y, x + 1, y + 1), fill=(112, 160, 172))
     for x, y in ((3, 3), (28, 3), (3, 28), (28, 28)):
         d.point([(x, y)], fill=(120, 130, 136))
     save(floor, "medical_floor")

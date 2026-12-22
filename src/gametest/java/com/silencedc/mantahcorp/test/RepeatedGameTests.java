@@ -26,7 +26,7 @@ public final class RepeatedGameTests {
         repeat(tests, "fetch", "hall", 3000, 5, NetworkGameTests::sleepingDinosaurIsFetchedThroughAGate);
         repeat(tests, "everyone", "hall", 4000, 8, NetworkGameTests::everyoneWorksTogetherOnOneEscape);
         repeat(tests, "errand", "hall", 4000, 5, NetworkGameTests::dronesBringADinosaurWhereItIsWanted);
-        repeat(tests, "dome_home", "field", 8000, 5, DomeTravelGameTests::escapedDinosaurIsDrivenBackIntoTheDome);
+        repeat(tests, "dome_home", "field", 8000, 20, DomeTravelGameTests::escapedDinosaurIsDrivenBackIntoTheDome);
         repeat(tests, "underground", "hall", 6000, 8, NetworkGameTests::escapedDinosaurIsTakenUnderground);
         repeat(tests, "jumped_down", "hall", 6000, 5, NetworkGameTests::dinosaurThatJumpedDownIsBroughtHome);
         repeat(tests, "open_edge", "hall", 6000, 15, NetworkGameTests::dinosaurAtAnOpenEdgeIsBroughtHome);

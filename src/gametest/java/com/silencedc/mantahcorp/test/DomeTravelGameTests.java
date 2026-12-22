@@ -81,7 +81,8 @@ public final class DomeTravelGameTests {
                     facility().assign(raptor.getUUID(), dome(id).area());
                 })
                 .thenWaitUntil(() -> helper.assertTrue(facility().security().incident(raptor.getUUID()).isPresent(), "no alarm"))
-                .thenWaitUntil(() -> helper.assertTrue(facility().security().incident(raptor.getUUID()).isEmpty(), "not home: " + at(helper, List.of(raptor, brad))))
+                .thenWaitUntil(() -> helper.assertTrue(facility().security().incident(raptor.getUUID()).isEmpty(), "not home: " + at(helper, List.of(raptor, brad)) + "asleep " + FacilityEvents.GATEWAY.read(raptor).asleep()
+                        + ", " + facility().security().incident(raptor.getUUID()).map(i -> i.crew().size() + " in the crew, " + i.state() + ", transport " + i.transportWanted()).orElse("") + ", robot " + brad.activity() + ", time " + helper.getLevel().getDayTime() % 24000 + ", " + FacilityEvents.GATEWAY.vitals(raptor)))
                 .thenExecute(() -> {
                     helper.assertTrue(dome(id).contains(raptor.position(), 1), "not in the dome");
                     BatchCleanup.reset(helper.getLevel());
