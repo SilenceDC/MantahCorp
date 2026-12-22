@@ -22,7 +22,7 @@ public final class BradGameTests {
     @GameTest(template = "empty")
     public static void bradJoinsTheFacilityAndCanBeRenamed(GameTestHelper helper) {
         Facility facility = FacilityEvents.facility();
-        BradEntity brad = helper.spawn(ModEntities.BRAD.get(), new BlockPos(4, 1, 4));
+        BradEntity brad = helper.spawn(ModEntities.BRAD.get(), new BlockPos(4, 2, 4));
         helper.runAfterDelay(3, () -> {
             UnitRecord record = facility.data().unit(brad.getUUID());
             helper.assertTrue(record != null && record.type() == UnitType.BRAD, "not registered: " + record);
@@ -42,7 +42,7 @@ public final class BradGameTests {
 
     @GameTest(template = "empty")
     public static void bradKeepsItsStateWhenSaved(GameTestHelper helper) {
-        BradEntity brad = helper.spawn(ModEntities.BRAD.get(), new BlockPos(4, 1, 4));
+        BradEntity brad = helper.spawn(ModEntities.BRAD.get(), new BlockPos(4, 2, 4));
         brad.setStance(RobotStance.SITTING);
         CompoundTag saved = brad.saveWithoutId(new CompoundTag());
         BradEntity loaded = ModEntities.BRAD.get().create(helper.getLevel());
@@ -64,9 +64,9 @@ public final class BradGameTests {
 
     /** Sends it across the room, lets it reach full speed, and measures. */
     private static void measurePace(GameTestHelper helper, double factor, double expected, int warmUp, int ticks) {
-        BradEntity brad = helper.spawn(ModEntities.BRAD.get(), new BlockPos(1, 1, 8));
+        BradEntity brad = helper.spawn(ModEntities.BRAD.get(), new BlockPos(1, 2, 8));
         brad.goalSelector.removeAllGoals(goal -> true);
-        Vec3 goal = helper.absoluteVec(new Vec3(14.5, 1, 8.5));
+        Vec3 goal = helper.absoluteVec(new Vec3(14.5, 2, 8.5));
         Vec3[] start = new Vec3[1];
         // Minecraft refuses to plan a path in mid-air, so give it time to land.
         helper.runAfterDelay(15, () -> helper.assertTrue(brad.getNavigation().moveTo(goal.x, goal.y, goal.z, factor), "no path"));

@@ -31,8 +31,9 @@ import java.util.UUID;
 @GameTestHolder(MantahCorpTests.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class FoundationGameTests {
-    private static final BlockPos INSIDE = new BlockPos(3, 1, 3);
-    private static final BlockPos OUTSIDE = new BlockPos(12, 1, 12);
+    /** Height 1 is the floor of the test room, so things stand at height 2. */
+    private static final BlockPos INSIDE = new BlockPos(3, 2, 3);
+    private static final BlockPos OUTSIDE = new BlockPos(12, 2, 12);
 
     @GameTest(template = "empty")
     public static void gatewayReadsVelociraptor(GameTestHelper helper) {

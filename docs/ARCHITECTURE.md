@@ -26,6 +26,7 @@ Jurassic Reborn dinosaurs
 | `facility` | `Facility` runs the show and is the only code that changes state. `FacilityData` is the save file. `DinosaurTracker` detects escapes and returns. |
 | `dinosaur` | `DinosaurGateway` is the only door to Jurassic Reborn. `LiveDinosaurs` indexes loaded dinosaurs. |
 | `security` | `SecurityNetwork`: units, incidents, assignments. Plain Java, no Minecraft classes except codecs. |
+| `robot` | Robot entities, their behavior, and the items that place them. |
 | `containment` | Areas, and the rule for when a dinosaur counts as escaped. |
 | `access` | Who may do what. |
 | `tablet`, `network` | Pages built on the server, and the packets that carry them. |
@@ -66,6 +67,19 @@ and are assigned again.
 Implement `SecurityUnit` on the entity. Call `Facility.connect` when it joins the server level and
 `Facility.disconnect` when it leaves. The network then calls `onAssigned` and `onReleased`; the
 `Incident` passed in always holds the dinosaur's latest shared position and the full crew.
+
+## Models and animations
+
+Robots are built by scripts in `tools/models`, not by hand. `kit.py` holds the shared tools: boxes on
+bones, painted textures, GeckoLib files and a preview. `brad.py` describes the B.R.A.D. Run
+`python3 tools/models/brad.py <folder>` to rebuild its files and draw previews; never edit the
+generated files.
+
+Leg animations are solved from where the feet should be. The script prints the ground speed at which
+planted feet do not slide; `BradEntity.WALK_PACE` and `RUN_PACE` must equal it, and in-game tests
+measure that the robot really moves that fast. Change a gait and you change all three.
+
+Eyes are recolored and lit on their own bone while the robot is drawn, so glowing costs nothing extra.
 
 ## Testing
 
