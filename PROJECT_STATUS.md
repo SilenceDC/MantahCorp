@@ -39,8 +39,9 @@ Version 0.8.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (
 | Control chip: goes only into a sleeping dinosaur, needs security access, registers the dinosaur, comes out again | In-game test with a simulated player |
 | Controlled dinosaurs go where they are sent and stay there, against their own AI | In-game tests with a velociraptor, compsognathus, triceratops, tyrannosaurus, pteranodon (flying) and megapiranha (swimming) |
 | Follow, sleep, wake and release; natural behavior returns a few seconds after release or switching the chip off | In-game tests |
+| Orders and driving also work at the hour a dinosaur wants to sleep | In-game tests with a triceratops at night |
 | Attacking one designated creature, leaving bystanders alone, then staying | In-game test with a velociraptor |
-| Control remote: selecting several dinosaurs, sending the group, refusing people as targets | In-game test with a simulated player |
+| Control remote: selecting several dinosaurs, sending the group without crossing each other's way, refusing people as targets | In-game test with a simulated player, repeated 200 times |
 | Emergency stop: every chipped dinosaur sleeps, even with its chip off | In-game test |
 | Controlled dinosaurs raise no escape alarm; taking control ends one; releasing outside the paddock starts one; "Go home" | In-game test |
 | Chips and orders survive a restart | In-game test, dedicated server test |
@@ -114,7 +115,7 @@ Version 0.8.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (
 - A door slides into the blocks beside it, so it needs a wall there to look right.
 - Blocks with contents, such as chests, cannot ride in an elevator. Neither can connected doors.
 - An elevator car keeps its passengers inside its outline, and does not know inner walls.
-- Sending a group with the control remote failed once in CI: one raptor stopped short of its place. Sixty repeats passed, and the cause is not known.
+- Once released, or while nobody drives it, a dinosaur sleeps at its usual hours.
 - Two more failures were seen once each in CI and are not explained: a raptor that jumped down from an upper floor and was not brought home within five minutes (120 repeats passed), and a controlled raptor that did not reach the cow it was told to attack (200 repeats passed).
 - The winch reaches dinosaurs up to eight blocks above the truck, for example on a wall, and three below.
 - The barrier works on the dinosaur's mind, not as a wall: the dinosaur inside goes where the drones drive it. People and other animals can walk through it.

@@ -1,5 +1,6 @@
 package com.silencedc.mantahcorp.dinosaur;
 
+import com.silencedc.mantahcorp.facility.FacilityEvents;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.WrappedGoal;
@@ -54,6 +55,12 @@ final class DrivenGoal extends Goal {
     @Override
     public boolean canUse() {
         return dinosaur.tickCount < until;
+    }
+
+    @Override
+    public void start() {
+        // At bedtime this replaces Jurassic Reborn's sleep goal, which puts it to sleep on the spot when it ends.
+        FacilityEvents.GATEWAY.wake(dinosaur, false);
     }
 
     @Override

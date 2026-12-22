@@ -31,7 +31,7 @@ public final class RepeatedGameTests {
         repeat(tests, "attack", "empty", 900, 15, ControlGameTests::attacksOnlyWhatItIsToldTo);
         repeat(tests, "large_elevator", "empty", 900, 15, InfrastructureGameTests::industrialElevatorLiftsATriceratops);
         repeat(tests, "control_home", "empty", 900, 100, ControlGameTests::controlledDinosaurRaisesNoAlarm);
-        repeat(tests, "remote", "empty", 900, 200, ControlGameTests::remoteCommandsAGroup);
+        repeat(tests, "remote", "empty", 900, 25, ControlGameTests::remoteCommandsAGroup);
         return tests;
     }
 

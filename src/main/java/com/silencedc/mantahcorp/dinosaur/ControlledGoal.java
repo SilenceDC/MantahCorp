@@ -1,5 +1,6 @@
 package com.silencedc.mantahcorp.dinosaur;
 
+import com.silencedc.mantahcorp.facility.FacilityEvents;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -70,6 +71,8 @@ final class ControlledGoal extends Goal {
 
     @Override
     public void start() {
+        // At bedtime this replaces Jurassic Reborn's sleep goal, which puts it to sleep on the spot when it ends.
+        FacilityEvents.GATEWAY.wake(dinosaur, false);
         steering.stop();
     }
 
