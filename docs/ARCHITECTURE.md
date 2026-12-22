@@ -27,6 +27,7 @@ Jurassic Reborn dinosaurs
 | `dinosaur` | `DinosaurGateway` is the only door to Jurassic Reborn. `LiveDinosaurs` indexes loaded dinosaurs. |
 | `security` | `SecurityNetwork`: units, incidents, assignments. Plain Java, no Minecraft classes except codecs. |
 | `robot` | Robot entities, their behavior, and the items that place them. |
+| `control` | Control chips, the remote, and what a chip saves. `facility.MindControl` gives and carries out the orders. |
 | `containment` | Areas, and the rule for when a dinosaur counts as escaped. |
 | `access` | Who may do what. |
 | `tablet`, `network` | Pages built on the server, and the packets that carry them. |
@@ -89,12 +90,32 @@ setting off, so nothing ever searches the world for a station.
 
 **Driving dinosaurs.** `DinosaurGateway.drive` adds one goal to the dinosaur that outranks its own and
 lapses about a second and a half after the last call. Nothing is removed or replaced, so natural
-behavior returns by itself even if the robot is destroyed. Mind control in phase 4 builds on this.
+behavior returns by itself even if the robot is destroyed.
 
 **A new ground robot** extends `SecurityRobot`. **Anything else**, such as a drone, implements
 `SecurityUnit`, calls `Facility.connect` when it joins the server level and `Facility.disconnect` when
 it leaves. The `Incident` passed to `onAssigned` always holds the dinosaur's latest shared position and
 the full crew.
+
+## Mind control
+
+`MindControl` holds a `ChipRecord` per chipped dinosaur: on or off, the order, and its target or
+destination. Twice a second it repeats the order to every loaded dinosaur through
+`DinosaurGateway.control`. That adds one `ControlledGoal`, which claims every goal flag at the highest
+rank, so all of the dinosaur's own goals wait while it runs. The goal clears the prey its instincts
+pick and does the walking and biting itself.
+
+Nothing in the dinosaur is removed or replaced. When the repeats stop, for whatever reason, the goal
+holds the dinosaur calm for about two seconds and ends. Robots cannot drive a controlled dinosaur.
+
+A finished `MOVE` or `ATTACK` becomes `STAY`. A dinosaur under orders is not checked against its
+containment area; one without orders is, so releasing it outside raises the alarm.
+
+`Steering` hides how a dinosaur moves. Walkers and swimmers use their own path finder. Flyers have none
+in the air, so they climb above the target and glide down, without planning around tall obstacles.
+
+Items used on dinosaurs implement `ControlTool`. `ControlEvents` asks them before the dinosaur, which
+would otherwise answer the click itself.
 
 ## Models and animations
 

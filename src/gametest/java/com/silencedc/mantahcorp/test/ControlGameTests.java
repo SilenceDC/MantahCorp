@@ -109,6 +109,13 @@ public final class ControlGameTests {
         Mob dinosaur = chipped(helper, species, NEAR);
         UUID id = dinosaur.getUUID();
         Vec3[] stopped = new Vec3[1];
+        double[] drift = new double[1];
+        // A failed check in a sequence is tried again, so the worst value is what must be remembered.
+        helper.onEachTick(() -> {
+            if (stopped[0] != null) {
+                drift[0] = Math.max(drift[0], dinosaur.position().subtract(stopped[0]).horizontalDistance());
+            }
+        });
         helper.startSequence()
                 .thenIdle(20)
                 .thenExecute(() -> helper.assertTrue(control().move(id, place(helper, FAR)), "refused"))
@@ -120,8 +127,7 @@ public final class ControlGameTests {
                 .thenIdle(40)
                 .thenExecute(() -> stopped[0] = dinosaur.position())
                 .thenIdle(80)
-                .thenExecute(() -> helper.assertTrue(dinosaur.position().subtract(stopped[0]).horizontalDistance() < 1.5,
-                        "%s drifted from %s to %s".formatted(species, stopped[0], dinosaur.position())))
+                .thenExecute(() -> helper.assertTrue(drift[0] < 1.5, "%s drifted %.1f blocks".formatted(species, drift[0])))
                 .thenExecute(() -> finish(helper, dinosaur));
     }
 
@@ -176,10 +182,12 @@ public final class ControlGameTests {
         Mob raptor = chipped(helper, "velociraptor", NEAR);
         UUID id = raptor.getUUID();
         control().sleep(id);
+        boolean[] woke = new boolean[1];
+        helper.onEachTick(() -> woke[0] |= order(id) == ControlOrder.SLEEP && !FacilityEvents.GATEWAY.read(raptor).asleep());
         helper.startSequence()
                 .thenIdle(150)
                 .thenExecute(() -> {
-                    helper.assertTrue(FacilityEvents.GATEWAY.read(raptor).asleep(), "woke up by itself");
+                    helper.assertTrue(!woke[0], "woke up by itself");
                     control().stay(id);
                     helper.assertTrue(!FacilityEvents.GATEWAY.read(raptor).asleep(), "did not wake");
                 })

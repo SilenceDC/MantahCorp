@@ -1,6 +1,6 @@
 # Project status
 
-Version 0.4.0. **Phases 1 (foundation), 2 (normal B.R.A.D.) and 3 (B.R.A.D.-X) are complete. Phases 4 to 12 have not been started.**
+Version 0.5.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X) and 4 (mind control) are complete. Phases 5 to 12 have not been started.**
 
 "Verified" below means CI checked it in a running game or server, not just that it compiled.
 
@@ -36,11 +36,22 @@ Version 0.4.0. **Phases 1 (foundation), 2 (normal B.R.A.D.) and 3 (B.R.A.D.-X) a
 | B.R.A.D.-X drives an escaped dinosaur back into its area, then lets it go | In-game test with a real velociraptor using its own AI, on open ground |
 | B.R.A.D.-X protects the person it follows: fires an EMP pulse from its mouth that electrifies attackers, puts dinosaurs to sleep without hurting them, and passes through people | In-game tests with a simulated player |
 | B.R.A.D.-X uses only its own type of station | In-game test |
+| Control chip: goes only into a sleeping dinosaur, needs security access, registers the dinosaur, comes out again | In-game test with a simulated player |
+| Controlled dinosaurs go where they are sent and stay there, against their own AI | In-game tests with a velociraptor, compsognathus, triceratops, tyrannosaurus, pteranodon (flying) and megapiranha (swimming) |
+| Follow, sleep, wake and release; natural behavior returns a few seconds after release or switching the chip off | In-game tests |
+| Attacking one designated creature, leaving bystanders alone, then staying | In-game test with a velociraptor |
+| Control remote: selecting several dinosaurs, sending the group, refusing people as targets | In-game test with a simulated player |
+| Emergency stop: every chipped dinosaur sleeps, even with its chip off | In-game test |
+| Controlled dinosaurs raise no escape alarm; taking control ends one; releasing outside the paddock starts one; "Go home" | In-game test |
+| Chips and orders survive a restart | In-game test, dedicated server test |
+| Mind control page | Inspected in game at three window sizes |
 
 ## Works, but not verified in game
 
 - Driving species other than the velociraptor. Very large ones may struggle in tight spaces.
 - Several B.R.A.D.-Xs driving one dinosaur together.
+- Mind control of species other than those six, over long distances, and in rough terrain. A dinosaur that makes no progress for 30 seconds gives up, stays, and is logged.
+- Mind control attacks by flying and swimming dinosaurs.
 - Turning on the spot, and looking at players.
 - The crafting recipes load, but nobody has crafted them in game.
 - Access levels with several players online. The rules are in place, but only an administrator has been tested.
@@ -54,12 +65,15 @@ Version 0.4.0. **Phases 1 (foundation), 2 (normal B.R.A.D.) and 3 (B.R.A.D.-X) a
 - Robots do not open doors yet; doors come in phase 6.
 - Robot sounds are stand-ins from the base game.
 - Drones do not exist. Tests use stand-ins.
-- Dinosaurs and areas are managed with `/mantah` commands. Collars, chips and the boundary tool come in later phases.
+- Areas are managed with `/mantah` commands. The boundary tool comes in a later phase.
 - The tablet shows only pages with real content. The other planned pages arrive with their features.
-- No original sounds, building blocks, doors, domes, map, holograms or mind control.
+- No original sounds, building blocks, doors, domes, map or holograms.
 
 ## Known limits
 
+- A controlled dinosaur stops where its chunk unloads and continues when it loads again. No chunks are force-loaded.
+- The remote cannot order an attack on a chipped dinosaur, because using it on one selects it.
+- Chips need a dinosaur that is asleep: naturally, or from a tranquilizer or an EMP blast. In creative mode they always work.
 - One facility per world.
 - Containment areas are boxes.
 - The B.R.A.D.-X is 2.4 blocks tall and needs passages three blocks high.

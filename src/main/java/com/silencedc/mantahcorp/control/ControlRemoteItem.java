@@ -39,7 +39,7 @@ import java.util.UUID;
  */
 public class ControlRemoteItem extends Item implements ControlTool {
     private static final double RANGE = 64;
-    private static final DustParticleOptions RING = new DustParticleOptions(new Vector3f(0.31F, 0.89F, 1), 1);
+    private static final DustParticleOptions RING = new DustParticleOptions(new Vector3f(0.31F, 0.89F, 1), 1.6F);
 
     public ControlRemoteItem(Properties properties) {
         super(properties);
@@ -161,12 +161,12 @@ public class ControlRemoteItem extends Item implements ControlTool {
     @Override
     public void inventoryTick(ItemStack stack, Level level, Entity holder, int slot, boolean held) {
         List<UUID> selected = selection(stack);
-        if (!level.isClientSide || !held || selected.isEmpty() || holder.tickCount % 5 != 0) {
+        if (!level.isClientSide || !held || selected.isEmpty() || holder.tickCount % 3 != 0) {
             return;
         }
         for (Entity dinosaur : level.getEntities(holder, holder.getBoundingBox().inflate(RANGE), entity -> selected.contains(entity.getUUID()))) {
             double radius = 0.4 + dinosaur.getBbWidth() * 0.75;
-            int dots = (int) (10 + radius * 8);
+            int dots = (int) (12 + radius * 12);
             for (int i = 0; i < dots; i++) {
                 double angle = Math.PI * 2 * i / dots;
                 level.addParticle(RING, dinosaur.getX() + radius * Math.cos(angle), dinosaur.getY() + 0.15,
