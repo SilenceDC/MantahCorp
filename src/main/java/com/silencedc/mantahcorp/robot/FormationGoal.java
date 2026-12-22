@@ -119,7 +119,7 @@ final class FormationGoal extends Goal {
         }
         if (!first || reading.asleep()) {
             drone.spraying = false;
-        } else if (threatensSomeone(facility, dinosaur)) {
+        } else if (incident.sedate() || threatensSomeone(facility, dinosaur)) {
             drone.spraying = true;
         }
         if (drone.spraying) {

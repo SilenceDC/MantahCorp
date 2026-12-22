@@ -11,7 +11,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 public final class ControlEvents {
     @SubscribeEvent
     static void onUseOnEntity(PlayerInteractEvent.EntityInteract event) {
-        if (event.getItemStack().getItem() instanceof ControlTool tool) {
+        if (event.getItemStack().getItem() instanceof ControlTool tool && tool.worksOn(event.getTarget())) {
             event.setCanceled(true);
             event.setCancellationResult(InteractionResult.sidedSuccess(event.getLevel().isClientSide()));
             if (event.getEntity() instanceof ServerPlayer player) {

@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 /**
  * The shared brain of all security units: who exists, what has escaped, and who is dealing with it.
@@ -85,15 +86,26 @@ public final class SecurityNetwork {
 
     /** A quiet escape is a dinosaur found asleep in the wrong place. */
     public Incident reportEscape(UUID dinosaurId, FacilityPos position, ResponsePlan plan, long now, boolean automatic, boolean quiet) {
-        return report(dinosaurId, position, plan, now, automatic, quiet, false);
+        return report(dinosaurId, position, plan, now, automatic, quiet, incident -> { });
     }
 
     /** The dinosaur is where it was, but belongs somewhere else now. The same units bring it there, without an alarm. */
     public Incident requestTransfer(UUID dinosaurId, FacilityPos position, ResponsePlan plan, long now, boolean asleep) {
-        return report(dinosaurId, position, plan, now, true, asleep, true);
+        return report(dinosaurId, position, plan, now, true, asleep, Incident::setTransfer);
     }
 
-    private Incident report(UUID dinosaurId, FacilityPos position, ResponsePlan plan, long now, boolean automatic, boolean quiet, boolean transfer) {
+    /** Brings a dinosaur to a place, or puts it to sleep if there is none. */
+    public Incident requestErrand(UUID dinosaurId, FacilityPos position, ResponsePlan plan, long now, boolean asleep, Optional<FacilityPos> destination) {
+        return report(dinosaurId, position, plan, now, true, asleep, incident -> incident.setErrand(destination));
+    }
+
+    /** Units of a kind that could start something new right now. */
+    public int available(UnitType type, String dimension) {
+        return (int) units.values().stream().filter(unit -> unit.unitType() == type && unit.isOperational() && !assignments.containsKey(unit.unitId())
+                && unit.batteryLevel() >= MIN_BATTERY_TO_ASSIGN && unit.unitPosition().dimension().equals(dimension)).count();
+    }
+
+    private Incident report(UUID dinosaurId, FacilityPos position, ResponsePlan plan, long now, boolean automatic, boolean quiet, Consumer<Incident> kind) {
         Incident existing = incidents.get(dinosaurId);
         if (existing != null) {
             existing.setPosition(position);
@@ -102,9 +114,7 @@ public final class SecurityNetwork {
         Incident.State state = automatic ? Incident.State.RESPONDING : Incident.State.AWAITING_AUTHORIZATION;
         Incident incident = new Incident(dinosaurId, now, plan, state, position);
         incident.setTransport(quiet, quiet);
-        if (transfer) {
-            incident.setTransfer();
-        }
+        kind.accept(incident);
         incidents.put(dinosaurId, incident);
         listener.incidentOpened(incident);
         return incident;

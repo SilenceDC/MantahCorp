@@ -1019,7 +1019,7 @@ public final class ScreenshotTour {
                 tablet().open(TabletSection.DINOSAURS);
             });
             add("choose the second", () -> tablet().isLoaded(), () -> {
-                TabletLayout.Rect list = TabletLayout.compute(tablet().width, tablet().height, 1).list();
+                TabletLayout.Rect list = TabletLayout.compute(tablet().width, tablet().height, 2).list();
                 tablet().mouseClicked(list.x() + 10, list.y() + 34, 0);
                 press("tablet.mantahcorp.action.dinosaur_profile");
             });
@@ -1035,7 +1035,7 @@ public final class ScreenshotTour {
                 wait = 10;
             });
             add("show it on the map", () -> tablet() != null && tablet().isLoaded(), () -> {
-                TabletLayout.Rect list = TabletLayout.compute(tablet().width, tablet().height, 1).list();
+                TabletLayout.Rect list = TabletLayout.compute(tablet().width, tablet().height, 2).list();
                 tablet().mouseClicked(list.x() + 10, list.y() + 34, 0);
                 press("tablet.mantahcorp.action.dinosaur_map");
                 wait = 40;

@@ -3,6 +3,7 @@ package com.silencedc.mantahcorp.facility;
 import com.silencedc.mantahcorp.containment.AreaResponse;
 import com.silencedc.mantahcorp.containment.ContainmentArea;
 import com.silencedc.mantahcorp.containment.ContainmentMonitor;
+import com.silencedc.mantahcorp.core.FacilityPos;
 import com.silencedc.mantahcorp.dinosaur.DinosaurReading;
 import com.silencedc.mantahcorp.dinosaur.DinosaurRecord;
 import com.silencedc.mantahcorp.log.LogEntry.Severity;
@@ -76,6 +77,11 @@ final class DinosaurTracker {
 
     private void checkContainment(DinosaurRecord record, DinosaurReading reading, Entity entity, long now) {
         ContainmentArea area = record.areaId().map(facility.data()::area).orElse(null);
+        Incident errand = facility.security().incident(record.id()).filter(Incident::errand).orElse(null);
+        if (errand != null) {
+            followErrand(errand, record, reading, entity, area);
+            return;
+        }
         // A dinosaur that acts on orders may go anywhere. Once released, it is watched again.
         if (area == null || facility.mindControl().isCommanded(record.id())) {
             return;
@@ -87,6 +93,13 @@ final class DinosaurTracker {
             return;
         }
         boolean inside = facility.areas().contains(area, record.lastPosition());
+        if (record.away()) {
+            // Somebody had it brought out. Once it is back it is watched again.
+            if (!inside && !transfers.contains(record.id())) {
+                return;
+            }
+            facility.data().put(record.withAway(false));
+        }
         if (inside) {
             transfers.remove(record.id());
         }
@@ -118,6 +131,32 @@ final class DinosaurTracker {
         }
     }
 
+    private void followErrand(Incident errand, DinosaurRecord record, DinosaurReading reading, Entity entity, ContainmentArea area) {
+        if (entity.getVehicle() instanceof TransporterEntity) {
+            facility.security().setTransport(record.id(), true, true);
+            return;
+        }
+        FacilityPos to = errand.destination().orElse(null);
+        if (to == null) {
+            if (reading.asleep()) {
+                facility.security().close(record.id());
+                reset(record.id());
+                facility.log(Severity.INFO, "sedate_done", record.name());
+            }
+            return;
+        }
+        // A transporter puts it down beside the place, and the others lead it right there.
+        double within = reading.asleep() ? Facility.PUT_DOWN_WITHIN : 3 + reading.width();
+        if (Facility.isNear(to, record.lastPosition(), within)) {
+            facility.security().close(record.id());
+            reset(record.id());
+            facility.data().put(record.withAway(area != null && !facility.areas().contains(area, record.lastPosition())));
+            facility.log(Severity.INFO, "bring_done", record.name());
+            return;
+        }
+        followSleep(errand, record, reading, entity, false);
+    }
+
     private boolean isAutomatic(ContainmentArea area) {
         return area.response() == AreaResponse.FACILITY ? facility.security().automaticResponse() : area.response() == AreaResponse.AUTOMATIC;
     }
@@ -125,7 +164,7 @@ final class DinosaurTracker {
     /** A sleeping dinosaur has to be carried. One that wakes up is an ordinary escape again. */
     private void followSleep(Incident incident, DinosaurRecord record, DinosaurReading reading, Entity entity, boolean inside) {
         boolean wanted = reading.asleep() && !inside;
-        if (incident.quiet() && !incident.transfer() && !reading.asleep() && !inside) {
+        if (incident.quiet() && !incident.ordered() && !reading.asleep() && !inside) {
             facility.log(Severity.ALERT, "woke_up", record.name());
         }
         facility.security().setTransport(record.id(), wanted, incident.quiet() && reading.asleep());

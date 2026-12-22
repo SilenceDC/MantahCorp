@@ -85,7 +85,15 @@ final class EscortDinosaurGoal extends Goal {
         }
         robot.getLookControl().setLookAt(dinosaur, 30, robot.getMaxHeadXRot());
 
-        if (home != null && (stuck || Math.abs(home.y - dinosaur.getY()) > OTHER_LEVEL) && putToSleep(facility, dinosaur)) {
+        if (incident.sedate()) {
+            // Closer if there is no clear shot from here.
+            if (!facility.gateway().read(dinosaur).asleep() && !putToSleep(dinosaur)) {
+                go(facility, dinosaur.position(), 4 + dinosaur.getBbWidth() / 2);
+            }
+            return;
+        }
+        if (home != null && (stuck || Math.abs(home.y - dinosaur.getY()) > OTHER_LEVEL)
+                && facility.security().canTransport(dinosaur.getUUID()) && putToSleep(dinosaur)) {
             return;
         }
         double reach = DRIVE_RANGE + dinosaur.getBbWidth();
@@ -110,10 +118,10 @@ final class EscortDinosaurGoal extends Goal {
         }
     }
 
-    /** A dinosaur that cannot walk home has to be carried, if there is a transporter for it. True while it aims. */
-    private boolean putToSleep(Facility facility, Entity dinosaur) {
+    /** By order, or because it cannot walk home and has to be carried. True while it aims. */
+    private boolean putToSleep(Entity dinosaur) {
         if (!(robot instanceof BradXEntity shooter) || !(dinosaur instanceof LivingEntity target)
-                || shooter.isSubdued(target) || !facility.security().canTransport(dinosaur.getUUID())) {
+                || shooter.isSubdued(target)) {
             return false;
         }
         if (shootAt == 0) {
