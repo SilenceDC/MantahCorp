@@ -12,6 +12,7 @@ An unofficial fan project inspired by Mantah Corp from *Jurassic World: Camp Cre
 ## Requirements
 
 Minecraft 1.21.1, NeoForge 21.1.267, Java 21, GeckoLib 4.9.5, Jurassic Reborn 1.4.2 and Citadel 2.7.1.
+Clients also need JEI 19.21 or newer for 1.21.1, because Jurassic Reborn 1.4.2 will not start without it.
 
 ## Building
 

@@ -1,12 +1,14 @@
 package com.silencedc.mantahcorp.test;
 
 import com.silencedc.mantahcorp.MantahCorp;
+import com.silencedc.mantahcorp.client.tablet.TabletLayout;
 import com.silencedc.mantahcorp.client.tablet.TabletScreen;
 import com.silencedc.mantahcorp.containment.ContainmentArea;
 import com.silencedc.mantahcorp.core.FacilityPos;
 import com.silencedc.mantahcorp.facility.Facility;
 import com.silencedc.mantahcorp.facility.FacilityEvents;
 import com.silencedc.mantahcorp.registry.ModItems;
+import com.silencedc.mantahcorp.security.Incident;
 import com.silencedc.mantahcorp.security.UnitType;
 import com.silencedc.mantahcorp.tablet.TabletSection;
 import net.minecraft.client.Minecraft;
@@ -108,6 +110,15 @@ public final class ScreenshotTour {
                         () -> photograph(view.name + "_" + section.name().toLowerCase(Locale.ROOT)));
             }
         }
+        add("open alerts again", () -> tablet() != null, () -> tablet().open(TabletSection.ALERTS));
+        add("click the incident", () -> tablet().isLoaded(), () -> {
+            TabletLayout layout = TabletLayout.compute(tablet().width, tablet().height);
+            tablet().mouseClicked(layout.list().x() + 10, layout.list().y() + 10, 0);
+            tablet().mouseClicked(layout.footer().right() - 10, layout.footer().y() + 5, 0);
+        });
+        add("wait for the server to stand down", () -> FacilityEvents.facility().security().incidents().stream()
+                .allMatch(incident -> incident.state() == Incident.State.STOOD_DOWN), () -> wait = 20);
+        add("photograph stand down", () -> true, () -> photograph("stand_down"));
         add("finish", () -> true, () -> {
             MantahCorp.LOGGER.info("Screenshot tour complete");
             wait = 20;

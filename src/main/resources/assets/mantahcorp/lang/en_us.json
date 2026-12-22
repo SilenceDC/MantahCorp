@@ -46,7 +46,7 @@
   "tablet.mantahcorp.area.breach": "%s escaped",
   "tablet.mantahcorp.area.detail": "%s assigned | %s x %s blocks | from %s",
   "tablet.mantahcorp.connecting": "Connecting...",
-  "tablet.mantahcorp.dinosaur.detail": "%s | %s/%s HP | %s%% grown | %s | %s",
+  "tablet.mantahcorp.dinosaur.detail": "%s | %s | %s/%s HP | %s | %s%% grown",
   "tablet.mantahcorp.empty.activity": "No activity yet.",
   "tablet.mantahcorp.empty.alerts": "No dinosaurs have escaped.",
   "tablet.mantahcorp.empty.dashboard": "No activity yet.",

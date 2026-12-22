@@ -72,8 +72,8 @@ final class TabletViews {
         String area = d.areaId().map(facility.data()::area).map(ContainmentArea::name).orElse("-");
         return new TabletRow(Optional.of(d.id()),
                 Component.literal(d.name() + "  " + d.tag()),
-                text("dinosaur.detail", d.speciesName(), Math.round(d.health()), Math.round(d.maxHealth()),
-                        d.growthPercent(), area, position(d.lastPosition())),
+                text("dinosaur.detail", d.speciesName(), position(d.lastPosition()), Math.round(d.health()),
+                        Math.round(d.maxHealth()), area, d.growthPercent()),
                 text("status." + status), tone);
     }
 
