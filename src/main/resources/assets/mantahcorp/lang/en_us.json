@@ -13,6 +13,8 @@
   "command.mantahcorp.response_set": "Escape response is now %s",
   "command.mantahcorp.status": "Dinosaurs: %s registered, %s loaded. Units: %s. Areas: %s. Escapes: %s. Response: %s.",
   "command.mantahcorp.unregistered": "Removed %s from the registry",
+  "entity.mantahcorp.brad": "B.R.A.D.",
+  "item.mantahcorp.brad": "B.R.A.D.",
   "item.mantahcorp.command_tablet": "Command Tablet",
   "itemGroup.mantahcorp": "MantahCorp",
   "log.mantahcorp.access_changed": "%s now has %s access",
@@ -36,6 +38,11 @@
   "log.mantahcorp.unit_released_unavailable": "%s left the search for %s: offline",
   "log.mantahcorp.unit_released_unreachable": "%s could not reach %s",
   "log.mantahcorp.unregistered": "%s (%s) removed from the registry",
+  "message.mantahcorp.unit.denied": "%s does not take orders from you",
+  "message.mantahcorp.unit.follow": "%s is following you",
+  "message.mantahcorp.unit.sit": "%s sits down",
+  "message.mantahcorp.unit.stand": "%s stands up",
+  "message.mantahcorp.unit.stay": "%s will stay here",
   "tablet.mantahcorp.access.admin": "Administrator",
   "tablet.mantahcorp.access.none": "No access",
   "tablet.mantahcorp.access.security": "Security access",
@@ -82,6 +89,7 @@
   "tablet.mantahcorp.status.out_of_range": "Out of range",
   "tablet.mantahcorp.status.responding": "Responding",
   "tablet.mantahcorp.status.secure": "Secure",
+  "tablet.mantahcorp.status.standby": "Standby",
   "tablet.mantahcorp.status.unassigned": "Unassigned",
   "tablet.mantahcorp.unit.detail": "Battery %s%% | %s"
 }

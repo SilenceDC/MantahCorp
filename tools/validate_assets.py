@@ -47,8 +47,27 @@ for text in sources.values():
         check((ASSETS / f"models/item/{name}.json").is_file(), f"item {name}: missing model")
         check(f"item.mantahcorp.{name}" in lang, f"item {name}: missing name")
 
+# Every entity has a name, a model, a texture and animations that only move bones it has.
+for text in sources.values():
+    for name in re.findall(r'TYPES\.register\("(\w+)"', text):
+        check(f"entity.mantahcorp.{name}" in lang, f"entity {name}: missing name")
+        check((ASSETS / f"textures/entity/{name}.png").is_file(), f"entity {name}: missing texture")
+        geometry = documents.get(ASSETS / f"geo/entity/{name}.geo.json")
+        clips = documents.get(ASSETS / f"animations/entity/{name}.animation.json")
+        check(geometry and clips, f"entity {name}: missing model or animations")
+        if geometry and clips:
+            bones = geometry["minecraft:geometry"][0]["bones"]
+            names = {bone["name"] for bone in bones}
+            for bone in bones:
+                check(bone.get("parent", bone["name"]) in names, f"entity {name}: unknown parent of {bone['name']}")
+            for clip, data in clips["animations"].items():
+                for bone in data["bones"]:
+                    check(bone in names, f"entity {name}: animation {clip} moves unknown bone {bone}")
+            for clip in re.findall(r'thenLoop\("(\w+)"\)', "".join(sources.values())):
+                check(clip in clips["animations"], f"entity {name}: missing animation {clip}")
+
 # Literal translation keys exist.
-prefixes = ("tablet.mantahcorp.", "command.mantahcorp.", "log.mantahcorp.", "item.mantahcorp.", "itemGroup.mantahcorp")
+prefixes = ("tablet.mantahcorp.", "command.mantahcorp.", "log.mantahcorp.", "item.mantahcorp.", "itemGroup.mantahcorp", "message.mantahcorp.")
 for path, text in sources.items():
     for key in re.findall(r'translatable\("([\w.]+)"\s*[,)]', text):
         check(key in lang or not key.startswith(prefixes), f"{path.name}: missing translation {key}")

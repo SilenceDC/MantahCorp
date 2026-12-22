@@ -1,6 +1,7 @@
 package com.silencedc.mantahcorp.registry;
 
 import com.silencedc.mantahcorp.MantahCorp;
+import com.silencedc.mantahcorp.robot.RobotItem;
 import com.silencedc.mantahcorp.tablet.CommandTabletItem;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -18,6 +19,9 @@ public final class ModItems {
 
     public static final DeferredItem<CommandTabletItem> COMMAND_TABLET = ITEMS.registerItem("command_tablet",
             CommandTabletItem::new, new Item.Properties().stacksTo(1));
+
+    public static final DeferredItem<RobotItem> BRAD = ITEMS.registerItem("brad",
+            properties -> new RobotItem(ModEntities.BRAD, properties), new Item.Properties().stacksTo(1));
 
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("main",
             () -> CreativeModeTab.builder()

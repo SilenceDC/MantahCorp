@@ -1,0 +1,80 @@
+package com.silencedc.mantahcorp.client.robot;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.silencedc.mantahcorp.MantahCorp;
+import com.silencedc.mantahcorp.robot.BradEntity;
+import com.silencedc.mantahcorp.robot.RobotStance;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.util.Mth;
+import software.bernie.geckolib.animation.AnimationState;
+import software.bernie.geckolib.cache.object.GeoBone;
+import software.bernie.geckolib.constant.DataTickets;
+import software.bernie.geckolib.model.DefaultedEntityGeoModel;
+import software.bernie.geckolib.model.data.EntityModelData;
+import software.bernie.geckolib.renderer.GeoEntityRenderer;
+
+public final class BradRenderer extends GeoEntityRenderer<BradEntity> {
+    private static final int EYES_IDLE = 0xFFF4FBFF;
+    private static final int EYES_WORKING = 0xFF4FE3FF;
+    private static final int EYES_ALERT = 0xFFFF2A1E;
+    private static final int EYES_CHARGING = 0xFF5CFF7A;
+
+    public BradRenderer(EntityRendererProvider.Context context) {
+        super(context, new Model());
+        shadowRadius = 0.7F;
+    }
+
+    /**
+     * The eyes are drawn at full brightness in the color of the robot's state. Doing it here, on the
+     * one bone that needs it, avoids drawing the whole robot a second time for a glow layer.
+     */
+    @Override
+    public void renderRecursively(PoseStack poseStack, BradEntity brad, GeoBone bone, RenderType renderType, MultiBufferSource bufferSource,
+                                  VertexConsumer buffer, boolean isReRender, float partialTick, int packedLight, int packedOverlay, int colour) {
+        if (bone.getName().equals("eyes")) {
+            packedLight = LightTexture.FULL_BRIGHT;
+            colour = eyeColor(brad);
+        }
+        super.renderRecursively(poseStack, brad, bone, renderType, bufferSource, buffer, isReRender, partialTick, packedLight, packedOverlay, colour);
+    }
+
+    private static int eyeColor(BradEntity brad) {
+        if (brad.isAlert()) {
+            return EYES_ALERT;
+        }
+        return switch (brad.stance()) {
+            case CHARGING -> EYES_CHARGING;
+            case SITTING -> EYES_IDLE;
+            case STANDING -> EYES_WORKING;
+        };
+    }
+
+    private static final class Model extends DefaultedEntityGeoModel<BradEntity> {
+        Model() {
+            super(MantahCorp.id("brad"));
+        }
+
+        /** Turning to look is shared between neck and head, on bones that no animation touches. */
+        @Override
+        public void setCustomAnimations(BradEntity brad, long instanceId, AnimationState<BradEntity> state) {
+            EntityModelData look = state.getData(DataTickets.ENTITY_MODEL_DATA);
+            boolean still = brad.stance() == RobotStance.CHARGING;
+            float yaw = still ? 0 : Mth.clamp(look.netHeadYaw(), -70, 70) * Mth.DEG_TO_RAD;
+            float pitch = still ? 0 : Mth.clamp(look.headPitch(), -40, 30) * Mth.DEG_TO_RAD;
+            turn("neck_look", yaw * 0.45F, pitch * 0.3F);
+            turn("head_look", yaw * 0.55F, pitch * 0.7F);
+        }
+
+        private void turn(String name, float yaw, float pitch) {
+            GeoBone bone = getAnimationProcessor().getBone(name);
+            if (bone != null) {
+                bone.setRotY(yaw);
+                bone.setRotX(pitch);
+            }
+        }
+    }
+}

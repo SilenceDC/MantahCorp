@@ -7,7 +7,10 @@ import com.silencedc.mantahcorp.containment.ContainmentArea;
 import com.silencedc.mantahcorp.core.FacilityPos;
 import com.silencedc.mantahcorp.facility.Facility;
 import com.silencedc.mantahcorp.facility.FacilityEvents;
+import com.silencedc.mantahcorp.registry.ModEntities;
 import com.silencedc.mantahcorp.registry.ModItems;
+import com.silencedc.mantahcorp.robot.BradEntity;
+import com.silencedc.mantahcorp.robot.RobotStance;
 import com.silencedc.mantahcorp.security.Incident;
 import com.silencedc.mantahcorp.security.UnitType;
 import com.silencedc.mantahcorp.tablet.TabletSection;
@@ -59,6 +62,7 @@ public final class ScreenshotTour {
 
     private static final Queue<Step> STEPS = new ArrayDeque<>();
     private static int wait;
+    private static volatile BlockPos studio;
     private static int stuck;
 
     static {
@@ -92,6 +96,7 @@ public final class ScreenshotTour {
             wait = 200; // Long enough to confirm the escape and render the dinosaurs.
         });
         add("photograph world", () -> true, () -> photograph("world"));
+        photographBrads();
         add("use tablet", () -> minecraft().player.getMainHandItem().is(ModItems.COMMAND_TABLET.get()),
                 () -> minecraft().gameMode.useItem(minecraft().player, InteractionHand.MAIN_HAND));
         for (View view : VIEWS) {
@@ -123,6 +128,86 @@ public final class ScreenshotTour {
             MantahCorp.LOGGER.info("Screenshot tour complete");
             wait = 20;
             add("quit", () -> true, () -> minecraft().stop());
+        });
+    }
+
+    /** Portraits against the sky, each a still robot in one state, then one walking and running past. */
+    private static void photographBrads() {
+        add("line up B.R.A.D.s", () -> true, () -> {
+            onServer(player -> {
+                ServerLevel level = player.serverLevel();
+                BlockPos at = player.blockPosition().offset(0, 0, -200);
+                studio = at;
+                portrait(level, at, 0, 60, RobotStance.STANDING, false);
+                portrait(level, at, 20, 60, RobotStance.SITTING, false);
+                portrait(level, at, 40, 60, RobotStance.CHARGING, false);
+                portrait(level, at, 60, 60, RobotStance.STANDING, true);
+                portrait(level, at, 80, 90, RobotStance.STANDING, false);
+                portrait(level, at, 100, 200, RobotStance.STANDING, false);
+                portrait(level, at, 120, 0, RobotStance.STANDING, false);
+            });
+            wait = 20;
+        });
+        String[] names = {"idle", "sitting", "charging", "alert", "side", "back", "front"};
+        for (int i = 0; i < names.length; i++) {
+            int x = i * 20;
+            String name = names[i];
+            add("walk to " + name, () -> true, () -> {
+                camera(x, 3.4);
+                minecraft().options.hideGui = true;
+                wait = 60; // Chunks and models load, and animations blend in.
+            });
+            add("photograph " + name, () -> true, () -> photograph("brad_" + name));
+        }
+        for (boolean run : new boolean[]{false, true}) {
+            String name = run ? "run" : "walk";
+            add("send past at a " + name, () -> true, () -> {
+                onServer(player -> {
+                    BradEntity brad = brad(player.serverLevel(), studio.offset(150, 0, 0), -90);
+                    brad.goalSelector.removeAllGoals(goal -> true);
+                    player.serverLevel().addFreshEntity(brad);
+                    brad.getNavigation().moveTo(studio.getX() + 175, studio.getY(), studio.getZ(), run ? BradEntity.RUN_FACTOR : 1);
+                });
+                camera(run ? 159 : 153, 3.4);
+                wait = run ? 28 : 26;
+            });
+            for (int i = 0; i < 4; i++) {
+                String frame = "brad_" + name + "_" + i;
+                add("photograph " + frame, () -> true, () -> {
+                    photograph(frame);
+                    wait = 2;
+                });
+            }
+        }
+        add("return", () -> true, () -> {
+            minecraft().options.hideGui = false;
+            onServer(player -> player.teleportTo(player.serverLevel(), studio.getX() + 0.5, studio.getY(), studio.getZ() + 200.5, 0, 0));
+            wait = 60;
+        });
+    }
+
+    private static BradEntity brad(ServerLevel level, BlockPos at, float yaw) {
+        BradEntity brad = ModEntities.BRAD.get().create(level);
+        brad.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, yaw, 0);
+        brad.yBodyRot = yaw;
+        brad.yHeadRot = yaw;
+        return brad;
+    }
+
+    private static void portrait(ServerLevel level, BlockPos at, int x, float yaw, RobotStance stance, boolean alert) {
+        BradEntity brad = brad(level, at.offset(x, 0, 0), yaw);
+        brad.setNoAi(true);
+        brad.setStance(stance);
+        brad.setAlert(alert);
+        level.addFreshEntity(brad);
+    }
+
+    /** Looks at the studio line from the south, slightly from above. */
+    private static void camera(int x, double distance) {
+        onServer(player -> {
+            player.getAbilities().flying = true;
+            player.onUpdateAbilities();
+            player.teleportTo(player.serverLevel(), studio.getX() + x + 0.5, studio.getY() + 0.1, studio.getZ() + 0.5 + distance, 180, 14);
         });
     }
 
