@@ -124,10 +124,10 @@ public final class DomeBuilder {
         switch (workAt(step)) {
             case DIG -> {
                 int y = digging() - 1 - step; // From the top, so nothing falls on what is already empty.
-                int reach = shape.radius() + DomeShape.GAP + 1;
+                int reach = shape.radius() + DomeShape.GAP + 2;
                 for (int x = -reach; x <= reach; x++) {
                     for (int z = -reach; z <= reach; z++) {
-                        if (shape.contains(x, y, z, DomeShape.GAP + 1)) {
+                        if (isRoom(x, y, z) || isAroundRoom(x, y, z)) {
                             cells.add(BlockPos.asLong(x, y, z));
                         }
                     }
@@ -140,6 +140,15 @@ public final class DomeBuilder {
             case FOUNDATION -> shell(0);
             default -> { }
         }
+    }
+
+    private boolean isRoom(int x, int y, int z) {
+        return shape.contains(x, y, z, DomeShape.GAP);
+    }
+
+    /** Touches the room, from the side or from above. */
+    private boolean isAroundRoom(int x, int y, int z) {
+        return isRoom(x + 1, y, z) || isRoom(x - 1, y, z) || isRoom(x, y, z + 1) || isRoom(x, y, z - 1) || isRoom(x, y - 1, z);
     }
 
     private void shell(int y) {
@@ -181,7 +190,7 @@ public final class DomeBuilder {
         if (state.isAir()) {
             return;
         }
-        if (!shape.contains(in.getX(), in.getY(), in.getZ(), DomeShape.GAP)) {
+        if (!isRoom(in.getX(), in.getY(), in.getZ())) {
             // The layer around the hole only has to hold back what would flow or fall in.
             if (!state.getFluidState().isEmpty() || state.getBlock() instanceof FallingBlock) {
                 set(pos, Blocks.STONE.defaultBlockState());

@@ -67,6 +67,7 @@
   "item.mantahcorp.control_remote.help2": "Sneak to clear the selection, or on a sleeping dinosaur to take its chip out.",
   "item.mantahcorp.dome_planner": "Dome Planner",
   "item.mantahcorp.dome_planner.help1": "Use it where the middle of a dome should be",
+  "item.mantahcorp.dome_planner.help3": "Use it in the air to open the last plan again",
   "item.mantahcorp.dome_planner.help2": "In a dome it opens the climate controls",
   "item.mantahcorp.drone": "Containment Drone",
   "item.mantahcorp.keycard": "Keycard",

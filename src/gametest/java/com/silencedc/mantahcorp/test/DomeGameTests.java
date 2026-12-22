@@ -24,12 +24,15 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -45,7 +48,7 @@ import java.util.UUID;
 @GameTestHolder(MantahCorpTests.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class DomeGameTests {
-    private static final BlockPos MIDDLE = new BlockPos(20, 1, 20);
+    private static final BlockPos MIDDLE = new BlockPos(20, 2, 20);
 
     @GameTest(template = "site", batch = "dome_build", timeoutTicks = 1200, skyAccess = true)
     public static void domeIsClosedAndCanBeTakenDown(GameTestHelper helper) {
@@ -60,11 +63,14 @@ public final class DomeGameTests {
                     ContainmentArea area = facility().data().area(dome.area().orElseThrow());
                     helper.assertTrue(area.name().equals("Test") && area.maxX() - area.minX() == 20, "wrong area " + area);
                     helper.assertTrue(leak(helper, dome) == null, "open at " + leak(helper, dome));
+                    var zombie = helper.spawn(EntityType.ZOMBIE, MIDDLE);
+                    helper.assertTrue(!EventHooks.checkSpawnPosition(zombie, helper.getLevel(), MobSpawnType.NATURAL), "monsters may come into the dome");
+                    zombie.discard();
                     helper.assertTrue(facility().domes().remove(id), "not removed");
                 })
                 .thenWaitUntil(() -> helper.assertTrue(facility().domes().dome(id).isEmpty(), "still there"))
                 .thenExecute(() -> {
-                    BlockPos.betweenClosed(new BlockPos(0, 1, 0), new BlockPos(69, 25, 41)).forEach(pos ->
+                    BlockPos.betweenClosed(new BlockPos(0, 2, 0), new BlockPos(69, 25, 41)).forEach(pos ->
                             helper.assertTrue(helper.getBlockState(pos).isAir(), helper.getBlockState(pos) + " left at " + pos));
                     helper.assertTrue(facility().doors().all().isEmpty() && facility().data().areas().isEmpty(), "doors or areas left");
                 })
@@ -76,11 +82,11 @@ public final class DomeGameTests {
     @GameTest(template = "site", batch = "dome_truck", timeoutTicks = 6000, skyAccess = true)
     public static void transporterBringsADinosaurIntoADome(GameTestHelper helper) {
         UUID id = build(helper, "Home", MIDDLE, new DomeShape(17, 14), DomeEntrances.LARGE, false);
-        TransporterEntity truck = helper.spawn(ModEntities.TRANSPORTER.get(), new BlockPos(60, 1, 32));
-        BradEntity driver = helper.spawn(ModEntities.BRAD.get(), new BlockPos(60, 1, 28));
+        TransporterEntity truck = helper.spawn(ModEntities.TRANSPORTER.get(), new BlockPos(60, 2, 32));
+        BradEntity driver = helper.spawn(ModEntities.BRAD.get(), new BlockPos(60, 2, 28));
         driver.drive(truck);
         helper.setDayTime(4000);
-        Mob raptor = (Mob) helper.spawn(BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.fromNamespaceAndPath("jurassicreborn", "velociraptor")), new BlockPos(60, 1, 8));
+        Mob raptor = (Mob) helper.spawn(BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.fromNamespaceAndPath("jurassicreborn", "velociraptor")), new BlockPos(60, 2, 8));
         raptor.setNoAi(true);
         helper.startSequence()
                 .thenWaitUntil(() -> ready(helper, id))
@@ -104,23 +110,23 @@ public final class DomeGameTests {
     @GameTest(template = "site", batch = "dome_nature", timeoutTicks = 1200, skyAccess = true)
     public static void treesMakeWayAndBuildingsStay(GameTestHelper helper) {
         // The wall of the dome passes ten blocks west of the middle.
-        for (int y = 1; y <= 5; y++) {
+        for (int y = 2; y <= 6; y++) {
             helper.setBlock(new BlockPos(9, y, 20), Blocks.OAK_LOG);
         }
-        for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(7, 4, 18), new BlockPos(11, 6, 22))) {
-            int distance = Math.abs(pos.getX() - 9) + Math.abs(pos.getZ() - 20) + Math.max(0, pos.getY() - 5);
+        for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(7, 5, 18), new BlockPos(11, 7, 22))) {
+            int distance = Math.abs(pos.getX() - 9) + Math.abs(pos.getZ() - 20) + Math.max(0, pos.getY() - 6);
             if (distance > 0) {
                 helper.setBlock(pos, Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.DISTANCE, Math.min(distance, 6)));
             }
         }
-        BlockPos built = new BlockPos(20, 1, 10);
+        BlockPos built = new BlockPos(20, 2, 10);
         fill(helper, built, built.above(3), Blocks.BRICKS);
         helper.setBlock(built.above(4), Blocks.CHEST);
         UUID id = build(helper, "Forest", MIDDLE, new DomeShape(10, 8), DomeEntrances.PEOPLE, false);
         helper.startSequence()
                 .thenWaitUntil(() -> ready(helper, id))
                 .thenExecute(() -> {
-                    BlockPos.betweenClosed(new BlockPos(5, 1, 16), new BlockPos(13, 8, 24)).forEach(pos ->
+                    BlockPos.betweenClosed(new BlockPos(5, 2, 16), new BlockPos(13, 9, 24)).forEach(pos ->
                             helper.assertTrue(!helper.getBlockState(pos).is(Blocks.OAK_LOG) && !helper.getBlockState(pos).is(Blocks.OAK_LEAVES), "part of the tree is left at " + pos));
                     for (int y = 0; y <= 3; y++) {
                         helper.assertBlockPresent(Blocks.BRICKS, built.above(y));
@@ -133,9 +139,9 @@ public final class DomeGameTests {
 
     @GameTest(template = "site", batch = "dome_dig", timeoutTicks = 2400, skyAccess = true)
     public static void domeDigsItsOwnRoom(GameTestHelper helper) {
-        fill(helper, new BlockPos(4, 1, 4), new BlockPos(36, 14, 36), Blocks.STONE);
-        fill(helper, new BlockPos(14, 6, 8), new BlockPos(26, 7, 14), Blocks.WATER);
-        fill(helper, new BlockPos(18, 12, 18), new BlockPos(22, 13, 22), Blocks.SAND);
+        fill(helper, new BlockPos(4, 2, 4), new BlockPos(36, 15, 36), Blocks.STONE);
+        fill(helper, new BlockPos(14, 7, 8), new BlockPos(26, 8, 14), Blocks.WATER);
+        fill(helper, new BlockPos(18, 13, 18), new BlockPos(22, 14, 22), Blocks.SAND);
         DomeShape shape = new DomeShape(9, 7);
         UUID id = build(helper, "Deep", MIDDLE, shape, DomeEntrances.PEOPLE, true);
         helper.startSequence()
@@ -143,7 +149,7 @@ public final class DomeGameTests {
                 .thenIdle(60) // Time for anything to flow or fall.
                 .thenExecute(() -> {
                     DomeRecord dome = dome(id);
-                    for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(7, 1, 7), new BlockPos(33, 13, 33))) {
+                    for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(7, 2, 7), new BlockPos(33, 14, 33))) {
                         BlockPos in = pos.subtract(MIDDLE);
                         BlockState state = helper.getBlockState(pos);
                         if (shape.isShell(in.getX(), in.getY(), in.getZ()) || inTunnel(dome, in)) {
@@ -154,7 +160,7 @@ public final class DomeGameTests {
                         }
                     }
                     helper.assertTrue(leak(helper, dome) == null, "open at " + leak(helper, dome));
-                    helper.assertBlockPresent(Blocks.STONE, new BlockPos(20, 13, 6));
+                    helper.assertBlockPresent(Blocks.STONE, new BlockPos(20, 14, 6));
                 })
                 .thenExecute(() -> BatchCleanup.reset(helper.getLevel()))
                 .thenSucceed();
@@ -163,11 +169,11 @@ public final class DomeGameTests {
     @GameTest(template = "site", batch = "dome_climate", timeoutTicks = 200, skyAccess = true)
     public static void everyDomeHasItsOwnClimate(GameTestHelper helper) {
         Domes domes = facility().domes();
-        UUID hot = build(helper, "Hot", new BlockPos(12, 1, 12), new DomeShape(8, 6), DomeEntrances.PEOPLE, false);
-        UUID cold = build(helper, "Cold", new BlockPos(50, 1, 12), new DomeShape(8, 6), DomeEntrances.PEOPLE, false);
-        helper.assertTrue(plan(helper, "Third", new BlockPos(20, 1, 12), new DomeShape(8, 6), DomeEntrances.PEOPLE) == Domes.Plan.OVERLAPS, "built into another dome");
-        helper.assertTrue(plan(helper, "hot", new BlockPos(30, 1, 34), new DomeShape(8, 6), DomeEntrances.PEOPLE) == Domes.Plan.NAME_TAKEN, "same name twice");
-        helper.assertTrue(plan(helper, "Small", new BlockPos(30, 1, 34), new DomeShape(10, 8), DomeEntrances.LARGE) == Domes.Plan.TOO_SMALL, "a gate larger than the dome");
+        UUID hot = build(helper, "Hot", new BlockPos(12, 2, 12), new DomeShape(8, 6), DomeEntrances.PEOPLE, false);
+        UUID cold = build(helper, "Cold", new BlockPos(50, 2, 12), new DomeShape(8, 6), DomeEntrances.PEOPLE, false);
+        helper.assertTrue(plan(helper, "Third", new BlockPos(20, 2, 12), new DomeShape(8, 6), DomeEntrances.PEOPLE) == Domes.Plan.OVERLAPS, "built into another dome");
+        helper.assertTrue(plan(helper, "hot", new BlockPos(30, 2, 34), new DomeShape(8, 6), DomeEntrances.PEOPLE) == Domes.Plan.NAME_TAKEN, "same name twice");
+        helper.assertTrue(plan(helper, "Small", new BlockPos(30, 2, 34), new DomeShape(10, 8), DomeEntrances.LARGE) == Domes.Plan.TOO_SMALL, "a gate larger than the dome");
 
         domes.setClimate(hot, dome(hot).climate().with(ClimatePreset.DESERT).with(DomeWeather.SANDSTORM), "Tester");
         domes.setClimate(cold, dome(cold).climate().with(ClimatePreset.ARCTIC).with(DomeWeather.RAIN).withClock(false, 18000), "Tester");

@@ -17,15 +17,21 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Optional;
+
 /** The outline of a planned dome. Only whoever plans it sees it, while the planner is in their hand. */
 final class DomePreview {
-    private record Outline(ClientLevel level, BlockPos center, DomeShape shape, Direction facing, DomeEntrances entrances, boolean fits) {}
+    private record Outline(ClientLevel level, BlockPos center, String name, DomeShape shape, Direction facing, DomeEntrances entrances, boolean fits) {}
 
     @Nullable
     private static Outline outline;
 
-    static void show(ClientLevel level, BlockPos center, DomeShape shape, Direction facing, DomeEntrances entrances, boolean fits) {
-        outline = new Outline(level, center, shape, facing, entrances, fits);
+    static void show(ClientLevel level, BlockPos center, String name, DomeShape shape, Direction facing, DomeEntrances entrances, boolean fits) {
+        outline = new Outline(level, center, name, shape, facing, entrances, fits);
+    }
+
+    static Optional<PlannerScreen> resume() {
+        return Optional.ofNullable(outline).map(o -> new PlannerScreen(o.center, o.name, o.facing));
     }
 
     static void clear() {

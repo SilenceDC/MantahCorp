@@ -753,14 +753,22 @@ public final class ScreenshotTour {
                 player.onUpdateAbilities();
                 player.setItemInHand(InteractionHand.MAIN_HAND, ModItems.DOME_PLANNER.toStack());
             });
-            stand(0, 4.5, 5, 180, 20);
+            stand(0, 0, 3, 180, 30);
             wait = 100;
         });
         add("use the planner", () -> true, () -> {
             BlockPos ground = studio.below();
             minecraft().gameMode.useItemOn(minecraft().player, InteractionHand.MAIN_HAND, new BlockHitResult(ground.getCenter(), Direction.UP, ground, false));
         });
-        add("photograph the planner", () -> minecraft().screen instanceof PlannerScreen, () -> wait = 10);
+        add("step back", () -> minecraft().screen instanceof PlannerScreen, () -> {
+            press("tablet.mantahcorp.dome.look");
+            stand(-6, 12, 44, 176, 14);
+            wait = 60;
+        });
+        add("open the plan again", () -> minecraft().screen == null, () -> {
+            minecraft().gameMode.useItem(minecraft().player, InteractionHand.MAIN_HAND);
+            wait = 10;
+        });
         add("photograph the plan", () -> true, () -> photograph("dome_planner"));
         add("build it", () -> true, () -> press("tablet.mantahcorp.dome.build"));
         add("look from outside", () -> minecraft().screen == null, () -> {

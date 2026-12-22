@@ -110,7 +110,7 @@ public final class PlannerScreen extends Screen {
         if (build != null) {
             build.active = fits() && !name.isBlank();
         }
-        DomePreview.show(minecraft.level, center, new DomeShape(radius, domeHeight), facing, entrances, fits());
+        DomePreview.show(minecraft.level, center, name, new DomeShape(radius, domeHeight), facing, entrances, fits());
     }
 
     @Override

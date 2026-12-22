@@ -19,5 +19,10 @@ public final class DomeScreens {
         Minecraft.getInstance().setScreen(new PlannerScreen(center, name, facing));
     }
 
+    /** Opens the plan whose outline is still shown, if there is one. */
+    public static void resumePlan() {
+        DomePreview.resume().ifPresent(screen -> Minecraft.getInstance().setScreen(screen));
+    }
+
     private DomeScreens() {}
 }

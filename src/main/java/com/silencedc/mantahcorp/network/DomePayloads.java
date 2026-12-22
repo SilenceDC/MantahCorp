@@ -33,8 +33,8 @@ import java.util.UUID;
 
 /** Everything about domes. Registered together with the tablet's payloads. */
 public final class DomePayloads {
-    /** A planner works on the ground in front of you, with some room for a server that is slow to follow. */
-    private static final double PLANNING_REACH = 16;
+    /** One may step back from a planned dome to look at it before it is built, but not leave. */
+    private static final double PLANNING_REACH = 80;
 
     static void register(PayloadRegistrar registrar) {
         // The lambdas keep client classes from loading on a dedicated server.
@@ -60,7 +60,7 @@ public final class DomePayloads {
     }
 
     private static void build(Facility facility, ServerPlayer player, BuildDome p) {
-        if (!facility.accessOf(player).allows(AccessLevel.ADMIN) || !p.center.closerToCenterThan(player.position(), PLANNING_REACH)) {
+        if (!facility.accessOf(player).allows(AccessLevel.ADMIN) || !p.center.closerToCenterThan(player.position(), PLANNING_REACH + p.radius)) {
             tell(player, "denied");
             return;
         }
