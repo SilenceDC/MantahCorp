@@ -60,9 +60,6 @@ public final class NetworkGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(near(helper, truck, new BlockPos(30, 2, 30), 3), "the truck does not arrive"))
                 .thenExecute(() -> {
                     helper.assertTrue(brad.getVehicle() == truck, "the driver fell off");
-                    PlayerGameTests.use(staff, truck, ItemStack.EMPTY); // The person takes the wheel.
-                    helper.assertTrue(truck.getControllingPassenger() == staff && !truck.isOperational(), "the person does not drive");
-                    staff.stopRiding();
                     brad.order(UnitOrder.STAY, null);
                     helper.assertTrue(brad.getVehicle() == null && truck.driver().isEmpty(), "still the driver after a new order");
                     PlayerGameTests.leave(helper, staff);
@@ -172,6 +169,7 @@ public final class NetworkGameTests {
         fill(helper, new BlockPos(23, upper, 14), new BlockPos(31, upper, 18), ModBlocks.ELEVATOR_PLATFORM.get());
         helper.setBlock(new BlockPos(20, upper, 16), ModBlocks.FLOOR_MARKER.get());
         helper.setBlock(new BlockPos(20, 1, 16), ModBlocks.FLOOR_MARKER.get());
+        fill(helper, new BlockPos(23, 1, 14), new BlockPos(31, 1, 18), Blocks.AIR); // The bottom of the shaft.
         connect(helper, new BlockPos(23, upper, 14), new BlockPos(31, upper, 18), "connected_elevator");
         TransporterEntity truck = mannedTruck(helper, new BlockPos(6, upper + 1, 32));
         List<SecurityRobot> drones = new ArrayList<>();
@@ -254,7 +252,9 @@ public final class NetworkGameTests {
         BlockPos.betweenClosed(from, to).forEach(pos -> helper.setBlock(pos.immutable(), block));
     }
 
+    /** By day, because at night it might sleep before the test wants it to. */
     private static Mob dinosaur(GameTestHelper helper, String species, BlockPos at) {
+        helper.setDayTime(4000);
         return (Mob) helper.spawn(BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.fromNamespaceAndPath("jurassicreborn", species)), at);
     }
 

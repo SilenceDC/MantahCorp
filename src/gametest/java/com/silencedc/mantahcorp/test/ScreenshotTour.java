@@ -17,6 +17,7 @@ import com.silencedc.mantahcorp.infrastructure.ElevatorCarEntity;
 import com.silencedc.mantahcorp.registry.ModBlocks;
 import com.silencedc.mantahcorp.registry.ModEntities;
 import com.silencedc.mantahcorp.registry.ModItems;
+import com.silencedc.mantahcorp.robot.BradEntity;
 import com.silencedc.mantahcorp.robot.BradXEntity;
 import com.silencedc.mantahcorp.robot.ChargingStationBlock;
 import com.silencedc.mantahcorp.robot.DroneEntity;
@@ -24,9 +25,11 @@ import com.silencedc.mantahcorp.robot.EmpPulseEntity;
 import com.silencedc.mantahcorp.robot.PatrolRoute;
 import com.silencedc.mantahcorp.robot.RobotStance;
 import com.silencedc.mantahcorp.robot.SecurityRobot;
+import com.silencedc.mantahcorp.robot.TransporterEntity;
 import com.silencedc.mantahcorp.security.Incident;
 import com.silencedc.mantahcorp.security.UnitType;
 import com.silencedc.mantahcorp.tablet.TabletSection;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -47,6 +50,7 @@ import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
@@ -137,6 +141,7 @@ public final class ScreenshotTour {
         photographPulse();
         photographDrones();
         photographInfrastructure();
+        photographTransporter();
         returnHome();
         add("use tablet", () -> minecraft().player.getMainHandItem().is(ModItems.COMMAND_TABLET.get()),
                 () -> minecraft().gameMode.useItem(minecraft().player, InteractionHand.MAIN_HAND));
@@ -589,6 +594,105 @@ public final class ScreenshotTour {
                 }
             }
         }
+    }
+
+    /** The truck alone, driven by hand, and fetching a sleeping tyrannosaur. */
+    private static void photographTransporter() {
+        add("park the truck", () -> true, () -> {
+            minecraft().options.fov().set(50);
+            onServer(player -> {
+                ServerLevel level = player.serverLevel();
+                studio = home.offset(0, 0, -1000);
+                TransporterEntity truck = ModEntities.TRANSPORTER.get().create(level);
+                truck.moveTo(studio.getX() + 0.5, studio.getY(), studio.getZ() + 0.5, 50, 0);
+                level.addFreshEntity(truck);
+                level.setBlockAndUpdate(studio.offset(-12, 0, -4), ModBlocks.TRANSPORTER_STATION.get().defaultBlockState()
+                        .setValue(ChargingStationBlock.FACING, Direction.SOUTH));
+                player.getAbilities().flying = true;
+                player.onUpdateAbilities();
+                player.teleportTo(level, studio.getX() - 1, studio.getY() + 3, studio.getZ() + 12, 180, 14);
+            });
+            minecraft().options.hideGui = true;
+            wait = 80;
+        });
+        add("photograph the truck", () -> true, () -> {
+            photograph("truck_parked");
+            onServer(player -> {
+                player.getAbilities().flying = false;
+                player.onUpdateAbilities();
+                trucks(player).forEach(player::startRiding);
+            });
+            wait = 20;
+        });
+        add("drive", () -> minecraft().player.getVehicle() instanceof TransporterEntity, () -> {
+            minecraft().options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            minecraft().options.keyUp.setDown(true);
+            minecraft().options.keyLeft.setDown(true);
+            wait = 40;
+        });
+        add("photograph driving", () -> true, () -> {
+            photograph("truck_driving");
+            minecraft().options.keyLeft.setDown(false);
+            wait = 20;
+        });
+        add("stop", () -> true, () -> {
+            minecraft().options.keyUp.setDown(false);
+            minecraft().options.setCameraType(CameraType.FIRST_PERSON);
+            double driven = minecraft().player.position().distanceTo(Vec3.atBottomCenterOf(studio));
+            if (driven < 4) {
+                throw new IllegalStateException("The truck only moved %.1f blocks".formatted(driven));
+            }
+            onServer(player -> {
+                player.stopRiding();
+                ServerLevel level = player.serverLevel();
+                Facility facility = FacilityEvents.facility();
+                BlockPos at = studio.offset(60, 0, 0);
+                trucks(player).forEach(truck -> {
+                    truck.moveTo(at.getX() + 14.5, at.getY(), at.getZ() + 0.5, 90, 0);
+                    BradEntity brad = ModEntities.BRAD.get().create(level);
+                    brad.moveTo(at.getX() + 14.5, at.getY(), at.getZ() + 4.5, 180, 0);
+                    level.addFreshEntity(brad);
+                    brad.drive(truck);
+                });
+                ContainmentArea ward = ContainmentArea.between(UUID.randomUUID(), "Ward", level.dimension().location().toString(),
+                        at.getX() - 50, at.getY() - 3, at.getZ() - 12, at.getX() - 26, at.getY() + 20, at.getZ() + 12);
+                facility.addArea(ward);
+                Mob rex = (Mob) BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.fromNamespaceAndPath("jurassicreborn", "tyrannosaurus")).create(level);
+                rex.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 90, 0);
+                level.addFreshEntity(rex);
+                facility.gateway().tranquilize(rex, 1200);
+                facility.register(rex, "Patient").orElseThrow();
+                facility.assign(rex.getUUID(), Optional.of(ward.id()));
+                player.getAbilities().flying = true;
+                player.onUpdateAbilities();
+                player.teleportTo(level, at.getX() + 3, at.getY() + 5, at.getZ() + 14, 180, 18);
+            });
+            wait = 20;
+        });
+        add("wait for the winch", () -> minecraft().level.getEntitiesOfClass(TransporterEntity.class, minecraft().player.getBoundingBox().inflate(30)).stream()
+                .anyMatch(truck -> truck.getPassengers().size() == 2), () -> wait = 10);
+        add("photograph the load", () -> true, () -> {
+            photograph("truck_loaded");
+            onServer(player -> trucks(player).forEach(truck -> player.teleportTo(player.serverLevel(), truck.getX() - 9, truck.getY() + 3, truck.getZ() + 10, -138, 12)));
+            wait = 12;
+        });
+        add("photograph the transport", () -> true, () -> photograph("truck_transport"));
+        add("wait for the ward", () -> FacilityEvents.facility().security().incidents().stream().noneMatch(Incident::quiet), () -> {
+            onServer(player -> {
+                Facility facility = FacilityEvents.facility();
+                facility.data().dinosaurs().stream().filter(record -> record.name().equals("Patient")).map(DinosaurRecord::id).toList().forEach(id -> {
+                    boolean home = facility.isAtHome(id, facility.liveDinosaurs().find(id).orElseThrow().position());
+                    MantahCorp.LOGGER.info("Screenshot tour: patient at home {}", home);
+                    facility.liveDinosaurs().find(id).ifPresent(Entity::discard);
+                    facility.unregister(id);
+                });
+                facility.areaByName("Ward").ifPresent(area -> facility.removeArea(area.id()));
+            });
+        });
+    }
+
+    private static List<TransporterEntity> trucks(ServerPlayer player) {
+        return player.serverLevel().getEntitiesOfClass(TransporterEntity.class, player.getBoundingBox().inflate(80));
     }
 
     private static double studioHeight(int frame) {
