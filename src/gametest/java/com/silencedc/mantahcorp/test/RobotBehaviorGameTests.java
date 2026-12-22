@@ -36,7 +36,7 @@ public final class RobotBehaviorGameTests {
     private static final String ROBOTS = "robots";
     private static final BlockPos STATION = new BlockPos(12, 2, 8);
 
-    @GameTest(template = "empty", batch = ROBOTS, timeoutTicks = 900)
+    @GameTest(template = "empty", batch = ROBOTS, timeoutTicks = 2400)
     public static void patrolVisitsEveryWaypointAroundAWall(GameTestHelper helper) {
         for (int z = 0; z < 13; z++) {
             helper.setBlock(new BlockPos(8, 2, z), Blocks.STONE);

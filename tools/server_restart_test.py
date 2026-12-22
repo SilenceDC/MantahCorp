@@ -33,7 +33,13 @@ class Server:
             if self.process.poll() is not None:
                 break
             time.sleep(0.2)
-        sys.exit(f"::error title=Server restart test::Never saw: {pattern}")
+        self.fail(f"Never saw: {pattern}")
+
+    def fail(self, reason):
+        recent = " | ".join(line[-160:] for line in self.lines[-12:])
+        print(f"::error title=Server restart test::{reason} | last lines: {recent}", flush=True)
+        self.process.kill()
+        sys.exit(1)
 
     def command(self, command, reply=None):
         since = len(self.lines)
@@ -50,7 +56,7 @@ class Server:
             if any(re.search(pattern, line) for line in self.lines[since:]):
                 return
             time.sleep(1)
-        sys.exit(f"::error title=Server restart test::Status never matched: {pattern}")
+        self.fail(f"Status never matched: {pattern}")
 
     def stop(self):
         self.command("stop")

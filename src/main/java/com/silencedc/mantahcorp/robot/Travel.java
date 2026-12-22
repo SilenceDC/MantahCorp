@@ -10,6 +10,7 @@ import net.minecraft.world.phys.Vec3;
 final class Travel {
     enum Status { MOVING, ARRIVED, BLOCKED }
 
+    private static final double DIRECT_APPROACH = 2;
     private static final int CHECK_INTERVAL = 20;
     private static final int SIDESTEP_EVERY = 3;
     private static final int GIVE_UP_AFTER = 9;
@@ -47,6 +48,11 @@ final class Travel {
             stop();
             return Status.ARRIVED;
         }
+        double speed = run ? robot.runFactor() : 1;
+        // Paths end on block centers, up to a block short. Walk the rest straight.
+        if (distance < DIRECT_APPROACH && robot.getNavigation().isDone()) {
+            robot.getMoveControl().setWantedPosition(target.x, target.y, target.z, speed);
+        }
         if (--checkIn > 0 && run == ran) {
             return Status.MOVING;
         }
@@ -63,7 +69,6 @@ final class Travel {
         }
         lastTarget = target;
 
-        double speed = run ? robot.runFactor() : 1;
         if (stalled > 0 && stalled % SIDESTEP_EVERY == 0) {
             Vec3 aside = DefaultRandomPos.getPos(robot, 5, 3);
             if (aside != null) {

@@ -17,7 +17,11 @@ if level == "error":
         if INTERESTING.search(line):
             keep.update(range(i, min(len(lines), i + 3)))
     # Failed in-game tests go first, so a long log never hides them.
-    failed = [line for line in lines if "LogTestReporter" in line]
+    failed = [line for line in lines if "LogTestReporter" in line or "Server load" in line or line.startswith("::error")]
+    for i, line in enumerate(lines):
+        if "Minecraft Crash Report" in line:
+            failed += lines[i:i + 40]
+            break
     lines = failed + [lines[i] for i in sorted(keep)]
 text = "\n".join(line[:400] for line in lines)
 chunks = [text[i:i + CHUNK] for i in range(0, len(text), CHUNK)]
