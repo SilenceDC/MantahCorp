@@ -64,23 +64,19 @@ public final class DroneRenderer extends RobotRenderer<DroneEntity> {
         // By the clock of the world, so all sides of a ring blink together.
         long time = drone.level().getGameTime();
         float strength = blink((int) (time % 16)) ? 0.9F + 0.1F * Mth.sin((time % 200 + partialTick) * 1.7F) : 0.4F;
-        int color = FastColor.ARGB32.colorFromFloat(1, strength, strength, strength);
+        int color = FastColor.ARGB32.colorFromFloat(strength, 1, 1, 1);
         float from = -(time % 40 + partialTick) / 40;
         float until = from + (float) to.horizontalDistance() / TILE;
         float bottom = TOP - drone.barrierDrop();
         float x = (float) to.x;
         float y = (float) to.y;
         float z = (float) to.z;
-        VertexConsumer buffer = buffers.getBuffer(RenderType.eyes(BARRIER));
+        // Blended and not added like the eyes: added to green grass, orange light would look yellow.
+        VertexConsumer buffer = buffers.getBuffer(RenderType.entityTranslucentEmissive(BARRIER));
         corner(buffer, pose, 0, bottom, 0, from, 1, color);
         corner(buffer, pose, x, bottom + y, z, until, 1, color);
         corner(buffer, pose, x, TOP + y, z, until, 0, color);
         corner(buffer, pose, 0, TOP, 0, from, 0, color);
-        // And from the other side.
-        corner(buffer, pose, 0, TOP, 0, from, 0, color);
-        corner(buffer, pose, x, TOP + y, z, until, 0, color);
-        corner(buffer, pose, x, bottom + y, z, until, 1, color);
-        corner(buffer, pose, 0, bottom, 0, from, 1, color);
     }
 
     private static void corner(VertexConsumer buffer, PoseStack.Pose pose, float x, float y, float z, float u, float v, int color) {

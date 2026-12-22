@@ -127,8 +127,8 @@ def control():
 
 
 def drone():
-    """The energy barrier, on black because it is drawn as light, and puffs of gas."""
-    w, h, art = 64, 128, Image.new("RGB", (64, 128))
+    """The energy barrier, and puffs of gas."""
+    w, h, art = 64, 128, Image.new("RGBA", (64, 128))
     for y in range(h):
         for x in range(w):
             light = .10 + .05 * math.sin(2 * math.pi * (x / w * 2 + y / h * 5))
@@ -138,8 +138,9 @@ def drone():
                 gap = abs(y - middle)
                 light += 1.1 * math.exp(-(gap / 1.3) ** 2) + .38 * math.exp(-gap / 5)
             light *= 1 - .10 * (x % 16 == 0)
-            art.putpixel((x, y), tuple(round(min(1, c * light + max(0, light - 1) * .5) * 255) for c in (1.0, .36, .03)))
-    art.convert("RGBA").save(OUT / "entity/barrier.png")
+            hot = max(0, min(1, light - .55))
+            art.putpixel((x, y), tuple(round(255 * (c + (1 - c) * hot * .7)) for c in (1.0, .42, .04)) + (round(255 * min(1, light)),))
+    art.save(OUT / "entity/barrier.png")
 
     for frame in range(3):
         state, puff = random.Random(70 + frame), Image.new("L", (32, 32))
