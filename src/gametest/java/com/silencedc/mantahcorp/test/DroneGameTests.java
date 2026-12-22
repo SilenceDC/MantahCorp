@@ -273,6 +273,14 @@ public final class DroneGameTests {
 
     private static String route(GameTestHelper helper, DroneEntity drone) {
         var path = drone.getNavigation().getPath();
+        StringBuilder probe = new StringBuilder("\n");
+        for (BlockPos to : List.of(new BlockPos(4, 5, 11), new BlockPos(5, 3, 12), new BlockPos(6, 3, 11), new BlockPos(7, 3, 11), new BlockPos(8, 3, 11),
+                new BlockPos(9, 3, 11), new BlockPos(10, 3, 11), new BlockPos(12, 3, 11), new BlockPos(12, 5, 7), new BlockPos(12, 5, 3))) {
+            var way = drone.getNavigation().createPath(helper.absolutePos(to), 0);
+            probe.append(to.toShortString()).append(way == null ? " null" : way.canReach() ? " ok " + way.getNodeCount() : " no, ends " + way.getEndNode().asBlockPos().subtract(helper.absolutePos(BlockPos.ZERO)).toShortString())
+                    .append(helper.getBlockState(to).isAir() ? "" : " NOT AIR").append("; ");
+        }
+        if (true) return probe.toString();
         return path == null ? "no path" : "%s of %s, reaches %s: %s".formatted(path.getNextNodeIndex(), path.getNodeCount(), path.canReach(),
                 java.util.stream.IntStream.range(0, path.getNodeCount()).mapToObj(i -> path.getNodePos(i).subtract(helper.absolutePos(BlockPos.ZERO)).toShortString()).toList());
     }
