@@ -20,7 +20,7 @@ final class ElevatorTravel implements Travel {
     private static final int LOOK_INTERVAL = 40;
     private static final int PATIENCE = 1200;
     /** A robot that cannot get in must not keep the car from everybody else. */
-    private static final int BOARDING_PATIENCE = 200;
+    private static final int BOARDING_PATIENCE = 300;
     private static final int RETRY_AFTER_FAILURE = 600;
 
     private final SecurityRobot robot;
@@ -153,8 +153,9 @@ final class ElevatorTravel implements Travel {
     /** Robots spread out in the car, each always in the same place. */
     private Vec3 spot(ElevatorRecord elevator) {
         AABB car = elevator.car().box();
-        double roomX = Math.max(0, car.getXsize() / 2 - 1.6);
-        double roomZ = Math.max(0, car.getZsize() / 2 - 1.6);
+        double margin = Math.max(1.6, robot.roomAlong() / 2);
+        double roomX = Math.max(0, car.getXsize() / 2 - margin);
+        double roomZ = Math.max(0, car.getZsize() / 2 - margin);
         double angle = robot.getUUID().hashCode();
         return new Vec3(car.getCenter().x + Math.cos(angle) * roomX, car.minY + 1, car.getCenter().z + Math.sin(angle) * roomZ);
     }

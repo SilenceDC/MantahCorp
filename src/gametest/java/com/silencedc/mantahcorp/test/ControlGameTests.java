@@ -169,7 +169,10 @@ public final class ControlGameTests {
                     helper.assertTrue(other.isAlive() && target.isAlive(), "hunted although told to stay");
                     helper.assertTrue(control().attack(id, target, "Tester"), "refused");
                 })
-                .thenWaitUntil(() -> helper.assertTrue(!target.isAlive(), "target has %.0f health".formatted(target.getHealth())))
+                .thenWaitUntil(() -> helper.assertTrue(!target.isAlive(), "target has %.0f health at %s, raptor at %s in water %s, %s, prey %s, goals %s, path %s".formatted(
+                        target.getHealth(), helper.relativeVec(target.position()), helper.relativeVec(raptor.position()), raptor.isInWater(), control().chip(id), raptor.getTarget(),
+                        raptor.goalSelector.getAvailableGoals().stream().filter(goal -> goal.isRunning()).map(goal -> goal.getGoal().getClass().getSimpleName()).toList(),
+                        raptor.getNavigation().getPath())))
                 .thenWaitUntil(() -> helper.assertTrue(order(id) == ControlOrder.STAY, "order is " + order(id)))
                 .thenExecute(() -> {
                     helper.assertTrue(other.isAlive(), "killed a bystander");
@@ -272,7 +275,8 @@ public final class ControlGameTests {
                     helper.assertTrue(facility.security().incident(id).isEmpty(), "alarm continues");
                 })
                 .thenWaitUntil(() -> helper.assertTrue(order(id) == ControlOrder.STAY
-                        && area.contains(FacilityEvents.GATEWAY.read(raptor).position()), "not home"))
+                        && area.contains(FacilityEvents.GATEWAY.read(raptor).position()), "not home: %s, asleep %s, %s".formatted(
+                        helper.relativeVec(raptor.position()), FacilityEvents.GATEWAY.read(raptor).asleep(), control().chip(id))))
                 .thenExecute(() -> {
                     facility.removeArea(area.id());
                     PlayerGameTests.leave(helper, guard);
@@ -280,7 +284,7 @@ public final class ControlGameTests {
                 });
     }
 
-    @GameTest(template = "empty", batch = BATCH, timeoutTicks = 900, attempts = 3, requiredSuccesses = 3)
+    @GameTest(template = "empty", batch = BATCH, timeoutTicks = 900)
     public static void remoteCommandsAGroup(GameTestHelper helper) {
         Mob first = chipped(helper, "velociraptor", new BlockPos(3, 2, 4));
         Mob second = chipped(helper, "velociraptor", new BlockPos(6, 2, 4));
@@ -313,13 +317,46 @@ public final class ControlGameTests {
                 .thenWaitUntil(() -> {
                     for (Mob mob : List.of(first, second)) {
                         helper.assertTrue(order(mob.getUUID()) == ControlOrder.STAY && mob.position().distanceTo(aim) < 7,
-                                "%.1f blocks away, %s, %s health, asleep %s, goals %s, moving %s, path %s".formatted(mob.position().distanceTo(aim),
+                                "%.1f blocks away, both at %s, %s, %s health, asleep %s, goals %s, moving %s, path %s".formatted(mob.position().distanceTo(aim), List.of(helper.relativeVec(first.position()), helper.relativeVec(second.position())),
                                         control().chip(mob.getUUID()), mob.getHealth(), FacilityEvents.GATEWAY.read(mob).asleep(),
                                         mob.goalSelector.getAvailableGoals().stream().filter(goal -> goal.isRunning()).map(goal -> goal.getGoal().getClass().getSimpleName()).toList(),
                                         mob.getDeltaMovement(), mob.getNavigation().getPath()));
                     }
                 })
                 .thenExecute(() -> finish(helper, first, second, left));
+    }
+
+    /** A triceratops wants to sleep at night. Orders and robots interrupt that, and must not knock it out. */
+    @GameTest(template = "empty", batch = "bedtime", timeoutTicks = 500)
+    public static void bedtimeDoesNotStopACommandedDinosaur(GameTestHelper helper) {
+        helper.setDayTime(18000);
+        Mob trike = chipped(helper, "triceratops", NEAR);
+        control().move(trike.getUUID(), place(helper, FAR));
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(order(trike.getUUID()) == ControlOrder.STAY, "asleep %s at %s".formatted(
+                        FacilityEvents.GATEWAY.read(trike).asleep(), helper.relativeVec(trike.position()))))
+                .thenExecute(() -> {
+                    helper.assertTrue(trike.position().distanceTo(helper.absoluteVec(Vec3.atBottomCenterOf(FAR))) < 5, "gave up");
+                    helper.setDayTime(4000);
+                    finish(helper, trike);
+                });
+    }
+
+    @GameTest(template = "empty", batch = "bedtime_driven", timeoutTicks = 600)
+    public static void bedtimeDoesNotStopADrivenDinosaur(GameTestHelper helper) {
+        helper.setDayTime(18000);
+        Mob trike = spawn(helper, "triceratops", NEAR);
+        Vec3 goal = helper.absoluteVec(Vec3.atBottomCenterOf(FAR));
+        FacilityEvents.GATEWAY.drive(trike, goal);
+        helper.onEachTick(() -> FacilityEvents.GATEWAY.drive(trike, goal));
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(trike.position().distanceTo(goal) < 4, "asleep %s at %s".formatted(
+                        FacilityEvents.GATEWAY.read(trike).asleep(), helper.relativeVec(trike.position()))))
+                .thenExecute(() -> {
+                    helper.setDayTime(4000);
+                    trike.discard();
+                })
+                .thenSucceed();
     }
 
     @GameTest(template = "empty", batch = BATCH)

@@ -3,6 +3,7 @@ package com.silencedc.mantahcorp.infrastructure;
 import com.silencedc.mantahcorp.core.BlockArea;
 import com.silencedc.mantahcorp.facility.FacilityEvents;
 import com.silencedc.mantahcorp.registry.ModEntities;
+import com.silencedc.mantahcorp.robot.SecurityRobot;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -21,6 +22,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -261,6 +263,13 @@ public class ElevatorCarEntity extends Entity implements IEntityWithComplexSpawn
         for (Entity entity : passengers(cabin.expandTowards(0, -Math.abs(up), 0).inflate(0.01))) {
             if (entity instanceof Player player) {
                 carryPlayer(player, floor);
+            } else if (entity.getControllingPassenger() instanceof Player driver) {
+                // A client moves the vehicle its player drives, just like the player.
+                if (driver instanceof ServerPlayer serverPlayer) {
+                    serverPlayer.connection.aboveGroundVehicleTickCount = 0;
+                } else if (driver.isLocalPlayer()) {
+                    carryOther(entity, floor, up);
+                }
             } else if (!level().isClientSide) {
                 carryOther(entity, floor, up);
             }
@@ -288,6 +297,11 @@ public class ElevatorCarEntity extends Entity implements IEntityWithComplexSpawn
                 entity.setPos(entity.getX(), floor, entity.getZ());
                 entity.yo = before;
                 entity.yOld = before;
+                for (Entity rider : entity.getPassengers()) {
+                    entity.positionRider(rider);
+                    rider.yo = rider.getY() + before - floor;
+                    rider.yOld = rider.yo;
+                }
             }
         }
     }
@@ -311,6 +325,10 @@ public class ElevatorCarEntity extends Entity implements IEntityWithComplexSpawn
         double y = flying ? Math.max(floor, entity.getY() + up) : floor;
         Vec3 at = inside(entity);
         entity.setPos(at.x, y, at.z);
+        if (entity instanceof Mob animal && !(animal instanceof SecurityRobot)) {
+            // It planned its way on the old floor, and would follow it over the edge of the new one.
+            animal.getNavigation().stop();
+        }
         if (!flying) {
             entity.setDeltaMovement(entity.getDeltaMovement().multiply(1, 0, 1));
             entity.setOnGround(true);

@@ -33,8 +33,14 @@ public final class Incident {
             Codec.LONG.fieldOf("opened_at").forGetter(Incident::openedAt),
             ResponsePlan.CODEC.fieldOf("plan").forGetter(Incident::plan),
             State.CODEC.fieldOf("state").forGetter(Incident::state),
-            FacilityPos.CODEC.fieldOf("position").forGetter(Incident::position)
-    ).apply(i, Incident::new));
+            FacilityPos.CODEC.fieldOf("position").forGetter(Incident::position),
+            // Added in 0.8.0.
+            Codec.BOOL.optionalFieldOf("quiet", false).forGetter(Incident::quiet)
+    ).apply(i, (dinosaur, openedAt, plan, state, position, quiet) -> {
+        Incident incident = new Incident(dinosaur, openedAt, plan, state, position);
+        incident.quiet = quiet;
+        return incident;
+    }));
 
     private final UUID dinosaurId;
     private final long openedAt;
@@ -42,9 +48,14 @@ public final class Incident {
     private final Map<UUID, UnitType> crew = new LinkedHashMap<>();
     /** Units that failed to reach the dinosaur, and the time they may be tried again. */
     final Map<UUID, Long> retryAfter = new HashMap<>();
+    /** The dinosaur sleeps and has to be fetched. */
+    private boolean transportWanted;
+    /** The dinosaur sleeps, or lies on a transporter, and needs nobody else. */
+    private boolean quiet;
     private State state;
     private FacilityPos position;
     boolean backupRequested;
+    boolean transporterMissing;
 
     public Incident(UUID dinosaurId, long openedAt, ResponsePlan plan, State state, FacilityPos position) {
         this.dinosaurId = dinosaurId;
@@ -90,8 +101,37 @@ public final class Incident {
         return count;
     }
 
+    public boolean transportWanted() {
+        return transportWanted;
+    }
+
+    /** True while nobody but a transporter is needed, so there is no reason for an alarm. */
+    public boolean quiet() {
+        return quiet;
+    }
+
+    void setTransport(boolean wanted, boolean quiet) {
+        transportWanted = wanted;
+        this.quiet = quiet;
+    }
+
+    public int required(UnitType type) {
+        if (type == UnitType.TRANSPORTER) {
+            return transportWanted ? 1 : 0;
+        }
+        return quiet ? 0 : plan.required(type);
+    }
+
+    public int totalRequired() {
+        int total = 0;
+        for (UnitType type : UnitType.values()) {
+            total += required(type);
+        }
+        return total;
+    }
+
     public int vacancies(UnitType type) {
-        return Math.max(0, plan.required(type) - crewCount(type));
+        return Math.max(0, required(type) - crewCount(type));
     }
 
     void setState(State state) {

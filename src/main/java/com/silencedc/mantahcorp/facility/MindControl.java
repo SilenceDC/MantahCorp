@@ -218,7 +218,9 @@ public final class MindControl {
             return;
         }
         Vec3 place = new Vec3(goal.x(), goal.y(), goal.z());
-        double within = 1.5 + dinosaur.getBbWidth() / 2;
+        // Jurassic Reborn's path finder is content within one width of the goal along each axis.
+        double width = dinosaur.getBbWidth();
+        double within = Math.max(1.5 + width / 2, Math.ceil(width) * 1.45);
         double distance = dinosaur.position().distanceTo(place);
         if (distance <= within) {
             finish(chip, dinosaur);

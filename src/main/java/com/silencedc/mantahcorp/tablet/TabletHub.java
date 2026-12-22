@@ -1,6 +1,8 @@
 package com.silencedc.mantahcorp.tablet;
 
 import com.silencedc.mantahcorp.access.AccessLevel;
+import com.silencedc.mantahcorp.containment.AreaResponse;
+import com.silencedc.mantahcorp.containment.ContainmentArea;
 import com.silencedc.mantahcorp.core.FacilityPos;
 import com.silencedc.mantahcorp.facility.Facility;
 import com.silencedc.mantahcorp.facility.Topic;
@@ -104,6 +106,13 @@ public final class TabletHub {
             case DOOR_ACCESS -> {
                 facility.doors().door(target).ifPresent(door -> facility.doors().setAccess(target, next(door.access())));
                 facility.elevators().elevator(target).ifPresent(e -> facility.elevators().setAccess(target, next(e.access())));
+            }
+            case AREA_RESPONSE -> {
+                ContainmentArea area = facility.data().area(target);
+                if (area != null) {
+                    AreaResponse[] all = AreaResponse.values();
+                    facility.setAreaResponse(target, all[(area.response().ordinal() + 1) % all.length]);
+                }
             }
             case LOCKDOWN -> facility.requestLockdown(player, !facility.data().lockdown());
             default -> facility.order(target, action.order(), player.getUUID());

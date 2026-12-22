@@ -9,6 +9,7 @@ import com.silencedc.mantahcorp.client.robot.DroneRenderer;
 import com.silencedc.mantahcorp.client.robot.EmpPulseRenderer;
 import com.silencedc.mantahcorp.client.robot.GasParticle;
 import com.silencedc.mantahcorp.client.robot.RobotRenderer;
+import com.silencedc.mantahcorp.client.robot.TransporterRenderer;
 import com.silencedc.mantahcorp.registry.ModBlocks;
 import com.silencedc.mantahcorp.registry.ModEffects;
 import com.silencedc.mantahcorp.registry.ModEntities;
@@ -27,6 +28,7 @@ public final class ClientSetup {
     static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.BRAD.get(), context -> new RobotRenderer<>(context, "brad", 0.7F));
         event.registerEntityRenderer(ModEntities.BRAD_X.get(), context -> new RobotRenderer<>(context, "brad_x", 0.6F));
+        event.registerEntityRenderer(ModEntities.TRANSPORTER.get(), TransporterRenderer::new);
         event.registerEntityRenderer(ModEntities.DRONE.get(), DroneRenderer::new);
         event.registerEntityRenderer(ModEntities.ELEVATOR_CAR.get(), ElevatorCarRenderer::new);
         event.registerBlockEntityRenderer(ModBlocks.DOOR_ENTITY.get(), DoorRenderer::new);

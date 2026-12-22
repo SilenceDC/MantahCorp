@@ -31,6 +31,7 @@ public final class ModBlocks {
     public static final DeferredBlock<ChargingStationBlock> BRAD_STATION = station("brad_station", UnitType.BRAD);
     public static final DeferredBlock<ChargingStationBlock> BRAD_X_STATION = station("brad_x_station", UnitType.BRAD_X);
     public static final DeferredBlock<ChargingStationBlock> DRONE_STATION = station("drone_station", UnitType.DRONE);
+    public static final DeferredBlock<ChargingStationBlock> TRANSPORTER_STATION = station("transporter_station", UnitType.TRANSPORTER);
 
     public static final DeferredBlock<DoorBlock> SECURITY_DOOR = BLOCKS.registerBlock("security_door",
             properties -> new DoorBlock(DoorKind.DOOR, properties), solid().strength(5, 30).noOcclusion());

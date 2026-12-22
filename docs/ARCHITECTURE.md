@@ -164,6 +164,21 @@ Stops are not stored with the elevator: every floor marker within three blocks o
 `ElevatorTravel` wraps the way a robot travels. When no path leads to another floor it walks to the
 marker, calls the car, rides, and carries on, and no goal has to know.
 
+## Transport
+
+`Incident.required` answers how many units of a kind are needed right now. It is not the plan alone:
+`DinosaurTracker` tells the network every second whether the dinosaur sleeps outside its area. If it does,
+one transporter is needed, and once it is on the truck, nobody else is. The network fills and empties the
+crew to match. A dinosaur that is found asleep starts with a quiet incident, which has no alarm.
+
+`TransporterEntity` is a `SecurityRobot` that `ParkedGoal` holds still without a driver. Driver and
+dinosaur are ordinary Minecraft passengers, so they are saved and moved with it. A `BradEntity` that
+drives is not operational for anything else. `TransportGoal` does the job itself.
+
+`FormationGoal` and `EscortDinosaurGoal` drive a dinosaur on foot as long as that works. When home is on
+another level, or the dinosaur gets no closer, and a transporter is free, they put it to sleep. Nothing
+else is needed to hand over: a sleeping dinosaur outside its area is what calls the truck.
+
 ## Models and animations
 
 Robots are built by scripts in `tools/models`, not by hand. `kit.py` holds the shared tools: boxes on
@@ -183,5 +198,6 @@ Eyes are recolored and lit on their own bone while the robot is drawn, so glowin
 |---|---|
 | Unit tests | Assignment rules, escape detection, tablet layout at every window size |
 | In-game tests | The gateway against real dinosaurs, a full escape and return, every robot behavior, server load, saving |
+| Repeated in-game tests | Operations with animals that walk freely, several times each, because animals never do the same thing twice. `RepeatedGameTests` has the numbers; raise them to hunt a rare failure |
 | Dedicated server restart | A real server saves an open escape and resumes it |
 | Client screenshots | The game renders, the tablet opens in play, and every page can be inspected |

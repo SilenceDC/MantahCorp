@@ -76,7 +76,8 @@ for text in sources.values():
             for clip, data in clips["animations"].items():
                 for bone in data["bones"]:
                     check(bone in names, f"entity {name}: animation {clip} moves unknown bone {bone}")
-            users = [t for p, t in sources.items() if (p.name == "DroneEntity.java") == (name == "drone")]
+            own = {"drone": "DroneEntity.java", "transporter": "TransporterEntity.java"}
+            users = [t for p, t in sources.items() if (p.name == own[name] if name in own else p.name not in own.values())]
             for clip in re.findall(r'thenLoop\("(\w+)"\)', "".join(users)):
                 check(clip in clips["animations"], f"entity {name}: missing animation {clip}")
 

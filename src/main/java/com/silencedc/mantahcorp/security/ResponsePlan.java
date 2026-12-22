@@ -30,6 +30,7 @@ public record ResponsePlan(int brads, int bradXs, int drones) {
             case BRAD -> brads;
             case BRAD_X -> bradXs;
             case DRONE -> drones;
+            case TRANSPORTER -> 0; // Called separately, once the dinosaur sleeps.
         };
     }
 

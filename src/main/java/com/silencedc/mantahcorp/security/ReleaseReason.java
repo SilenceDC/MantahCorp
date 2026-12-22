@@ -5,6 +5,8 @@ public enum ReleaseReason {
     INCIDENT_CLOSED,
     /** An operator ordered the units to stand down. */
     STOOD_DOWN,
+    /** The others can finish without it. */
+    NOT_NEEDED,
     LOW_BATTERY,
     /** The unit is gone, disabled, or in another dimension. */
     UNAVAILABLE,

@@ -25,7 +25,8 @@ public enum TabletAction {
     DOOR_LOCK(AccessLevel.SECURITY),
     DOOR_ACCESS(AccessLevel.ADMIN),
     /** Starts it for any staff. Ending it is checked separately. */
-    LOCKDOWN(AccessLevel.STAFF);
+    LOCKDOWN(AccessLevel.STAFF),
+    AREA_RESPONSE(AccessLevel.ADMIN);
 
     private final AccessLevel required;
     @Nullable

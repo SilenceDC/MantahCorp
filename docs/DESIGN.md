@@ -18,4 +18,4 @@ from the show is copied, and the references themselves are not stored in this re
 | Climate control | A temperature bar beside a column of biome pictures. |
 | Dome sky | Hexagonal panels. Weather changes panel by panel, so a storm visibly spreads across the ceiling. |
 | Hologram | Cyan framed panel with bars and a turning figure. Grey when inactive. |
-| Transport | Low, wide, many-wheeled flatbed for a sleeping dinosaur. |
+| Transport | Low, wide, many-wheeled flatbed for a sleeping dinosaur. As built: dark chassis under a grey deck with hazard edges, five axles, pale skirts with amber lights, and a control unit in front with room for a B.R.A.D. beside the console. |

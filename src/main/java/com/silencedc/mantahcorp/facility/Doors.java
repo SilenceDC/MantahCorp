@@ -407,7 +407,8 @@ public final class Doors {
             }
         }
         for (SecurityUnit unit : facility.security().units()) {
-            if (unit instanceof SecurityRobot robot && robot.level() == level && robot.isTravelling() && isNear(door, zone, robot)) {
+            if (unit instanceof SecurityRobot robot && robot.level() == level && robot.isTravelling()
+                    && isNear(door, zone.inflate((robot.roomAlong() - robot.getBbWidth()) / 2), robot)) {
                 return true;
             }
         }

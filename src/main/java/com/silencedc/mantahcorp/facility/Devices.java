@@ -123,9 +123,9 @@ public final class Devices {
         if (now % INTERVAL != 0) {
             return;
         }
-        boolean escape = !data.incidents().isEmpty();
+        boolean escape = data.incidents().stream().anyMatch(incident -> !incident.quiet());
         boolean siren = now % SIREN_INTERVAL == 0 && (data.lockdown()
-                || data.incidents().stream().anyMatch(incident -> now - incident.openedAt() < SIREN_FOR_ESCAPE));
+                || data.incidents().stream().anyMatch(incident -> !incident.quiet() && now - incident.openedAt() < SIREN_FOR_ESCAPE));
         for (DeviceRecord device : List.copyOf(data.devices())) {
             ServerLevel level = device.type() == Type.FLOOR ? null : facility.levelOf(device.dimension());
             if (level == null || !level.isLoaded(device.pos())) {

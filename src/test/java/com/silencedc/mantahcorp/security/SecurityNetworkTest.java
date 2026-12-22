@@ -38,6 +38,26 @@ class SecurityNetworkTest {
     }
 
     @Test
+    void sleepingDinosaurGetsOnlyATransporter() {
+        Unit brad = unit(UnitType.BRAD, 5);
+        Unit truck = unit(UnitType.TRANSPORTER, 60);
+        Incident incident = escapeAndReview();
+        assertEquals(Set.of(brad.id), incident.crew());
+        network.setTransport(dinosaur, true, false);
+        review();
+        assertEquals(Set.of(brad.id, truck.id), incident.crew()); // Asleep, but somebody guards it until the truck is there.
+        network.setTransport(dinosaur, true, true);
+        review();
+        assertEquals(Set.of(truck.id), incident.crew());
+        assertEquals(List.of(ReleaseReason.NOT_NEEDED), brad.released);
+        network.setTransport(dinosaur, false, false); // It woke up.
+        review();
+        assertEquals(Set.of(brad.id), incident.crew());
+        assertEquals(List.of(ReleaseReason.NOT_NEEDED), truck.released);
+        assertEquals(0, events.backup);
+    }
+
+    @Test
     void nearestUnitIsChosen() {
         unit(UnitType.BRAD, 90);
         Unit near = unit(UnitType.BRAD, 5);

@@ -107,6 +107,7 @@ public final class TabletScreen extends Screen {
                 addAction(0, 0, 2, TabletAction.AUTHORIZE_RESPONSE);
                 addAction(1, 0, 2, TabletAction.STAND_DOWN);
             }
+            case PADDOCKS -> addAction(0, 0, 1, TabletAction.AREA_RESPONSE);
             case CONTROL -> {
                 addSelectAll();
                 addAction(1, 0, 3, TabletAction.CONTROL_FOLLOW);

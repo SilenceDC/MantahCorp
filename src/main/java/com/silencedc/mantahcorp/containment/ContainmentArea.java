@@ -9,7 +9,7 @@ import java.util.UUID;
 
 /** A named box of blocks that dinosaurs can be assigned to. Both corners are inclusive. */
 public record ContainmentArea(UUID id, String name, String dimension,
-                              int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
+                              int minX, int minY, int minZ, int maxX, int maxY, int maxZ, AreaResponse response) {
     public static final Codec<ContainmentArea> CODEC = RecordCodecBuilder.create(i -> i.group(
             MoreCodecs.UUID_STRING.fieldOf("id").forGetter(ContainmentArea::id),
             Codec.STRING.fieldOf("name").forGetter(ContainmentArea::name),
@@ -19,7 +19,9 @@ public record ContainmentArea(UUID id, String name, String dimension,
             Codec.INT.fieldOf("min_z").forGetter(ContainmentArea::minZ),
             Codec.INT.fieldOf("max_x").forGetter(ContainmentArea::maxX),
             Codec.INT.fieldOf("max_y").forGetter(ContainmentArea::maxY),
-            Codec.INT.fieldOf("max_z").forGetter(ContainmentArea::maxZ)
+            Codec.INT.fieldOf("max_z").forGetter(ContainmentArea::maxZ),
+            // Added in 0.8.0.
+            AreaResponse.CODEC.optionalFieldOf("response", AreaResponse.FACILITY).forGetter(ContainmentArea::response)
     ).apply(i, ContainmentArea::new));
 
     /** Accepts the corners in any order. */
@@ -27,7 +29,11 @@ public record ContainmentArea(UUID id, String name, String dimension,
                                           int x1, int y1, int z1, int x2, int y2, int z2) {
         return new ContainmentArea(id, name, dimension,
                 Math.min(x1, x2), Math.min(y1, y2), Math.min(z1, z2),
-                Math.max(x1, x2), Math.max(y1, y2), Math.max(z1, z2));
+                Math.max(x1, x2), Math.max(y1, y2), Math.max(z1, z2), AreaResponse.FACILITY);
+    }
+
+    public ContainmentArea with(AreaResponse response) {
+        return new ContainmentArea(id, name, dimension, minX, minY, minZ, maxX, maxY, maxZ, response);
     }
 
     public boolean contains(FacilityPos pos) {

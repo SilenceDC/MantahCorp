@@ -3,6 +3,7 @@ package com.silencedc.mantahcorp.facility;
 import com.silencedc.mantahcorp.access.AccessLevel;
 import com.silencedc.mantahcorp.access.KeycardItem;
 import com.silencedc.mantahcorp.access.PersonnelRecord;
+import com.silencedc.mantahcorp.containment.AreaResponse;
 import com.silencedc.mantahcorp.containment.ContainmentArea;
 import com.silencedc.mantahcorp.core.FacilityPos;
 import com.silencedc.mantahcorp.dinosaur.DinosaurGateway;
@@ -317,6 +318,20 @@ public final class Facility {
         }
     }
 
+    /** True if this place is inside the dinosaur's containment area. */
+    public boolean isAtHome(UUID dinosaurId, Vec3 place) {
+        DinosaurRecord record = data.dinosaur(dinosaurId);
+        ContainmentArea area = record == null ? null : record.areaId().map(data::area).orElse(null);
+        return area != null && area.contains(new FacilityPos(area.dimension(), place.x, place.y, place.z));
+    }
+
+    public void setAreaResponse(UUID areaId, AreaResponse response) {
+        ContainmentArea area = data.area(areaId);
+        if (area != null) {
+            data.put(area.with(response));
+        }
+    }
+
     /**
      * A place to stand in the middle of a dinosaur's containment area, or empty if it has none or that
      * chunk is not loaded.
@@ -457,7 +472,11 @@ public final class Facility {
         @Override
         public void incidentOpened(Incident incident) {
             data.setIncidents(security.incidents());
-            log(Severity.ALERT, "escaped", dinosaurName(incident));
+            if (incident.quiet()) {
+                log(Severity.WARNING, "found_asleep", dinosaurName(incident));
+            } else {
+                log(Severity.ALERT, "escaped", dinosaurName(incident));
+            }
         }
 
         @Override
@@ -482,9 +501,19 @@ public final class Facility {
         public void unitReleased(Incident incident, SecurityUnit unit, ReleaseReason reason) {
             data.changed(Topic.INCIDENTS);
             data.changed(Topic.UNITS);
-            if (reason != ReleaseReason.INCIDENT_CLOSED && reason != ReleaseReason.STOOD_DOWN) {
+            if (reason != ReleaseReason.INCIDENT_CLOSED && reason != ReleaseReason.STOOD_DOWN && reason != ReleaseReason.NOT_NEEDED) {
                 log(Severity.WARNING, "unit_released_" + reason.name().toLowerCase(Locale.ROOT), unitName(unit), dinosaurName(incident));
             }
+        }
+
+        @Override
+        public void needsChanged(Incident incident) {
+            data.setIncidents(security.incidents());
+        }
+
+        @Override
+        public void transporterMissing(Incident incident) {
+            log(Severity.WARNING, "transporter_missing", dinosaurName(incident));
         }
 
         @Override

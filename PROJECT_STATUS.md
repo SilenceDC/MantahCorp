@@ -1,6 +1,6 @@
 # Project status
 
-Version 0.7.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (mind control), 5 (containment drones) and 6 (facility infrastructure) are complete. Phases 7 to 12 have not been started.**
+Version 0.8.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (mind control), 5 (containment drones), 6 (facility infrastructure) and 7 (autonomous security network) are complete. Phases 8 to 12 have not been started.**
 
 "Verified" below means CI checked it in a running game or server, not just that it compiled.
 
@@ -39,8 +39,9 @@ Version 0.7.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (
 | Control chip: goes only into a sleeping dinosaur, needs security access, registers the dinosaur, comes out again | In-game test with a simulated player |
 | Controlled dinosaurs go where they are sent and stay there, against their own AI | In-game tests with a velociraptor, compsognathus, triceratops, tyrannosaurus, pteranodon (flying) and megapiranha (swimming) |
 | Follow, sleep, wake and release; natural behavior returns a few seconds after release or switching the chip off | In-game tests |
+| Orders and driving also work at the hour a dinosaur wants to sleep | In-game tests with a triceratops at night |
 | Attacking one designated creature, leaving bystanders alone, then staying | In-game test with a velociraptor |
-| Control remote: selecting several dinosaurs, sending the group, refusing people as targets | In-game test with a simulated player |
+| Control remote: selecting several dinosaurs, sending the group without crossing each other's way, refusing people as targets | In-game test with a simulated player, repeated 200 times |
 | Emergency stop: every chipped dinosaur sleeps, even with its chip off | In-game test |
 | Controlled dinosaurs raise no escape alarm; taking control ends one; releasing outside the paddock starts one; "Go home" | In-game test |
 | Chips and orders survive a restart | In-game test, dedicated server test |
@@ -60,11 +61,21 @@ Version 0.7.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (
 | Keycards, access levels, control panels, lockdown, warning lights and the emergency button | In-game tests with simulated players |
 | Elevators built from any blocks: the car takes its blocks and passengers along and puts everything back; it turns around if a block is in the way | In-game tests with a cow |
 | The ride itself: no teleporting, feet stay on the floor | Measured every tick in the game client, on a ride of twelve blocks |
-| Industrial elevator | In-game test with a triceratops on nine by nine blocks |
+| Industrial elevator; an animal does not continue its old way over the edge of the new floor | In-game test with a triceratops on nine by nine blocks, repeated 80 times |
 | B.R.A.D. and B.R.A.D.-X call an elevator, ride it to another floor and come back without being told to | In-game tests |
 | Doors beside a shaft open only while the car is there | In-game test |
 | Doors, elevators and a running lockdown survive a restart | In-game test, dedicated server test |
 | Facility page on the tablet and the floor selection | Inspected in game |
+| All units on one escape: B.R.A.D.s, a B.R.A.D.-X, four drones and a manned transporter bring an awake raptor home through a gate, then return to their posts | In-game test in a hall of forty by forty blocks |
+| Transporter: model, turning wheels, lights, transport bay | Inspected in game |
+| A B.R.A.D. can be assigned as driver, climbs on, drives patrols, and leaves with its next order | In-game test |
+| A person can drive the transporter | Driven with real key presses in the game client |
+| Loading and unloading with the winch, without teleporting; the patient stays asleep and heals on the truck | In-game test with a triceratops |
+| A dinosaur found asleep outside its area raises no alarm; only a transporter fetches it, through a gate, and returns to its post | In-game test with a velociraptor; a tyrannosaur in the game client |
+| An escaped dinosaur whose home is on another floor is put to sleep, loaded, and taken down by elevator | In-game test with a velociraptor and four drones |
+| A dinosaur near an open edge upstairs, which may jump down at any moment, is brought home either way | In-game test with a velociraptor and four drones, repeated 120 times |
+| Units that are no longer needed are sent home early, and called again if the dinosaur wakes up | Unit test |
+| Every containment area can have its own response: automatic, ask first, or like the rest of the facility | In-game test |
 
 ## Works, but not verified in game
 
@@ -73,11 +84,11 @@ Version 0.7.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (
 - Mind control of species other than those six, over long distances, and in rough terrain. A dinosaur that makes no progress for 30 seconds gives up, stays, and is logged.
 - Mind control attacks by flying and swimming dinosaurs.
 - Drone rings among trees and buildings, and around species other than those three.
-- Drones, B.R.A.D.s and B.R.A.D.-Xs together on one real escape. Each kind was tested alone.
 - Riding an elevator on a dedicated server with real network delay. The ride was measured in single player.
 - Several people in one elevator.
 - Drones taking an elevator. They use the same code as the B.R.A.D.s.
-- Robots driving an escaped dinosaur home through a gate. Gates open for it, but the test used mind control.
+- The transporter with other large dinosaurs, on slopes, and in narrow buildings.
+- A B.R.A.D.-X putting a dinosaur to sleep for transport. The test used drones.
 - Turning on the spot, and looking at players.
 - The crafting recipes load, but nobody has crafted them in game.
 - Access levels with several players online. The rules are in place, but only an administrator has been tested.
@@ -86,22 +97,27 @@ Version 0.7.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (
 
 ## Not built yet
 
-- Dinosaurs are not taken into elevators by robots. That belongs to the coordinated recovery of phase 7.
-- Swimming, flying and sleeping dinosaurs cannot be driven. Robots stay with them, and drones put fliers and swimmers to sleep inside the ring.
+- Swimming and flying dinosaurs cannot be driven. Drones put them to sleep inside the ring, and a transporter can then fetch them. Transporting them has not been tested.
 - Robot sounds are stand-ins from the base game.
 - Areas are managed with `/mantah` commands. The boundary tool comes in a later phase.
 - The tablet shows only pages with real content. The other planned pages arrive with their features.
 - No original sounds, domes, map or holograms.
-- From the infrastructure list: security barriers, robot storage bays, laboratory and research equipment. The transport truck from the reference pictures does not exist either.
+- From the infrastructure list: security barriers, robot storage bays, laboratory and research equipment. The medical bay from the reference pictures does not exist either; the transporter does the treating.
 - Doors are not yet tied to containment areas; that comes with paddock management in phase 9.
 
 ## Known limits
 
+- Only the middle of the transporter collides with the world, because Minecraft gives entities square outlines. It needs passages at least four blocks wide, and its ends can brush through corners.
+- For the transporter an elevator has to be at least 4 by 8 blocks, with room above for the dinosaur.
+- A gate stays shut while an awake dinosaur is close to it, so a transporter may have to wait there.
+- Home has to be in loaded chunks. Otherwise the units wait with the dinosaur.
 - Doors are at most 8 by 6 blocks, gates 24 by 16, and elevator cars 16 by 16 by 12.
 - A door slides into the blocks beside it, so it needs a wall there to look right.
 - Blocks with contents, such as chests, cannot ride in an elevator. Neither can connected doors.
 - An elevator car keeps its passengers inside its outline, and does not know inner walls.
-- Sending a group with the control remote failed once in CI: one raptor stopped short of its place. About twenty repeats passed, and the cause is not known.
+- Once released, or while nobody drives it, a dinosaur sleeps at its usual hours.
+- Two more failures were seen once each in CI and are not explained: a raptor that jumped down from an upper floor and was not brought home within five minutes (120 repeats passed), and a controlled raptor that did not reach the cow it was told to attack (200 repeats passed).
+- The winch reaches dinosaurs up to eight blocks above the truck, for example on a wall, and three below.
 - The barrier works on the dinosaur's mind, not as a wall: the dinosaur inside goes where the drones drive it. People and other animals can walk through it.
 - Drones are two blocks wide with their rotors and need openings of that size.
 - A ring needs at least three drones.

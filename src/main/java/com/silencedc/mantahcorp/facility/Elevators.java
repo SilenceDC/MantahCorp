@@ -10,6 +10,7 @@ import com.silencedc.mantahcorp.infrastructure.ElevatorRecord;
 import com.silencedc.mantahcorp.log.LogEntry.Severity;
 import com.silencedc.mantahcorp.network.ElevatorPayloads;
 import com.silencedc.mantahcorp.registry.ModBlocks;
+import com.silencedc.mantahcorp.robot.SecurityRobot;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -251,11 +252,11 @@ public final class Elevators {
     // --- Robots ---
 
     /** Finds an elevator that brings a robot closer in height to where it wants to be. */
-    public Optional<Ride> plan(Entity robot, Vec3 target) {
+    public Optional<Ride> plan(SecurityRobot robot, Vec3 target) {
         Ride best = null;
         double bestCost = Double.MAX_VALUE;
         for (ElevatorRecord elevator : data.elevators()) {
-            if (!elevator.car().isIn(robot.level()) || elevator.car().sizeY() > 1 && elevator.car().sizeY() - 1 < robot.getBbHeight()) {
+            if (!elevator.car().isIn(robot.level()) || !fits(robot, elevator.car())) {
                 continue;
             }
             DeviceRecord from = closest(elevator, robot.getY());
@@ -273,6 +274,11 @@ public final class Elevators {
             }
         }
         return Optional.ofNullable(best);
+    }
+
+    private static boolean fits(SecurityRobot robot, BlockArea car) {
+        return Math.min(car.sizeX(), car.sizeZ()) >= robot.roomAcross() && Math.max(car.sizeX(), car.sizeZ()) >= robot.roomAlong()
+                && (car.sizeY() == 1 || car.sizeY() - 1 >= robot.getBbHeight());
     }
 
     private DeviceRecord closest(ElevatorRecord elevator, double y) {

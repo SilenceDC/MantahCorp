@@ -10,7 +10,9 @@ public enum UnitType {
     /** Humanoid. Ground support. */
     BRAD_X("BRAD-X"),
     /** Airborne containment. */
-    DRONE("DRONE");
+    DRONE("DRONE"),
+    /** Carries sleeping dinosaurs. */
+    TRANSPORTER("TRUCK");
 
     public static final Codec<UnitType> CODEC = MoreCodecs.enumByName(UnitType.class);
 
