@@ -273,21 +273,30 @@ public final class ScreenshotTour {
             camera(244, 8);
             wait = 60;
         });
-        add("charge", () -> true, () -> {
-            shooter(BradXEntity::chargePulse);
-            wait = 14;
-        });
-        add("photograph the charge", () -> true, () -> {
-            photograph("brad_x_charging_pulse");
-            shooter(robot -> robot.firePulse(robot.level().getEntitiesOfClass(Mob.class, robot.getBoundingBox().inflate(12),
-                    mob -> !(mob instanceof SecurityRobot)).getFirst()));
-        });
-        add("photograph the pulse", () -> minecraft().level.getEntitiesOfClass(EmpPulseEntity.class, new AABB(studio).move(244, 1, 0).inflate(8)).stream()
-                .anyMatch(pulse -> pulse.getX() > studio.getX() + 242.5), () -> {
-            photograph("brad_x_pulse");
-            wait = 8;
-        });
-        add("photograph the hit", () -> true, () -> photograph("brad_x_electrified"));
+        for (boolean low : new boolean[]{false, true}) {
+            String suffix = low ? "_low" : "";
+            add("charge" + suffix, () -> true, () -> {
+                shooter(robot -> {
+                    robot.setLow(low);
+                    robot.chargePulse();
+                });
+                wait = 14;
+            });
+            add("photograph the charge" + suffix, () -> true, () -> {
+                photograph("brad_x_charging_pulse" + suffix);
+                shooter(robot -> robot.firePulse(robot.level().getEntitiesOfClass(Mob.class, robot.getBoundingBox().inflate(12),
+                        mob -> !(mob instanceof SecurityRobot)).getFirst()));
+            });
+            add("photograph the pulse" + suffix, () -> minecraft().level.getEntitiesOfClass(EmpPulseEntity.class, new AABB(studio).move(244, 1, 0).inflate(8)).stream()
+                    .anyMatch(pulse -> pulse.getX() > studio.getX() + 242.5), () -> {
+                photograph("brad_x_pulse" + suffix);
+                wait = 10;
+            });
+            add("photograph the hit" + suffix, () -> true, () -> {
+                photograph("brad_x_electrified" + suffix);
+                wait = 40;
+            });
+        }
     }
 
     private static void shooter(Consumer<BradXEntity> action) {

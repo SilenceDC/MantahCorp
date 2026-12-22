@@ -271,6 +271,24 @@ def still(rise, pitch, length, depth, extra, spread=0.0, samples=32):
     return animation(frames, length)
 
 
+def emp_clip(moves, low):
+    """Samples the moves often enough that hands and feet never leave their spot."""
+    bones, times = {}, [move[0] for move in moves]
+    for i in range(29):
+        t = i * .05
+        k = max(0, min(len(moves) - 2, sum(t >= x for x in times) - 1))
+        u = smooth((t - times[k]) / (times[k + 1] - times[k]))
+        _, rise, pitch, bend, neck, head, jaw, power, back = (x + (y - x) * u for x, y in zip(moves[k], moves[k + 1]))
+        pose = {"body": {"position": (0, rise, 0), "rotation": (pitch, 0, 0)}, "chest": {"rotation": (bend, 0, 0)},
+                "neck": {"rotation": (neck, 0, 0)}, "head": {"rotation": (head, 0, 0)}, "jaw": {"rotation": (jaw, 0, 0)},
+                "mouth": {"scale": (power,) * 3}, **legs(rise, pitch, (0, 1.5, 0), (0, -2.5, 0)), **tail(0, 0, 8 if low else 0),
+                **(forelegs(rise, pitch, bend, 1.5, (0, -1.0, 0), (0, 2.0, 0)) if low else arms(back, back, 18 + back, 4 + back * .4))}
+        for bone, change in pose.items():
+            for channel, value in change.items():
+                bones.setdefault(bone, {}).setdefault(channel, {})[f"{t:.2f}"] = [round(float(v), 3) for v in value]
+    return {"loop": False, "animation_length": 1.4, "bones": bones}
+
+
 def animations():
     walk = gait(WALK, 3.2, lambda p: (-1.0 + .35 * WAVE(2 * p, .05), 3, 2.2 * WAVE(p, .2)), lambda p, roll: {
         "chest": {"rotation": (2, 5 * WAVE(p, .25), roll)}, "neck": {"rotation": (-3 + 1.2 * WAVE(2 * p), -3 * WAVE(p, .25), -roll * .6)},
@@ -301,31 +319,24 @@ def animations():
         "chest": {"rotation": (-1, 0, 0)}, "neck": {"rotation": (16, 0, 0)}, "head": {"rotation": (22 + 1.2 * WAVE(p), 0, 0)}, **arms(2, 2, 6, 2)})
     alert = {"loop": True, "animation_length": .9, "bones": {
         "jaw": {"rotation": {"0.0": [16, 0, 0], "0.45": [21, 0, 0], "0.9": [16, 0, 0]}}}}
-    # EMP: down on all fours, rear back with the jaw wide open while the charge grows, then snap forward.
-    # The pulse leaves at 0.8 seconds, BradXEntity.CHARGE_TICKS.
-    #        time  rise pitch bend neck head  jaw  charge
-    moves = ((0.00, -6.0, 62,  5, -37, -28, 14,  .2),
-             (0.35, -7.4, 55, -4, -44, -16, 48,  .7),
-             (0.55, -7.5, 54, -5, -45, -14, 52,  .6),
-             (0.75, -7.7, 53, -6, -46, -12, 54, 1.2),
-             (0.85, -5.6, 67,  9, -30, -44, 60, 1.6),
-             (1.05, -5.9, 64,  7, -34, -36, 34,  .4),
-             (1.40, -6.0, 62,  5, -37, -28, 14,  .2))
-    frames, times = {}, [m_[0] for m_ in moves]
-    for i in range(29):
-        t = i * .05
-        k = max(0, min(len(moves) - 2, sum(t >= x for x in times) - 1))
-        u = smooth((t - times[k]) / (times[k + 1] - times[k]))
-        _, rise, pitch, bend, neck, head, jaw, power = (x + (y - x) * u for x, y in zip(moves[k], moves[k + 1]))
-        pose = {"body": {"position": (0, rise, 0), "rotation": (pitch, 0, 0)}, "chest": {"rotation": (bend, 0, 0)},
-                **legs(rise, pitch, (0, 1.5, 0), (0, -2.5, 0)), **forelegs(rise, pitch, bend, 1.5, (0, -1.0, 0), (0, 2.0, 0)),
-                "neck": {"rotation": (neck, 0, 0)}, "head": {"rotation": (head, 0, 0)}, "jaw": {"rotation": (jaw, 0, 0)},
-                **tail(0, 0, 8), "mouth": {"scale": (power,) * 3}}
-        for bone, change in pose.items():
-            for channel, value in change.items():
-                frames.setdefault(bone, {}).setdefault(channel, {})[f"{t:.2f}"] = [round(float(v), 3) for v in value]
-    blast = {"loop": False, "animation_length": 1.4, "bones": frames}
-    return {"walk": walk, "run": run, "turn": turn, "idle": idle, "sit": sit, "charge": charge, "alert": alert, "blast": blast}
+    # EMP: rear back with the jaw wide open while the charge grows, then snap forward. It can do this
+    # upright or on all fours. The pulse leaves at 0.8 seconds, BradXEntity.CHARGE_TICKS.
+    #                    time  rise pitch bend neck head  jaw  charge arms
+    blast = emp_clip(((0.00,  -.7,   1,  0,   0,   0, 10,  .2,   0),
+                      (0.35, -1.6,  -4, -7, -12,   8, 44,  .7,  22),
+                      (0.55, -1.7,  -5, -8, -13,   9, 48,  .6,  24),
+                      (0.75, -1.9,  -6, -9, -14,  10, 50, 1.2,  28),
+                      (0.85, -1.4,   9, 10,   8, -24, 56, 1.6,  40),
+                      (1.05,  -.9,   5,  6,   4, -14, 32,  .4,  22),
+                      (1.40,  -.7,   1,  0,   0,   0, 10,  .2,   0)), False)
+    blast_low = emp_clip(((0.00, -6.0, 62,  5, -37, -28, 14,  .2, 0),
+                          (0.35, -7.4, 55, -4, -44, -16, 48,  .7, 0),
+                          (0.55, -7.5, 54, -5, -45, -14, 52,  .6, 0),
+                          (0.75, -7.7, 53, -6, -46, -12, 54, 1.2, 0),
+                          (0.85, -5.6, 67,  9, -30, -44, 60, 1.6, 0),
+                          (1.05, -5.9, 64,  7, -34, -36, 34,  .4, 0),
+                          (1.40, -6.0, 62,  5, -37, -28, 14,  .2, 0)), True)
+    return {"walk": walk, "run": run, "turn": turn, "idle": idle, "sit": sit, "charge": charge, "alert": alert, "blast": blast, "blast_low": blast_low}
 
 
 def check_feet(model, clips):
@@ -350,8 +361,9 @@ if __name__ == "__main__":
     model.write(clips)
     lit = ("mouth", "mouth_lining", "jaw_lining")
     hidden = {name: model.bones[name].cubes for name in lit}
-    turn, move = model.matrices(pose_at(clips["blast"], .8))["mouth"]
-    print(f"pulse leaves at (up, ahead) {((turn @ np.array(MOUTH) + move)[1:] * (1, -1) / 16).round(2).tolist()} blocks")
+    for name in ("blast", "blast_low"):
+        turn, move = model.matrices(pose_at(clips[name], .8))["mouth"]
+        print(f"{name}: pulse leaves at (up, ahead) {((turn @ np.array(MOUTH) + move)[1:] * (1, -1) / 16).round(2).tolist()} blocks")
     for name in lit:
         model.bones[name].cubes = []  # Off in portraits.
     cyan = {"eyes": (90, 225, 255)}
@@ -370,9 +382,9 @@ if __name__ == "__main__":
                 part = 8 if clip == "walk" else 4
                 model.preview(out / f"{clip}{i}.png", pose_at(clips[clip], clips[clip]["animation_length"] * i / part), 90, 0, **view)
         model.preview(out / "face.png", pose_at(clips["idle"], 0), 25, 8, **{**view, "scale": 40, "center": (0, 36, -9)})
-        for clip, time in (("sit", .3), ("charge", .3), ("alert", .3), ("blast", .8)):
+        for clip, time in (("sit", .3), ("charge", .3), ("alert", .3), ("blast", .8), ("blast_low", .8)):
             for name in lit:
-                model.bones[name].cubes = hidden[name] if clip == "blast" else []
+                model.bones[name].cubes = hidden[name] if clip.startswith("blast") else []
             view["tint"] = {"eyes": (255, 50, 40), "mouth": (190, 245, 255), "mouth_lining": (40, 130, 190), "jaw_lining": (40, 130, 190)}
             pose = {**pose_at(clips["idle"], 0), **pose_at(clips[clip], time)}
             model.preview(out / f"{clip}.png", pose, 65, 8, **view)

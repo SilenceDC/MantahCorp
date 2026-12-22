@@ -85,6 +85,7 @@ final class ProtectGoal extends Goal {
     public void start() {
         travel.reset();
         firesAt = 0;
+        robot.setLow(false);
         robot.setAlert(true);
     }
 
@@ -118,6 +119,7 @@ final class ProtectGoal extends Goal {
         }
         boolean clearShot = robot.distanceTo(threat) < FIRE_RANGE && robot.hasClearShot(threat);
         if (!clearShot) {
+            robot.setLow(true); // Now it has to run.
             if (travel.tick(threat.position(), 1.5, true) == Travel.Status.BLOCKED) {
                 searchAt = robot.tickCount + REMEMBER;
                 threat = null;

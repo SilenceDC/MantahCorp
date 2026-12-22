@@ -23,6 +23,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 import software.bernie.geckolib.animation.AnimatableManager;
 import software.bernie.geckolib.animation.AnimationController;
@@ -40,10 +41,15 @@ public class BradXEntity extends SecurityRobot {
 
     private static final EntityDataAccessor<Boolean> CHARGING_PULSE = SynchedEntityData.defineId(BradXEntity.class, EntityDataSerializers.BOOLEAN);
     private static final String BLAST = "blast";
-    private static final double MOUTH_AHEAD = 1.29;
-    private static final double MOUTH_HEIGHT = 1.1;
+    private static final String BLAST_LOW = "blast_low";
+    /** Where the pulse leaves the mouth, printed by brad_x.py: height above the ground and distance ahead. */
+    private static final Vec2 MOUTH_UPRIGHT = new Vec2(2.09F, 0.69F);
+    private static final Vec2 MOUTH_LOW = new Vec2(1.1F, 1.29F);
     private static final int SEDATION = 1200;
     private static final int ELECTRIFIED_TICKS = 80;
+
+    /** Server only: whether it fires on all fours instead of upright. */
+    private boolean low;
 
     public BradXEntity(EntityType<? extends BradXEntity> type, Level level) {
         super(type, level);
@@ -99,10 +105,15 @@ public class BradXEntity extends SecurityRobot {
         return entityData.get(CHARGING_PULSE);
     }
 
+    /** It stays down if it had to run, and fires upright otherwise. */
+    public void setLow(boolean low) {
+        this.low = low;
+    }
+
     /** Opens the mouth and builds up a charge. Call {@link #firePulse} {@link #CHARGE_TICKS} later. */
     public void chargePulse() {
         entityData.set(CHARGING_PULSE, true);
-        triggerAnim(BLAST, BLAST);
+        triggerAnim(BLAST, low ? BLAST_LOW : BLAST);
         playSound(SoundEvents.BEACON_POWER_SELECT, 0.8F, 1.8F);
     }
 
@@ -125,10 +136,10 @@ public class BradXEntity extends SecurityRobot {
         playSound(SoundEvents.FIREWORK_ROCKET_BLAST, 1, 0.6F);
     }
 
-    /** Where the mouth is while it fires at the target, crouched on all fours. Printed by brad_x.py. */
     private Vec3 mouth(LivingEntity target) {
         Vec3 ahead = target.position().subtract(position()).multiply(1, 0, 1).normalize();
-        return position().add(ahead.scale(MOUTH_AHEAD)).add(0, MOUTH_HEIGHT, 0);
+        Vec2 place = low ? MOUTH_LOW : MOUTH_UPRIGHT;
+        return position().add(ahead.scale(place.y)).add(0, place.x, 0);
     }
 
     private static Vec3 middle(LivingEntity target) {
@@ -172,6 +183,7 @@ public class BradXEntity extends SecurityRobot {
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         super.registerControllers(controllers);
         controllers.add(new AnimationController<>(this, BLAST, 3, state -> PlayState.STOP)
-                .triggerableAnim(BLAST, RawAnimation.begin().thenPlay(BLAST)));
+                .triggerableAnim(BLAST, RawAnimation.begin().thenPlay(BLAST))
+                .triggerableAnim(BLAST_LOW, RawAnimation.begin().thenPlay(BLAST_LOW)));
     }
 }

@@ -81,8 +81,16 @@ for text in sources.values():
 
 clips = {clip for path, data in documents.items() if path.name.endswith(".animation.json") for clip in data["animations"]}
 for text in sources.values():
-    for clip in re.findall(r'thenPlay\("(\w+)"\)|BLAST = "(\w+)"', text):
+    for clip in re.findall(r'thenPlay\("(\w+)"\)|BLAST\w* = "(\w+)"', text):
         check("".join(clip) in clips, f"missing animation {''.join(clip)}")
+
+# Every particle has pictures.
+for text in sources.values():
+    for name in re.findall(r'PARTICLES\.register\("(\w+)"', text):
+        textures = documents.get(ASSETS / f"particles/{name}.json", {}).get("textures", [])
+        check(textures, f"particle {name}: missing definition")
+        for ref in textures:
+            check((ASSETS / f"textures/particle/{ref.split(':')[1]}.png").is_file(), f"particle {name}: missing {ref}")
 
 # Textures named in code exist.
 for path, text in sources.items():

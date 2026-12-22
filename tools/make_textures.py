@@ -78,6 +78,17 @@ def emp():
         bolt.paste(tile.filter(ImageFilter.GaussianBlur(.6)), (0, 32 * frame))
     bolt.convert("RGBA").save(out / "emp_bolt.png")
 
+    (OUT / "particle").mkdir(parents=True, exist_ok=True)
+    for frame in range(4):
+        spark, state = Image.new("RGBA", (16, 16)), random.Random(40 + frame)
+        d = ImageDraw.Draw(spark)
+        spine = [(x, 8 + state.uniform(-4.5, 4.5)) for x in range(0, 17, 4)]
+        fork = [spine[2], (spine[2][0] + state.uniform(2, 5), spine[2][1] + state.choice((-1, 1)) * state.uniform(4, 7))]
+        for width, color in ((3, "#1f9ad6a0"), (1, "#e4fdff")):
+            d.line(spine, fill=color, width=width)
+            d.line(fork, fill=color, width=width)
+        spark.save(OUT / f"particle/arc_{frame}.png")
+
     icon = Image.new("RGBA", (18, 18))
     ImageDraw.Draw(icon).polygon([(10, 1), (4, 10), (8, 10), (6, 17), (14, 7), (10, 7), (12, 1)], fill="#6fcbff", outline="#174a8c")
     (OUT / "mob_effect").mkdir(parents=True, exist_ok=True)

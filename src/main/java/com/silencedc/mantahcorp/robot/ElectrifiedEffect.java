@@ -1,7 +1,7 @@
 package com.silencedc.mantahcorp.robot;
 
 import com.silencedc.mantahcorp.MantahCorp;
-import net.minecraft.core.particles.ParticleTypes;
+import com.silencedc.mantahcorp.registry.ModEffects;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
@@ -9,7 +9,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 
-/** Sparks crawl over the whole body, and it can barely move. */
+/** Lightning crawls over the whole body, and it can barely move. */
 public class ElectrifiedEffect extends MobEffect {
     private static final int SPARK_INTERVAL = 3;
 
@@ -29,7 +29,7 @@ public class ElectrifiedEffect extends MobEffect {
             double width = entity.getBbWidth() * 0.4;
             double height = entity.getBbHeight() * 0.3;
             int count = Math.min(40, 6 + (int) (entity.getBbWidth() * entity.getBbHeight() * 4));
-            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, entity.getX(), entity.getY(0.5), entity.getZ(), count, width, height, width, 0.25);
+            level.sendParticles(ModEffects.ARC.get(), entity.getX(), entity.getY(0.5), entity.getZ(), count, width, height, width, 0);
         }
         return true;
     }

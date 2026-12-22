@@ -1,5 +1,6 @@
 package com.silencedc.mantahcorp.robot;
 
+import com.silencedc.mantahcorp.registry.ModEffects;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
@@ -39,9 +40,8 @@ public class EmpPulseEntity extends Projectile {
         Vec3 motion = getDeltaMovement();
         setPos(position().add(motion));
         if (level().isClientSide) {
-            for (int i = 0; i < 4; i++) {
-                level().addParticle(ParticleTypes.ELECTRIC_SPARK, getRandomX(1), getRandomY(), getRandomZ(1),
-                        random.nextGaussian() * 0.15, random.nextGaussian() * 0.15, random.nextGaussian() * 0.15);
+            for (int i = 0; i < 3; i++) {
+                level().addParticle(ModEffects.ARC.get(), getRandomX(0.8), getRandomY(), getRandomZ(0.8), 0, 0, 0);
             }
         } else if (tickCount > LIFETIME) {
             discard();
@@ -66,7 +66,8 @@ public class EmpPulseEntity extends Projectile {
         super.onHit(result);
         if (level() instanceof ServerLevel level) {
             Vec3 at = result.getLocation();
-            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 40, 0.3, 0.3, 0.3, 0.6);
+            level.sendParticles(ModEffects.ARC.get(), at.x, at.y, at.z, 25, 0.4, 0.4, 0.4, 0);
+            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 20, 0.2, 0.2, 0.2, 0.8);
             level.playSound(null, at.x, at.y, at.z, SoundEvents.LIGHTNING_BOLT_IMPACT, getSoundSource(), 0.6F, 1.7F);
             discard();
         }
