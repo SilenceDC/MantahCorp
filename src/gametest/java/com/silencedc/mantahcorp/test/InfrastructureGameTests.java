@@ -266,7 +266,7 @@ public final class InfrastructureGameTests {
 
     // --- Elevators ---
 
-    @GameTest(template = "empty", batch = ELEVATORS, timeoutTicks = 900)
+    @GameTest(template = "empty", batch = ELEVATORS, skyAccess = true, timeoutTicks = 900)
     public static void elevatorCarriesItsBlocksAndPassengersBothWays(GameTestHelper helper) {
         UUID id = buildElevator(helper, true);
         Mob cow = (Mob) helper.spawn(EntityType.COW, new BlockPos(6, 2, 6));
@@ -310,7 +310,7 @@ public final class InfrastructureGameTests {
                 .thenSucceed();
     }
 
-    @GameTest(template = "empty", batch = ELEVATORS, timeoutTicks = 900)
+    @GameTest(template = "empty", batch = ELEVATORS, skyAccess = true, timeoutTicks = 900)
     public static void blockedShaftTurnsTheCarBack(GameTestHelper helper) {
         UUID id = buildElevator(helper, false);
         int up = helper.absolutePos(new BlockPos(0, HIGH, 0)).getY();
@@ -329,12 +329,12 @@ public final class InfrastructureGameTests {
     }
 
     /** The upper floor can only be reached by elevator, and nobody tells the robot to use it. */
-    @GameTest(template = "empty", batch = "elevator_brad", timeoutTicks = 2400)
+    @GameTest(template = "empty", batch = "elevator_brad", skyAccess = true, timeoutTicks = 2400)
     public static void bradTakesTheElevatorByItself(GameTestHelper helper) {
         rides(helper, ModEntities.BRAD.get());
     }
 
-    @GameTest(template = "empty", batch = "elevator_brad_x", timeoutTicks = 2400)
+    @GameTest(template = "empty", batch = "elevator_brad_x", skyAccess = true, timeoutTicks = 2400)
     public static void bradXTakesTheElevatorByItself(GameTestHelper helper) {
         rides(helper, ModEntities.BRAD_X.get());
     }
@@ -355,7 +355,7 @@ public final class InfrastructureGameTests {
                 .thenSucceed();
     }
 
-    @GameTest(template = "empty", batch = ELEVATORS, timeoutTicks = 1200)
+    @GameTest(template = "empty", batch = ELEVATORS, skyAccess = true, timeoutTicks = 1200)
     public static void landingDoorOnlyOpensForTheCar(GameTestHelper helper) {
         UUID id = buildElevator(helper, false);
         BlockPos door = new BlockPos(8, 2, 5);
@@ -377,7 +377,7 @@ public final class InfrastructureGameTests {
                 .thenSucceed();
     }
 
-    @GameTest(template = "empty", batch = ELEVATORS, timeoutTicks = 900)
+    @GameTest(template = "empty", batch = ELEVATORS, skyAccess = true, timeoutTicks = 900)
     public static void industrialElevatorLiftsATriceratops(GameTestHelper helper) {
         fill(helper, new BlockPos(2, LOW, 2), new BlockPos(10, LOW, 10), ModBlocks.ELEVATOR_PLATFORM.get());
         helper.setBlock(new BlockPos(12, LOW, 6), ModBlocks.FLOOR_MARKER.get());
@@ -398,7 +398,7 @@ public final class InfrastructureGameTests {
                 .thenSucceed();
     }
 
-    @GameTest(template = "empty", batch = ELEVATORS)
+    @GameTest(template = "empty", batch = ELEVATORS, skyAccess = true)
     public static void movingCarAndInfrastructureAreSaved(GameTestHelper helper) {
         UUID id = buildElevator(helper, true);
         buildDoor(helper, new BlockPos(2, 2, 13), new BlockPos(3, 3, 13));

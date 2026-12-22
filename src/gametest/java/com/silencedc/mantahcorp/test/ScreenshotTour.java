@@ -571,6 +571,7 @@ public final class ScreenshotTour {
     private static double worstGap;
     private static double worstStep;
     private static double worstCowGap;
+    private static int gaps;
 
     private static void measureRide() {
         if (minecraft().level == null || minecraft().player == null) {
@@ -584,7 +585,12 @@ public final class ScreenshotTour {
                     worstStep = Math.max(worstStep, Math.abs(minecraft().player.getY() - minecraft().player.yo));
                 }
                 for (Mob mob : minecraft().level.getEntitiesOfClass(Mob.class, car.cabin().inflate(0, 1, 0))) {
-                    worstCowGap = Math.max(worstCowGap, Math.abs(mob.getY() - floor));
+                    double gap = Math.abs(mob.getY() - floor);
+                    worstCowGap = Math.max(worstCowGap, gap);
+                    if (gap > 0.21 && gaps++ < 12) {
+                        MantahCorp.LOGGER.info("Elevator ride: age {}, car {} from {}, {} {} from {}, target {}", car.tickCount, car.getY(), car.yo,
+                                mob.getType().toShortString(), mob.getY(), mob.yo, mob.lerpTargetY());
+                    }
                 }
             }
         }
