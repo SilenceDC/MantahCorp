@@ -30,7 +30,8 @@ Jurassic Reborn dinosaurs
 | `control` | Control chips, the remote, and what a chip saves. `facility.MindControl` gives and carries out the orders. |
 | `infrastructure` | Doors, elevators, panels and the builder's tool. The rules are in `facility.Doors`, `facility.Elevators` and `facility.Devices`. |
 | `dome` | Shapes, climates and the builder of biome domes. The rules are in `facility.Domes`, the skies in `client.dome`. |
-| `containment` | Areas, and the rule for when a dinosaur counts as escaped. |
+| `tracking` | Transmitters, and what clients are told: profiles, map, borders and holograms. The rules are in `facility.Tracking`, `facility.Areas` and `facility.Displays`. |
+| `containment` | Areas, the boundary tool, and the rule for when a dinosaur counts as escaped. |
 | `access` | Who may do what. |
 | `tablet`, `network` | Pages built on the server, and the packets that carry them. |
 | `client` | Everything that draws. Never loaded on a dedicated server. |
@@ -202,6 +203,25 @@ straight part of the wall, and the shader leaves out exactly what its leaves hav
 Light and fog are global in Minecraft, but only one's own view matters: while the camera is in a dome,
 `ClientDomes` replaces them. Two small mixins are needed, because NeoForge offers the hooks only to the owner
 of a dimension: one for the light, one to hide natural rain from people inside.
+
+## Tracking and paddocks
+
+`Tracking` keeps a `TrackerRecord` per transmitter and is fed by `DinosaurTracker`, which looks at every
+registered dinosaur once a second anyway. Silence alone means nothing, because dinosaurs unload with their
+chunks. It is an alarm only if the entities of all chunks around the last position are loaded.
+
+`Areas` owns names, doors and lockdowns. `Areas.contains` is the only right question for "is it inside":
+it knows the shape of domes. A transfer is an `Incident` like any other, so all units and rules apply, but
+`alarming()` is false.
+
+The tablet asks for a page, or for one subject of a page, and `TabletHub` sends that again when it changes.
+The server sends only markers and borders of the map. `TerrainMap` draws the ground from the chunks the
+client has, a few per tick, while a map is open.
+
+**Holograms.** `Displays` sends a list to whoever is in a dome, when it changes. `PanelRow` places the panels
+with plain arithmetic, so a test proves for every size of dome that they hang inside the sky. For the figure,
+`HologramFigures` asks the real renderer of the species once to draw into a recorder that keeps only the
+shape. After that it is a mesh drawn twice, first its depth and then its color, so nothing shines through.
 
 ## Models and animations
 
