@@ -83,6 +83,25 @@ public final class DroneGameTests {
         }
         DroneEntity drone = spawn(helper, 3, 3);
         drone.patrol(List.of(helper.absolutePos(new BlockPos(3, 2, 3)), helper.absolutePos(new BlockPos(12, 2, 3))));
+        helper.runAfterDelay(70, () -> {
+            StringBuilder probe = new StringBuilder();
+            var range = drone.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.FOLLOW_RANGE);
+            double normal = range.getValue();
+            for (double reach : new double[]{normal, 200}) {
+                range.setBaseValue(reach);
+                for (float effort : new float[]{1, 5, 50}) {
+                    drone.getNavigation().setMaxVisitedNodesMultiplier(effort);
+                    probe.append("\nServer load probe, range ").append(reach).append(" effort ").append(effort).append(": ");
+                    for (BlockPos to : List.of(new BlockPos(4, 4, 12), new BlockPos(7, 4, 11), new BlockPos(7, 3, 11), new BlockPos(7, 2, 11), new BlockPos(7, 3, 12), new BlockPos(8, 3, 11), new BlockPos(9, 3, 11), new BlockPos(12, 3, 11), new BlockPos(12, 5, 8), new BlockPos(12, 5, 3))) {
+                        var way = drone.getNavigation().createPath(helper.absolutePos(to), 0);
+                        probe.append(way == null ? "null " : way.canReach() ? way.getNodeCount() + " " : "no ");
+                    }
+                }
+            }
+            range.setBaseValue(normal);
+            drone.getNavigation().setMaxVisitedNodesMultiplier(5);
+            MantahCorp.LOGGER.info("Server load probe at {}{}", drone.position().subtract(Vec3.atLowerCornerOf(helper.absolutePos(BlockPos.ZERO))), probe);
+        });
         helper.startSequence()
                 .thenWaitUntil(() -> assertAbove(helper, drone, 12, 3))
                 .thenWaitUntil(() -> assertAbove(helper, drone, 3, 3))
@@ -173,7 +192,7 @@ public final class DroneGameTests {
                         species + " is at " + helper.relativePos(dinosaur.blockPosition())))
                 .thenIdle(5)
                 .thenExecute(() -> {
-                    helper.assertTrue(dinosaur.getHealth() == dinosaur.getMaxHealth() || !FacilityEvents.GATEWAY.read(dinosaur).carcass(), "it was hurt");
+                    helper.assertTrue(dinosaur.isAlive() && !FacilityEvents.GATEWAY.read(dinosaur).carcass(), "it died");
                     helper.assertTrue(ring.stream().noneMatch(d -> d.hasBarrier() || d.isAlert()), "the ring did not break up");
                     cleanUp(id);
                 })
@@ -273,21 +292,6 @@ public final class DroneGameTests {
 
     private static String route(GameTestHelper helper, DroneEntity drone) {
         var path = drone.getNavigation().getPath();
-        StringBuilder probe = new StringBuilder("\n");
-        var range = drone.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.FOLLOW_RANGE);
-        probe.append("range ").append(range.getValue()).append("; ");
-        for (double reach : new double[]{range.getValue(), 200}) {
-            range.setBaseValue(reach);
-            for (float effort : new float[]{1, 5, 50}) {
-                drone.getNavigation().setMaxVisitedNodesMultiplier(effort);
-                for (BlockPos to : List.of(new BlockPos(3, 5, 3), new BlockPos(12, 5, 3), new BlockPos(3, 5, 8), new BlockPos(12, 5, 8), new BlockPos(3, 2, 3), new BlockPos(12, 2, 3))) {
-                    var way = drone.getNavigation().createPath(helper.absolutePos(to), 1);
-                    probe.append(way == null ? "null " : way.canReach() ? way.getNodeCount() + " " : "no ");
-                }
-                probe.append("| ");
-            }
-        }
-        if (true) return probe.toString();
         return path == null ? "no path" : "%s of %s, reaches %s: %s".formatted(path.getNextNodeIndex(), path.getNodeCount(), path.canReach(),
                 java.util.stream.IntStream.range(0, path.getNodeCount()).mapToObj(i -> path.getNodePos(i).subtract(helper.absolutePos(BlockPos.ZERO)).toShortString()).toList());
     }
