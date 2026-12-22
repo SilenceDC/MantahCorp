@@ -1,0 +1,20 @@
+# Visual direction
+
+Notes taken from the reference images. They guide original work; no model, texture, sound or logo
+from the show is copied, and the references themselves are not stored in this repository.
+
+| Subject | Direction |
+|---|---|
+| B.R.A.D. | Low quadruped. Cream shell plates over a black ribbed body: a long back plate, rounded shoulder and thigh shells, a plated tail. Flat wedge head with a split jaw. Thin jointed black legs with clawed feet. |
+| B.R.A.D. eyes | Rectangular, one per side. White idle, cyan working or unlocking, red hostile, green scanning, dark when off. |
+| B.R.A.D. tools | Extend from the open jaw: probe, laser, syringe. |
+| B.R.A.D.-X | Tall biped, near black. Long reptilian head with a toothed jaw and small round eyes (white, red, blue). Hunched neck, armored chest, thin arms, heavy thigh pods, digitigrade legs. |
+| Drone | Dark quadcopter with four curved rotor guards, glowing amber strips on the arms, and a camera underneath. |
+| Interior | Pale grey-white wall panels with two darker horizontal bands, raised lockers and vents, ribbed columns, dark ceiling with pipes and bright light grids, blue-grey floor with hazard tape. |
+| Security door | Thick octagonal frame. X-shaped braces meet at a round central lock that retracts as the door slides. Ring lights: red locked, green open. |
+| Lock panel | Tall chamfered wall screen. Blue with a closed padlock when locked, green with an open padlock when unlocked. |
+| Tablet and screens | Deep blue with a fine grid, thin cyan outlines, cut corners. |
+| Climate control | A temperature bar beside a column of biome pictures. |
+| Dome sky | Hexagonal panels. Weather changes panel by panel, so a storm visibly spreads across the ceiling. |
+| Hologram | Cyan framed panel with bars and a turning figure. Grey when inactive. |
+| Transport | Low, wide, many-wheeled flatbed for a sleeping dinosaur. |

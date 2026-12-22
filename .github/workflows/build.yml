@@ -2,6 +2,7 @@ name: Build
 
 on:
   push:
+    branches-ignore: [screenshots]
   pull_request:
   workflow_dispatch:
 
@@ -19,7 +20,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v4
         with: { cache-read-only: false }
@@ -49,7 +50,7 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v4
       - run: |
@@ -64,7 +65,7 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v4
       - run: |
@@ -74,10 +75,12 @@ jobs:
   screenshots:
     name: Client screenshots
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # Only for the screenshots branch below.
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v4
       - run: sudo apt-get update && sudo apt-get install -y xvfb libgl1-mesa-dri libopenal1
@@ -89,10 +92,27 @@ jobs:
           mkdir -p runs/screenshots
           printf 'onboardAccessibility:false\ntutorialStep:none\npauseOnLostFocus:false\nsoundCategory_master:0.0\n' > runs/screenshots/options.txt
           set -o pipefail
-          xvfb-run -a -s "-screen 0 1920x1080x24" timeout 1500 ./gradlew runScreenshots --console=plain 2>&1 | tee run.log || { python3 tools/annotate.py error "Screenshots" run.log; exit 1; }
+          xvfb-run -a -s "-screen 0 1920x1080x24" timeout 900 ./gradlew runScreenshots --console=plain 2>&1 | tee run.log || { python3 tools/annotate.py error "Screenshots" run.log; exit 1; }
           grep -q 'Screenshot tour complete' run.log || { python3 tools/annotate.py error "Screenshots" run.log; exit 1; }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: screenshots
           path: runs/screenshots/screenshots/*.png
+      - name: Publish to the screenshots branch
+        if: always() && github.event_name == 'push' && github.ref_name != 'screenshots'
+        run: |
+          shopt -s nullglob
+          images=(runs/screenshots/screenshots/*.png)
+          [ ${#images[@]} -gt 0 ] || { echo "No screenshots to publish"; exit 0; }
+          dir=$(mktemp -d)
+          cp "${images[@]}" "$dir"
+          { echo "# Screenshots"; echo; echo "Taken in game by CI from \`$GITHUB_REF_NAME\` at $GITHUB_SHA."; } > "$dir/README.md"
+          for image in "${images[@]}"; do name=$(basename "$image" .png); printf '\n## %s\n\n![%s](%s.png)\n' "$name" "$name" "$name"; done >> "$dir/README.md"
+          cd "$dir"
+          git init -q -b screenshots
+          git add .
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Screenshots of $GITHUB_SHA"
+          git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" push -qf "https://github.com/$GITHUB_REPOSITORY.git" screenshots
+        env:
+          TOKEN: ${{ github.token }}

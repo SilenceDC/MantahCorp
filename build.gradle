@@ -44,6 +44,8 @@ sourceSets {
 }
 
 configurations {
+    runtimeClasspath.extendsFrom localRuntime
+    gametestRuntimeClasspath.extendsFrom localRuntime
     gametestImplementation.extendsFrom implementation
     gametestRuntimeOnly.extendsFrom runtimeOnly
 }
@@ -100,6 +102,7 @@ dependencies {
     implementation "software.bernie.geckolib:geckolib-neoforge-${minecraft_version}:${geckolib_version}"
     implementation "curse.maven:jurassic-reborn-${jurassicreborn_project}:${jurassicreborn_file}"
     implementation "curse.maven:citadel-${citadel_project}:${citadel_file}"
+    localRuntime "curse.maven:jei-${jei_project}:${jei_file}"
 
     testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'

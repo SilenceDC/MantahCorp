@@ -1,0 +1,77 @@
+# Architecture
+
+MantahCorp is one facility per world. Everything in it, from a paddock to a drone, shares the same
+state, the same security network and the same tablet.
+
+```
+Jurassic Reborn dinosaurs
+        │  only through DinosaurGateway
+        ▼
+ LiveDinosaurs ──► DinosaurTracker ──► SecurityNetwork ◄──► SecurityUnit (robots, drones)
+ (loaded now)      (samples once/s)     (incidents, crews)
+                          │                   │
+                          ▼                   ▼
+                    Facility ── every change goes through here
+                          │
+             ┌────────────┴────────────┐
+             ▼                         ▼
+       FacilityData               TabletHub ──► TabletScreen
+       (saved to disk)            (open tablets only)
+```
+
+## Packages
+
+| Package | Responsibility |
+|---|---|
+| `facility` | `Facility` runs the show and is the only code that changes state. `FacilityData` is the save file. `DinosaurTracker` detects escapes and returns. |
+| `dinosaur` | `DinosaurGateway` is the only door to Jurassic Reborn. `LiveDinosaurs` indexes loaded dinosaurs. |
+| `security` | `SecurityNetwork`: units, incidents, assignments. Plain Java, no Minecraft classes except codecs. |
+| `containment` | Areas, and the rule for when a dinosaur counts as escaped. |
+| `access` | Who may do what. |
+| `tablet`, `network` | Pages built on the server, and the packets that carry them. |
+| `client` | Everything that draws. Never loaded on a dedicated server. |
+| `command` | `/mantah` operator commands. |
+
+## Rules worth knowing
+
+**Jurassic Reborn stays behind the gateway.** Only `JurassicRebornGateway` may import its classes;
+`tools/validate_assets.py` fails the build otherwise. Its public source is older than the 1.4.2
+release, so we compile against the real 1.4.2 jar, and a test reads every species in it.
+
+**No world scans.** Join and leave events keep `LiveDinosaurs` current. A registered dinosaur is
+sampled once a second, on a tick picked by its number, so the load is spread out. Unloaded dinosaurs
+and closed tablets cost nothing, and no chunks are force-loaded.
+
+**Escapes are debounced.** A dinosaur must be outside for three samples in a row (about 3 seconds)
+before the alarm, and inside for three before it counts as secured.
+
+**Assignments are stable.** A unit has at most one incident. It keeps it until the incident closes,
+an operator stands it down, its battery falls below 10%, or it becomes unavailable or reports the
+dinosaur unreachable. New work needs 35% battery. A closer unit is never a reason to swap.
+
+**Incidents have three states.** `AWAITING_AUTHORIZATION` (manual mode), `RESPONDING` and
+`STOOD_DOWN`. An incident lasts until the dinosaur is secured, dead or unassigned, so standing down
+never causes a second alarm.
+
+**The server decides.** The tablet shows what the server sends and requests nothing on its own. Each
+kind of data has a revision number, and an open page is resent only when that number changed, at most
+twice a second. Access is checked on the server for every action.
+
+**Saved data is never thrown away.** If the save file cannot be read, the original is kept inside it
+under `unreadable_state` and the error is logged. Crews are not saved: units rejoin after a restart
+and are assigned again.
+
+## Adding a robot or drone
+
+Implement `SecurityUnit` on the entity. Call `Facility.connect` when it joins the server level and
+`Facility.disconnect` when it leaves. The network then calls `onAssigned` and `onReleased`; the
+`Incident` passed in always holds the dinosaur's latest shared position and the full crew.
+
+## Testing
+
+| Layer | Proves |
+|---|---|
+| Unit tests | Assignment rules, escape detection, tablet layout at every window size |
+| In-game tests | The gateway against real dinosaurs, a full escape and return, saving |
+| Dedicated server restart | A real server saves an open escape and resumes it |
+| Client screenshots | The game renders, the tablet opens in play, and every page can be inspected |

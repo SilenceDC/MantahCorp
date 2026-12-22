@@ -19,7 +19,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /** All tablet traffic. Handlers run on the main thread of the receiving side. */
-@EventBusSubscriber(modid = MantahCorp.MOD_ID, bus = EventBusSubscriber.Bus.MOD)
+@EventBusSubscriber(modid = MantahCorp.MOD_ID)
 public final class TabletPayloads {
     /** Raise when any payload changes, so mismatched clients are refused instead of crashing. */
     private static final String PROTOCOL = "1";

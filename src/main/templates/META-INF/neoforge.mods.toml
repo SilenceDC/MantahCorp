@@ -32,10 +32,9 @@ versionRange = "[${geckolib_version},)"
 ordering = "AFTER"
 side = "BOTH"
 
-# Jurassic Reborn's own metadata decides the version string; see docs/ARCHITECTURE.md.
 [[dependencies.${mod_id}]]
 modId = "jurassicreborn"
 type = "required"
-versionRange = "[1.3.44,)"
+versionRange = "[1.4.2,)"
 ordering = "AFTER"
 side = "BOTH"
