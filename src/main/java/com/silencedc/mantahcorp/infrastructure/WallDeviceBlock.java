@@ -15,16 +15,19 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import org.jetbrains.annotations.Nullable;
 
-/** Something flat on a wall that the facility keeps track of. */
+/** Something flat on a wall. */
 abstract class WallDeviceBlock extends Block {
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
 
+    /** Null if the facility does not have to know where it hangs. */
+    @Nullable
     private final DeviceRecord.Type type;
     private final VoxelShape[] shapes = new VoxelShape[4];
 
     /** Width, height and depth in pixels. */
-    WallDeviceBlock(DeviceRecord.Type type, int width, int height, int depth, Properties properties) {
+    WallDeviceBlock(@Nullable DeviceRecord.Type type, int width, int height, int depth, Properties properties) {
         super(properties);
         this.type = type;
         int side = (16 - width) / 2;
@@ -55,7 +58,7 @@ abstract class WallDeviceBlock extends Block {
     @Override
     protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean moved) {
         super.onPlace(state, level, pos, oldState, moved);
-        if (!level.isClientSide && !oldState.is(this) && !moved) {
+        if (type != null && !level.isClientSide && !oldState.is(this) && !moved) {
             FacilityEvents.running().ifPresent(facility -> facility.devices().add(type, level, pos, ""));
         }
     }
@@ -63,7 +66,7 @@ abstract class WallDeviceBlock extends Block {
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
         super.onRemove(state, level, pos, newState, moved);
-        if (!level.isClientSide && !newState.is(this) && !moved) {
+        if (type != null && !level.isClientSide && !newState.is(this) && !moved) {
             FacilityEvents.running().ifPresent(facility -> facility.devices().remove(level, pos));
         }
     }

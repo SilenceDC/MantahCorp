@@ -11,6 +11,9 @@ description = '''
 Autonomous research, containment and security for Jurassic Reborn dinosaurs.
 '''
 
+[[mixins]]
+config = "${mod_id}.mixins.json"
+
 [[dependencies.${mod_id}]]
 modId = "neoforge"
 type = "required"

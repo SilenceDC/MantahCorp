@@ -22,12 +22,13 @@ import java.util.UUID;
 @EventBusSubscriber(modid = MantahCorp.MOD_ID)
 public final class TabletPayloads {
     /** Raise when any payload changes, so mismatched clients are refused instead of crashing. */
-    private static final String PROTOCOL = "4";
+    private static final String PROTOCOL = "5";
 
     @SubscribeEvent
     static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar(PROTOCOL);
         ElevatorPayloads.register(registrar);
+        DomePayloads.register(registrar);
         // The lambdas keep TabletClient from loading on a dedicated server.
         registrar.playToClient(OpenTablet.TYPE, OpenTablet.STREAM_CODEC, (p, context) -> TabletClient.open());
         registrar.playToClient(CloseTablet.TYPE, CloseTablet.STREAM_CODEC, (p, context) -> TabletClient.close());

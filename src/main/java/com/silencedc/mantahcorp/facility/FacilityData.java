@@ -7,6 +7,7 @@ import com.silencedc.mantahcorp.access.PersonnelRecord;
 import com.silencedc.mantahcorp.containment.ContainmentArea;
 import com.silencedc.mantahcorp.control.ChipRecord;
 import com.silencedc.mantahcorp.dinosaur.DinosaurRecord;
+import com.silencedc.mantahcorp.dome.DomeRecord;
 import com.silencedc.mantahcorp.infrastructure.DeviceRecord;
 import com.silencedc.mantahcorp.infrastructure.DoorRecord;
 import com.silencedc.mantahcorp.infrastructure.ElevatorRecord;
@@ -48,7 +49,8 @@ public final class FacilityData extends SavedData {
     private record State(int format, int lastDinosaurNumber, int lastUnitNumber, boolean automaticResponse,
                          List<DinosaurRecord> dinosaurs, List<UnitRecord> units, List<ContainmentArea> areas,
                          List<Incident> incidents, List<PersonnelRecord> personnel, List<LogEntry> log,
-                         List<StationRecord> stations, List<ChipRecord> chips, InfrastructureRecord infrastructure) {
+                         List<StationRecord> stations, List<ChipRecord> chips, InfrastructureRecord infrastructure,
+                         List<DomeRecord> domes) {
         static final Codec<State> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.INT.fieldOf("format").forGetter(State::format),
                 Codec.INT.fieldOf("last_dinosaur_number").forGetter(State::lastDinosaurNumber),
@@ -65,7 +67,9 @@ public final class FacilityData extends SavedData {
                 // Added in 0.5.0.
                 ChipRecord.CODEC.listOf().optionalFieldOf("chips", List.of()).forGetter(State::chips),
                 // Added in 0.7.0.
-                InfrastructureRecord.CODEC.optionalFieldOf("infrastructure", InfrastructureRecord.EMPTY).forGetter(State::infrastructure)
+                InfrastructureRecord.CODEC.optionalFieldOf("infrastructure", InfrastructureRecord.EMPTY).forGetter(State::infrastructure),
+                // Added in 0.9.0.
+                DomeRecord.CODEC.listOf().optionalFieldOf("domes", List.of()).forGetter(State::domes)
         ).apply(i, State::new));
     }
 
@@ -75,6 +79,7 @@ public final class FacilityData extends SavedData {
     private final Map<UUID, ChipRecord> chips = new LinkedHashMap<>();
     private final Map<UUID, DoorRecord> doors = new LinkedHashMap<>();
     private final Map<UUID, ElevatorRecord> elevators = new LinkedHashMap<>();
+    private final Map<UUID, DomeRecord> domes = new LinkedHashMap<>();
     private final List<DeviceRecord> devices = new ArrayList<>();
     private final Map<UUID, PersonnelRecord> personnel = new LinkedHashMap<>();
     private final List<StationRecord> stations = new ArrayList<>();
@@ -123,6 +128,7 @@ public final class FacilityData extends SavedData {
         state.infrastructure().doors().forEach(d -> doors.put(d.id(), d));
         state.infrastructure().elevators().forEach(e -> elevators.put(e.id(), e));
         devices.addAll(state.infrastructure().devices());
+        state.domes().forEach(d -> domes.put(d.id(), d));
         log.addAll(state.log());
         incidents = state.incidents();
     }
@@ -132,7 +138,8 @@ public final class FacilityData extends SavedData {
         State state = new State(FORMAT, lastDinosaurNumber, lastUnitNumber, automaticResponse,
                 List.copyOf(dinosaurs.values()), List.copyOf(units.values()), List.copyOf(areas.values()),
                 incidents, List.copyOf(personnel.values()), List.copyOf(log), List.copyOf(stations), List.copyOf(chips.values()),
-                new InfrastructureRecord(lockdown, List.copyOf(doors.values()), List.copyOf(elevators.values()), List.copyOf(devices)));
+                new InfrastructureRecord(lockdown, List.copyOf(doors.values()), List.copyOf(elevators.values()), List.copyOf(devices)),
+                List.copyOf(domes.values()));
         Tag encoded = State.CODEC.encodeStart(NbtOps.INSTANCE, state).getOrThrow();
         tag.put(STATE_KEY, encoded);
         if (unreadable != null) {
@@ -252,6 +259,24 @@ public final class FacilityData extends SavedData {
     void removeElevator(UUID id) {
         elevators.remove(id);
         changed(Topic.INFRASTRUCTURE);
+    }
+
+    public Collection<DomeRecord> domes() {
+        return domes.values();
+    }
+
+    public DomeRecord dome(UUID id) {
+        return domes.get(id);
+    }
+
+    void put(DomeRecord dome) {
+        domes.put(dome.id(), dome);
+        changed(Topic.DOMES);
+    }
+
+    void removeDome(UUID id) {
+        domes.remove(id);
+        changed(Topic.DOMES);
     }
 
     /** Changed only by {@link Devices}. */

@@ -1,6 +1,7 @@
 package com.silencedc.mantahcorp.client.tablet;
 
 import com.silencedc.mantahcorp.access.AccessLevel;
+import com.silencedc.mantahcorp.client.dome.DomeScreens;
 import com.silencedc.mantahcorp.client.tablet.TabletLayout.Rect;
 import com.silencedc.mantahcorp.network.TabletPayloads.Perform;
 import com.silencedc.mantahcorp.network.TabletPayloads.ViewSection;
@@ -94,7 +95,7 @@ public final class TabletScreen extends Screen {
     private int footerRows() {
         return switch (section) {
             case CONTROL -> 3;
-            case UNITS, INFRASTRUCTURE -> 2;
+            case UNITS, INFRASTRUCTURE, DOMES -> 2;
             default -> 1;
         };
     }
@@ -129,6 +130,15 @@ public final class TabletScreen extends Screen {
                         () -> send(TabletAction.LOCKDOWN, Util.NIL_UUID)));
                 lockdown.alarm = true;
             }
+            case DOMES -> {
+                addAction(0, 0, 4, TabletAction.DOME_TROPICAL);
+                addAction(1, 0, 4, TabletAction.DOME_RAINFOREST);
+                addAction(2, 0, 4, TabletAction.DOME_DESERT);
+                addAction(3, 0, 4, TabletAction.DOME_ARCTIC);
+                addAction(0, 1, 3, TabletAction.DOME_WEATHER);
+                addAction(1, 1, 3, TabletAction.DOME_SKY);
+                addAction(2, 1, 3, TabletAction.DOME_PANEL);
+            }
             case UNITS -> {
                 addSelectAll();
                 addAction(1, 0, 3, TabletAction.ORDER_FOLLOW);
@@ -149,7 +159,13 @@ public final class TabletScreen extends Screen {
     private void addAction(int column, int row, int columns, TabletAction action) {
         Component label = Component.translatable("tablet.mantahcorp.action." + action.name().toLowerCase(Locale.ROOT));
         actionButtons.put(addRenderableWidget(new TabletButton(layout.footerCell(column, row, columns), label,
-                () -> selected.forEach(target -> send(action, target)))), action);
+                () -> {
+                    if (action == TabletAction.DOME_PANEL) {
+                        selected.stream().findFirst().ifPresent(DomeScreens::climate);
+                    } else {
+                        selected.forEach(target -> send(action, target));
+                    }
+                })), action);
     }
 
     /** Applies to the rows that match the search, so a group can be picked by typing. */

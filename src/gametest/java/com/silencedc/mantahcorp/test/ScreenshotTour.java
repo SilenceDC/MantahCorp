@@ -1,6 +1,18 @@
 package com.silencedc.mantahcorp.test;
 
 import com.silencedc.mantahcorp.MantahCorp;
+import com.silencedc.mantahcorp.client.dome.ClientDomes;
+import com.silencedc.mantahcorp.client.dome.ClimateScreen;
+import com.silencedc.mantahcorp.client.dome.PlannerScreen;
+import com.silencedc.mantahcorp.client.tablet.TabletButton;
+import com.silencedc.mantahcorp.dome.Climate;
+import com.silencedc.mantahcorp.dome.ClimatePreset;
+import com.silencedc.mantahcorp.dome.DomeRecord;
+import com.silencedc.mantahcorp.dome.DomeWeather;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.phys.BlockHitResult;
 import com.silencedc.mantahcorp.client.tablet.TabletLayout;
 import com.silencedc.mantahcorp.client.tablet.TabletScreen;
 import com.silencedc.mantahcorp.containment.ContainmentArea;
@@ -70,6 +82,7 @@ import java.util.UUID;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import java.util.function.UnaryOperator;
 
 /**
  * Plays the game by itself for CI: creates a world, stages an escape, opens the tablet the way a
@@ -142,6 +155,7 @@ public final class ScreenshotTour {
         photographDrones();
         photographInfrastructure();
         photographTransporter();
+        photographDomes();
         returnHome();
         add("use tablet", () -> minecraft().player.getMainHandItem().is(ModItems.COMMAND_TABLET.get()),
                 () -> minecraft().gameMode.useItem(minecraft().player, InteractionHand.MAIN_HAND));
@@ -726,6 +740,145 @@ public final class ScreenshotTour {
 
     private static void shooter(Consumer<BradXEntity> action) {
         onServer(player -> player.serverLevel().getEntitiesOfClass(BradXEntity.class, player.getBoundingBox().inflate(12)).forEach(action));
+    }
+
+    /** Plans a dome with the item and the screen, waits until it stands, and tries every kind of weather in it. */
+    private static void photographDomes() {
+        add("go to the building site", () -> true, () -> {
+            minecraft().options.hideGui = false;
+            minecraft().options.fov().set(70);
+            onServer(player -> {
+                studio = home.offset(0, 0, -1400);
+                player.getAbilities().flying = true;
+                player.onUpdateAbilities();
+                player.setItemInHand(InteractionHand.MAIN_HAND, ModItems.DOME_PLANNER.toStack());
+            });
+            stand(0, 4.5, 5, 180, 20);
+            wait = 100;
+        });
+        add("use the planner", () -> true, () -> {
+            BlockPos ground = studio.below();
+            minecraft().gameMode.useItemOn(minecraft().player, InteractionHand.MAIN_HAND, new BlockHitResult(ground.getCenter(), Direction.UP, ground, false));
+        });
+        add("photograph the planner", () -> minecraft().screen instanceof PlannerScreen, () -> wait = 10);
+        add("photograph the plan", () -> true, () -> photograph("dome_planner"));
+        add("build it", () -> true, () -> press("tablet.mantahcorp.dome.build"));
+        add("look from outside", () -> minecraft().screen == null, () -> {
+            minecraft().options.hideGui = true;
+            stand(34, 12, 48, 145, 14);
+            wait = 12;
+        });
+        add("photograph the construction", () -> true, () -> photograph("dome_building"));
+        add("wait for the dome", () -> ClientDomes.all().stream().anyMatch(dome -> dome.stage() == DomeRecord.Stage.READY), () -> {
+            onServer(player -> {
+                ServerLevel level = player.serverLevel();
+                for (int[] tree : new int[][]{{-9, -8}, {7, -11}, {-14, 2}, {12, 3}, {-4, -15}}) {
+                    BlockPos foot = studio.offset(tree[0], 0, tree[1]);
+                    BlockPos.betweenClosed(foot.offset(-2, 3, -2), foot.offset(2, 5, 2)).forEach(pos ->
+                            level.setBlock(pos, Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true), 2));
+                    BlockPos.betweenClosed(foot, foot.above(4)).forEach(pos -> level.setBlock(pos, Blocks.OAK_LOG.defaultBlockState(), 2));
+                }
+                Mob rex = (Mob) BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.fromNamespaceAndPath("jurassicreborn", "tyrannosaurus")).create(level);
+                rex.setNoAi(true);
+                rex.moveTo(studio.getX() + 2, studio.getY(), studio.getZ() - 8, 30, 0);
+                rex.yBodyRot = 30;
+                rex.yHeadRot = 30;
+                level.addFreshEntity(rex);
+            });
+            wait = 60;
+        });
+        add("photograph the dome", () -> true, () -> photograph("dome_outside"));
+        add("go to the airlock", () -> true, () -> {
+            stand(9, 4, 45, 155, 10);
+            wait = 40;
+        });
+        add("photograph the airlock", () -> true, () -> photograph("dome_airlock"));
+        add("go in", () -> true, () -> {
+            stand(-3, 0.2, 13, 178, -8);
+            wait = 14;
+        });
+        add("photograph the panels", () -> true, () -> {
+            photograph("dome_panels_start");
+            wait = 60;
+        });
+        climate("tropical", climate -> climate.with(ClimatePreset.TROPICAL).withClock(false, 4000), 190);
+        climate("storm_front", climate -> climate.with(DomeWeather.THUNDERSTORM), 85);
+        climate("thunderstorm", climate -> climate.withLight(100), 110);
+        climate("rainforest", climate -> climate.with(ClimatePreset.RAINFOREST), 190);
+        climate("desert_dusk", climate -> climate.with(ClimatePreset.DESERT).withClock(false, 11700), 190);
+        climate("sandstorm", climate -> climate.with(DomeWeather.SANDSTORM).withClock(false, 5000), 190);
+        climate("arctic", climate -> climate.with(ClimatePreset.ARCTIC), 190);
+        climate("blizzard", climate -> climate.with(DomeWeather.BLIZZARD), 190);
+        climate("night", climate -> climate.with(ClimatePreset.TROPICAL).withClock(false, 18000), 190);
+        climate("ceiling", climate -> climate.withClock(false, 5000), 190);
+        add("use the planner in the dome", () -> true, () -> {
+            minecraft().options.hideGui = false;
+            BlockPos ground = minecraft().player.blockPosition().below();
+            minecraft().gameMode.useItemOn(minecraft().player, InteractionHand.MAIN_HAND, new BlockHitResult(ground.getCenter(), Direction.UP, ground, false));
+        });
+        for (View view : VIEWS) {
+            add("resize for the climate screen", () -> minecraft().screen instanceof ClimateScreen, () -> {
+                minecraft().options.guiScale().set(view.guiScale);
+                minecraft().getWindow().setWindowed(view.width, view.height);
+                wait = 10;
+            });
+            add("apply scale", () -> true, () -> {
+                minecraft().resizeDisplay();
+                wait = 5;
+            });
+            add("photograph the climate", () -> true, () -> photograph("climate_" + view.name));
+        }
+        add("choose sand", () -> true, () -> press("tablet.mantahcorp.dome.weather_sandstorm"));
+        add("wait for the server", () -> ClientDomes.all().iterator().next().climate().weather() == DomeWeather.SANDSTORM, () -> {
+            minecraft().options.guiScale().set(2);
+            minecraft().getWindow().setWindowed(1280, 720);
+            minecraft().screen.onClose();
+            wait = 10;
+        });
+        add("apply scale", () -> true, () -> minecraft().resizeDisplay());
+        add("look at real weather", () -> true, () -> {
+            minecraft().options.hideGui = true;
+            onServer(player -> player.serverLevel().setWeatherParameters(0, 6000, true, false));
+            stand(34, 12, 48, 145, 14);
+            wait = 140;
+        });
+        add("photograph the rain outside", () -> true, () -> photograph("dome_rain_outside"));
+        add("go in again", () -> true, () -> {
+            onServer(player -> FacilityEvents.facility().domes().all().forEach(dome ->
+                    FacilityEvents.facility().domes().setClimate(dome.id(), dome.climate().with(ClimatePreset.TROPICAL), "Tour")));
+            stand(-3, 0.2, 13, 178, -8);
+            wait = 200;
+        });
+        add("photograph the dry inside", () -> true, () -> {
+            photograph("dome_dry_inside");
+            onServer(player -> player.serverLevel().setWeatherParameters(6000, 0, false, false));
+        });
+    }
+
+    private static void climate(String name, UnaryOperator<Climate> change, int ticks) {
+        add("change to " + name, () -> true, () -> {
+            onServer(player -> FacilityEvents.facility().domes().all().forEach(dome ->
+                    FacilityEvents.facility().domes().setClimate(dome.id(), change.apply(dome.climate()), "Tour")));
+            if (name.equals("ceiling")) {
+                stand(-3, 0.2, 13, 178, -50);
+            }
+            wait = ticks;
+        });
+        add("photograph " + name, () -> true, () -> {
+            photograph("dome_" + name);
+            MantahCorp.LOGGER.info("Screenshot tour: {} fps in the {} dome", minecraft().getFps(), name);
+        });
+    }
+
+    /** A place counted from the studio. */
+    private static void stand(double x, double y, double z, float yaw, float pitch) {
+        onServer(player -> player.teleportTo(player.serverLevel(), studio.getX() + 0.5 + x, studio.getY() + y, studio.getZ() + 0.5 + z, yaw, pitch));
+    }
+
+    private static void press(String key) {
+        String label = Component.translatable(key).getString();
+        minecraft().screen.children().stream().filter(child -> child instanceof TabletButton button && button.getMessage().getString().equals(label))
+                .map(TabletButton.class::cast).findFirst().orElseThrow().onPress();
     }
 
     private static void returnHome() {

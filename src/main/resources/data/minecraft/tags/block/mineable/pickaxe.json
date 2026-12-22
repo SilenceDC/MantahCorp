@@ -16,6 +16,9 @@
     "mantahcorp:control_panel",
     "mantahcorp:warning_light",
     "mantahcorp:emergency_button",
-    "mantahcorp:transporter_station"
+    "mantahcorp:transporter_station",
+    "mantahcorp:dome_frame",
+    "mantahcorp:climate_panel",
+    "mantahcorp:dome_glass"
   ]
 }

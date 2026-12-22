@@ -5,6 +5,9 @@ import com.silencedc.mantahcorp.containment.ContainmentArea;
 import com.silencedc.mantahcorp.control.ChipRecord;
 import com.silencedc.mantahcorp.core.FacilityPos;
 import com.silencedc.mantahcorp.dinosaur.DinosaurRecord;
+import com.silencedc.mantahcorp.dome.Climate;
+import com.silencedc.mantahcorp.dome.DomeRecord;
+import com.silencedc.mantahcorp.dome.DomeWeather;
 import com.silencedc.mantahcorp.facility.Facility;
 import com.silencedc.mantahcorp.facility.FacilityData;
 import com.silencedc.mantahcorp.infrastructure.DoorMode;
@@ -36,6 +39,7 @@ final class TabletViews {
             case CONTROL -> data.chips().stream().map(c -> chip(facility, c)).toList();
             case UNITS -> data.units().stream().map(u -> unit(facility, u)).toList();
             case INFRASTRUCTURE -> infrastructure(facility);
+            case DOMES -> data.domes().stream().map(d -> dome(facility, d)).toList();
             case ALERTS -> facility.security().incidents().stream().map(i -> incident(facility, i)).toList();
             case PADDOCKS -> data.areas().stream().map(a -> area(facility, a)).toList();
             case ACTIVITY -> log(facility, MAX_ROWS);
@@ -124,6 +128,21 @@ final class TabletViews {
                     text(moving ? "status.elevator_moving" : "status.elevator_waiting"), moving ? Tone.WARNING : Tone.GOOD));
         }
         return rows;
+    }
+
+    private static TabletRow dome(Facility facility, DomeRecord d) {
+        Climate c = d.climate();
+        boolean ready = d.stage() == DomeRecord.Stage.READY;
+        Component status = switch (d.stage()) {
+            case BUILDING -> text("dome.building", facility.domes().progress(d));
+            case REMOVING -> text("dome.removing", facility.domes().progress(d));
+            case READY -> d.sky() ? text("dome.weather_" + c.sky().name().toLowerCase(Locale.ROOT)) : text("dome.sky_off");
+        };
+        boolean rough = c.sky() == DomeWeather.THUNDERSTORM || c.sky() == DomeWeather.BLIZZARD || c.sky() == DomeWeather.SANDSTORM;
+        return new TabletRow(Optional.of(d.id()), Component.literal(d.name()),
+                text("dome.detail", text("dome.preset_" + c.preset().name().toLowerCase(Locale.ROOT)), c.temperature(), c.humidity(),
+                        d.shape().radius() * 2 + 1, d.shape().height(), position(new FacilityPos(d.dimension(), d.center().getX(), d.center().getY(), d.center().getZ()))),
+                status, !ready ? Tone.WARNING : !d.sky() ? Tone.MUTED : rough ? Tone.WARNING : Tone.GOOD);
     }
 
     private static Component access(AccessLevel level) {

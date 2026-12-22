@@ -4,6 +4,9 @@ import com.silencedc.mantahcorp.access.AccessLevel;
 import com.silencedc.mantahcorp.containment.AreaResponse;
 import com.silencedc.mantahcorp.containment.ContainmentArea;
 import com.silencedc.mantahcorp.core.FacilityPos;
+import com.silencedc.mantahcorp.dome.Climate;
+import com.silencedc.mantahcorp.dome.ClimatePreset;
+import com.silencedc.mantahcorp.dome.DomeWeather;
 import com.silencedc.mantahcorp.facility.Facility;
 import com.silencedc.mantahcorp.facility.Topic;
 import com.silencedc.mantahcorp.infrastructure.DoorMode;
@@ -16,6 +19,7 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.UnaryOperator;
 
 /**
  * Knows which players have a tablet open and on which page. A page is sent when opened and then only
@@ -114,9 +118,30 @@ public final class TabletHub {
                     facility.setAreaResponse(target, all[(area.response().ordinal() + 1) % all.length]);
                 }
             }
+            case DOME_TROPICAL -> climate(player, target, climate -> climate.with(ClimatePreset.TROPICAL));
+            case DOME_RAINFOREST -> climate(player, target, climate -> climate.with(ClimatePreset.RAINFOREST));
+            case DOME_DESERT -> climate(player, target, climate -> climate.with(ClimatePreset.DESERT));
+            case DOME_ARCTIC -> climate(player, target, climate -> climate.with(ClimatePreset.ARCTIC));
+            case DOME_WEATHER -> climate(player, target, TabletHub::nextWeather);
+            case DOME_SKY -> facility.domes().dome(target).ifPresent(dome -> facility.domes().setSky(target, !dome.sky()));
+            case DOME_PANEL -> { }
             case LOCKDOWN -> facility.requestLockdown(player, !facility.data().lockdown());
             default -> facility.order(target, action.order(), player.getUUID());
         }
+    }
+
+    private void climate(ServerPlayer player, UUID dome, UnaryOperator<Climate> change) {
+        facility.domes().dome(dome).ifPresent(d -> facility.domes().setClimate(dome, change.apply(d.climate()), player.getGameProfile().getName()));
+    }
+
+    /** Skips weather that would turn into something else at this temperature. */
+    private static Climate nextWeather(Climate climate) {
+        DomeWeather[] all = DomeWeather.values();
+        int next = climate.sky().ordinal();
+        do {
+            next = (next + 1) % all.length;
+        } while (all[next].at(climate.temperature()) != all[next]);
+        return climate.with(all[next]);
     }
 
     private static AccessLevel next(AccessLevel level) {

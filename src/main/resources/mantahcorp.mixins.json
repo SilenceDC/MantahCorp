@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "package": "com.silencedc.mantahcorp.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "LevelRendererMixin",
+    "LightTextureMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

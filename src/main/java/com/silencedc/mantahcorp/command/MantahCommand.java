@@ -2,6 +2,7 @@ package com.silencedc.mantahcorp.command;
 
 import com.mojang.authlib.GameProfile;
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -11,6 +12,13 @@ import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.silencedc.mantahcorp.access.AccessLevel;
 import com.silencedc.mantahcorp.containment.ContainmentArea;
 import com.silencedc.mantahcorp.dinosaur.DinosaurRecord;
+import com.silencedc.mantahcorp.dome.Climate;
+import com.silencedc.mantahcorp.dome.ClimatePreset;
+import com.silencedc.mantahcorp.dome.DomeEntrances;
+import com.silencedc.mantahcorp.dome.DomeRecord;
+import com.silencedc.mantahcorp.dome.DomeShape;
+import com.silencedc.mantahcorp.dome.DomeWeather;
+import com.silencedc.mantahcorp.facility.Domes;
 import com.silencedc.mantahcorp.facility.Facility;
 import com.silencedc.mantahcorp.facility.FacilityEvents;
 import com.silencedc.mantahcorp.infrastructure.BuilderToolItem;
@@ -20,12 +28,14 @@ import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.GameProfileArgument;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.UnaryOperator;
 
 import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
@@ -40,11 +50,16 @@ public final class MantahCommand {
     private static final SimpleCommandExceptionType ALREADY_CHIPPED = error("already_chipped");
     private static final SimpleCommandExceptionType NOT_CHIPPED = error("not_chipped");
     private static final SimpleCommandExceptionType UNKNOWN_AREA = error("unknown_area");
+    private static final SimpleCommandExceptionType UNKNOWN_DOME = error("unknown_dome");
     private static final SimpleCommandExceptionType AREA_EXISTS = error("area_exists");
 
     private static final SuggestionProvider<CommandSourceStack> AREAS = (context, builder) ->
             SharedSuggestionProvider.suggest(FacilityEvents.facility().data().areas().stream()
                     .map(area -> StringArgumentType.escapeIfRequired(area.name())), builder);
+
+    private static final SuggestionProvider<CommandSourceStack> DOMES = (context, builder) ->
+            SharedSuggestionProvider.suggest(FacilityEvents.facility().domes().all().stream()
+                    .map(dome -> StringArgumentType.escapeIfRequired(dome.name())), builder);
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(literal("mantah").requires(source -> source.hasPermission(2))
@@ -72,6 +87,15 @@ public final class MantahCommand {
                         .then(literal("emergency").executes(MantahCommand::emergency)))
                 .then(literal("connect").then(argument("from", BlockPosArgument.blockPos())
                         .then(argument("to", BlockPosArgument.blockPos()).executes(MantahCommand::connect))))
+                .then(literal("dome")
+                        .then(literal("build").then(argument("name", StringArgumentType.string())
+                                .then(argument("center", BlockPosArgument.blockPos())
+                                        .then(argument("radius", IntegerArgumentType.integer(DomeShape.MIN_RADIUS, DomeShape.MAX_RADIUS))
+                                                .then(argument("height", IntegerArgumentType.integer(DomeShape.MIN_HEIGHT, DomeShape.MAX_HEIGHT))
+                                                        .executes(c -> buildDome(c, DomeEntrances.PEOPLE, false))
+                                                        .then(entrances(DomeEntrances.PEOPLE)).then(entrances(DomeEntrances.LARGE)).then(entrances(DomeEntrances.BOTH)))))))
+                        .then(literal("remove").then(argument("dome", StringArgumentType.string()).suggests(DOMES).executes(MantahCommand::removeDome)))
+                        .then(climateCommand()))
                 .then(literal("lockdown")
                         .then(literal("start").executes(c -> setLockdown(c, true)))
                         .then(literal("end").executes(c -> setLockdown(c, false))))
@@ -79,6 +103,54 @@ public final class MantahCommand {
                         .then(literal("automatic").executes(c -> setResponse(c, true)))
                         .then(literal("manual").executes(c -> setResponse(c, false))))
                 .then(accessCommand()));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> entrances(DomeEntrances entrances) {
+        return literal(entrances.name().toLowerCase(Locale.ROOT)).executes(c -> buildDome(c, entrances, false))
+                .then(literal("dig").executes(c -> buildDome(c, entrances, true)));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> climateCommand() {
+        var dome = argument("dome", StringArgumentType.string()).suggests(DOMES);
+        for (ClimatePreset preset : ClimatePreset.values()) {
+            dome.then(literal(preset.name().toLowerCase(Locale.ROOT)).executes(c -> setClimate(c, climate -> climate.with(preset))));
+        }
+        for (DomeWeather weather : DomeWeather.values()) {
+            dome.then(literal(weather.name().toLowerCase(Locale.ROOT)).executes(c -> setClimate(c, climate -> climate.with(weather))));
+        }
+        return literal("climate").then(dome);
+    }
+
+    private static int buildDome(CommandContext<CommandSourceStack> context, DomeEntrances entrances, boolean dig) throws CommandSyntaxException {
+        Domes.Plan plan = FacilityEvents.facility().domes().build(context.getSource().getLevel(), BlockPosArgument.getBlockPos(context, "center"),
+                StringArgumentType.getString(context, "name"),
+                new DomeShape(IntegerArgumentType.getInteger(context, "radius"), IntegerArgumentType.getInteger(context, "height")),
+                Direction.SOUTH, entrances, dig);
+        Component message = Component.translatable("message.mantahcorp.dome." + plan.name().toLowerCase(Locale.ROOT));
+        if (plan != Domes.Plan.STARTED) {
+            context.getSource().sendFailure(message);
+            return 0;
+        }
+        context.getSource().sendSuccess(() -> message, true);
+        return 1;
+    }
+
+    private static int removeDome(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        DomeRecord dome = dome(context);
+        FacilityEvents.facility().domes().remove(dome.id());
+        reply(context, "dome_removing", dome.name());
+        return 1;
+    }
+
+    private static int setClimate(CommandContext<CommandSourceStack> context, UnaryOperator<Climate> change) throws CommandSyntaxException {
+        DomeRecord dome = dome(context);
+        FacilityEvents.facility().domes().setClimate(dome.id(), change.apply(dome.climate()), context.getSource().getTextName());
+        reply(context, "dome_climate", dome.name());
+        return 1;
+    }
+
+    private static DomeRecord dome(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        return FacilityEvents.facility().domes().byName(StringArgumentType.getString(context, "dome")).orElseThrow(UNKNOWN_DOME::create);
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> accessCommand() {
