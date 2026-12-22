@@ -10,10 +10,11 @@ import com.silencedc.mantahcorp.facility.FacilityEvents;
 import com.silencedc.mantahcorp.registry.ModBlocks;
 import com.silencedc.mantahcorp.registry.ModEntities;
 import com.silencedc.mantahcorp.registry.ModItems;
-import com.silencedc.mantahcorp.robot.BradEntity;
+import com.silencedc.mantahcorp.robot.BradXEntity;
 import com.silencedc.mantahcorp.robot.ChargingStationBlock;
 import com.silencedc.mantahcorp.robot.PatrolRoute;
 import com.silencedc.mantahcorp.robot.RobotStance;
+import com.silencedc.mantahcorp.robot.SecurityRobot;
 import com.silencedc.mantahcorp.security.Incident;
 import com.silencedc.mantahcorp.security.UnitType;
 import com.silencedc.mantahcorp.tablet.TabletSection;
@@ -29,6 +30,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
@@ -50,6 +52,7 @@ import java.util.Optional;
 import java.util.Queue;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 
 /**
  * Plays the game by itself for CI: creates a world, stages an escape, opens the tablet the way a
@@ -69,6 +72,7 @@ public final class ScreenshotTour {
     private static final Queue<Step> STEPS = new ArrayDeque<>();
     private static int wait;
     private static volatile BlockPos studio;
+    private static volatile BlockPos home;
     private static int stuck;
 
     static {
@@ -102,7 +106,11 @@ public final class ScreenshotTour {
             wait = 200; // Long enough to confirm the escape and render the dinosaurs.
         });
         add("photograph world", () -> true, () -> photograph("world"));
-        photographBrads();
+        photographRobots(ModEntities.BRAD, "brad", ModBlocks.BRAD_STATION, -200, 4);
+        photographPatrol();
+        photographRobots(ModEntities.BRAD_X, "brad_x", ModBlocks.BRAD_X_STATION, -400, 6);
+        photographStrike();
+        returnHome();
         add("use tablet", () -> minecraft().player.getMainHandItem().is(ModItems.COMMAND_TABLET.get()),
                 () -> minecraft().gameMode.useItem(minecraft().player, InteractionHand.MAIN_HAND));
         for (View view : VIEWS) {
@@ -145,21 +153,25 @@ public final class ScreenshotTour {
     }
 
     /** Portraits against the sky, each a still robot in one state, then one walking and running past. */
-    private static void photographBrads() {
-        add("line up B.R.A.D.s", () -> true, () -> {
+    private static void photographRobots(Supplier<? extends EntityType<? extends SecurityRobot>> type, String prefix,
+                                         Supplier<ChargingStationBlock> station, int row, double distance) {
+        add("line up " + prefix, () -> true, () -> {
             minecraft().getWindow().setWindowed(1280, 720);
             minecraft().options.fov().set(42);
             onServer(player -> {
                 ServerLevel level = player.serverLevel();
-                BlockPos at = player.blockPosition().offset(0, 0, -200);
+                if (home == null) {
+                    home = player.blockPosition();
+                }
+                BlockPos at = home.offset(0, 0, row);
                 studio = at;
-                portrait(level, at, 0, 60, RobotStance.STANDING, false);
-                portrait(level, at, 20, 60, RobotStance.SITTING, false);
-                portrait(level, at, 40, 60, RobotStance.CHARGING, false);
-                portrait(level, at, 60, 60, RobotStance.STANDING, true);
-                portrait(level, at, 80, 90, RobotStance.STANDING, false);
-                portrait(level, at, 100, 200, RobotStance.STANDING, false);
-                portrait(level, at, 120, 0, RobotStance.STANDING, false);
+                portrait(type, level, at, 0, 60, RobotStance.STANDING, false);
+                portrait(type, level, at, 20, 60, RobotStance.SITTING, false);
+                portrait(type, level, at, 40, 60, RobotStance.CHARGING, false);
+                portrait(type, level, at, 60, 60, RobotStance.STANDING, true);
+                portrait(type, level, at, 80, 90, RobotStance.STANDING, false);
+                portrait(type, level, at, 100, 200, RobotStance.STANDING, false);
+                portrait(type, level, at, 120, 0, RobotStance.STANDING, false);
             });
             wait = 20;
         });
@@ -168,58 +180,61 @@ public final class ScreenshotTour {
             int x = i * 20;
             String name = names[i];
             add("walk to " + name, () -> true, () -> {
-                camera(x, 4);
+                camera(x, distance);
                 minecraft().options.hideGui = true;
                 wait = 60; // Chunks and models load, and animations blend in.
             });
-            add("photograph " + name, () -> true, () -> photograph("brad_" + name));
+            add("photograph " + name, () -> true, () -> photograph(prefix + "_" + name));
         }
         for (boolean run : new boolean[]{false, true}) {
             String name = run ? "run" : "walk";
             add("send past at a " + name, () -> true, () -> {
                 onServer(player -> {
-                    BradEntity brad = brad(player.serverLevel(), studio.offset(150, 0, 0), -90);
+                    SecurityRobot brad = robot(type, player.serverLevel(), studio.offset(150, 0, 0), -90);
                     brad.goalSelector.removeAllGoals(goal -> true);
                     player.serverLevel().addFreshEntity(brad);
                 });
-                camera(156, 4.2);
+                camera(156, distance + 0.2);
                 wait = 40; // Paths are refused until it stands on the ground.
             });
             add("go", () -> true, () -> onServer(player -> player.serverLevel()
-                    .getEntitiesOfClass(BradEntity.class, player.getBoundingBox().inflate(24))
-                    .forEach(brad -> brad.getNavigation().moveTo(studio.getX() + 175, studio.getY(), studio.getZ(), run ? BradEntity.RUN_FACTOR : 1))));
+                    .getEntitiesOfClass(SecurityRobot.class, player.getBoundingBox().inflate(24))
+                    .forEach(brad -> brad.getNavigation().moveTo(studio.getX() + 175, studio.getY(), studio.getZ(), run ? brad.runFactor() : 1))));
             for (int i = 0; i < 4; i++) {
                 double from = trackPosition(i);
-                String frame = "brad_" + name + "_" + i;
+                String frame = prefix + "_" + name + "_" + i;
                 add("photograph " + frame, () -> passing(from), () -> photograph(frame));
             }
             add("clear the track", () -> true, () -> {
-                onServer(player -> player.serverLevel().getEntitiesOfClass(BradEntity.class, player.getBoundingBox().inflate(24)).forEach(BradEntity::discard));
+                onServer(player -> player.serverLevel().getEntitiesOfClass(SecurityRobot.class, player.getBoundingBox().inflate(24)).forEach(SecurityRobot::discard));
                 wait = 20;
             });
         }
         add("send a tired robot to its station", () -> true, () -> {
             onServer(player -> {
                 ServerLevel level = player.serverLevel();
-                level.setBlockAndUpdate(studio.offset(200, 0, 0), ModBlocks.BRAD_STATION.get().defaultBlockState()
+                level.setBlockAndUpdate(studio.offset(200, 0, 0), station.get().defaultBlockState()
                         .setValue(ChargingStationBlock.FACING, Direction.SOUTH));
-                player.teleportTo(level, studio.getX() + 202.6, studio.getY() + 0.6, studio.getZ() + 4.4, 153, 20);
+                player.teleportTo(level, studio.getX() + 0.5 + 200 + distance * 0.52, studio.getY() + 0.6, studio.getZ() + 0.5 + distance, 153, 16);
             });
             wait = 80;
         });
-        add("photograph the station", () -> minecraft().level.getBlockState(studio.offset(200, 0, 0)).is(ModBlocks.BRAD_STATION.get()),
+        add("photograph the station", () -> minecraft().level.getBlockState(studio.offset(200, 0, 0)).is(station.get()),
                 () -> {
-                    photograph("station_empty");
+                    photograph(prefix + "_station_empty");
                     onServer(player -> {
                         ServerLevel level = player.serverLevel();
-                        BradEntity brad = brad(level, studio.offset(204, 0, -3), 0);
+                        SecurityRobot brad = robot(type, level, studio.offset(204, 0, -3), 0);
                         brad.setBattery(0.2F);
                         level.addFreshEntity(brad);
                     });
                 });
         add("wait for docking", () -> minecraft().level.getBlockState(studio.offset(200, 0, 0)).getOptionalValue(ChargingStationBlock.CHARGING).orElse(false),
                 () -> wait = 50);
-        add("photograph docked", () -> true, () -> photograph("station_docked"));
+        add("photograph docked", () -> true, () -> photograph(prefix + "_station_docked"));
+    }
+
+    private static void photographPatrol() {
         add("plan a route", () -> true, () -> {
             onServer(player -> {
                 ServerLevel level = player.serverLevel();
@@ -228,7 +243,7 @@ public final class ScreenshotTour {
                 ItemStack planner = ModItems.PATROL_PLANNER.toStack();
                 planner.set(ModItems.PATROL_ROUTE.get(), new PatrolRoute(level.dimension().location().toString(), points));
                 player.setItemInHand(InteractionHand.MAIN_HAND, planner);
-                BradEntity brad = brad(level, points.get(0), -90);
+                SecurityRobot brad = robot(ModEntities.BRAD, level, points.get(0), -90);
                 level.addFreshEntity(brad);
                 brad.patrol(points);
                 player.teleportTo(level, at.getX() + 0.5, at.getY() + 3.5, at.getZ() + 5.5, 180, 32);
@@ -238,12 +253,31 @@ public final class ScreenshotTour {
             wait = 120;
         });
         add("photograph patrol", () -> true, () -> photograph("patrol_route"));
+    }
+
+    private static void photographStrike() {
+        add("stage a strike", () -> true, () -> {
+            minecraft().options.fov().set(42);
+            minecraft().options.hideGui = true;
+            onServer(player -> portrait(ModEntities.BRAD_X, player.serverLevel(), studio, 240, 60, RobotStance.STANDING, true));
+            camera(240, 6);
+            wait = 60;
+        });
+        add("strike", () -> true, () -> {
+            onServer(player -> player.serverLevel().getEntitiesOfClass(BradXEntity.class, player.getBoundingBox().inflate(10))
+                    .forEach(robot -> robot.triggerAnim("arms", "strike")));
+            wait = 7;
+        });
+        add("photograph the strike", () -> true, () -> photograph("brad_x_strike"));
+    }
+
+    private static void returnHome() {
         add("return", () -> true, () -> {
             minecraft().options.hideGui = false;
             minecraft().options.fov().set(70);
             onServer(player -> {
                 player.setItemInHand(InteractionHand.MAIN_HAND, ModItems.COMMAND_TABLET.toStack());
-                player.teleportTo(player.serverLevel(), studio.getX() + 0.5, studio.getY(), studio.getZ() + 200.5, 0, 0);
+                player.teleportTo(player.serverLevel(), home.getX() + 0.5, home.getY(), home.getZ() + 0.5, 0, 0);
             });
             wait = 60;
         });
@@ -256,20 +290,21 @@ public final class ScreenshotTour {
 
     private static boolean passing(double from) {
         var area = new AABB(studio).move(150, 0, 0).inflate(0.5, 2, 2).expandTowards(20, 0, 0);
-        return minecraft().level.getEntitiesOfClass(BradEntity.class, area).stream()
+        return minecraft().level.getEntitiesOfClass(SecurityRobot.class, area).stream()
                 .anyMatch(brad -> brad.getX() - (studio.getX() + 150.5) >= from);
     }
 
-    private static BradEntity brad(ServerLevel level, BlockPos at, float yaw) {
-        BradEntity brad = ModEntities.BRAD.get().create(level);
+    private static SecurityRobot robot(Supplier<? extends EntityType<? extends SecurityRobot>> type, ServerLevel level, BlockPos at, float yaw) {
+        SecurityRobot brad = type.get().create(level);
         brad.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, yaw, 0);
         brad.yBodyRot = yaw;
         brad.yHeadRot = yaw;
         return brad;
     }
 
-    private static void portrait(ServerLevel level, BlockPos at, int x, float yaw, RobotStance stance, boolean alert) {
-        BradEntity brad = brad(level, at.offset(x, 0, 0), yaw);
+    private static void portrait(Supplier<? extends EntityType<? extends SecurityRobot>> type, ServerLevel level, BlockPos at,
+                                 int x, float yaw, RobotStance stance, boolean alert) {
+        SecurityRobot brad = robot(type, level, at.offset(x, 0, 0), yaw);
         brad.setNoAi(true);
         brad.setStance(stance);
         brad.setAlert(alert);

@@ -18,9 +18,12 @@ import com.silencedc.mantahcorp.security.SecurityUnit;
 import com.silencedc.mantahcorp.security.UnitOrder;
 import com.silencedc.mantahcorp.security.UnitRecord;
 import com.silencedc.mantahcorp.tablet.TabletHub;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.HashMap;
 import java.util.List;
@@ -29,6 +32,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
+import java.util.stream.Stream;
 
 /**
  * The running facility: one per server, reached through {@link FacilityEvents}. Every change to
@@ -252,11 +256,40 @@ public final class Facility {
     }
 
     /** A warning about one unit, by its name. */
-    public void warnAbout(SecurityUnit unit, String key) {
+    public void warnAbout(SecurityUnit unit, String key, String... details) {
         UnitRecord record = data.unit(unit.unitId());
         if (record != null) {
-            log(Severity.WARNING, key, record.name());
+            log(Severity.WARNING, key, Stream.concat(Stream.of(record.name()), Stream.of(details)).toArray(String[]::new));
         }
+    }
+
+    /**
+     * A place to stand in the middle of a dinosaur's containment area, or empty if it has none or that
+     * chunk is not loaded.
+     */
+    public Optional<Vec3> homeOf(UUID dinosaurId) {
+        ContainmentArea area = Optional.ofNullable(data.dinosaur(dinosaurId))
+                .flatMap(DinosaurRecord::areaId).map(data::area).orElse(null);
+        Entity dinosaur = liveDinosaurs.find(dinosaurId).orElse(null);
+        if (area == null || dinosaur == null || !dinosaur.level().dimension().location().toString().equals(area.dimension())) {
+            return Optional.empty();
+        }
+        Level level = dinosaur.level();
+        int x = Math.floorDiv(area.minX() + area.maxX(), 2);
+        int z = Math.floorDiv(area.minZ() + area.maxZ(), 2);
+        if (!level.isLoaded(new BlockPos(x, area.minY(), z))) {
+            return Optional.empty();
+        }
+        // The floor nearest to the dinosaur's own height, so a roof or a cellar is not mistaken for it.
+        BlockPos best = null;
+        for (BlockPos pos : BlockPos.betweenClosed(x, area.minY(), z, x, area.maxY(), z)) {
+            boolean floor = !level.getBlockState(pos.below()).getCollisionShape(level, pos.below()).isEmpty()
+                    && level.getBlockState(pos).getCollisionShape(level, pos).isEmpty();
+            if (floor && (best == null || Math.abs(pos.getY() - dinosaur.getY()) < Math.abs(best.getY() - dinosaur.getY()))) {
+                best = pos.immutable();
+            }
+        }
+        return Optional.ofNullable(best).map(Vec3::atBottomCenterOf);
     }
 
     /**

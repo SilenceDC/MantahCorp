@@ -13,10 +13,14 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class ModBlocks {
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(MantahCorp.MOD_ID);
 
-    public static final DeferredBlock<ChargingStationBlock> BRAD_STATION = BLOCKS.registerBlock("brad_station",
-            properties -> new ChargingStationBlock(UnitType.BRAD, properties),
-            BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3, 6).sound(SoundType.NETHERITE_BLOCK).noOcclusion()
-                    .requiresCorrectToolForDrops().lightLevel(state -> state.getValue(ChargingStationBlock.CHARGING) ? 9 : 3));
+    public static final DeferredBlock<ChargingStationBlock> BRAD_STATION = station("brad_station", UnitType.BRAD);
+    public static final DeferredBlock<ChargingStationBlock> BRAD_X_STATION = station("brad_x_station", UnitType.BRAD_X);
+
+    private static DeferredBlock<ChargingStationBlock> station(String name, UnitType type) {
+        return BLOCKS.registerBlock(name, properties -> new ChargingStationBlock(type, properties),
+                BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3, 6).sound(SoundType.NETHERITE_BLOCK).noOcclusion()
+                        .requiresCorrectToolForDrops().lightLevel(state -> state.getValue(ChargingStationBlock.CHARGING) ? 9 : 3));
+    }
 
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);

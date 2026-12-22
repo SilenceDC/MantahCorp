@@ -18,14 +18,20 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WrappedGoal;
@@ -33,7 +39,15 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.animation.AnimationController;
+import software.bernie.geckolib.animation.PlayState;
+import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -46,7 +60,7 @@ import java.util.UUID;
  * behaviors that follow from them. Goals are ranked: power first, then incidents, charging, and the
  * standing order last, so a robot always returns to its order by itself.
  */
-public abstract class SecurityRobot extends PathfinderMob implements SecurityUnit {
+public abstract class SecurityRobot extends PathfinderMob implements SecurityUnit, GeoEntity {
     /** Below this it goes to charge by itself, unless it is on an incident. */
     public static final float LOW_BATTERY = 0.25F;
     static final float CHARGED = 0.95F;
@@ -58,6 +72,14 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
     /** Two minutes from empty to full. */
     static final float CHARGE_RATE = 1F / 2400;
     private static final float REDSTONE_CHARGE = 0.1F;
+
+    private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("idle");
+    private static final RawAnimation WALK = RawAnimation.begin().thenLoop("walk");
+    private static final RawAnimation RUN = RawAnimation.begin().thenLoop("run");
+    private static final RawAnimation TURN = RawAnimation.begin().thenLoop("turn");
+    private static final RawAnimation SIT = RawAnimation.begin().thenLoop("sit");
+    private static final RawAnimation CHARGE = RawAnimation.begin().thenLoop("charge");
+    private static final RawAnimation JAW_OPEN = RawAnimation.begin().thenLoop("alert");
 
     private static final double SIGHT = 24;
     private static final int UPDATE_INTERVAL = 20;
@@ -78,19 +100,54 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
     private Incident mission;
     private boolean connected;
     private String shownActivity = "";
+    private final AnimatableInstanceCache animations = GeckoLibUtil.createInstanceCache(this);
+    /** Client only: smoothed, because positions arrive unevenly over the network. */
+    private double shownPace;
+    private float shownTurn;
 
     protected SecurityRobot(EntityType<? extends SecurityRobot> type, Level level) {
         super(type, level);
     }
 
+    /**
+     * Ground speeds in blocks per tick at which the feet do not slide. The model scripts print them, and
+     * in-game tests measure that the robot really moves this fast.
+     */
+    protected abstract double walkPace();
+
+    protected abstract double runPace();
+
     /** Speed factor for running, relative to walking. */
-    public abstract double runFactor();
+    public final double runFactor() {
+        return attributeFor(runPace()) / attributeFor(walkPace());
+    }
+
+    /** What the robot does while the security network has assigned it an incident. */
+    protected Goal missionGoal() {
+        return new TrackDinosaurGoal(this);
+    }
+
+    protected static AttributeSupplier.Builder createRobotAttributes(double walkPace) {
+        return Mob.createMobAttributes()
+                .add(Attributes.KNOCKBACK_RESISTANCE, 0.5)
+                .add(Attributes.STEP_HEIGHT, 1)
+                .add(Attributes.FOLLOW_RANGE, 48)
+                .add(Attributes.MOVEMENT_SPEED, attributeFor(walkPace));
+    }
+
+    /**
+     * Minecraft applies a mob's speed twice (as input and as strength), then ground friction leaves
+     * 0.6 x 0.91 of it each tick. Solving for the steady state gives the attribute for a pace.
+     */
+    private static double attributeFor(double pace) {
+        return Math.sqrt(pace * (1 - 0.6 * 0.91) / 0.98);
+    }
 
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new PowerOffGoal(this));
         goalSelector.addGoal(1, new FloatGoal(this));
-        goalSelector.addGoal(2, new TrackDinosaurGoal(this));
+        goalSelector.addGoal(2, missionGoal());
         goalSelector.addGoal(3, new ChargeGoal(this));
         goalSelector.addGoal(4, new StandbyGoal(this));
         goalSelector.addGoal(4, new FollowLeaderGoal(this));
@@ -212,7 +269,12 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
     @Override
     public void tick() {
         super.tick();
-        if (level().isClientSide || isRemoved()) {
+        if (level().isClientSide) {
+            shownPace = Mth.lerp(0.4, shownPace, Math.hypot(getX() - xo, getZ() - zo));
+            shownTurn = Mth.lerp(0.4F, shownTurn, Math.abs(Mth.wrapDegrees(yBodyRot - yBodyRotO)));
+            return;
+        }
+        if (isRemoved()) {
             return;
         }
         if (!connected) {
@@ -329,6 +391,52 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
     @Override
     public boolean canBeLeashed() {
         return false;
+    }
+
+    // Stand-ins from the base game until the original sounds are made.
+
+    @Override
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return SoundEvents.IRON_GOLEM_HURT;
+    }
+
+    @Override
+    protected SoundEvent getDeathSound() {
+        return SoundEvents.IRON_GOLEM_DEATH;
+    }
+
+    /** Heads and tails reach past the hitbox and must not vanish at the edge of the view. */
+    @Override
+    public AABB getBoundingBoxForCulling() {
+        return getBoundingBox().inflate(1);
+    }
+
+    // --- Animation ---
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(new AnimationController<>(this, "body", 5, state -> state.setAndContinue(bodyAnimation())));
+        controllers.add(new AnimationController<>(this, "jaw", 4,
+                state -> isAlert() ? state.setAndContinue(JAW_OPEN) : PlayState.STOP));
+    }
+
+    private RawAnimation bodyAnimation() {
+        RobotStance stance = stance();
+        if (stance == RobotStance.CHARGING || stance == RobotStance.OFF) {
+            return CHARGE;
+        }
+        if (shownPace > (walkPace() + runPace()) / 2) {
+            return RUN;
+        }
+        if (shownPace > walkPace() * 0.25) {
+            return WALK;
+        }
+        return stance == RobotStance.SITTING ? SIT : shownTurn > 1.5F ? TURN : IDLE;
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return animations;
     }
 
     // --- Saving ---

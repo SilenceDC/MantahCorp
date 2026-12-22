@@ -11,6 +11,7 @@ import numpy as np
 
 import kit
 from kit import Model, armor, flat, metal, rubber
+from motion import WAVE, animation, ground_speed, pod, pose_at, smooth, solve_hocked, solve_straight, step_path
 
 CREAM = (226, 212, 186)
 BLACK = (40, 41, 46)
@@ -21,6 +22,7 @@ DARK = (27, 28, 32)
 FRONT = {"hip": (14.4, -2.9), "knee": (8.3, -2.3), "ankle": (2.7, -3.9)}
 REAR = {"hip": (15.6, 8.8), "knee": (10.0, 8.6), "hock": (5.3, 13.0), "ankle": (1.9, 11.6)}
 LEG_X = 4.0
+LEGS = {"front": lambda *a: solve_straight(FRONT, *a), "rear": lambda *a: solve_hocked(REAR, *a)}
 
 
 def slots(count, vertical, sides=("east", "west")):
@@ -173,24 +175,6 @@ def build():
     return m
 
 
-def disc(m, bone, center, radius, x0, x1, paint):
-    """A clean octagon seen from the side: four crossed bars whose corners share one circle."""
-    (cy, cz), long, short = center, radius * math.cos(math.pi / 8), radius * math.sin(math.pi / 8)
-    for i, angle in enumerate((0, 45, 90, -45)):
-        m.pair(bone, (x0, cy - long, cz - short), (x1 - i * .02, cy + long, cz + short), paint, (angle, 0, 0))
-
-
-def pod(m, bone, center, radius, tip, x, rim, paint, detail=None):
-    """A rounded shell: an octagon that tapers to a tip, with a smaller raised octagon on top."""
-    cy, cz = center
-    disc(m, bone, center, radius, x - .3, x + 1.0, rim)
-    for i, sign in enumerate((-1, 1)):
-        m.beam(bone, (cy, cz + sign * radius * .50), (tip[0], tip[1] + sign * .55), (x - .3, x + .96 - i * .02), radius * .84, rim)
-    disc(m, bone, (cy - radius * .1, cz), radius * .72, x + .8, x + 1.65, paint)
-    if detail:
-        m.pair(bone, (x + 1, cy - 1.7, cz - .75), (x + 1.7, cy + 1.3, cz + .75), detail)
-
-
 def foot(m, bone, ankle, steel, joint):
     y, z = ankle
     m.pair(bone, (3.2, y - 1.1, z - 1.0), (4.8, y + .7, z + .8), joint)
@@ -201,74 +185,7 @@ def foot(m, bone, ankle, steel, joint):
     m.pair(bone, (3.6, 0, z + .5), (4.4, .8, z + 1.7), steel)
 
 
-# --- Leg solving, in the (y, z) plane ---
-
-def heading(a, b):
-    """The file rotation that turns 'up' onto the direction from b to a."""
-    return math.degrees(math.atan2(-(a[1] - b[1]), a[0] - b[0]))
-
-
-def two_bones(start, end, upper, lower, bend):
-    """The middle joint of a two-part limb. bend is +1 to fold it toward +z, -1 toward -z."""
-    dy, dz = end[0] - start[0], end[1] - start[1]
-    reach = min(math.hypot(dy, dz), (upper + lower) * .999)
-    along = (upper ** 2 - lower ** 2 + reach ** 2) / (2 * reach)
-    out = math.sqrt(max(0, upper ** 2 - along ** 2))
-    scale = math.hypot(dy, dz)
-    uy, uz = dy / scale, dz / scale
-    ny, nz = (-uz, uy) if uy > 0 else (uz, -uy)
-    if nz * bend < 0:
-        ny, nz = -ny, -nz
-    return start[0] + uy * along + ny * out, start[1] + uz * along + nz * out
-
-
-def distance(a, b):
-    return math.hypot(a[0] - b[0], a[1] - b[1])
-
-
-def solve(kind, dy, dz, foot_pitch, lift, lean=0.0):
-    """Bone rotations that put the ankle dy above and dz behind its rest place, seen from the body.
-
-    lift bends the hock while the foot is in the air. foot_pitch is the foot's angle to the ground.
-    """
-    joints = FRONT if kind == "front" else REAR
-    target = (joints["ankle"][0] + dy, joints["ankle"][1] + dz)
-    if kind == "front":
-        middle = two_bones(joints["hip"], target, distance(joints["hip"], joints["knee"]), distance(joints["knee"], joints["ankle"]), 1)
-        chain = [("upper", "hip", "knee", joints["hip"], middle), ("lower", "knee", "ankle", middle, target)]
-    else:
-        # The hock swings with the leg: it follows the foot back and folds when lifted.
-        rest = heading(joints["hock"], joints["ankle"])
-        angle = math.radians(rest + dz * 2.2 - lift * 30 + lean)
-        size = distance(joints["hock"], joints["ankle"])
-        hock = (target[0] + size * math.cos(angle), target[1] - size * math.sin(angle))
-        middle = two_bones(joints["hip"], hock, distance(joints["hip"], joints["knee"]), distance(joints["knee"], joints["hock"]), -1)
-        chain = [("upper", "hip", "knee", joints["hip"], middle), ("lower", "knee", "hock", middle, hock), ("hock", "hock", "ankle", hock, target)]
-    result, before = {}, 0.0
-    for name, a, b, now_a, now_b in chain:
-        turn = heading(now_a, now_b) - heading(joints[a], joints[b])
-        turn = (turn + 180) % 360 - 180
-        result[name] = (turn - before, 0, 0)
-        before = turn
-    result["foot"] = (foot_pitch - before, 0, 0)
-    return result
-
-
 # --- Animations ---
-
-def smooth(t):
-    t = min(1, max(0, t))
-    return t * t * (3 - 2 * t)
-
-
-def step_path(phase, stance, travel, height):
-    """Foot offset (up, back) and swing amount. In stance the foot moves back at a constant speed."""
-    phase %= 1
-    if phase < stance:
-        return 0.0, -travel / 2 + travel * phase / stance, 0.0
-    t = (phase - stance) / (1 - stance)
-    return height * math.sin(math.pi * t) ** 1.2, travel / 2 - travel * smooth(t), math.sin(math.pi * t)
-
 
 def gait(length, stance, travel, height, offsets, body, samples=24, extra=None):
     """A looping gait. body(p) returns (height change, pitch) at cycle position p."""
@@ -281,7 +198,7 @@ def gait(length, stance, travel, height, offsets, body, samples=24, extra=None):
             kind, side = leg.split("_")
             up, back, swing = step_path(p + offset, stance, travel, height)
             dy, dz = to_body(kind, up, back, rise, pitch)
-            for part, turn in solve(kind, dy, dz, swing * 28 - pitch, swing).items():
+            for part, turn in LEGS[kind](dy, dz, swing * 28 - pitch, swing).items():
                 pose[f"{leg}_{part}"] = {"rotation": turn}
         if extra:
             for bone, change in extra(p).items():
@@ -299,23 +216,13 @@ def to_body(kind, up, back, rise, pitch):
     return local[1] - ankle[0], local[2] - ankle[1]
 
 
-def animation(frames, length, loop=True):
-    bones = {}
-    for name in sorted({b for f in frames for b in f}):
-        for channel in ("rotation", "position"):
-            samples = [np.array(f.get(name, {}).get(channel, (0, 0, 0)), float) for f in frames]
-            if any(np.any(np.abs(s) > .005) for s in samples):
-                bones.setdefault(name, {})[channel] = kit.track(samples, length)
-    return {"loop": loop, "animation_length": length, "bones": bones}
-
-
 def stand(rise, pitch, spread=0.0, front=0.0, rear=0.0):
     """A still pose with all feet on the ground."""
     pose = {"body": {"position": (0, rise, 0), "rotation": (pitch, 0, 0)}}
     for kind, back in (("front", front), ("rear", rear)):
         dy, dz = to_body(kind, 0, back, rise, pitch)
         for side in "lr":
-            for part, turn in solve(kind, dy, dz, -pitch, 0).items():
+            for part, turn in LEGS[kind](dy, dz, -pitch, 0).items():
                 pose[f"{kind}_{side}_{part}"] = {"rotation": turn}
     return pose
 
@@ -324,16 +231,9 @@ def tail(p, sway, droop=0.0, beats=1):
     return {f"tail{i}": {"rotation": (droop, sway * math.sin(2 * math.pi * (p * beats - .1 * i)), 0)} for i in range(1, 5)}
 
 
-WAVE = lambda p, shift=0.0: math.sin(2 * math.pi * (p + shift))
-
 # Ground covered per loop, in model pixels. BradEntity's speeds are set to match.
 WALK = {"length": .70, "stance": .62, "travel": 11.0}
 RUN = {"length": .45, "stance": .40, "travel": 14.0}
-
-
-def ground_speed(gait_):
-    """Blocks per tick at which the planted feet do not slide."""
-    return gait_["travel"] / gait_["stance"] / 16 / (gait_["length"] * 20)
 
 
 def animations():
@@ -370,18 +270,6 @@ def animations():
     alert = {"loop": True, "animation_length": .8, "bones": {
         "jaw": {"rotation": {"0.0": [22, 0, 0], "0.4": [26, 0, 0], "0.8": [22, 0, 0]}}}}
     return {"walk": walk, "run": run, "turn": turn, "idle": idle, "sit": sit, "charge": charge, "alert": alert}
-
-
-def pose_at(anim, time):
-    pose = {}
-    for bone, channels in anim["bones"].items():
-        for channel, keys in channels.items():
-            if isinstance(keys, dict):
-                times = [float(k) for k in keys]
-                values = np.array(list(keys.values()), float)
-                keys = [np.interp(time, times, values[:, i]) for i in range(3)]
-            pose.setdefault(bone, {})[channel] = keys
-    return pose
 
 
 if __name__ == "__main__":

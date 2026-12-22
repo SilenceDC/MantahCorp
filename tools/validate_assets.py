@@ -49,7 +49,7 @@ for text in sources.values():
 
 # Every block has states, drops, an item and a name, and its states point at real models.
 for text in sources.values():
-    for name in re.findall(r'BLOCKS\.register\w*\("(\w+)"', text):
+    for name in re.findall(r'(?:BLOCKS\.register\w*|= station)\("(\w+)"', text):
         states = documents.get(ASSETS / f"blockstates/{name}.json", {}).get("variants", {})
         check(states, f"block {name}: missing states")
         for state in states.values():
@@ -76,6 +76,11 @@ for text in sources.values():
                     check(bone in names, f"entity {name}: animation {clip} moves unknown bone {bone}")
             for clip in re.findall(r'thenLoop\("(\w+)"\)', "".join(sources.values())):
                 check(clip in clips["animations"], f"entity {name}: missing animation {clip}")
+
+clips = {clip for path, data in documents.items() if path.name.endswith(".animation.json") for clip in data["animations"]}
+for text in sources.values():
+    for clip in re.findall(r'thenPlay\("(\w+)"\)|STRIKE = "(\w+)"', text):
+        check("".join(clip) in clips, f"missing animation {''.join(clip)}")
 
 # Literal translation keys exist.
 prefixes = ("tablet.mantahcorp.", "command.mantahcorp.", "log.mantahcorp.", "item.mantahcorp.", "itemGroup.mantahcorp", "message.mantahcorp.")

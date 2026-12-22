@@ -1,6 +1,7 @@
 package com.silencedc.mantahcorp.dinosaur;
 
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * The only door between MantahCorp and Jurassic Reborn. Everything else works with this interface,
@@ -12,6 +13,13 @@ public interface DinosaurGateway {
 
     /** Callers must have checked {@link #isDinosaur}. */
     DinosaurReading read(Entity entity);
+
+    /**
+     * Makes the dinosaur walk toward a place. Must be repeated to keep it going; about a second and a
+     * half after the last call it does as it likes again. False if it cannot be driven, because it is
+     * asleep, dead, a swimmer or a flier.
+     */
+    boolean drive(Entity entity, Vec3 destination);
 
     /** Puts the dinosaur to sleep for at least this many ticks. */
     void tranquilize(Entity entity, int ticks);

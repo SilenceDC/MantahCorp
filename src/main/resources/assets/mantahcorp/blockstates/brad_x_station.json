@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "charging=false,facing=north": {
+      "model": "mantahcorp:block/brad_x_station"
+    },
+    "charging=false,facing=east": {
+      "model": "mantahcorp:block/brad_x_station",
+      "y": 90
+    },
+    "charging=false,facing=south": {
+      "model": "mantahcorp:block/brad_x_station",
+      "y": 180
+    },
+    "charging=false,facing=west": {
+      "model": "mantahcorp:block/brad_x_station",
+      "y": 270
+    },
+    "charging=true,facing=north": {
+      "model": "mantahcorp:block/brad_x_station_charging"
+    },
+    "charging=true,facing=east": {
+      "model": "mantahcorp:block/brad_x_station_charging",
+      "y": 90
+    },
+    "charging=true,facing=south": {
+      "model": "mantahcorp:block/brad_x_station_charging",
+      "y": 180
+    },
+    "charging=true,facing=west": {
+      "model": "mantahcorp:block/brad_x_station_charging",
+      "y": 270
+    }
+  }
+}

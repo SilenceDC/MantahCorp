@@ -4,6 +4,7 @@ import com.silencedc.mantahcorp.core.FacilityPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
 import net.vit.jurassicreborn.common.entities.DinosaurEntity;
 import net.vit.jurassicreborn.common.entities.FlyingDinosaurEntity;
 
@@ -34,6 +35,16 @@ public final class JurassicRebornGateway implements DinosaurGateway {
                 dinosaur instanceof FlyingDinosaurEntity,
                 dinosaur.getBbWidth(),
                 dinosaur.getBbHeight());
+    }
+
+    @Override
+    public boolean drive(Entity entity, Vec3 destination) {
+        DinosaurEntity dinosaur = (DinosaurEntity) entity;
+        if (dinosaur.isMovementBlocked() || dinosaur.isMarineCreature() || dinosaur instanceof FlyingDinosaurEntity) {
+            return false;
+        }
+        DrivenGoal.drive(dinosaur, destination);
+        return true;
     }
 
     @Override

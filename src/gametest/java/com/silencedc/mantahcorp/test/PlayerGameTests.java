@@ -10,6 +10,7 @@ import com.silencedc.mantahcorp.registry.ModEntities;
 import com.silencedc.mantahcorp.registry.ModItems;
 import com.silencedc.mantahcorp.robot.BradEntity;
 import com.silencedc.mantahcorp.robot.PatrolRoute;
+import com.silencedc.mantahcorp.robot.SecurityRobot;
 import com.silencedc.mantahcorp.security.UnitOrder;
 import com.silencedc.mantahcorp.tablet.TabletAction;
 import net.minecraft.core.BlockPos;
@@ -148,7 +149,7 @@ public final class PlayerGameTests {
 
     @GameTest(template = "empty", batch = BATCH)
     public static void everyRecipeLoads(GameTestHelper helper) {
-        for (String name : List.of("command_tablet", "brad", "brad_station", "patrol_planner")) {
+        for (String name : List.of("command_tablet", "brad", "brad_station", "brad_x", "brad_x_station", "patrol_planner")) {
             helper.assertTrue(helper.getLevel().getRecipeManager().byKey(MantahCorp.id(name)).isPresent(), "no recipe for " + name);
         }
         helper.succeed();
@@ -159,7 +160,7 @@ public final class PlayerGameTests {
     }
 
     /** In the world, but without a client, so nothing is sent to it. */
-    private static ServerPlayer player(GameTestHelper helper, AccessLevel level) {
+    static ServerPlayer player(GameTestHelper helper, AccessLevel level) {
         FakePlayer player = new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), "Tester"));
         facility().setAccess(player.getUUID(), "Tester", level);
         stand(helper, player, 5, 5);
@@ -167,16 +168,16 @@ public final class PlayerGameTests {
         return player;
     }
 
-    private static void stand(GameTestHelper helper, ServerPlayer player, int x, int z) {
+    static void stand(GameTestHelper helper, ServerPlayer player, int x, int z) {
         Vec3 at = helper.absoluteVec(Vec3.atBottomCenterOf(new BlockPos(x, 2, z)));
         player.moveTo(at.x, at.y, at.z);
     }
 
-    private static void leave(GameTestHelper helper, ServerPlayer player) {
+    static void leave(GameTestHelper helper, ServerPlayer player) {
         helper.getLevel().removePlayerImmediately(player, Entity.RemovalReason.DISCARDED);
     }
 
-    private static void use(ServerPlayer player, BradEntity brad, ItemStack held) {
+    static void use(ServerPlayer player, SecurityRobot brad, ItemStack held) {
         player.setItemInHand(InteractionHand.MAIN_HAND, held);
         player.interactOn(brad, InteractionHand.MAIN_HAND);
     }

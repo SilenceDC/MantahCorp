@@ -1,7 +1,7 @@
 package com.silencedc.mantahcorp.client;
 
 import com.silencedc.mantahcorp.MantahCorp;
-import com.silencedc.mantahcorp.client.robot.BradRenderer;
+import com.silencedc.mantahcorp.client.robot.RobotRenderer;
 import com.silencedc.mantahcorp.registry.ModEntities;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -12,7 +12,8 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 public final class ClientSetup {
     @SubscribeEvent
     static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerEntityRenderer(ModEntities.BRAD.get(), BradRenderer::new);
+        event.registerEntityRenderer(ModEntities.BRAD.get(), context -> new RobotRenderer<>(context, "brad", 0.7F));
+        event.registerEntityRenderer(ModEntities.BRAD_X.get(), context -> new RobotRenderer<>(context, "brad_x", 0.6F));
     }
 
     private ClientSetup() {}
