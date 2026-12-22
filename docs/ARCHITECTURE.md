@@ -198,5 +198,6 @@ Eyes are recolored and lit on their own bone while the robot is drawn, so glowin
 |---|---|
 | Unit tests | Assignment rules, escape detection, tablet layout at every window size |
 | In-game tests | The gateway against real dinosaurs, a full escape and return, every robot behavior, server load, saving |
+| Repeated in-game tests | Operations with animals that walk freely, several times each, because animals never do the same thing twice. `RepeatedGameTests` has the numbers; raise them to hunt a rare failure |
 | Dedicated server restart | A real server saves an open escape and resumes it |
 | Client screenshots | The game renders, the tablet opens in play, and every page can be inspected |

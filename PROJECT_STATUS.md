@@ -60,7 +60,7 @@ Version 0.8.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (
 | Keycards, access levels, control panels, lockdown, warning lights and the emergency button | In-game tests with simulated players |
 | Elevators built from any blocks: the car takes its blocks and passengers along and puts everything back; it turns around if a block is in the way | In-game tests with a cow |
 | The ride itself: no teleporting, feet stay on the floor | Measured every tick in the game client, on a ride of twelve blocks |
-| Industrial elevator | In-game test with a triceratops on nine by nine blocks |
+| Industrial elevator; an animal does not continue its old way over the edge of the new floor | In-game test with a triceratops on nine by nine blocks, repeated 80 times |
 | B.R.A.D. and B.R.A.D.-X call an elevator, ride it to another floor and come back without being told to | In-game tests |
 | Doors beside a shaft open only while the car is there | In-game test |
 | Doors, elevators and a running lockdown survive a restart | In-game test, dedicated server test |
@@ -72,6 +72,7 @@ Version 0.8.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (
 | Loading and unloading with the winch, without teleporting; the patient stays asleep and heals on the truck | In-game test with a triceratops |
 | A dinosaur found asleep outside its area raises no alarm; only a transporter fetches it, through a gate, and returns to its post | In-game test with a velociraptor; a tyrannosaur in the game client |
 | An escaped dinosaur whose home is on another floor is put to sleep, loaded, and taken down by elevator | In-game test with a velociraptor and four drones |
+| A dinosaur near an open edge upstairs, which may jump down at any moment, is brought home either way | In-game test with a velociraptor and four drones, repeated 120 times |
 | Units that are no longer needed are sent home early, and called again if the dinosaur wakes up | Unit test |
 | Every containment area can have its own response: automatic, ask first, or like the rest of the facility | In-game test |
 
@@ -113,7 +114,9 @@ Version 0.8.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (
 - A door slides into the blocks beside it, so it needs a wall there to look right.
 - Blocks with contents, such as chests, cannot ride in an elevator. Neither can connected doors.
 - An elevator car keeps its passengers inside its outline, and does not know inner walls.
-- Sending a group with the control remote failed once in CI: one raptor stopped short of its place. About twenty repeats passed, and the cause is not known.
+- Sending a group with the control remote failed once in CI: one raptor stopped short of its place. Sixty repeats passed, and the cause is not known.
+- Two more failures were seen once each in CI and are not explained: a raptor that jumped down from an upper floor and was not brought home within five minutes (120 repeats passed), and a controlled raptor that did not reach the cow it was told to attack (200 repeats passed).
+- The winch reaches dinosaurs up to eight blocks above the truck, for example on a wall, and three below.
 - The barrier works on the dinosaur's mind, not as a wall: the dinosaur inside goes where the drones drive it. People and other animals can walk through it.
 - Drones are two blocks wide with their rotors and need openings of that size.
 - A ring needs at least three drones.

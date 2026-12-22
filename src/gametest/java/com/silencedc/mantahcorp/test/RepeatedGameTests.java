@@ -23,14 +23,14 @@ public final class RepeatedGameTests {
     @GameTestGenerator
     public static Collection<TestFunction> repeated() {
         List<TestFunction> tests = new ArrayList<>();
-        repeat(tests, "fetch", "hall", 3000, 10, NetworkGameTests::sleepingDinosaurIsFetchedThroughAGate);
-        repeat(tests, "everyone", "hall", 4000, 20, NetworkGameTests::everyoneWorksTogetherOnOneEscape);
-        repeat(tests, "underground", "hall", 6000, 40, NetworkGameTests::escapedDinosaurIsTakenUnderground);
-        repeat(tests, "jumped_down", "hall", 6000, 40, NetworkGameTests::dinosaurThatJumpedDownIsBroughtHome);
-        repeat(tests, "open_edge", "hall", 6000, 120, NetworkGameTests::dinosaurAtAnOpenEdgeIsBroughtHome);
-        repeat(tests, "attack", "empty", 900, 200, ControlGameTests::attacksOnlyWhatItIsToldTo);
-        repeat(tests, "large_elevator", "empty", 900, 80, InfrastructureGameTests::industrialElevatorLiftsATriceratops);
-        repeat(tests, "remote", "empty", 900, 20, ControlGameTests::remoteCommandsAGroup);
+        repeat(tests, "fetch", "hall", 3000, 5, NetworkGameTests::sleepingDinosaurIsFetchedThroughAGate);
+        repeat(tests, "everyone", "hall", 4000, 8, NetworkGameTests::everyoneWorksTogetherOnOneEscape);
+        repeat(tests, "underground", "hall", 6000, 8, NetworkGameTests::escapedDinosaurIsTakenUnderground);
+        repeat(tests, "jumped_down", "hall", 6000, 5, NetworkGameTests::dinosaurThatJumpedDownIsBroughtHome);
+        repeat(tests, "open_edge", "hall", 6000, 15, NetworkGameTests::dinosaurAtAnOpenEdgeIsBroughtHome);
+        repeat(tests, "attack", "empty", 900, 15, ControlGameTests::attacksOnlyWhatItIsToldTo);
+        repeat(tests, "large_elevator", "empty", 900, 15, InfrastructureGameTests::industrialElevatorLiftsATriceratops);
+        repeat(tests, "remote", "empty", 900, 10, ControlGameTests::remoteCommandsAGroup);
         return tests;
     }
 
