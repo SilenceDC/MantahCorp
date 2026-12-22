@@ -1,0 +1,310 @@
+package com.silencedc.mantahcorp.facility;
+
+import com.silencedc.mantahcorp.access.AccessLevel;
+import com.silencedc.mantahcorp.access.PersonnelRecord;
+import com.silencedc.mantahcorp.containment.ContainmentArea;
+import com.silencedc.mantahcorp.core.FacilityPos;
+import com.silencedc.mantahcorp.dinosaur.DinosaurGateway;
+import com.silencedc.mantahcorp.dinosaur.DinosaurRecord;
+import com.silencedc.mantahcorp.dinosaur.LiveDinosaurs;
+import com.silencedc.mantahcorp.log.LogEntry;
+import com.silencedc.mantahcorp.log.LogEntry.Severity;
+import com.silencedc.mantahcorp.security.Incident;
+import com.silencedc.mantahcorp.security.ReleaseReason;
+import com.silencedc.mantahcorp.security.SecurityListener;
+import com.silencedc.mantahcorp.security.SecurityNetwork;
+import com.silencedc.mantahcorp.security.SecurityUnit;
+import com.silencedc.mantahcorp.security.UnitRecord;
+import com.silencedc.mantahcorp.tablet.TabletHub;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * The running facility: one per server, reached through {@link FacilityEvents}. Every change to
+ * facility state goes through a method here, which saves it, logs it, and refreshes open tablets.
+ */
+public final class Facility {
+    private static final int UNIT_SAMPLE_INTERVAL = 40;
+
+    private final MinecraftServer server;
+    private final DinosaurGateway gateway;
+    private final FacilityData data;
+    private final LiveDinosaurs liveDinosaurs;
+    private final SecurityNetwork security;
+    private final DinosaurTracker tracker = new DinosaurTracker(this);
+    private final TabletHub tablets = new TabletHub(this);
+
+    Facility(MinecraftServer server, DinosaurGateway gateway, LiveDinosaurs liveDinosaurs) {
+        this.server = server;
+        this.gateway = gateway;
+        this.liveDinosaurs = liveDinosaurs;
+        this.data = FacilityData.get(server);
+        this.security = new SecurityNetwork(new Recorder(), data.automaticResponse(), data.incidents());
+    }
+
+    void tick() {
+        long now = now();
+        tracker.tick(now);
+        security.tick(now);
+        if (now % UNIT_SAMPLE_INTERVAL == 0) {
+            sampleUnits();
+        }
+        tablets.tick(now);
+    }
+
+    public long now() {
+        return server.overworld().getGameTime();
+    }
+
+    public MinecraftServer server() {
+        return server;
+    }
+
+    public FacilityData data() {
+        return data;
+    }
+
+    public DinosaurGateway gateway() {
+        return gateway;
+    }
+
+    public LiveDinosaurs liveDinosaurs() {
+        return liveDinosaurs;
+    }
+
+    public SecurityNetwork security() {
+        return security;
+    }
+
+    public TabletHub tablets() {
+        return tablets;
+    }
+
+    // --- Dinosaurs ---
+
+    /** Registers a loaded dinosaur, or returns its existing record. Empty if it is not a dinosaur. */
+    public Optional<DinosaurRecord> register(Entity entity, String name) {
+        if (!gateway.isDinosaur(entity)) {
+            return Optional.empty();
+        }
+        DinosaurRecord existing = data.dinosaur(entity.getUUID());
+        if (existing != null) {
+            return Optional.of(existing);
+        }
+        var reading = gateway.read(entity);
+        int number = data.nextDinosaurNumber();
+        String chosen = name.isBlank() ? "%s %d".formatted(reading.speciesName(), number) : name;
+        DinosaurRecord record = DinosaurRecord.register(entity.getUUID(), number, chosen, reading, now());
+        data.put(record);
+        log(Severity.INFO, "registered", record.name(), record.tag());
+        return Optional.of(record);
+    }
+
+    public boolean unregister(UUID dinosaurId) {
+        DinosaurRecord record = data.dinosaur(dinosaurId);
+        if (record == null) {
+            return false;
+        }
+        security.close(dinosaurId);
+        tracker.reset(dinosaurId);
+        data.removeDinosaur(dinosaurId);
+        log(Severity.INFO, "unregistered", record.name(), record.tag());
+        return true;
+    }
+
+    public boolean rename(UUID dinosaurId, String name) {
+        DinosaurRecord record = data.dinosaur(dinosaurId);
+        if (record == null || name.isBlank()) {
+            return false;
+        }
+        data.put(record.withName(name));
+        return true;
+    }
+
+    /** Assigns or transfers a dinosaur. An empty area ends monitoring and any open incident. */
+    public boolean assign(UUID dinosaurId, Optional<UUID> areaId) {
+        DinosaurRecord record = data.dinosaur(dinosaurId);
+        if (record == null || (areaId.isPresent() && data.area(areaId.get()) == null)) {
+            return false;
+        }
+        if (record.areaId().equals(areaId)) {
+            return true;
+        }
+        security.close(dinosaurId);
+        tracker.reset(dinosaurId);
+        data.put(record.withArea(areaId));
+        String areaName = areaId.map(id -> data.area(id).name()).orElse("-");
+        log(Severity.INFO, "assigned", record.name(), areaName);
+        return true;
+    }
+
+    void dinosaurDied(DinosaurRecord record) {
+        data.put(record.deceased());
+        tracker.reset(record.id());
+        security.close(record.id());
+        log(Severity.WARNING, "deceased", record.name(), record.tag());
+    }
+
+    // --- Containment areas ---
+
+    public Optional<ContainmentArea> areaByName(String name) {
+        return data.areas().stream().filter(area -> area.name().equalsIgnoreCase(name)).findFirst();
+    }
+
+    /** Returns false if the name is already in use. */
+    public boolean addArea(ContainmentArea area) {
+        if (areaByName(area.name()).isPresent()) {
+            return false;
+        }
+        data.put(area);
+        log(Severity.INFO, "area_added", area.name());
+        return true;
+    }
+
+    public boolean removeArea(UUID areaId) {
+        ContainmentArea area = data.area(areaId);
+        if (area == null) {
+            return false;
+        }
+        for (DinosaurRecord record : List.copyOf(data.dinosaurs())) {
+            if (record.areaId().filter(areaId::equals).isPresent()) {
+                assign(record.id(), Optional.empty());
+            }
+        }
+        data.removeArea(areaId);
+        log(Severity.INFO, "area_removed", area.name());
+        return true;
+    }
+
+    // --- Security units ---
+
+    /** Called by a robot or drone when it enters the world. Gives it a number the first time. */
+    public UnitRecord connect(SecurityUnit unit) {
+        UnitRecord record = data.unit(unit.unitId());
+        if (record == null) {
+            int number = data.nextUnitNumber();
+            record = new UnitRecord(unit.unitId(), unit.unitType(), number, unit.unitType().callsign(number),
+                    unit.batteryLevel(), unit.unitPosition());
+            log(Severity.INFO, "unit_commissioned", record.name());
+        }
+        data.put(record.observed(unit.batteryLevel(), unit.unitPosition()));
+        security.connect(unit);
+        return record;
+    }
+
+    /** Called when a unit leaves the world. {@code destroyed} is false when its chunk just unloads. */
+    public void disconnect(SecurityUnit unit, boolean destroyed) {
+        security.disconnect(unit);
+        UnitRecord record = data.unit(unit.unitId());
+        if (record == null) {
+            return;
+        }
+        if (destroyed) {
+            data.removeUnit(record.id());
+            log(Severity.WARNING, "unit_lost", record.name());
+        } else {
+            data.put(record.observed(unit.batteryLevel(), unit.unitPosition()));
+        }
+    }
+
+    private void sampleUnits() {
+        for (SecurityUnit unit : security.units()) {
+            UnitRecord old = data.unit(unit.unitId());
+            if (old == null) {
+                continue;
+            }
+            FacilityPos position = unit.unitPosition();
+            if (old.lastPosition().distanceSquared(position) >= 1 || Math.abs(old.battery() - unit.batteryLevel()) >= 0.01F) {
+                data.put(old.observed(unit.batteryLevel(), position));
+            }
+        }
+    }
+
+    // --- Access ---
+
+    public AccessLevel accessOf(ServerPlayer player) {
+        if (server.isSingleplayerOwner(player.getGameProfile()) || player.hasPermissions(2)) {
+            return AccessLevel.ADMIN;
+        }
+        PersonnelRecord record = data.person(player.getUUID());
+        return record == null ? AccessLevel.NONE : record.level();
+    }
+
+    public void setAccess(UUID playerId, String name, AccessLevel level) {
+        data.put(new PersonnelRecord(playerId, name, level));
+        log(Severity.INFO, "access_changed", name, level.name().toLowerCase(Locale.ROOT));
+    }
+
+    public void setAutomaticResponse(boolean automatic, String by) {
+        if (security.automaticResponse() == automatic) {
+            return;
+        }
+        security.setAutomaticResponse(automatic);
+        data.setAutomaticResponse(automatic);
+        log(Severity.INFO, automatic ? "response_automatic" : "response_manual", by);
+    }
+
+    // --- Log ---
+
+    /** The key is completed to {@code log.mantahcorp.<key>}. */
+    public void log(Severity severity, String key, String... args) {
+        data.append(new LogEntry(now(), severity, "log.mantahcorp." + key, List.of(args)));
+    }
+
+    /** Saves and logs what the security network does. */
+    private final class Recorder implements SecurityListener {
+        private String dinosaurName(Incident incident) {
+            DinosaurRecord record = data.dinosaur(incident.dinosaurId());
+            return record == null ? "?" : record.name();
+        }
+
+        private String unitName(SecurityUnit unit) {
+            UnitRecord record = data.unit(unit.unitId());
+            return record == null ? unit.unitType().name() : record.name();
+        }
+
+        @Override
+        public void incidentOpened(Incident incident) {
+            data.setIncidents(security.incidents());
+            log(Severity.ALERT, "escaped", dinosaurName(incident));
+        }
+
+        @Override
+        public void incidentStateChanged(Incident incident) {
+            data.setIncidents(security.incidents());
+            log(Severity.WARNING, "incident_" + incident.state().name().toLowerCase(Locale.ROOT), dinosaurName(incident));
+        }
+
+        @Override
+        public void incidentClosed(Incident incident) {
+            data.setIncidents(security.incidents());
+        }
+
+        @Override
+        public void unitAssigned(Incident incident, SecurityUnit unit) {
+            data.changed(Topic.INCIDENTS);
+            data.changed(Topic.UNITS);
+            log(Severity.INFO, "unit_assigned", unitName(unit), dinosaurName(incident));
+        }
+
+        @Override
+        public void unitReleased(Incident incident, SecurityUnit unit, ReleaseReason reason) {
+            data.changed(Topic.INCIDENTS);
+            data.changed(Topic.UNITS);
+            if (reason != ReleaseReason.INCIDENT_CLOSED && reason != ReleaseReason.STOOD_DOWN) {
+                log(Severity.WARNING, "unit_released_" + reason.name().toLowerCase(Locale.ROOT), unitName(unit), dinosaurName(incident));
+            }
+        }
+
+        @Override
+        public void backupRequested(Incident incident) {
+            log(Severity.WARNING, "backup_requested", dinosaurName(incident));
+        }
+    }
+}

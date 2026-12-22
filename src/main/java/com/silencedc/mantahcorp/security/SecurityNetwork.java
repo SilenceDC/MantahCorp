@@ -1,0 +1,249 @@
+package com.silencedc.mantahcorp.security;
+
+import com.silencedc.mantahcorp.core.FacilityPos;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * The shared brain of all security units: who exists, what has escaped, and who is dealing with it.
+ *
+ * <p>Two rules keep it stable. A unit works on at most one incident, enforced by a single
+ * unit-to-incident map. And an assignment only ends for a {@link ReleaseReason}; a closer unit
+ * appearing is never a reason to swap crews mid-operation.
+ *
+ * <p>Runs on the server thread only.
+ */
+public final class SecurityNetwork {
+    /** Staffing is reviewed twice a second; between reviews a tick costs nothing. */
+    static final int REVIEW_INTERVAL = 10;
+    /** New work needs a real reserve; ongoing work continues until nearly flat. The gap prevents flapping. */
+    static final float MIN_BATTERY_TO_ASSIGN = 0.35F;
+    static final float MIN_BATTERY_TO_CONTINUE = 0.10F;
+    static final int UNREACHABLE_COOLDOWN = 600;
+
+    private final Map<UUID, SecurityUnit> units = new LinkedHashMap<>();
+    private final Map<UUID, Incident> incidents = new LinkedHashMap<>();
+    private final Map<UUID, Incident> assignments = new HashMap<>();
+    private final SecurityListener listener;
+    private boolean automaticResponse;
+
+    public SecurityNetwork(SecurityListener listener, boolean automaticResponse, Collection<Incident> saved) {
+        this.listener = listener;
+        this.automaticResponse = automaticResponse;
+        for (Incident incident : saved) {
+            incidents.put(incident.dinosaurId(), incident);
+        }
+    }
+
+    // --- Units ---
+
+    public void connect(SecurityUnit unit) {
+        SecurityUnit previous = units.put(unit.unitId(), unit);
+        if (previous != null && previous != unit) {
+            // The same robot was reloaded or changed dimension. The new object has no task yet.
+            release(previous, ReleaseReason.UNAVAILABLE);
+        }
+    }
+
+    public void disconnect(SecurityUnit unit) {
+        if (units.get(unit.unitId()) != unit) {
+            return; // Already replaced by a newer object for the same robot.
+        }
+        release(unit, ReleaseReason.UNAVAILABLE);
+        units.remove(unit.unitId());
+    }
+
+    public Collection<SecurityUnit> units() {
+        return Collections.unmodifiableCollection(units.values());
+    }
+
+    public Optional<Incident> assignmentOf(UUID unitId) {
+        return Optional.ofNullable(assignments.get(unitId));
+    }
+
+    // --- Incidents ---
+
+    public Collection<Incident> incidents() {
+        return Collections.unmodifiableCollection(incidents.values());
+    }
+
+    public Optional<Incident> incident(UUID dinosaurId) {
+        return Optional.ofNullable(incidents.get(dinosaurId));
+    }
+
+    public Incident reportEscape(UUID dinosaurId, FacilityPos position, ResponsePlan plan, long now) {
+        Incident existing = incidents.get(dinosaurId);
+        if (existing != null) {
+            existing.setPosition(position);
+            return existing;
+        }
+        Incident.State state = automaticResponse ? Incident.State.RESPONDING : Incident.State.AWAITING_AUTHORIZATION;
+        Incident incident = new Incident(dinosaurId, now, plan, state, position);
+        incidents.put(dinosaurId, incident);
+        listener.incidentOpened(incident);
+        return incident;
+    }
+
+    public void updatePosition(UUID dinosaurId, FacilityPos position) {
+        Incident incident = incidents.get(dinosaurId);
+        if (incident != null) {
+            incident.setPosition(position);
+        }
+    }
+
+    /** Approves a waiting response, or resumes one that was stood down. */
+    public boolean authorize(UUID dinosaurId) {
+        Incident incident = incidents.get(dinosaurId);
+        if (incident == null || incident.state() == Incident.State.RESPONDING) {
+            return false;
+        }
+        incident.setState(Incident.State.RESPONDING);
+        listener.incidentStateChanged(incident);
+        return true;
+    }
+
+    public boolean standDown(UUID dinosaurId) {
+        Incident incident = incidents.get(dinosaurId);
+        if (incident == null || incident.state() == Incident.State.STOOD_DOWN) {
+            return false;
+        }
+        incident.setState(Incident.State.STOOD_DOWN);
+        incident.backupRequested = false;
+        releaseCrew(incident, ReleaseReason.STOOD_DOWN);
+        listener.incidentStateChanged(incident);
+        return true;
+    }
+
+    /** Ends the incident because the dinosaur is secured, dead, or no longer assigned to an area. */
+    public boolean close(UUID dinosaurId) {
+        Incident incident = incidents.remove(dinosaurId);
+        if (incident == null) {
+            return false;
+        }
+        releaseCrew(incident, ReleaseReason.INCIDENT_CLOSED);
+        listener.incidentClosed(incident);
+        return true;
+    }
+
+    public boolean automaticResponse() {
+        return automaticResponse;
+    }
+
+    /** Applies to future escapes. Incidents already waiting still need an operator. */
+    public void setAutomaticResponse(boolean automaticResponse) {
+        this.automaticResponse = automaticResponse;
+    }
+
+    // --- Assignment ---
+
+    /** A unit gives up on its incident, for example after repeated pathfinding failures. */
+    public void reportUnreachable(SecurityUnit unit, long now) {
+        Incident incident = assignments.get(unit.unitId());
+        if (incident != null) {
+            incident.retryAfter.put(unit.unitId(), now + UNREACHABLE_COOLDOWN);
+            release(unit, ReleaseReason.UNREACHABLE);
+        }
+    }
+
+    public void tick(long now) {
+        if (now % REVIEW_INTERVAL != 0 || incidents.isEmpty()) {
+            return;
+        }
+        // Oldest first, because insertion order is kept. Copied, because listeners may react.
+        for (Incident incident : List.copyOf(incidents.values())) {
+            if (incident.state() == Incident.State.RESPONDING) {
+                review(incident, now);
+            }
+        }
+    }
+
+    private void review(Incident incident, long now) {
+        for (UUID unitId : List.copyOf(incident.crew())) {
+            SecurityUnit unit = units.get(unitId);
+            if (unit == null) {
+                incident.leave(unitId);
+                assignments.remove(unitId);
+            } else if (!unit.isOperational() || !sameDimension(unit, incident)) {
+                release(unit, ReleaseReason.UNAVAILABLE);
+            } else if (unit.batteryLevel() < MIN_BATTERY_TO_CONTINUE) {
+                release(unit, ReleaseReason.LOW_BATTERY);
+            }
+        }
+
+        boolean shortStaffed = false;
+        for (UnitType type : UnitType.values()) {
+            for (int open = incident.vacancies(type); open > 0; open--) {
+                SecurityUnit best = nearestCandidate(incident, type, now);
+                if (best == null) {
+                    shortStaffed = true;
+                    break;
+                }
+                incident.join(best);
+                assignments.put(best.unitId(), incident);
+                best.onAssigned(incident);
+                listener.unitAssigned(incident, best);
+            }
+        }
+
+        if (shortStaffed && !incident.backupRequested) {
+            incident.backupRequested = true;
+            listener.backupRequested(incident);
+        } else if (!shortStaffed) {
+            incident.backupRequested = false;
+        }
+    }
+
+    private SecurityUnit nearestCandidate(Incident incident, UnitType type, long now) {
+        SecurityUnit best = null;
+        double bestDistance = Double.POSITIVE_INFINITY;
+        for (SecurityUnit unit : units.values()) {
+            if (unit.unitType() != type
+                    || assignments.containsKey(unit.unitId())
+                    || !unit.isOperational()
+                    || unit.batteryLevel() < MIN_BATTERY_TO_ASSIGN
+                    || incident.retryAfter.getOrDefault(unit.unitId(), Long.MIN_VALUE) > now) {
+                continue;
+            }
+            // Infinite for another dimension, so such a unit is never chosen.
+            double distance = unit.unitPosition().distanceSquared(incident.position());
+            if (distance < bestDistance) {
+                bestDistance = distance;
+                best = unit;
+            }
+        }
+        return best;
+    }
+
+    private static boolean sameDimension(SecurityUnit unit, Incident incident) {
+        return unit.unitPosition().dimension().equals(incident.position().dimension());
+    }
+
+    private void releaseCrew(Incident incident, ReleaseReason reason) {
+        for (UUID unitId : new ArrayList<>(incident.crew())) {
+            SecurityUnit unit = units.get(unitId);
+            if (unit != null) {
+                release(unit, reason);
+            } else {
+                incident.leave(unitId);
+                assignments.remove(unitId);
+            }
+        }
+    }
+
+    private void release(SecurityUnit unit, ReleaseReason reason) {
+        Incident incident = assignments.remove(unit.unitId());
+        if (incident != null) {
+            incident.leave(unit.unitId());
+            unit.onReleased(incident, reason);
+            listener.unitReleased(incident, unit, reason);
+        }
+    }
+}

@@ -1,0 +1,68 @@
+"""Checks that every asset MantahCorp refers to exists. Exits with an error if any check fails."""
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+RES = ROOT / "src/main/resources"
+ASSETS = RES / "assets/mantahcorp"
+JAVA = ROOT / "src/main/java"
+errors = []
+
+
+def check(ok, message):
+    if not ok:
+        errors.append(message)
+
+
+def strict_object(pairs):
+    keys = [k for k, _ in pairs]
+    for key in {k for k in keys if keys.count(k) > 1}:
+        errors.append(f"duplicate key {key!r}")
+    return dict(pairs)
+
+
+documents = {}
+for path in RES.rglob("*.json"):
+    try:
+        documents[path] = json.loads(path.read_text("utf-8"), object_pairs_hook=strict_object)
+    except ValueError as e:
+        errors.append(f"{path.relative_to(ROOT)}: {e}")
+
+lang = documents.get(ASSETS / "lang/en_us.json", {})
+sources = {p: p.read_text("utf-8") for p in JAVA.rglob("*.java")}
+
+# Model textures exist.
+for path, model in documents.items():
+    if "models" in path.parts:
+        for ref in model.get("textures", {}).values():
+            if ref.startswith("mantahcorp:"):
+                check((ASSETS / "textures" / (ref.split(":")[1] + ".png")).is_file(),
+                      f"{path.name}: missing texture {ref}")
+
+# Every item has a model and a name.
+for text in sources.values():
+    for name in re.findall(r'ITEMS\.register\w*\("(\w+)"', text):
+        check((ASSETS / f"models/item/{name}.json").is_file(), f"item {name}: missing model")
+        check(f"item.mantahcorp.{name}" in lang, f"item {name}: missing name")
+
+# Literal translation keys exist.
+prefixes = ("tablet.mantahcorp.", "command.mantahcorp.", "log.mantahcorp.", "item.mantahcorp.", "itemGroup.mantahcorp")
+for path, text in sources.items():
+    for key in re.findall(r'translatable\("([\w.]+)"\s*[,)]', text):
+        check(key in lang or not key.startswith(prefixes), f"{path.name}: missing translation {key}")
+    if path.name == "Facility.java":
+        for key in re.findall(r'[^\w]log\(Severity\.\w+,\s*"(\w+)"\s*,', text):
+            check(f"log.mantahcorp.{key}" in lang, f"{path.name}: missing translation log.mantahcorp.{key}")
+
+# Jurassic Reborn stays behind its gateway.
+for path, text in sources.items():
+    check("net.vit.jurassicreborn" not in text or path.name == "JurassicRebornGateway.java",
+          f"{path.name}: only JurassicRebornGateway may use Jurassic Reborn classes")
+
+if errors:
+    for error in errors:
+        print(f"::error title=Asset validation::{error}")
+    sys.exit(1)
+print(f"Assets are valid: {len(documents)} JSON files, {len(lang)} translations.")

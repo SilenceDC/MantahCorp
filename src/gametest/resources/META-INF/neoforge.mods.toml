@@ -1,0 +1,15 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "All Rights Reserved"
+
+[[mods]]
+modId = "mantahcorp_tests"
+version = "1"
+displayName = "MantahCorp Tests"
+
+[[dependencies.mantahcorp_tests]]
+modId = "mantahcorp"
+type = "required"
+versionRange = "[0,)"
+ordering = "AFTER"
+side = "BOTH"

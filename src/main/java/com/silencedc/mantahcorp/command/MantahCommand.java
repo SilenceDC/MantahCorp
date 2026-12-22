@@ -1,0 +1,161 @@
+package com.silencedc.mantahcorp.command;
+
+import com.mojang.authlib.GameProfile;
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
+import com.silencedc.mantahcorp.access.AccessLevel;
+import com.silencedc.mantahcorp.containment.ContainmentArea;
+import com.silencedc.mantahcorp.dinosaur.DinosaurRecord;
+import com.silencedc.mantahcorp.facility.Facility;
+import com.silencedc.mantahcorp.facility.FacilityEvents;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.commands.arguments.GameProfileArgument;
+import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.Entity;
+
+import java.util.Locale;
+import java.util.Optional;
+import java.util.UUID;
+
+import static net.minecraft.commands.Commands.argument;
+import static net.minecraft.commands.Commands.literal;
+
+/**
+ * Operator commands under /mantah. They give access to the foundation until the tools, collars and
+ * tablet pages of later phases exist, and stay useful for server administration.
+ */
+public final class MantahCommand {
+    private static final SimpleCommandExceptionType NOT_A_DINOSAUR = error("not_a_dinosaur");
+    private static final SimpleCommandExceptionType NOT_REGISTERED = error("not_registered");
+    private static final SimpleCommandExceptionType UNKNOWN_AREA = error("unknown_area");
+    private static final SimpleCommandExceptionType AREA_EXISTS = error("area_exists");
+
+    private static final SuggestionProvider<CommandSourceStack> AREAS = (context, builder) ->
+            SharedSuggestionProvider.suggest(FacilityEvents.facility().data().areas().stream()
+                    .map(area -> StringArgumentType.escapeIfRequired(area.name())), builder);
+
+    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+        dispatcher.register(literal("mantah").requires(source -> source.hasPermission(2))
+                .then(literal("status").executes(MantahCommand::status))
+                .then(literal("dinosaur")
+                        .then(literal("register").then(argument("dinosaur", EntityArgument.entity())
+                                .executes(c -> registerDinosaur(c, ""))
+                                .then(argument("name", StringArgumentType.greedyString())
+                                        .executes(c -> registerDinosaur(c, StringArgumentType.getString(c, "name"))))))
+                        .then(literal("unregister").then(argument("dinosaur", EntityArgument.entity())
+                                .executes(MantahCommand::unregisterDinosaur)))
+                        .then(literal("assign").then(argument("dinosaur", EntityArgument.entity())
+                                .then(argument("area", StringArgumentType.string()).suggests(AREAS)
+                                        .executes(MantahCommand::assign)))))
+                .then(literal("area")
+                        .then(literal("add").then(argument("name", StringArgumentType.string())
+                                .then(argument("from", BlockPosArgument.blockPos())
+                                        .then(argument("to", BlockPosArgument.blockPos())
+                                                .executes(MantahCommand::addArea)))))
+                        .then(literal("remove").then(argument("area", StringArgumentType.string()).suggests(AREAS)
+                                .executes(MantahCommand::removeArea))))
+                .then(literal("response")
+                        .then(literal("automatic").executes(c -> setResponse(c, true)))
+                        .then(literal("manual").executes(c -> setResponse(c, false))))
+                .then(accessCommand()));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> accessCommand() {
+        var player = argument("player", GameProfileArgument.gameProfile());
+        for (AccessLevel level : AccessLevel.values()) {
+            player.then(literal(level.name().toLowerCase(Locale.ROOT)).executes(c -> setAccess(c, level)));
+        }
+        return literal("access").then(player);
+    }
+
+    private static int status(CommandContext<CommandSourceStack> context) {
+        Facility f = FacilityEvents.facility();
+        reply(context, "status", f.data().dinosaurs().size(), f.liveDinosaurs().all().size(), f.data().units().size(),
+                f.data().areas().size(), f.security().incidents().size(),
+                Component.translatable("command.mantahcorp.response." + (f.security().automaticResponse() ? "automatic" : "manual")));
+        return 1;
+    }
+
+    private static int registerDinosaur(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException {
+        Entity entity = EntityArgument.getEntity(context, "dinosaur");
+        DinosaurRecord record = FacilityEvents.facility().register(entity, name).orElseThrow(NOT_A_DINOSAUR::create);
+        reply(context, "registered", record.name(), record.tag());
+        return 1;
+    }
+
+    private static int unregisterDinosaur(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        Entity entity = EntityArgument.getEntity(context, "dinosaur");
+        if (!FacilityEvents.facility().unregister(entity.getUUID())) {
+            throw NOT_REGISTERED.create();
+        }
+        reply(context, "unregistered", entity.getDisplayName());
+        return 1;
+    }
+
+    private static int assign(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        Entity entity = EntityArgument.getEntity(context, "dinosaur");
+        ContainmentArea area = area(context);
+        if (!FacilityEvents.facility().assign(entity.getUUID(), Optional.of(area.id()))) {
+            throw NOT_REGISTERED.create();
+        }
+        reply(context, "assigned", entity.getDisplayName(), area.name());
+        return 1;
+    }
+
+    private static int addArea(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        BlockPos from = BlockPosArgument.getBlockPos(context, "from");
+        BlockPos to = BlockPosArgument.getBlockPos(context, "to");
+        ContainmentArea area = ContainmentArea.between(UUID.randomUUID(), StringArgumentType.getString(context, "name"),
+                context.getSource().getLevel().dimension().location().toString(),
+                from.getX(), from.getY(), from.getZ(), to.getX(), to.getY(), to.getZ());
+        if (!FacilityEvents.facility().addArea(area)) {
+            throw AREA_EXISTS.create();
+        }
+        reply(context, "area_added", area.name());
+        return 1;
+    }
+
+    private static int removeArea(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        ContainmentArea area = area(context);
+        FacilityEvents.facility().removeArea(area.id());
+        reply(context, "area_removed", area.name());
+        return 1;
+    }
+
+    private static int setResponse(CommandContext<CommandSourceStack> context, boolean automatic) {
+        FacilityEvents.facility().setAutomaticResponse(automatic, context.getSource().getTextName());
+        reply(context, "response_set", Component.translatable("command.mantahcorp.response." + (automatic ? "automatic" : "manual")));
+        return 1;
+    }
+
+    private static int setAccess(CommandContext<CommandSourceStack> context, AccessLevel level) throws CommandSyntaxException {
+        for (GameProfile profile : GameProfileArgument.getGameProfiles(context, "player")) {
+            FacilityEvents.facility().setAccess(profile.getId(), profile.getName(), level);
+            reply(context, "access_set", profile.getName(), level.name().toLowerCase(Locale.ROOT));
+        }
+        return 1;
+    }
+
+    private static ContainmentArea area(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        return FacilityEvents.facility().areaByName(StringArgumentType.getString(context, "area")).orElseThrow(UNKNOWN_AREA::create);
+    }
+
+    private static void reply(CommandContext<CommandSourceStack> context, String key, Object... args) {
+        context.getSource().sendSuccess(() -> Component.translatable("command.mantahcorp." + key, args), true);
+    }
+
+    private static SimpleCommandExceptionType error(String key) {
+        return new SimpleCommandExceptionType(Component.translatable("command.mantahcorp.error." + key));
+    }
+
+    private MantahCommand() {}
+}
