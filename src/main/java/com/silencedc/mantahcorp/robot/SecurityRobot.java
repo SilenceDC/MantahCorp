@@ -1,0 +1,428 @@
+package com.silencedc.mantahcorp.robot;
+
+import com.silencedc.mantahcorp.access.AccessLevel;
+import com.silencedc.mantahcorp.core.FacilityPos;
+import com.silencedc.mantahcorp.facility.Facility;
+import com.silencedc.mantahcorp.facility.FacilityEvents;
+import com.silencedc.mantahcorp.registry.ModItems;
+import com.silencedc.mantahcorp.security.Incident;
+import com.silencedc.mantahcorp.security.ReleaseReason;
+import com.silencedc.mantahcorp.security.SecurityUnit;
+import com.silencedc.mantahcorp.security.UnitOrder;
+import com.silencedc.mantahcorp.security.UnitRecord;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.LongArrayTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.WrappedGoal;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * What every ground robot shares: a standing order, a battery, a place in the facility, and the
+ * behaviors that follow from them. Goals are ranked: power first, then incidents, charging, and the
+ * standing order last, so a robot always returns to its order by itself.
+ */
+public abstract class SecurityRobot extends PathfinderMob implements SecurityUnit {
+    /** Below this it goes to charge by itself, unless it is on an incident. */
+    public static final float LOW_BATTERY = 0.25F;
+    static final float CHARGED = 0.95F;
+    /** One Minecraft day of walking on a full battery. */
+    private static final float WALKING_DRAIN = 1F / 24000;
+    private static final float RUNNING_DRAIN = WALKING_DRAIN * 2.5F;
+    private static final float WAITING_DRAIN = WALKING_DRAIN * 0.4F;
+    private static final float STANDBY_DRAIN = WALKING_DRAIN * 0.1F;
+    /** Two minutes from empty to full. */
+    static final float CHARGE_RATE = 1F / 2400;
+    private static final float REDSTONE_CHARGE = 0.1F;
+
+    private static final double SIGHT = 24;
+    private static final int UPDATE_INTERVAL = 20;
+
+    private static final EntityDataAccessor<Byte> STANCE = SynchedEntityData.defineId(SecurityRobot.class, EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Boolean> ALERT = SynchedEntityData.defineId(SecurityRobot.class, EntityDataSerializers.BOOLEAN);
+
+    private float battery = 1;
+    private UnitOrder order = UnitOrder.STAY;
+    @Nullable
+    private UUID leader;
+    /** The spot to guard. Null until the robot first stands somewhere. */
+    @Nullable
+    private BlockPos post;
+    private List<BlockPos> route = List.of();
+    private int routeIndex;
+    @Nullable
+    private Incident mission;
+    private boolean connected;
+    private String shownActivity = "";
+
+    protected SecurityRobot(EntityType<? extends SecurityRobot> type, Level level) {
+        super(type, level);
+    }
+
+    /** Speed factor for running, relative to walking. */
+    public abstract double runFactor();
+
+    @Override
+    protected void registerGoals() {
+        goalSelector.addGoal(0, new PowerOffGoal(this));
+        goalSelector.addGoal(1, new FloatGoal(this));
+        goalSelector.addGoal(2, new TrackDinosaurGoal(this));
+        goalSelector.addGoal(3, new ChargeGoal(this));
+        goalSelector.addGoal(4, new StandbyGoal(this));
+        goalSelector.addGoal(4, new FollowLeaderGoal(this));
+        goalSelector.addGoal(4, new PatrolGoal(this));
+        goalSelector.addGoal(4, new KeepPostGoal(this));
+        goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8));
+        goalSelector.addGoal(7, new RandomLookAroundGoal(this));
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(STANCE, (byte) 0);
+        builder.define(ALERT, false);
+    }
+
+    // --- Orders ---
+
+    public UnitOrder order() {
+        return order;
+    }
+
+    @Override
+    public boolean order(UnitOrder order, @Nullable UUID issuedBy) {
+        if (order == UnitOrder.PATROL && route.size() < 2 || order == UnitOrder.FOLLOW && issuedBy == null) {
+            return false;
+        }
+        this.order = order;
+        leader = order == UnitOrder.FOLLOW ? issuedBy : null;
+        if (order == UnitOrder.STAY) {
+            post = blockPosition();
+        }
+        return true;
+    }
+
+    /** Sets the waypoints and starts walking them. Refuses fewer than two. */
+    public boolean patrol(List<BlockPos> waypoints) {
+        if (waypoints.size() < 2) {
+            return false;
+        }
+        route = List.copyOf(waypoints);
+        routeIndex = 0;
+        return order(UnitOrder.PATROL, null);
+    }
+
+    List<BlockPos> route() {
+        return route;
+    }
+
+    int routeIndex() {
+        return routeIndex;
+    }
+
+    void advanceRoute() {
+        routeIndex = (routeIndex + 1) % route.size();
+    }
+
+    @Nullable
+    BlockPos post() {
+        return post;
+    }
+
+    @Nullable
+    Player leader() {
+        return leader == null ? null : level().getPlayerByUUID(leader);
+    }
+
+    @Nullable
+    Incident mission() {
+        return mission;
+    }
+
+    // --- Body ---
+
+    public RobotStance stance() {
+        return RobotStance.VALUES[entityData.get(STANCE)];
+    }
+
+    public void setStance(RobotStance stance) {
+        entityData.set(STANCE, (byte) stance.ordinal());
+    }
+
+    /** True while it deals with an escaped dinosaur. */
+    public boolean isAlert() {
+        return entityData.get(ALERT);
+    }
+
+    public void setAlert(boolean alert) {
+        entityData.set(ALERT, alert);
+    }
+
+    // --- Battery ---
+
+    @Override
+    public float batteryLevel() {
+        return battery;
+    }
+
+    public void setBattery(float level) {
+        battery = Mth.clamp(level, 0, 1);
+    }
+
+    boolean hasPower() {
+        return battery > 0;
+    }
+
+    private void drainBattery() {
+        double pace = Math.hypot(getX() - xo, getZ() - zo);
+        float drain = switch (stance()) {
+            case CHARGING -> 0;
+            case SITTING, OFF -> STANDBY_DRAIN;
+            case STANDING -> pace < 0.01 ? WAITING_DRAIN : pace > 0.16 ? RUNNING_DRAIN : WALKING_DRAIN;
+        };
+        setBattery(battery - drain);
+    }
+
+    // --- Life in the world ---
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (level().isClientSide || isRemoved()) {
+            return;
+        }
+        if (!connected) {
+            // Robots can load before the facility has started, so this is retried until it works.
+            FacilityEvents.running().ifPresent(facility -> {
+                connected = true;
+                setCustomName(Component.literal(facility.connect(this).name()));
+            });
+        }
+        if (!isNoAi()) {
+            drainBattery();
+        }
+    }
+
+    @Override
+    protected void customServerAiStep() {
+        super.customServerAiStep();
+        if (post == null && onGround()) {
+            post = blockPosition();
+        }
+        if ((tickCount + getId()) % UPDATE_INTERVAL == 0) {
+            FacilityEvents.running().ifPresent(this::updateFromFacility);
+        }
+    }
+
+    private void updateFromFacility(Facility facility) {
+        // Name tags rename the unit everywhere, including on the tablet.
+        UnitRecord record = facility.data().unit(getUUID());
+        if (record != null && getCustomName() != null && !record.name().equals(getCustomName().getString())) {
+            facility.renameUnit(getUUID(), getCustomName().getString());
+        }
+        if (!activity().equals(shownActivity)) {
+            shownActivity = activity();
+            facility.unitChanged();
+        }
+        if (stance() == RobotStance.STANDING) {
+            for (Entity dinosaur : facility.liveDinosaurs().all()) {
+                if (dinosaur.level() == level() && distanceToSqr(dinosaur) < SIGHT * SIGHT) {
+                    facility.reportStray(this, dinosaur, () -> hasLineOfSight(dinosaur));
+                }
+            }
+        }
+    }
+
+    /** Lets running goals clean up, for example switching off the station it was charging on. */
+    @Override
+    public void die(DamageSource source) {
+        super.die(source);
+        goalSelector.getAvailableGoals().forEach(WrappedGoal::stop);
+    }
+
+    @Override
+    public void onRemovedFromLevel() {
+        super.onRemovedFromLevel();
+        if (connected) {
+            connected = false;
+            boolean destroyed = getRemovalReason() != null && getRemovalReason().shouldDestroy();
+            FacilityEvents.running().ifPresent(facility -> facility.disconnect(this, destroyed));
+        }
+    }
+
+    /** Use: follow me, or stay here. Sneak and use: stand by, or get up. Redstone gives some charge. */
+    @Override
+    protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+        ItemStack held = player.getItemInHand(hand);
+        if (held.is(Items.NAME_TAG) || held.is(ModItems.PATROL_PLANNER.get())) {
+            return InteractionResult.PASS;
+        }
+        if (player instanceof ServerPlayer serverPlayer && hand == InteractionHand.MAIN_HAND) {
+            if (!obeys(serverPlayer)) {
+                return InteractionResult.CONSUME;
+            }
+            if (held.is(Items.REDSTONE) && battery < 1) {
+                setBattery(battery + REDSTONE_CHARGE);
+                held.consume(1, player);
+                tell(player, "charged", Math.round(battery * 100));
+                return InteractionResult.CONSUME;
+            }
+            if (!hasPower()) {
+                tell(player, "no_power");
+                return InteractionResult.CONSUME;
+            }
+            if (player.isSecondaryUseActive()) {
+                order(order == UnitOrder.STANDBY ? UnitOrder.STAY : UnitOrder.STANDBY, null);
+            } else {
+                order(player.getUUID().equals(leader) ? UnitOrder.STAY : UnitOrder.FOLLOW, player.getUUID());
+            }
+            tell(player, order.name().toLowerCase(Locale.ROOT));
+        }
+        return InteractionResult.sidedSuccess(level().isClientSide);
+    }
+
+    /** Checks access, and tells the player if it is missing. */
+    boolean obeys(ServerPlayer player) {
+        boolean allowed = FacilityEvents.facility().accessOf(player).allows(AccessLevel.STAFF);
+        if (!allowed) {
+            tell(player, "denied");
+        }
+        return allowed;
+    }
+
+    void tell(Player player, String message, Object... args) {
+        Object[] all = new Object[args.length + 1];
+        all[0] = getDisplayName();
+        System.arraycopy(args, 0, all, 1, args.length);
+        player.displayClientMessage(Component.translatable("message.mantahcorp.unit." + message, all), true);
+    }
+
+    @Override
+    public boolean removeWhenFarAway(double distance) {
+        return false;
+    }
+
+    @Override
+    public boolean canBeLeashed() {
+        return false;
+    }
+
+    // --- Saving ---
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putFloat("Battery", battery);
+        tag.putString("Order", order.name());
+        if (leader != null) {
+            tag.putUUID("Leader", leader);
+        }
+        if (post != null) {
+            tag.putLong("Post", post.asLong());
+        }
+        tag.put("Route", new LongArrayTag(route.stream().mapToLong(BlockPos::asLong).toArray()));
+        tag.putInt("RouteIndex", routeIndex);
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        if (tag.contains("Battery")) {
+            setBattery(tag.getFloat("Battery"));
+        }
+        leader = tag.hasUUID("Leader") ? tag.getUUID("Leader") : null;
+        post = tag.contains("Post") ? BlockPos.of(tag.getLong("Post")) : null;
+        List<BlockPos> points = new ArrayList<>();
+        for (long point : tag.getLongArray("Route")) {
+            points.add(BlockPos.of(point));
+        }
+        route = List.copyOf(points);
+        routeIndex = route.isEmpty() ? 0 : Math.floorMod(tag.getInt("RouteIndex"), route.size());
+        // Version 0.2 saved no order, only a leader.
+        order = leader != null ? UnitOrder.FOLLOW : UnitOrder.STAY;
+        for (UnitOrder saved : UnitOrder.values()) {
+            if (saved.name().equals(tag.getString("Order"))) {
+                order = saved;
+            }
+        }
+    }
+
+    // --- Security network ---
+
+    @Override
+    public UUID unitId() {
+        return getUUID();
+    }
+
+    @Override
+    public FacilityPos unitPosition() {
+        return new FacilityPos(level().dimension().location().toString(), getX(), getY(), getZ());
+    }
+
+    /** Escorting a person and standing by are orders that incidents do not override. */
+    @Override
+    public boolean isOperational() {
+        return isAlive() && !isNoAi() && hasPower() && order != UnitOrder.FOLLOW && order != UnitOrder.STANDBY;
+    }
+
+    @Override
+    public String activity() {
+        if (!hasPower()) {
+            return "no_power";
+        }
+        if (mission != null) {
+            return "responding";
+        }
+        if (stance() == RobotStance.CHARGING) {
+            return "charging";
+        }
+        if (battery < LOW_BATTERY) {
+            return "low_battery";
+        }
+        return switch (order) {
+            case STAY -> "guarding";
+            case FOLLOW -> "following";
+            case PATROL -> "patrolling";
+            case CHARGE -> "returning";
+            case STANDBY -> "standby";
+        };
+    }
+
+    @Override
+    public void onAssigned(Incident incident) {
+        mission = incident;
+    }
+
+    @Override
+    public void onReleased(Incident incident, ReleaseReason reason) {
+        mission = null;
+    }
+
+    Optional<Facility> facility() {
+        return FacilityEvents.running();
+    }
+}

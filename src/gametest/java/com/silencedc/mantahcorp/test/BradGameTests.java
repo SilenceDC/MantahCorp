@@ -4,7 +4,7 @@ import com.silencedc.mantahcorp.facility.Facility;
 import com.silencedc.mantahcorp.facility.FacilityEvents;
 import com.silencedc.mantahcorp.registry.ModEntities;
 import com.silencedc.mantahcorp.robot.BradEntity;
-import com.silencedc.mantahcorp.robot.RobotStance;
+import com.silencedc.mantahcorp.security.UnitOrder;
 import com.silencedc.mantahcorp.security.UnitRecord;
 import com.silencedc.mantahcorp.security.UnitType;
 import net.minecraft.core.BlockPos;
@@ -15,6 +15,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.List;
 
 @GameTestHolder(MantahCorpTests.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -43,11 +45,15 @@ public final class BradGameTests {
     @GameTest(template = "empty")
     public static void bradKeepsItsStateWhenSaved(GameTestHelper helper) {
         BradEntity brad = helper.spawn(ModEntities.BRAD.get(), new BlockPos(4, 2, 4));
-        brad.setStance(RobotStance.SITTING);
+        List<BlockPos> route = List.of(new BlockPos(1, 2, 3), new BlockPos(-4, 60, 9));
+        brad.patrol(route);
+        brad.order(UnitOrder.STANDBY, null);
+        brad.setBattery(0.6F);
         CompoundTag saved = brad.saveWithoutId(new CompoundTag());
         BradEntity loaded = ModEntities.BRAD.get().create(helper.getLevel());
         loaded.load(saved);
-        helper.assertTrue(loaded.stance() == RobotStance.SITTING && loaded.batteryLevel() == brad.batteryLevel(), "state was lost");
+        helper.assertTrue(loaded.order() == UnitOrder.STANDBY && loaded.batteryLevel() == brad.batteryLevel(), "state was lost");
+        helper.assertTrue(loaded.order(UnitOrder.PATROL, null), "the route was lost");
         helper.assertTrue(loaded.getUUID().equals(brad.getUUID()), "identity was lost");
         helper.succeed();
     }

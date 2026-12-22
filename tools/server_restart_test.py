@@ -33,7 +33,13 @@ class Server:
             if self.process.poll() is not None:
                 break
             time.sleep(0.2)
-        sys.exit(f"::error title=Server restart test::Never saw: {pattern}")
+        self.fail(f"Never saw: {pattern}")
+
+    def fail(self, reason):
+        recent = " | ".join(line[-160:] for line in self.lines[-12:])
+        print(f"::error title=Server restart test::{reason} | last lines: {recent}", flush=True)
+        self.process.kill()
+        sys.exit(1)
 
     def command(self, command, reply=None):
         since = len(self.lines)
@@ -50,7 +56,7 @@ class Server:
             if any(re.search(pattern, line) for line in self.lines[since:]):
                 return
             time.sleep(1)
-        sys.exit(f"::error title=Server restart test::Status never matched: {pattern}")
+        self.fail(f"Status never matched: {pattern}")
 
     def stop(self):
         self.command("stop")
@@ -69,15 +75,20 @@ first.command("summon jurassicreborn:velociraptor 4 -60 4 {NoAI:1b}", "Summoned"
 first.command(f"mantah dinosaur register {RAPTOR} Blue", "Registered Blue as D-001")
 first.command('mantah area add "North Paddock" 0 -62 0 10 -50 10', "Created containment area")
 first.command(f'mantah dinosaur assign {RAPTOR} "North Paddock"', "Assigned")
+first.command("setblock 6 -60 -6 mantahcorp:brad_station", "Changed the block")
+first.command("summon mantahcorp:brad 2 -60 -6 {Order:\"CHARGE\"}", "Summoned")
+first.until_status(r"Units: 1")
 first.command("mantah response manual", "ask first")
 first.command(f"tp {RAPTOR} 14 -60 14", "Teleported")
 first.until_status(r"Escapes: 1")
+first.command("execute if block 6 -60 -6 mantahcorp:brad_station[charging=true]", "Test passed")
 first.stop()
 
 second = Server()
-second.expect(r"Facility online: 1 dinosaurs, 0 units, 1 areas, 1 open incidents", timeout=600)
+second.expect(r"Facility online: 1 dinosaurs, 1 units, 1 areas, 1 open incidents, 1 stations", timeout=600)
 second.until_status(r"1 registered, 1 loaded.*Escapes: 1.*ask first")
 second.command(f"tp {RAPTOR} 4 -60 4", "Teleported")
 second.until_status(r"Escapes: 0")
+second.command("execute if block 6 -60 -6 mantahcorp:brad_station[charging=true]", "Test passed")
 second.stop()
 print("Server restart test passed.")

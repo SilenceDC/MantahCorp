@@ -1,10 +1,12 @@
 package com.silencedc.mantahcorp.robot;
 
-/** What a robot's body is doing while it is not walking anywhere. */
+/** How a robot holds its body when it is not walking. Set by whatever goal is running. */
 public enum RobotStance {
     STANDING, SITTING,
     /** Crouched on a charging station. */
-    CHARGING;
+    CHARGING,
+    /** Out of power. */
+    OFF;
 
     static final RobotStance[] VALUES = values();
 }

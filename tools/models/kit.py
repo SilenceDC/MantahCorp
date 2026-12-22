@@ -154,6 +154,39 @@ class Model:
         path.parent.mkdir(parents=True, exist_ok=True)
         Image.fromarray(self.texture).save(path, optimize=True)
 
+    def write_block(self, name, glowing=()):
+        """Writes the unposed model as a block model. The block's middle is x = z = 0.
+
+        Boxes on bones named in glowing are drawn at full brightness. Block models cannot tilt boxes
+        freely and reach at most one block past each side.
+        """
+        size = max(self.texture.shape[:2])  # Minecraft takes a sheet taller than wide for an animation.
+        sheet = np.zeros((size, size, 4), np.uint8)
+        sheet[:self.texture.shape[0], :self.texture.shape[1]] = self.texture
+        elements = []
+        for bone in self.bones.values():
+            for cube in bone.cubes:
+                low, high = cube.low + (8, 0, 8), cube.high + (8, 0, 8)
+                assert not any(cube.turn) and low.min() >= -16 and high.max() <= 32, f"{name}: box does not fit a block model"
+                scale = 16 / size
+                element = {"from": _tidy(low), "to": _tidy(high)}
+                if bone.name in glowing:
+                    element["shade"] = False
+                    element["neoforge_data"] = {"block_light": 15, "sky_light": 15, "ambient_occlusion": False}
+                element["faces"] = {f: {"uv": _tidy((u * scale, v * scale, (u + w) * scale, (v + h) * scale)), "texture": "#all"}
+                                    for f, (u, v, w, h) in cube.uv.items()}
+                elements.append(element)
+        _save(RESOURCES / f"models/block/{name}.json", {
+            "parent": "minecraft:block/block", "render_type": "minecraft:solid", "ambientocclusion": False,
+            "textures": {"all": f"mantahcorp:block/{name}", "particle": "minecraft:block/iron_block"}, "elements": elements,
+            "display": {"gui": {"rotation": [30, 225, 0], "scale": [.36, .36, .36]}, "ground": {"translation": [0, 3, 0], "scale": [.22, .22, .22]},
+                        "fixed": {"scale": [.4, .4, .4]}, "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [.28, .28, .28]},
+                        "firstperson_lefthand": {"rotation": [0, 225, 0], "scale": [.28, .28, .28]},
+                        "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [.26, .26, .26]}}})
+        path = RESOURCES / f"textures/block/{name}.png"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        Image.fromarray(sheet).save(path, optimize=True)
+
     def cube_count(self):
         return sum(len(b.cubes) for b in self.bones.values())
 

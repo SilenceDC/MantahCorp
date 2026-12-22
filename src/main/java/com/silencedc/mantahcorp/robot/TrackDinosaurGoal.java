@@ -1,0 +1,77 @@
+package com.silencedc.mantahcorp.robot;
+
+import com.silencedc.mantahcorp.core.FacilityPos;
+import com.silencedc.mantahcorp.security.Incident;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.EnumSet;
+
+/**
+ * Hurries to the escaped dinosaur and shadows it at a safe distance, keeping it in sight, until the
+ * security network releases the robot. Herding it home needs the other units and comes with them.
+ */
+final class TrackDinosaurGoal extends Goal {
+    private static final double SLACK = 2;
+    private static final double RUN_FROM = 6;
+
+    private final SecurityRobot robot;
+    private final Travel travel;
+
+    TrackDinosaurGoal(SecurityRobot robot) {
+        this.robot = robot;
+        this.travel = new Travel(robot);
+        setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+    }
+
+    @Override
+    public boolean canUse() {
+        return robot.mission() != null;
+    }
+
+    @Override
+    public void start() {
+        travel.reset();
+        robot.setAlert(true);
+    }
+
+    @Override
+    public void stop() {
+        travel.stop();
+        robot.setAlert(false);
+    }
+
+    @Override
+    public boolean requiresUpdateEveryTick() {
+        return true;
+    }
+
+    @Override
+    public void tick() {
+        Incident incident = robot.mission();
+        if (incident == null) {
+            return;
+        }
+        Entity dinosaur = robot.facility().flatMap(f -> f.liveDinosaurs().find(incident.dinosaurId())).orElse(null);
+        // While its chunk is unloaded, the last position the network knows is the best lead.
+        FacilityPos known = incident.position();
+        Vec3 target = dinosaur != null ? dinosaur.position() : new Vec3(known.x(), known.y(), known.z());
+        double keep = 5 + (dinosaur != null ? dinosaur.getBbWidth() / 2 : 0);
+        double distance = robot.position().distanceTo(target);
+
+        if (dinosaur != null) {
+            robot.getLookControl().setLookAt(dinosaur, 30, robot.getMaxHeadXRot());
+        }
+        if (distance > keep + SLACK) {
+            if (travel.tick(target, keep, distance > keep + RUN_FROM) == Travel.Status.BLOCKED) {
+                robot.facility().ifPresent(f -> f.security().reportUnreachable(robot, f.now()));
+            }
+        } else if (distance < keep - SLACK) {
+            Vec3 away = robot.position().subtract(target).multiply(1, 0, 1).normalize().scale(4);
+            travel.tick(robot.position().add(away), 0.5, true);
+        } else {
+            travel.stop();
+        }
+    }
+}

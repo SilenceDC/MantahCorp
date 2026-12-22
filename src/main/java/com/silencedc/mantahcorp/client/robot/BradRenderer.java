@@ -24,6 +24,7 @@ public final class BradRenderer extends GeoEntityRenderer<BradEntity> {
     private static final int EYES_IDLE = 0xFFF4FBFF;
     private static final int EYES_WORKING = 0xFF4FE3FF;
     private static final int EYES_ALERT = 0xFFFF2A1E;
+    private static final int EYES_OFF = 0xFF23282C;
     private static final int EYES_CHARGING = 0xFF5CFF7A;
 
     private boolean drawingEyes;
@@ -61,10 +62,11 @@ public final class BradRenderer extends GeoEntityRenderer<BradEntity> {
     }
 
     private static int eyeColor(BradEntity brad) {
-        if (brad.isAlert()) {
+        if (brad.isAlert() && brad.stance() != RobotStance.OFF) {
             return EYES_ALERT;
         }
         return switch (brad.stance()) {
+            case OFF -> EYES_OFF;
             case CHARGING -> EYES_CHARGING;
             case SITTING -> EYES_IDLE;
             case STANDING -> EYES_WORKING;
@@ -80,7 +82,7 @@ public final class BradRenderer extends GeoEntityRenderer<BradEntity> {
         @Override
         public void setCustomAnimations(BradEntity brad, long instanceId, AnimationState<BradEntity> state) {
             EntityModelData look = state.getData(DataTickets.ENTITY_MODEL_DATA);
-            boolean still = brad.stance() == RobotStance.CHARGING;
+            boolean still = brad.stance() == RobotStance.CHARGING || brad.stance() == RobotStance.OFF;
             float yaw = still ? 0 : Mth.clamp(look.netHeadYaw(), -70, 70) * Mth.DEG_TO_RAD;
             float pitch = still ? 0 : Mth.clamp(look.headPitch(), -40, 30) * Mth.DEG_TO_RAD;
             turn("neck_look", yaw * 0.45F, pitch * 0.3F);

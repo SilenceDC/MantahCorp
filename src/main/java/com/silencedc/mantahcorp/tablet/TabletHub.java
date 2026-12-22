@@ -83,6 +83,7 @@ public final class TabletHub {
             case STAND_DOWN -> facility.security().standDown(target);
             case TOGGLE_AUTOMATIC_RESPONSE -> facility.setAutomaticResponse(
                     !facility.security().automaticResponse(), player.getGameProfile().getName());
+            default -> facility.order(target, action.order(), player.getUUID());
         }
     }
 

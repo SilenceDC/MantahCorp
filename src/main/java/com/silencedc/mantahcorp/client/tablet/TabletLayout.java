@@ -7,6 +7,8 @@ package com.silencedc.mantahcorp.client.tablet;
 public record TabletLayout(Rect panel, Rect header, Rect nav, Rect search, Rect stats, Rect list, Rect footer) {
     static final int NAV_ROW = 18;
     static final int LIST_ROW = 24;
+    private static final int FOOTER_ROW = 18;
+    private static final int FOOTER_GAP = 2;
     private static final int MARGIN = 6;
     private static final int GAP = 4;
 
@@ -32,7 +34,7 @@ public record TabletLayout(Rect panel, Rect header, Rect nav, Rect search, Rect 
         }
     }
 
-    public static TabletLayout compute(int screenWidth, int screenHeight) {
+    public static TabletLayout compute(int screenWidth, int screenHeight, int footerRows) {
         int width = Math.min(screenWidth - 2 * MARGIN, 520);
         int height = Math.min(screenHeight - 2 * MARGIN, 320);
         Rect panel = new Rect((screenWidth - width) / 2, (screenHeight - height) / 2, width, height);
@@ -51,10 +53,18 @@ public record TabletLayout(Rect panel, Rect header, Rect nav, Rect search, Rect 
         // The statistics strip (dashboard) and the search bar (lists) share a place; only one is shown.
         Rect stats = new Rect(contentLeft, bodyTop, contentWidth, 26);
         Rect search = new Rect(contentLeft, bodyTop, contentWidth, 14);
-        Rect footer = new Rect(contentLeft, bodyBottom - 16, contentWidth, 16);
+        int footerHeight = footerRows * FOOTER_ROW - FOOTER_GAP;
+        Rect footer = new Rect(contentLeft, bodyBottom - footerHeight, contentWidth, footerHeight);
         int listTop = stats.bottom() + GAP;
         Rect list = new Rect(contentLeft, listTop, contentWidth, footer.y() - GAP - listTop);
         return new TabletLayout(panel, header, nav, search, stats, list, footer);
+    }
+
+    /** One button in a footer with this many equal columns. */
+    public Rect footerCell(int column, int row, int columns) {
+        int gap = 4;
+        int width = (footer.width() - (columns - 1) * gap) / columns;
+        return new Rect(footer.x() + column * (width + gap), footer.y() + row * FOOTER_ROW, width, FOOTER_ROW - FOOTER_GAP);
     }
 
     public Rect navRow(int index) {

@@ -7,9 +7,12 @@ import com.silencedc.mantahcorp.containment.ContainmentArea;
 import com.silencedc.mantahcorp.core.FacilityPos;
 import com.silencedc.mantahcorp.facility.Facility;
 import com.silencedc.mantahcorp.facility.FacilityEvents;
+import com.silencedc.mantahcorp.registry.ModBlocks;
 import com.silencedc.mantahcorp.registry.ModEntities;
 import com.silencedc.mantahcorp.registry.ModItems;
 import com.silencedc.mantahcorp.robot.BradEntity;
+import com.silencedc.mantahcorp.robot.ChargingStationBlock;
+import com.silencedc.mantahcorp.robot.PatrolRoute;
 import com.silencedc.mantahcorp.robot.RobotStance;
 import com.silencedc.mantahcorp.security.Incident;
 import com.silencedc.mantahcorp.security.UnitType;
@@ -18,6 +21,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -26,6 +30,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.level.GameType;
@@ -116,9 +121,16 @@ public final class ScreenshotTour {
                         () -> photograph(view.name + "_" + section.name().toLowerCase(Locale.ROOT)));
             }
         }
+        add("open units again", () -> tablet() != null, () -> tablet().open(TabletSection.UNITS));
+        add("select all units", () -> tablet().isLoaded(), () -> {
+            TabletLayout.Rect button = TabletLayout.compute(tablet().width, tablet().height, 2).footerCell(0, 0, 3);
+            tablet().mouseClicked(button.x() + 5, button.y() + 5, 0);
+            wait = 5;
+        });
+        add("photograph selected units", () -> true, () -> photograph("units_selected"));
         add("open alerts again", () -> tablet() != null, () -> tablet().open(TabletSection.ALERTS));
         add("click the incident", () -> tablet().isLoaded(), () -> {
-            TabletLayout layout = TabletLayout.compute(tablet().width, tablet().height);
+            TabletLayout layout = TabletLayout.compute(tablet().width, tablet().height, 1);
             tablet().mouseClicked(layout.list().x() + 10, layout.list().y() + 10, 0);
             tablet().mouseClicked(layout.footer().right() - 10, layout.footer().y() + 5, 0);
         });
@@ -186,10 +198,53 @@ public final class ScreenshotTour {
                 wait = 20;
             });
         }
+        add("send a tired robot to its station", () -> true, () -> {
+            onServer(player -> {
+                ServerLevel level = player.serverLevel();
+                level.setBlockAndUpdate(studio.offset(200, 0, 0), ModBlocks.BRAD_STATION.get().defaultBlockState()
+                        .setValue(ChargingStationBlock.FACING, Direction.SOUTH));
+                player.teleportTo(level, studio.getX() + 202.6, studio.getY() + 0.6, studio.getZ() + 4.4, 153, 20);
+            });
+            wait = 80;
+        });
+        add("photograph the station", () -> minecraft().level.getBlockState(studio.offset(200, 0, 0)).is(ModBlocks.BRAD_STATION.get()),
+                () -> {
+                    photograph("station_empty");
+                    onServer(player -> {
+                        ServerLevel level = player.serverLevel();
+                        BradEntity brad = brad(level, studio.offset(204, 0, -3), 0);
+                        brad.setBattery(0.2F);
+                        level.addFreshEntity(brad);
+                    });
+                });
+        add("wait for docking", () -> minecraft().level.getBlockState(studio.offset(200, 0, 0)).getOptionalValue(ChargingStationBlock.CHARGING).orElse(false),
+                () -> wait = 50);
+        add("photograph docked", () -> true, () -> photograph("station_docked"));
+        add("plan a route", () -> true, () -> {
+            onServer(player -> {
+                ServerLevel level = player.serverLevel();
+                BlockPos at = studio.offset(240, 0, 0);
+                List<BlockPos> points = List.of(at.offset(-4, 0, -6), at.offset(4, 0, -7), at.offset(5, 0, -1), at.offset(-3, 0, -2));
+                ItemStack planner = ModItems.PATROL_PLANNER.toStack();
+                planner.set(ModItems.PATROL_ROUTE.get(), new PatrolRoute(level.dimension().location().toString(), points));
+                player.setItemInHand(InteractionHand.MAIN_HAND, planner);
+                BradEntity brad = brad(level, points.get(0), -90);
+                level.addFreshEntity(brad);
+                brad.patrol(points);
+                player.teleportTo(level, at.getX() + 0.5, at.getY() + 3.5, at.getZ() + 5.5, 180, 32);
+            });
+            minecraft().options.hideGui = false;
+            minecraft().options.fov().set(60);
+            wait = 120;
+        });
+        add("photograph patrol", () -> true, () -> photograph("patrol_route"));
         add("return", () -> true, () -> {
             minecraft().options.hideGui = false;
             minecraft().options.fov().set(70);
-            onServer(player -> player.teleportTo(player.serverLevel(), studio.getX() + 0.5, studio.getY(), studio.getZ() + 200.5, 0, 0));
+            onServer(player -> {
+                player.setItemInHand(InteractionHand.MAIN_HAND, ModItems.COMMAND_TABLET.toStack());
+                player.teleportTo(player.serverLevel(), studio.getX() + 0.5, studio.getY(), studio.getZ() + 200.5, 0, 0);
+            });
             wait = 60;
         });
     }

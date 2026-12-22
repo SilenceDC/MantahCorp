@@ -62,11 +62,32 @@ twice a second. Access is checked on the server for every action.
 under `unreadable_state` and the error is logged. Crews are not saved: units rejoin after a restart
 and are assigned again.
 
-## Adding a robot or drone
+## Robots
 
-Implement `SecurityUnit` on the entity. Call `Facility.connect` when it joins the server level and
-`Facility.disconnect` when it leaves. The network then calls `onAssigned` and `onReleased`; the
-`Incident` passed in always holds the dinosaur's latest shared position and the full crew.
+`SecurityRobot` holds everything ground robots share: standing order, battery, guard post, patrol
+route, saving, and the link to the facility. `BradEntity` adds only its speeds and animations.
+
+Behavior is a ranked list of goals. The highest one that applies runs, so a robot always falls back to
+its standing order by itself:
+
+1. `PowerOffGoal`: an empty battery stops everything.
+2. `TrackDinosaurGoal`: the security network has assigned an incident.
+3. `ChargeGoal`: battery below 25%, or ordered to charge.
+4. The standing order: `StandbyGoal`, `FollowLeaderGoal`, `PatrolGoal` or `KeepPostGoal`.
+
+All movement goes through `Travel`, which plans a path at most once a second, sidesteps when it makes
+no progress, and reports `BLOCKED` after about nine seconds. Each goal decides what that means: a
+patrol skips the waypoint, a tracker tells the network, and a charging robot frees its station.
+
+Robots on `FOLLOW` or `STANDBY` are not operational, so the network leaves them alone.
+
+`Stations` lists charging stations. Blocks add and remove themselves, and a unit claims one before
+setting off, so nothing ever searches the world for a station.
+
+**A new ground robot** extends `SecurityRobot`. **Anything else**, such as a drone, implements
+`SecurityUnit`, calls `Facility.connect` when it joins the server level and `Facility.disconnect` when
+it leaves. The `Incident` passed to `onAssigned` always holds the dinosaur's latest shared position and
+the full crew.
 
 ## Models and animations
 
@@ -86,6 +107,6 @@ Eyes are recolored and lit on their own bone while the robot is drawn, so glowin
 | Layer | Proves |
 |---|---|
 | Unit tests | Assignment rules, escape detection, tablet layout at every window size |
-| In-game tests | The gateway against real dinosaurs, a full escape and return, saving |
+| In-game tests | The gateway against real dinosaurs, a full escape and return, every robot behavior, server load, saving |
 | Dedicated server restart | A real server saves an open escape and resumes it |
 | Client screenshots | The game renders, the tablet opens in play, and every page can be inspected |
