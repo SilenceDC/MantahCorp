@@ -1,6 +1,7 @@
 package com.silencedc.mantahcorp.tablet;
 
 import com.silencedc.mantahcorp.access.AccessLevel;
+import com.silencedc.mantahcorp.containment.AreaPurpose;
 import com.silencedc.mantahcorp.containment.AreaResponse;
 import com.silencedc.mantahcorp.containment.ContainmentArea;
 import com.silencedc.mantahcorp.core.FacilityPos;
@@ -139,6 +140,19 @@ public final class TabletHub {
                     facility.areas().seal(target, !area.sealed(), player.getGameProfile().getName());
                 }
             }
+            case AREA_PURPOSE -> {
+                ContainmentArea area = facility.data().area(target);
+                if (area != null) {
+                    AreaPurpose[] all = AreaPurpose.values();
+                    facility.areas().dedicate(target, all[(area.purpose().ordinal() + 1) % all.length]);
+                }
+            }
+            case MEDICAL_DISPATCH -> medical(player, target, "dispatched", "already_in_care", facility.medical().dispatch(target, player.getGameProfile().getName()));
+            case MEDICAL_BAY -> medical(player, target, "bay_assigned", "no_free_bay", facility.medical().nextBay(target));
+            case MEDICAL_QUARANTINE -> medical(player, target, "quarantine_ordered", "no_quarantine", facility.medical().quarantine(target, player.getGameProfile().getName()));
+            case MEDICAL_RETURN -> medical(player, target, "returning", "not_ready", facility.medical().release(target, player.getGameProfile().getName()));
+            case MEDICAL_DISMISS -> facility.medical().dismiss(target, player.getGameProfile().getName());
+            case TOGGLE_AUTOMATIC_MEDICINE -> facility.medical().setAutomatic(!facility.data().automaticMedicine(), player.getGameProfile().getName());
             case AREA_REMOVE -> {
                 if (facility.areas().domeOf(target).isEmpty()) { // That one goes with its dome.
                     facility.removeArea(target);
@@ -176,6 +190,11 @@ public final class TabletHub {
         DinosaurRecord record = facility.data().dinosaur(dinosaur);
         String key = result == Errands.Result.ORDERED ? order : result.name().toLowerCase(Locale.ROOT);
         player.sendSystemMessage(Component.translatable("message.mantahcorp.errand." + key, record == null ? "?" : record.name()));
+    }
+
+    private void medical(ServerPlayer player, UUID dinosaur, String done, String refused, boolean worked) {
+        DinosaurRecord record = facility.data().dinosaur(dinosaur);
+        player.sendSystemMessage(Component.translatable("message.mantahcorp.medical." + (worked ? done : refused), record == null ? "?" : record.name()));
     }
 
     private void climate(ServerPlayer player, UUID dome, UnaryOperator<Climate> change) {

@@ -1,6 +1,7 @@
 package com.silencedc.mantahcorp.registry;
 
 import com.silencedc.mantahcorp.MantahCorp;
+import com.silencedc.mantahcorp.medical.MendingEffect;
 import com.silencedc.mantahcorp.robot.ElectrifiedEffect;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.SimpleParticleType;
@@ -16,6 +17,8 @@ public final class ModEffects {
     private static final DeferredRegister<MobEffect> EFFECTS = DeferredRegister.create(Registries.MOB_EFFECT, MantahCorp.MOD_ID);
 
     public static final DeferredHolder<MobEffect, ElectrifiedEffect> ELECTRIFIED = EFFECTS.register("electrified", ElectrifiedEffect::new);
+    /** Dinosaur medicine. */
+    public static final DeferredHolder<MobEffect, MendingEffect> MENDING = EFFECTS.register("mending", MendingEffect::new);
     private static final DeferredRegister<ParticleType<?>> PARTICLES = DeferredRegister.create(Registries.PARTICLE_TYPE, MantahCorp.MOD_ID);
 
     /** A small flash of lightning. */

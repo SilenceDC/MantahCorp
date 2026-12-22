@@ -116,7 +116,7 @@ public final class TabletScreen extends Screen {
     private int footerRows() {
         return switch (section) {
             case CONTROL -> 3;
-            case UNITS, INFRASTRUCTURE, DOMES, PADDOCKS, DINOSAURS, MAP -> 2;
+            case MEDICAL, UNITS, INFRASTRUCTURE, DOMES, PADDOCKS, DINOSAURS, MAP -> 2;
             default -> 1;
         };
     }
@@ -128,6 +128,15 @@ public final class TabletScreen extends Screen {
             case ALERTS -> {
                 addAction(0, 0, 2, TabletAction.AUTHORIZE_RESPONSE);
                 addAction(1, 0, 2, TabletAction.STAND_DOWN);
+            }
+            case MEDICAL -> {
+                addAction(0, 0, 3, TabletAction.MEDICAL_DISPATCH);
+                addAction(1, 0, 3, TabletAction.MEDICAL_BAY);
+                addAction(2, 0, 3, TabletAction.MEDICAL_QUARANTINE);
+                addAction(0, 1, 3, TabletAction.MEDICAL_RETURN);
+                addAction(1, 1, 3, TabletAction.MEDICAL_DISMISS);
+                responseMode = addRenderableWidget(new TabletButton(layout.footerCell(2, 1, 3), Component.empty(),
+                        () -> send(TabletAction.TOGGLE_AUTOMATIC_MEDICINE, Util.NIL_UUID)));
             }
             case PADDOCKS -> {
                 addAction(0, 0, 2, TabletAction.AREA_DETAILS);
@@ -367,7 +376,7 @@ public final class TabletScreen extends Screen {
         if (responseMode != null) {
             responseMode.active = permits(TabletAction.TOGGLE_AUTOMATIC_RESPONSE);
             String mode = view != null && !view.automaticResponse() ? "manual" : "automatic";
-            responseMode.setMessage(Component.translatable("tablet.mantahcorp.response." + mode));
+            responseMode.setMessage(Component.translatable("tablet.mantahcorp." + (section == TabletSection.MEDICAL ? "medicine." : "response.") + mode));
         }
     }
 

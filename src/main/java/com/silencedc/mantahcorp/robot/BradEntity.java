@@ -4,8 +4,12 @@ import com.silencedc.mantahcorp.security.UnitOrder;
 import com.silencedc.mantahcorp.security.UnitType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -28,6 +32,27 @@ public class BradEntity extends SecurityRobot {
 
     public static AttributeSupplier.Builder createAttributes() {
         return createRobotAttributes(WALK_PACE).add(Attributes.MAX_HEALTH, 40).add(Attributes.ARMOR, 10);
+    }
+
+    // --- Medical care ---
+
+    private static final EntityDataAccessor<Integer> SCANNED = SynchedEntityData.defineId(BradEntity.class, EntityDataSerializers.INT);
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(SCANNED, -1);
+    }
+
+    void scan(@Nullable Entity patient) {
+        entityData.set(SCANNED, patient == null ? -1 : patient.getId());
+    }
+
+    /** The patient it scans right now. */
+    @Nullable
+    public Entity scanned() {
+        int id = entityData.get(SCANNED);
+        return id < 0 ? null : level().getEntity(id);
     }
 
     // --- Driving a transporter ---

@@ -268,6 +268,7 @@ public final class BatchCleanup {
         List.copyOf(facility.data().dinosaurs()).forEach(dinosaur -> facility.unregister(dinosaur.id()));
         List.copyOf(facility.data().domes()).forEach(dome -> facility.domes().forget(dome.id()));
         List.copyOf(facility.data().areas()).forEach(area -> facility.removeArea(area.id()));
+        List.copyOf(facility.data().bays()).forEach(bay -> facility.bays().disconnect(bay.id()));
         facility.elevators().all().stream().map(ElevatorRecord::id).toList().forEach(facility.elevators()::disconnect);
         facility.doors().all().stream().map(DoorRecord::id).toList().forEach(facility.doors()::disconnect);
         List<Entity> robots = new ArrayList<>();

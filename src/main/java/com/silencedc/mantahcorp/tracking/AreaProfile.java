@@ -3,6 +3,7 @@ package com.silencedc.mantahcorp.tracking;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.silencedc.mantahcorp.access.AccessLevel;
+import com.silencedc.mantahcorp.containment.AreaPurpose;
 import com.silencedc.mantahcorp.containment.AreaResponse;
 import com.silencedc.mantahcorp.core.MoreCodecs;
 import com.silencedc.mantahcorp.tablet.TabletRow.Tone;
@@ -16,7 +17,7 @@ import java.util.UUID;
  * @param doors  those that belong to it, and others near it that could
  * @param access what the person looking at it may do
  */
-public record AreaProfile(UUID id, Boundary boundary, AreaResponse response, boolean sealed, List<Resident> residents, List<DoorChoice> doors,
+public record AreaProfile(UUID id, Boundary boundary, AreaResponse response, boolean sealed, AreaPurpose purpose, List<Resident> residents, List<DoorChoice> doors,
                           AccessLevel access) {
     public record Resident(UUID id, String name, String species, String status, Tone tone) {
         static final Codec<Resident> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -42,6 +43,7 @@ public record AreaProfile(UUID id, Boundary boundary, AreaResponse response, boo
             Boundary.CODEC.fieldOf("boundary").forGetter(AreaProfile::boundary),
             AreaResponse.CODEC.fieldOf("response").forGetter(AreaProfile::response),
             Codec.BOOL.fieldOf("sealed").forGetter(AreaProfile::sealed),
+            AreaPurpose.CODEC.fieldOf("purpose").forGetter(AreaProfile::purpose),
             Resident.CODEC.listOf().fieldOf("residents").forGetter(AreaProfile::residents),
             DoorChoice.CODEC.listOf().fieldOf("doors").forGetter(AreaProfile::doors),
             AccessLevel.CODEC.fieldOf("access").forGetter(AreaProfile::access)

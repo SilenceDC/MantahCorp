@@ -38,6 +38,7 @@ public final class AreaScreen extends Screen {
     private TabletButton save;
     private TabletButton response;
     private TabletButton seal;
+    private TabletButton purpose;
     private TabletButton remove;
     private boolean sureToRemove;
     private boolean subscribed;
@@ -61,9 +62,10 @@ public final class AreaScreen extends Screen {
         });
         addRenderableWidget(name);
         save = addRenderableWidget(new TabletButton(layout.save(), ProfileScreen.text("rename"), () -> PacketDistributor.sendToServer(new Rename(true, area, typed))));
-        response = addRenderableWidget(new TabletButton(layout.button(0, 0, 2), Component.empty(), () -> send(TabletAction.AREA_RESPONSE)));
-        seal = addRenderableWidget(new TabletButton(layout.button(0, 1, 2), Component.empty(), () -> send(TabletAction.AREA_SEAL)));
+        response = addRenderableWidget(new TabletButton(layout.button(0, 0, 3), Component.empty(), () -> send(TabletAction.AREA_RESPONSE)));
+        seal = addRenderableWidget(new TabletButton(layout.button(0, 1, 3), Component.empty(), () -> send(TabletAction.AREA_SEAL)));
         seal.alarm = true;
+        purpose = addRenderableWidget(new TabletButton(layout.button(0, 2, 3), Component.empty(), () -> send(TabletAction.AREA_PURPOSE)));
         remove = addRenderableWidget(new TabletButton(layout.button(1, 0, 2), Component.empty(), () -> {
             if (sureToRemove) {
                 send(TabletAction.AREA_REMOVE);
@@ -117,6 +119,8 @@ public final class AreaScreen extends Screen {
         response.active = access.allows(TabletAction.AREA_RESPONSE.required());
         response.setMessage(text("response_"
                 + (profile == null ? "facility" : profile.response().name().toLowerCase(Locale.ROOT))));
+        purpose.active = access.allows(TabletAction.AREA_PURPOSE.required());
+        purpose.setMessage(text("purpose_" + (profile == null ? "paddock" : profile.purpose().name().toLowerCase(Locale.ROOT))));
         boolean sealed = profile != null && profile.sealed();
         seal.active = access.allows(sealed ? AccessLevel.SECURITY : AccessLevel.STAFF);
         seal.selected = sealed;

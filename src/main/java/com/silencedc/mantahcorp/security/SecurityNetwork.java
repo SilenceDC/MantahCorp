@@ -99,6 +99,20 @@ public final class SecurityNetwork {
         return report(dinosaurId, position, plan, now, true, asleep, incident -> incident.setErrand(destination));
     }
 
+    /** Medical help. A patient that has to be carried is asleep and needs nobody but a transporter. */
+    public Incident requestCare(UUID dinosaurId, FacilityPos position, ResponsePlan plan, long now, Incident.Care care) {
+        return report(dinosaurId, position, plan, now, true, care == Incident.Care.CARRY, incident -> incident.setCare(care));
+    }
+
+    /** Changes where a dinosaur is taken. Empty means to its area. */
+    public void redirect(UUID dinosaurId, Optional<FacilityPos> destination) {
+        Incident incident = incidents.get(dinosaurId);
+        if (incident != null) {
+            incident.setDestination(destination);
+            listener.needsChanged(incident);
+        }
+    }
+
     /** Units of a kind that could start something new right now. */
     public int available(UnitType type, String dimension) {
         return (int) units.values().stream().filter(unit -> unit.unitType() == type && unit.isOperational() && !assignments.containsKey(unit.unitId())

@@ -8,6 +8,8 @@ import com.silencedc.mantahcorp.control.ControlChipItem;
 import com.silencedc.mantahcorp.control.ControlRemoteItem;
 import com.silencedc.mantahcorp.dome.DomePlannerItem;
 import com.silencedc.mantahcorp.infrastructure.BuilderToolItem;
+import com.silencedc.mantahcorp.medical.MedicineInjectorItem;
+import com.silencedc.mantahcorp.medical.VeterinaryScannerItem;
 import com.silencedc.mantahcorp.robot.PatrolPlannerItem;
 import com.silencedc.mantahcorp.robot.PatrolRoute;
 import com.silencedc.mantahcorp.robot.RobotItem;
@@ -108,6 +110,21 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> CLIMATE_PANEL = ITEMS.registerSimpleBlockItem(ModBlocks.CLIMATE_PANEL);
     public static final DeferredItem<BlockItem> DOME_GLASS = ITEMS.registerSimpleBlockItem(ModBlocks.DOME_GLASS);
     public static final DeferredItem<BlockItem> DOME_FRAME = ITEMS.registerSimpleBlockItem(ModBlocks.DOME_FRAME);
+
+    public static final DeferredItem<VeterinaryScannerItem> VETERINARY_SCANNER = ITEMS.registerItem("veterinary_scanner",
+            VeterinaryScannerItem::new, new Item.Properties().stacksTo(1));
+    public static final DeferredItem<MedicineInjectorItem> MEDICINE_INJECTOR = ITEMS.registerItem("medicine_injector",
+            MedicineInjectorItem::new, new Item.Properties().stacksTo(1));
+    public static final DeferredItem<Item> DINOSAUR_MEDICINE = ITEMS.registerSimpleItem("dinosaur_medicine");
+    public static final DeferredItem<BlockItem> MEDICAL_FLOOR = ITEMS.registerSimpleBlockItem(ModBlocks.MEDICAL_FLOOR);
+    public static final DeferredItem<BlockItem> TREATMENT_ARM = ITEMS.registerSimpleBlockItem(ModBlocks.TREATMENT_ARM);
+    public static final DeferredItem<BlockItem> MEDICAL_MONITOR = ITEMS.registerSimpleBlockItem(ModBlocks.MEDICAL_MONITOR);
+    public static final DeferredItem<BlockItem> MEDICAL_CABINET = ITEMS.registerSimpleBlockItem(ModBlocks.MEDICAL_CABINET);
+    public static final DeferredItem<BlockItem> QUARANTINE_PANEL = ITEMS.registerSimpleBlockItem(ModBlocks.QUARANTINE_PANEL);
+    public static final DeferredItem<BlockItem> SURGICAL_LIGHT = ITEMS.registerSimpleBlockItem(ModBlocks.SURGICAL_LIGHT);
+    public static final DeferredItem<BlockItem> MEDICAL_CURTAIN = ITEMS.registerSimpleBlockItem(ModBlocks.MEDICAL_CURTAIN);
+    public static final DeferredItem<BlockItem> SERVICE_STAIRS = ITEMS.registerSimpleBlockItem(ModBlocks.SERVICE_STAIRS);
+    public static final DeferredItem<BlockItem> SERVICE_RAILING = ITEMS.registerSimpleBlockItem(ModBlocks.SERVICE_RAILING);
 
     static {
         ModBlocks.BUILDING_BLOCKS.forEach(ITEMS::registerSimpleBlockItem);

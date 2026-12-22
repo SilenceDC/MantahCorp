@@ -1,0 +1,8 @@
+{
+  "parent": "block/cube_bottom_top",
+  "textures": {
+    "top": "mantahcorp:block/medical_floor",
+    "side": "mantahcorp:block/facility_floor",
+    "bottom": "mantahcorp:block/facility_floor"
+  }
+}

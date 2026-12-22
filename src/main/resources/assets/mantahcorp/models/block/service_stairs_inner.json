@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/inner_stairs",
+  "textures": {
+    "bottom": "mantahcorp:block/service_grate",
+    "top": "mantahcorp:block/service_grate",
+    "side": "mantahcorp:block/service_edge"
+  }
+}

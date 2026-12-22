@@ -29,6 +29,8 @@ public enum TabletAction {
     AREA_RESPONSE(AccessLevel.ADMIN),
     /** Lockdown of one area. Starts it for any staff. Ending it is checked separately. */
     AREA_SEAL(AccessLevel.STAFF),
+    /** Paddock, recovery or quarantine. */
+    AREA_PURPOSE(AccessLevel.ADMIN),
     AREA_REMOVE(AccessLevel.ADMIN),
     /** Opens another screen on the client, like the ones below that say so. */
     AREA_DETAILS(AccessLevel.STAFF),
@@ -38,6 +40,15 @@ public enum TabletAction {
     DINOSAUR_BRING(AccessLevel.SECURITY),
     DINOSAUR_BRING_ME(AccessLevel.SECURITY),
     DINOSAUR_SEDATE(AccessLevel.SECURITY),
+    /** Sends help, and approves cases that wait for it. */
+    MEDICAL_DISPATCH(AccessLevel.SECURITY),
+    /** The next free treatment bay. */
+    MEDICAL_BAY(AccessLevel.SECURITY),
+    MEDICAL_QUARANTINE(AccessLevel.SECURITY),
+    /** Home, also from quarantine. */
+    MEDICAL_RETURN(AccessLevel.SECURITY),
+    MEDICAL_DISMISS(AccessLevel.SECURITY),
+    TOGGLE_AUTOMATIC_MEDICINE(AccessLevel.ADMIN),
     DOME_TROPICAL(AccessLevel.STAFF),
     DOME_RAINFOREST(AccessLevel.STAFF),
     DOME_DESERT(AccessLevel.STAFF),

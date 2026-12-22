@@ -5,12 +5,13 @@ import com.silencedc.mantahcorp.security.Incident;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.EnumSet;
 
 /**
  * Hurries to the escaped dinosaur and shadows it at a safe distance, keeping it in sight, until the
- * security network releases the robot. Herding it home needs the other units and comes with them.
+ * security network releases the robot. A patient it goes up to, and scans. Herding it home needs the other units and comes with them.
  */
 final class TrackDinosaurGoal extends Goal {
     private static final double SLACK = 2;
@@ -33,13 +34,21 @@ final class TrackDinosaurGoal extends Goal {
     @Override
     public void start() {
         travel.reset();
-        robot.setAlert(true);
+        robot.setAlert(robot.mission() == null || robot.mission().care().isEmpty());
     }
 
     @Override
     public void stop() {
         travel.stop();
         robot.setAlert(false);
+        scan(null);
+    }
+
+    /** A patient is scanned as long as it is close enough. */
+    private void scan(@Nullable Entity patient) {
+        if (robot instanceof BradEntity brad) {
+            brad.scan(patient);
+        }
     }
 
     @Override
@@ -57,12 +66,14 @@ final class TrackDinosaurGoal extends Goal {
         // While its chunk is unloaded, the last position the network knows is the best lead.
         FacilityPos known = incident.position();
         Vec3 target = dinosaur != null ? dinosaur.position() : new Vec3(known.x(), known.y(), known.z());
-        double keep = 5 + (dinosaur != null ? dinosaur.getBbWidth() / 2 : 0);
+        boolean patient = incident.care().isPresent();
+        double keep = (patient ? 2.5 : 5) + (dinosaur != null ? dinosaur.getBbWidth() / 2 : 0);
         double distance = robot.position().distanceTo(target);
 
         if (dinosaur != null) {
             robot.getLookControl().setLookAt(dinosaur, 30, robot.getMaxHeadXRot());
         }
+        scan(patient && dinosaur != null && distance < keep + SLACK + 1 ? dinosaur : null);
         if (distance > keep + SLACK) {
             if (travel.tick(target, keep, distance > keep + RUN_FROM) == Travel.Status.BLOCKED) {
                 robot.facility().ifPresent(f -> f.security().reportUnreachable(robot, f.now()));

@@ -33,7 +33,7 @@ import java.util.Optional;
  */
 public final class HologramFigures {
     /** Sizes in blocks. It turns around the middle of its body and tail, so it needs no more room than it has to. */
-    record Figure(VertexBuffer mesh, float radius, float bottom, float top) {
+    public record Figure(VertexBuffer mesh, float radius, float bottom, float top) {
         float height() {
             return top - bottom;
         }
@@ -48,7 +48,7 @@ public final class HologramFigures {
     }
 
     /** Empty if the species cannot be drawn. Must not be called while other shapes are being built. */
-    static Optional<Figure> of(String species, ClientLevel level) {
+    public static Optional<Figure> of(String species, ClientLevel level) {
         return FIGURES.computeIfAbsent(species, id -> {
             try {
                 return capture(id, level);
@@ -142,7 +142,7 @@ public final class HologramFigures {
     }
 
     /** On a screen, standing on the given point. */
-    static void draw(GuiGraphics graphics, Figure figure, float x, float y, float width, float height, float turn, float red, float green, float blue) {
+    public static void draw(GuiGraphics graphics, Figure figure, float x, float y, float width, float height, float turn, float red, float green, float blue) {
         graphics.flush();
         float scale = Math.min(width / 2 / figure.radius, height / figure.height());
         Matrix4f place = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(graphics.pose().last().pose())

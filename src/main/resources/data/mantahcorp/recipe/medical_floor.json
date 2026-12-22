@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "FFF",
+    "FQF",
+    "FFF"
+  ],
+  "key": {
+    "F": {
+      "item": "mantahcorp:facility_floor"
+    },
+    "Q": {
+      "item": "minecraft:quartz"
+    }
+  },
+  "result": {
+    "id": "mantahcorp:medical_floor",
+    "count": 8
+  }
+}

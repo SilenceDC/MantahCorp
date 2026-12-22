@@ -1,6 +1,7 @@
 package com.silencedc.mantahcorp.robot;
 
 import com.silencedc.mantahcorp.facility.FacilityEvents;
+import com.silencedc.mantahcorp.medical.BayRecord;
 import com.silencedc.mantahcorp.registry.ModItems;
 import com.silencedc.mantahcorp.security.UnitOrder;
 import com.silencedc.mantahcorp.security.UnitType;
@@ -15,6 +16,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -63,6 +65,7 @@ public class TransporterEntity extends SecurityRobot {
     /** Long enough for the truck to be gone again. */
     private static final int SLEEP_AFTERWARDS = 600;
     private static final float TREATMENT = 1;
+    private static final float STABLE = 0.5F;
     private static final float STEER = 3;
 
     /**
@@ -258,9 +261,37 @@ public class TransporterEntity extends SecurityRobot {
         cargo().ifPresent(cargo -> {
             FacilityEvents.GATEWAY.tranquilize(cargo, KEEP_ASLEEP);
             if (cargo.getHealth() < cargo.getMaxHealth()) {
-                cargo.heal(TREATMENT);
+                if (cargo.getHealth() < cargo.getMaxHealth() * healsUpTo()) {
+                    cargo.heal(TREATMENT);
+                }
             }
         });
+    }
+
+    /** With a treatment bay in the facility it only keeps the patient alive, and the bay does the rest. */
+    float healsUpTo() {
+        return facility().filter(facility -> facility.bays().anyEquipped()).isPresent() ? STABLE : 1;
+    }
+
+    // --- Treatment bays ---
+
+    public boolean isDockedAt(BayRecord bay) {
+        Vec3 off = position().subtract(bay.dock());
+        return bay.floor().isIn(level()) && off.horizontalDistance() < 0.6 && Math.abs(off.y) < 1.2 && Math.abs(Mth.wrapDegrees(getYRot() - bay.yaw())) < 6;
+    }
+
+    /** Rolls straight ahead, or backwards with a negative speed. Has to be repeated every tick. */
+    void creep(float speed, float yaw) {
+        ((TransporterMoveControl) moveControl).creep(speed, yaw);
+    }
+
+    /** The last few centimeters, so the deck is where the bay expects it. */
+    void settle(Vec3 place, float yaw) {
+        Vec3 off = place.subtract(position());
+        if (off.horizontalDistanceSqr() > 1e-4) {
+            move(MoverType.SELF, new Vec3(off.x * 0.15, 0, off.z * 0.15));
+        }
+        setYRot(Mth.approachDegrees(getYRot(), yaw, 1));
     }
 
     // --- Seats ---

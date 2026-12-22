@@ -28,6 +28,16 @@ public final class Incident {
         public static final Codec<State> CODEC = MoreCodecs.enumByName(State.class);
     }
 
+    /** What units do for a dinosaur that is hurt or ill. */
+    public enum Care {
+        /** A B.R.A.D. stays with it, scans it and gives it medicine. */
+        EXAMINE,
+        /** A transporter takes it to a treatment bay and afterwards home. */
+        CARRY;
+
+        public static final Codec<Care> CODEC = MoreCodecs.enumByName(Care.class);
+    }
+
     /** The crew is deliberately not saved: units rejoin after a restart and are assigned afresh. */
     public static final Codec<Incident> CODEC = RecordCodecBuilder.create(i -> i.group(
             MoreCodecs.UUID_STRING.fieldOf("dinosaur").forGetter(Incident::dinosaurId),
@@ -41,13 +51,16 @@ public final class Incident {
             Codec.BOOL.optionalFieldOf("transfer", false).forGetter(Incident::transfer),
             // Added in 0.10.1.
             Codec.BOOL.optionalFieldOf("errand", false).forGetter(Incident::errand),
-            FacilityPos.CODEC.optionalFieldOf("destination").forGetter(Incident::destination)
-    ).apply(i, (dinosaur, openedAt, plan, state, position, quiet, transfer, errand, destination) -> {
+            FacilityPos.CODEC.optionalFieldOf("destination").forGetter(Incident::destination),
+            // Added in 0.11.0.
+            Care.CODEC.optionalFieldOf("care").forGetter(Incident::care)
+    ).apply(i, (dinosaur, openedAt, plan, state, position, quiet, transfer, errand, destination, care) -> {
         Incident incident = new Incident(dinosaur, openedAt, plan, state, position);
         incident.quiet = quiet;
         incident.transfer = transfer;
         incident.errand = errand;
         incident.destination = destination;
+        incident.care = care;
         return incident;
     }));
 
@@ -66,6 +79,7 @@ public final class Incident {
     /** Somebody ordered it to be brought to the destination, or, without one, to be put to sleep. */
     private boolean errand;
     private Optional<FacilityPos> destination = Optional.empty();
+    private Optional<Care> care = Optional.empty();
     private State state;
     private FacilityPos position;
     boolean backupRequested;
@@ -140,6 +154,22 @@ public final class Incident {
         return destination;
     }
 
+    public Optional<Care> care() {
+        return care;
+    }
+
+    public boolean isCare(Care kind) {
+        return care.isPresent() && care.get() == kind;
+    }
+
+    void setCare(Care care) {
+        this.care = Optional.of(care);
+    }
+
+    void setDestination(Optional<FacilityPos> destination) {
+        this.destination = destination;
+    }
+
     /** Whether the order is to put it to sleep. */
     public boolean sedate() {
         return errand && destination.isEmpty();
@@ -152,7 +182,7 @@ public final class Incident {
 
     /** Whether it did not escape but is dealt with because somebody said so. */
     public boolean ordered() {
-        return transfer || errand;
+        return transfer || errand || care.isPresent();
     }
 
     /** Whether there is a reason for lights and sirens. */
