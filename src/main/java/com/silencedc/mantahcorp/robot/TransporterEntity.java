@@ -37,7 +37,8 @@ import java.util.function.Predicate;
 
 /**
  * The transporter: a flatbed that carries sleeping dinosaurs, keeps them asleep and treats their wounds.
- * It only moves with a driver, either a B.R.A.D. that was assigned to it or a person.
+ * It drives itself and takes its jobs from the same network as all other units. A B.R.A.D. can be assigned to
+ * ride at the controls, and a person can take the wheel at any time.
  *
  * <p>Minecraft gives entities square outlines, so only the middle of the truck collides with the world.
  */
@@ -396,11 +397,11 @@ public class TransporterEntity extends SecurityRobot {
 
     // --- Work ---
 
-    /** Without a driver, with a person at the wheel, or with a load of somebody else's, it is not available. */
+    /** With a person at the wheel, or with a load of somebody else's, it is not available. */
     @Override
     public boolean isOperational() {
         boolean free = cargo().map(cargo -> facility().filter(f -> f.security().incident(cargo.getUUID()).isPresent()).isPresent()).orElse(true);
-        return super.isOperational() && driver().isPresent() && getControllingPassenger() == null && free;
+        return super.isOperational() && getControllingPassenger() == null && free;
     }
 
     @Override
@@ -414,7 +415,16 @@ public class TransporterEntity extends SecurityRobot {
         if (getControllingPassenger() != null) {
             return "driven";
         }
-        return driver().isEmpty() ? "no_driver" : super.activity();
+        return super.activity();
+    }
+
+    /** Where a person parks it is where it belongs from now on. */
+    @Override
+    protected void removePassenger(Entity passenger) {
+        super.removePassenger(passenger);
+        if (passenger instanceof Player && !level().isClientSide && order() == UnitOrder.STAY) {
+            order(UnitOrder.STAY, null);
+        }
     }
 
     @Override

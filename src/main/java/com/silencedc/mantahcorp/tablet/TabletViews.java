@@ -212,7 +212,6 @@ public final class TabletViews {
             case "out_of_range", "standby" -> Tone.MUTED;
             case "responding", "low_battery" -> Tone.WARNING;
             case "no_power" -> Tone.ALERT;
-            case "no_driver" -> Tone.MUTED;
             case "charging", "returning", "following", "driven", "driving", "transporting" -> Tone.NORMAL;
             default -> Tone.GOOD;
         };

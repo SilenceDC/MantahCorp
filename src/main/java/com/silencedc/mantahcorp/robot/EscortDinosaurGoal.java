@@ -90,10 +90,11 @@ final class EscortDinosaurGoal extends Goal {
         }
         double reach = DRIVE_RANGE + dinosaur.getBbWidth();
         boolean close = robot.distanceTo(dinosaur) < reach;
-        boolean driving = close && home != null && facility.gateway().drive(dinosaur, home);
+        Vec3 way = home == null ? null : facility.routes().lead(dinosaur, home);
+        boolean driving = close && way != null && facility.gateway().drive(dinosaur, way);
         Vec3 behind = dinosaur.position();
-        if (home != null) {
-            Vec3 away = dinosaur.position().subtract(home).multiply(1, 0, 1).normalize();
+        if (way != null) {
+            Vec3 away = dinosaur.position().subtract(way).multiply(1, 0, 1).normalize();
             behind = behind.add(away.scale(2.5 + dinosaur.getBbWidth() / 2));
         }
         if (close && robot.position().distanceTo(behind) < 2) {

@@ -61,6 +61,7 @@ public final class Facility {
     private final Domes domes;
     private final Areas areas;
     private final Tracking tracking;
+    private final DomeRoutes routes = new DomeRoutes(this);
     private final Displays displays;
     private final Map<UUID, Long> strayReports = new HashMap<>();
     private final TabletHub tablets = new TabletHub(this);
@@ -141,6 +142,10 @@ public final class Facility {
 
     public Tracking tracking() {
         return tracking;
+    }
+
+    public DomeRoutes routes() {
+        return routes;
     }
 
     public Displays displays() {

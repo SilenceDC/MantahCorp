@@ -128,7 +128,7 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
 
     /** Called while the robot is still being constructed. */
     final Travel newTravel() {
-        return new ElevatorTravel(this, wayOfMoving());
+        return new ElevatorTravel(this, new DomeTravel(this, wayOfMoving()));
     }
 
     Travel wayOfMoving() {

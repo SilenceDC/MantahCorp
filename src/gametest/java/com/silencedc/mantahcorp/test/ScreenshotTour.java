@@ -674,10 +674,6 @@ public final class ScreenshotTour {
                 BlockPos at = studio.offset(60, 0, 0);
                 trucks(player).forEach(truck -> {
                     truck.moveTo(at.getX() + 14.5, at.getY(), at.getZ() + 0.5, 90, 0);
-                    BradEntity brad = ModEntities.BRAD.get().create(level);
-                    brad.moveTo(at.getX() + 14.5, at.getY(), at.getZ() + 4.5, 180, 0);
-                    level.addFreshEntity(brad);
-                    brad.drive(truck);
                 });
                 ContainmentArea ward = ContainmentArea.between(UUID.randomUUID(), "Ward", level.dimension().location().toString(),
                         at.getX() - 50, at.getY() - 3, at.getZ() - 12, at.getX() - 26, at.getY() + 20, at.getZ() + 12);
@@ -695,7 +691,7 @@ public final class ScreenshotTour {
             wait = 20;
         });
         add("wait for the winch", () -> minecraft().level.getEntitiesOfClass(TransporterEntity.class, minecraft().player.getBoundingBox().inflate(30)).stream()
-                .anyMatch(truck -> truck.getPassengers().size() == 2), () -> wait = 10);
+                .anyMatch(truck -> !truck.getPassengers().isEmpty()), () -> wait = 10);
         add("photograph the load", () -> true, () -> {
             photograph("truck_loaded");
             onServer(player -> trucks(player).forEach(truck -> player.teleportTo(player.serverLevel(), truck.getX() - 9, truck.getY() + 3, truck.getZ() + 10, -138, 12)));

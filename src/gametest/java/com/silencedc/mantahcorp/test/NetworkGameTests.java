@@ -48,7 +48,7 @@ public final class NetworkGameTests {
         helper.startSequence()
                 .thenIdle(20)
                 .thenExecute(() -> {
-                    helper.assertTrue(!truck.isOperational() && truck.activity().equals("no_driver"), "works without a driver");
+                    helper.assertTrue(truck.isOperational(), "needs a driver");
                     brad.order(UnitOrder.FOLLOW, staff.getUUID());
                     PlayerGameTests.use(staff, truck, ItemStack.EMPTY);
                 })
@@ -135,12 +135,12 @@ public final class NetworkGameTests {
                 .thenSucceed();
     }
 
-    /** Moved to another paddock by order: the same truck comes, but nothing is an escape. */
+    /** Moved to another paddock by order: a truck comes, all by itself, and nothing is an escape. */
     @GameTest(template = "hall", batch = "transfer", timeoutTicks = 3000, skyAccess = true)
     public static void dinosaurIsTransferredWithoutAnAlarm(GameTestHelper helper) {
         long start = facility().now(); // The log is shared with all other tests.
         paddock(helper);
-        TransporterEntity truck = mannedTruck(helper, new BlockPos(8, 2, 30));
+        TransporterEntity truck = helper.spawn(ModEntities.TRANSPORTER.get(), new BlockPos(8, 2, 30));
         Mob raptor = dinosaur(helper, "velociraptor", new BlockPos(10, 2, 8));
         UUID id = assign(helper, raptor, new BlockPos(24, 0, 12), new BlockPos(39, 17, 28));
         BlockPos from = helper.absolutePos(new BlockPos(2, 0, 2));

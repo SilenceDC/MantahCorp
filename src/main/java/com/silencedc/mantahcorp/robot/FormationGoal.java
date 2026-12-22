@@ -219,7 +219,7 @@ final class FormationGoal extends Goal {
             drone.spraying = true; // It cannot walk home, so it has to be carried.
             return;
         }
-        if (!facility.gateway().drive(dinosaur, home != null ? home : dinosaur.position())) {
+        if (!facility.gateway().drive(dinosaur, home != null ? facility.routes().lead(dinosaur, home) : dinosaur.position())) {
             // Swimmers and fliers cannot be driven. Asleep it at least stays inside the ring.
             drone.spraying = true;
             return;
