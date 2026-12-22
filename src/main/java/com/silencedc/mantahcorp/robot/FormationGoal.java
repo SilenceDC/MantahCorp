@@ -38,6 +38,7 @@ final class FormationGoal extends Goal {
     private static final double LOST = 3;
     private static final int SEDATION = 600;
     private static final double GAS_RANGE = 2;
+    private static final double OTHER_LEVEL = 4;
     private static final int HOME_INTERVAL = 100;
     private static final int PROGRESS_CHECK = 400;
     private static final int WARNING_INTERVAL = 6000;
@@ -46,6 +47,7 @@ final class FormationGoal extends Goal {
     private final Travel travel;
     private Vec3 home;
     private int findHomeAt;
+    private boolean stuck;
     private int sprayed;
     private double homeDistance;
     private int checkAt;
@@ -69,6 +71,7 @@ final class FormationGoal extends Goal {
         findHomeAt = 0;
         sprayed = 0;
         homeDistance = Double.MAX_VALUE;
+        stuck = false;
         checkAt = drone.tickCount + PROGRESS_CHECK;
         drone.setAlert(true);
     }
@@ -212,6 +215,10 @@ final class FormationGoal extends Goal {
         if (reading.asleep()) {
             return;
         }
+        if (home != null && (stuck || Math.abs(home.y - dinosaur.getY()) > OTHER_LEVEL) && facility.security().canTransport(dinosaur.getUUID())) {
+            drone.spraying = true; // It cannot walk home, so it has to be carried.
+            return;
+        }
         if (!facility.gateway().drive(dinosaur, home != null ? home : dinosaur.position())) {
             // Swimmers and fliers cannot be driven. Asleep it at least stays inside the ring.
             drone.spraying = true;
@@ -222,6 +229,7 @@ final class FormationGoal extends Goal {
         }
         checkAt = drone.tickCount + PROGRESS_CHECK;
         double distance = home == null ? Double.MAX_VALUE : dinosaur.position().distanceTo(home);
+        stuck = home != null && distance > homeDistance - 2;
         if (distance > homeDistance - 2 && drone.tickCount >= warnAgainAt) {
             warnAgainAt = drone.tickCount + WARNING_INTERVAL;
             facility.warnAbout(drone, "escort_stuck");

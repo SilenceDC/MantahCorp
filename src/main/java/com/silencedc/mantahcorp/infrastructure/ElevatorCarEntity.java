@@ -261,6 +261,13 @@ public class ElevatorCarEntity extends Entity implements IEntityWithComplexSpawn
         for (Entity entity : passengers(cabin.expandTowards(0, -Math.abs(up), 0).inflate(0.01))) {
             if (entity instanceof Player player) {
                 carryPlayer(player, floor);
+            } else if (entity.getControllingPassenger() instanceof Player driver) {
+                // A client moves the vehicle its player drives, just like the player.
+                if (driver instanceof ServerPlayer serverPlayer) {
+                    serverPlayer.connection.aboveGroundVehicleTickCount = 0;
+                } else if (driver.isLocalPlayer()) {
+                    carryOther(entity, floor, up);
+                }
             } else if (!level().isClientSide) {
                 carryOther(entity, floor, up);
             }
@@ -288,6 +295,11 @@ public class ElevatorCarEntity extends Entity implements IEntityWithComplexSpawn
                 entity.setPos(entity.getX(), floor, entity.getZ());
                 entity.yo = before;
                 entity.yOld = before;
+                for (Entity rider : entity.getPassengers()) {
+                    entity.positionRider(rider);
+                    rider.yo = rider.getY() + before - floor;
+                    rider.yOld = rider.yo;
+                }
             }
         }
     }

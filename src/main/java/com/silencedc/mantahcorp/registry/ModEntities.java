@@ -6,6 +6,7 @@ import com.silencedc.mantahcorp.robot.BradEntity;
 import com.silencedc.mantahcorp.robot.BradXEntity;
 import com.silencedc.mantahcorp.robot.DroneEntity;
 import com.silencedc.mantahcorp.robot.EmpPulseEntity;
+import com.silencedc.mantahcorp.robot.TransporterEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -36,6 +37,11 @@ public final class ModEntities {
             () -> EntityType.Builder.<EmpPulseEntity>of(EmpPulseEntity::new, MobCategory.MISC)
                     .sized(0.5F, 0.5F).clientTrackingRange(6).updateInterval(2).noSave().build("emp_pulse"));
 
+    /** Only the middle of it collides with the world. Passages have to be four blocks wide. */
+    public static final DeferredHolder<EntityType<?>, EntityType<TransporterEntity>> TRANSPORTER = TYPES.register("transporter",
+            () -> EntityType.Builder.of(TransporterEntity::new, MobCategory.MISC)
+                    .sized(2.9F, 1.3F).eyeHeight(1.2F).clientTrackingRange(10).updateInterval(2).build("transporter"));
+
     /** The shape comes from the blocks it carries. */
     public static final DeferredHolder<EntityType<?>, EntityType<ElevatorCarEntity>> ELEVATOR_CAR = TYPES.register("elevator_car",
             () -> EntityType.Builder.<ElevatorCarEntity>of(ElevatorCarEntity::new, MobCategory.MISC)
@@ -48,6 +54,7 @@ public final class ModEntities {
 
     private static void createAttributes(EntityAttributeCreationEvent event) {
         event.put(BRAD.get(), BradEntity.createAttributes().build());
+        event.put(TRANSPORTER.get(), TransporterEntity.createAttributes().build());
         event.put(DRONE.get(), DroneEntity.createAttributes().build());
         event.put(BRAD_X.get(), BradXEntity.createAttributes().build());
     }

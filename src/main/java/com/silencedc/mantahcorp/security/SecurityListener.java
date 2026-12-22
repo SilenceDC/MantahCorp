@@ -14,4 +14,10 @@ public interface SecurityListener {
 
     /** Called once each time an incident goes from fully staffed (or new) to short of units. */
     void backupRequested(Incident incident);
+
+    /** Called once each time a sleeping dinosaur waits and no transporter is available. */
+    default void transporterMissing(Incident incident) {}
+
+    /** What the incident needs has changed. */
+    default void needsChanged(Incident incident) {}
 }

@@ -1,13 +1,20 @@
 package com.silencedc.mantahcorp.robot;
 
+import com.silencedc.mantahcorp.security.UnitOrder;
 import com.silencedc.mantahcorp.security.UnitType;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.Optional;
+import java.util.UUID;
 
 /** The normal B.R.A.D.: a quadruped that patrols, tracks and reports. */
 public class BradEntity extends SecurityRobot {
@@ -21,6 +28,81 @@ public class BradEntity extends SecurityRobot {
 
     public static AttributeSupplier.Builder createAttributes() {
         return createRobotAttributes(WALK_PACE).add(Attributes.MAX_HEALTH, 40).add(Attributes.ARMOR, 10);
+    }
+
+    // --- Driving a transporter ---
+
+    @Nullable
+    private UUID transporter;
+
+    @Override
+    protected void registerGoals() {
+        super.registerGoals();
+        goalSelector.addGoal(1, new DriveGoal(this));
+    }
+
+    /** Makes this its job. It goes there by itself and stays until it gets another order. */
+    public void drive(TransporterEntity transporter) {
+        order(UnitOrder.STAY, null);
+        this.transporter = transporter.getUUID();
+    }
+
+    boolean isDriver() {
+        return transporter != null;
+    }
+
+    Optional<TransporterEntity> transporter() {
+        return transporter != null && level() instanceof ServerLevel level && level.getEntity(transporter) instanceof TransporterEntity truck
+                ? Optional.of(truck) : Optional.empty();
+    }
+
+    void stopDriving() {
+        transporter = null;
+        if (getVehicle() instanceof TransporterEntity) {
+            stopRiding();
+        }
+    }
+
+    /** Any new order ends the old job. */
+    @Override
+    public boolean order(UnitOrder order, @Nullable UUID issuedBy) {
+        if (!super.order(order, issuedBy)) {
+            return false;
+        }
+        stopDriving();
+        return true;
+    }
+
+    @Override
+    public boolean isOperational() {
+        return !isDriver() && super.isOperational();
+    }
+
+    @Override
+    public String activity() {
+        return isDriver() && hasPower() ? "driving" : super.activity();
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (!level().isClientSide && getVehicle() instanceof TransporterEntity) {
+            setBattery(batteryLevel() + CHARGE_RATE); // It is plugged in.
+        }
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        if (transporter != null) {
+            tag.putUUID("Transporter", transporter);
+        }
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        transporter = tag.hasUUID("Transporter") ? tag.getUUID("Transporter") : null;
     }
 
     @Override

@@ -4,6 +4,7 @@ import com.silencedc.mantahcorp.core.FacilityPos;
 import com.silencedc.mantahcorp.facility.Facility;
 import com.silencedc.mantahcorp.security.Incident;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.phys.Vec3;
 
@@ -16,6 +17,8 @@ import java.util.EnumSet;
 final class EscortDinosaurGoal extends Goal {
     private static final double DRIVE_RANGE = 9;
     private static final double RUN_FROM = 5;
+    private static final double OTHER_LEVEL = 4;
+    private static final double SHOOT_RANGE = 14;
     private static final int PROGRESS_CHECK = 400;
     private static final int WARNING_INTERVAL = 6000;
 
@@ -26,6 +29,9 @@ final class EscortDinosaurGoal extends Goal {
     private double homeDistance;
     private int checkAt;
     private int warnAgainAt;
+    private boolean stuck;
+    /** When the charged pulse leaves, or 0. */
+    private int shootAt;
 
     EscortDinosaurGoal(SecurityRobot robot) {
         this.robot = robot;
@@ -42,6 +48,7 @@ final class EscortDinosaurGoal extends Goal {
     public void start() {
         travel.reset();
         known = null;
+        shootAt = 0;
         robot.setAlert(true);
     }
 
@@ -73,10 +80,14 @@ final class EscortDinosaurGoal extends Goal {
             known = incident;
             home = facility.homeOf(incident.dinosaurId()).orElse(null);
             homeDistance = Double.MAX_VALUE;
+            stuck = false;
             checkAt = robot.tickCount + PROGRESS_CHECK;
         }
         robot.getLookControl().setLookAt(dinosaur, 30, robot.getMaxHeadXRot());
 
+        if (home != null && (stuck || Math.abs(home.y - dinosaur.getY()) > OTHER_LEVEL) && putToSleep(facility, dinosaur)) {
+            return;
+        }
         double reach = DRIVE_RANGE + dinosaur.getBbWidth();
         boolean close = robot.distanceTo(dinosaur) < reach;
         boolean driving = close && home != null && facility.gateway().drive(dinosaur, home);
@@ -98,6 +109,28 @@ final class EscortDinosaurGoal extends Goal {
         }
     }
 
+    /** A dinosaur that cannot walk home has to be carried, if there is a transporter for it. True while it aims. */
+    private boolean putToSleep(Facility facility, Entity dinosaur) {
+        if (!(robot instanceof BradXEntity shooter) || !(dinosaur instanceof LivingEntity target)
+                || shooter.isSubdued(target) || !facility.security().canTransport(dinosaur.getUUID())) {
+            return false;
+        }
+        if (shootAt == 0) {
+            if (robot.distanceTo(dinosaur) > SHOOT_RANGE || !shooter.hasClearShot(target)) {
+                return false;
+            }
+            travel.stop();
+            shooter.setLow(false);
+            shooter.chargePulse();
+            shootAt = robot.tickCount + BradXEntity.CHARGE_TICKS;
+        } else if (robot.tickCount >= shootAt) {
+            shooter.firePulse(target);
+            shootAt = 0;
+            return false;
+        }
+        return true;
+    }
+
     private void go(Facility facility, Vec3 target, double within) {
         if (travel.tick(target, within, true) == Travel.Status.BLOCKED) {
             facility.security().reportUnreachable(robot, facility.now());
@@ -111,7 +144,8 @@ final class EscortDinosaurGoal extends Goal {
         }
         checkAt = robot.tickCount + PROGRESS_CHECK;
         double distance = dinosaur.position().distanceTo(home);
-        if (distance > homeDistance - 2 && robot.tickCount >= warnAgainAt) {
+        stuck = distance > homeDistance - 2;
+        if (stuck && robot.tickCount >= warnAgainAt) {
             warnAgainAt = robot.tickCount + WARNING_INTERVAL;
             facility.warnAbout(robot, "escort_stuck");
         }

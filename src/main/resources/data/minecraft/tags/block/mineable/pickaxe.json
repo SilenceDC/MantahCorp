@@ -15,6 +15,7 @@
     "mantahcorp:containment_gate",
     "mantahcorp:control_panel",
     "mantahcorp:warning_light",
-    "mantahcorp:emergency_button"
+    "mantahcorp:emergency_button",
+    "mantahcorp:transporter_station"
   ]
 }

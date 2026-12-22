@@ -80,13 +80,19 @@ public final class SecurityNetwork {
     }
 
     public Incident reportEscape(UUID dinosaurId, FacilityPos position, ResponsePlan plan, long now) {
+        return reportEscape(dinosaurId, position, plan, now, automaticResponse, false);
+    }
+
+    /** A quiet escape is a dinosaur found asleep in the wrong place. */
+    public Incident reportEscape(UUID dinosaurId, FacilityPos position, ResponsePlan plan, long now, boolean automatic, boolean quiet) {
         Incident existing = incidents.get(dinosaurId);
         if (existing != null) {
             existing.setPosition(position);
             return existing;
         }
-        Incident.State state = automaticResponse ? Incident.State.RESPONDING : Incident.State.AWAITING_AUTHORIZATION;
+        Incident.State state = automatic ? Incident.State.RESPONDING : Incident.State.AWAITING_AUTHORIZATION;
         Incident incident = new Incident(dinosaurId, now, plan, state, position);
+        incident.setTransport(quiet, quiet);
         incidents.put(dinosaurId, incident);
         listener.incidentOpened(incident);
         return incident;
@@ -97,6 +103,25 @@ public final class SecurityNetwork {
         if (incident != null) {
             incident.setPosition(position);
         }
+    }
+
+    /**
+     * Whether a sleeping dinosaur waits to be fetched, and whether that is all there is to do.
+     */
+    public void setTransport(UUID dinosaurId, boolean wanted, boolean quiet) {
+        Incident incident = incidents.get(dinosaurId);
+        if (incident != null && (incident.transportWanted() != wanted || incident.quiet() != quiet)) {
+            incident.setTransport(wanted, quiet);
+            listener.needsChanged(incident);
+        }
+    }
+
+    /** True if a transporter could be sent right now, or is already on its way to this dinosaur. */
+    public boolean canTransport(UUID dinosaurId) {
+        Incident incident = incidents.get(dinosaurId);
+        return incident != null && (incident.crewCount(UnitType.TRANSPORTER) > 0 || units.values().stream().anyMatch(unit ->
+                unit.unitType() == UnitType.TRANSPORTER && unit.isOperational() && !assignments.containsKey(unit.unitId())
+                        && unit.batteryLevel() >= MIN_BATTERY_TO_ASSIGN && sameDimension(unit, incident)));
     }
 
     /** Approves a waiting response, or resumes one that was stood down. */
@@ -178,12 +203,16 @@ public final class SecurityNetwork {
             }
         }
 
+        dismissSurplus(incident);
+
         boolean shortStaffed = false;
+        boolean transporterMissing = false;
         for (UnitType type : UnitType.values()) {
             for (int open = incident.vacancies(type); open > 0; open--) {
                 SecurityUnit best = nearestCandidate(incident, type, now);
                 if (best == null) {
-                    shortStaffed = true;
+                    shortStaffed |= type != UnitType.TRANSPORTER;
+                    transporterMissing |= type == UnitType.TRANSPORTER;
                     break;
                 }
                 incident.join(best);
@@ -198,6 +227,24 @@ public final class SecurityNetwork {
             listener.backupRequested(incident);
         } else if (!shortStaffed) {
             incident.backupRequested = false;
+        }
+        if (transporterMissing && !incident.transporterMissing) {
+            listener.transporterMissing(incident);
+        }
+        incident.transporterMissing = transporterMissing;
+    }
+
+    /** Sends home whoever the incident no longer needs, for example everyone once the dinosaur is on a truck. */
+    private void dismissSurplus(Incident incident) {
+        for (UnitType type : UnitType.values()) {
+            int surplus = incident.crewCount(type) - incident.required(type);
+            for (UUID unitId : List.copyOf(incident.crew())) {
+                SecurityUnit unit = units.get(unitId);
+                if (surplus > 0 && unit != null && unit.unitType() == type) {
+                    release(unit, ReleaseReason.NOT_NEEDED);
+                    surplus--;
+                }
+            }
         }
     }
 

@@ -140,6 +140,15 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
         return !getNavigation().isDone() || getDeltaMovement().horizontalDistanceSqr() > 0.0025;
     }
 
+    /** The room it needs, which can be more than its hitbox shows. */
+    public double roomAcross() {
+        return getBbWidth();
+    }
+
+    public double roomAlong() {
+        return getBbWidth();
+    }
+
     /** Where it goes to be at a place that is given as a spot on the ground. */
     Vec3 workingPlace(Vec3 ground) {
         return ground;
@@ -537,7 +546,7 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
     /** Escorting a person and standing by are orders that incidents do not override. */
     @Override
     public boolean isOperational() {
-        return isAlive() && !isNoAi() && hasPower() && order != UnitOrder.FOLLOW && order != UnitOrder.STANDBY;
+        return isAlive() && !isNoAi() && hasPower() && !isPassenger() && order != UnitOrder.FOLLOW && order != UnitOrder.STANDBY;
     }
 
     @Override

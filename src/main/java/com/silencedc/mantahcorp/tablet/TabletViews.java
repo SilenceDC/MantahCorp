@@ -60,6 +60,9 @@ final class TabletViews {
         if (!d.alive()) {
             status = "deceased";
             tone = Tone.MUTED;
+        } else if (facility.security().incident(d.id()).filter(Incident::quiet).isPresent()) {
+            status = "transport";
+            tone = Tone.WARNING;
         } else if (facility.security().incident(d.id()).isPresent()) {
             status = "escaped";
             tone = Tone.ALERT;
@@ -136,7 +139,8 @@ final class TabletViews {
             case "out_of_range", "standby" -> Tone.MUTED;
             case "responding", "low_battery" -> Tone.WARNING;
             case "no_power" -> Tone.ALERT;
-            case "charging", "returning", "following" -> Tone.NORMAL;
+            case "no_driver" -> Tone.MUTED;
+            case "charging", "returning", "following", "driven", "driving", "transporting" -> Tone.NORMAL;
             default -> Tone.GOOD;
         };
         // Orders only reach loaded units, so the others cannot be selected.
@@ -150,8 +154,8 @@ final class TabletViews {
         String name = d == null ? "?" : d.name();
         Tone tone = i.state() == Incident.State.RESPONDING ? Tone.WARNING : Tone.ALERT;
         return new TabletRow(Optional.of(i.dinosaurId()), text("incident.title", name),
-                text("incident.detail", i.crew().size(), i.plan().total(), position(i.position())),
-                text("incident." + i.state().name().toLowerCase(Locale.ROOT)), tone);
+                text("incident.detail", i.crew().size(), i.totalRequired(), position(i.position())),
+                text("incident." + (i.state() == Incident.State.RESPONDING && i.transportWanted() ? "transport" : i.state().name().toLowerCase(Locale.ROOT))), tone);
     }
 
     private static TabletRow area(Facility facility, ContainmentArea a) {
@@ -160,7 +164,8 @@ final class TabletViews {
         long loose = assigned.stream().filter(d -> facility.security().incident(d.id()).isPresent()).count();
         return new TabletRow(Optional.of(a.id()), Component.literal(a.name()),
                 text("area.detail", assigned.size(), a.maxX() - a.minX() + 1, a.maxZ() - a.minZ() + 1,
-                        a.minX() + ", " + a.minY() + ", " + a.minZ()),
+                        a.minX() + ", " + a.minY() + ", " + a.minZ(),
+                        text("response.area_" + a.response().name().toLowerCase(Locale.ROOT))),
                 loose > 0 ? text("area.breach", loose) : text("status.secure"),
                 loose > 0 ? Tone.ALERT : Tone.GOOD);
     }

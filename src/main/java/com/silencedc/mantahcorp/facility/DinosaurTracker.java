@@ -1,11 +1,15 @@
 package com.silencedc.mantahcorp.facility;
 
+import com.silencedc.mantahcorp.containment.AreaResponse;
 import com.silencedc.mantahcorp.containment.ContainmentArea;
 import com.silencedc.mantahcorp.containment.ContainmentMonitor;
 import com.silencedc.mantahcorp.dinosaur.DinosaurReading;
 import com.silencedc.mantahcorp.dinosaur.DinosaurRecord;
 import com.silencedc.mantahcorp.log.LogEntry.Severity;
+import com.silencedc.mantahcorp.robot.TransporterEntity;
+import com.silencedc.mantahcorp.security.Incident;
 import com.silencedc.mantahcorp.security.ResponsePlan;
+import com.silencedc.mantahcorp.security.UnitType;
 import net.minecraft.world.entity.Entity;
 
 import java.util.HashMap;
@@ -19,6 +23,7 @@ import java.util.UUID;
  */
 final class DinosaurTracker {
     static final int SAMPLE_INTERVAL = 20;
+    private static final int KEEP_ASLEEP = 100;
     /** Smaller movements are not worth a save or a tablet update. */
     private static final double MIN_MOVE_SQUARED = 1.0;
 
@@ -53,26 +58,53 @@ final class DinosaurTracker {
             return;
         }
         facility.security().updatePosition(record.id(), record.lastPosition());
-        checkContainment(record, reading, now);
+        checkContainment(record, reading, entity, now);
     }
 
-    private void checkContainment(DinosaurRecord record, DinosaurReading reading, long now) {
+    private void checkContainment(DinosaurRecord record, DinosaurReading reading, Entity entity, long now) {
         ContainmentArea area = record.areaId().map(facility.data()::area).orElse(null);
         // A dinosaur that acts on orders may go anywhere. Once released, it is watched again.
         if (area == null || facility.mindControl().isCommanded(record.id())) {
             return;
         }
-        boolean knownEscaped = facility.security().incident(record.id()).isPresent();
+        if (entity.getVehicle() instanceof TransporterEntity) {
+            // On its way. It is judged again once it has been put down.
+            facility.security().setTransport(record.id(), true, true);
+            reset(record.id());
+            return;
+        }
+        boolean inside = area.contains(record.lastPosition());
+        Incident incident = facility.security().incident(record.id()).orElse(null);
+        if (incident != null) {
+            followSleep(incident, record, reading, entity, inside);
+        }
+        boolean knownEscaped = incident != null;
         ContainmentMonitor monitor = monitors.computeIfAbsent(record.id(), id -> new ContainmentMonitor(knownEscaped));
-        switch (monitor.sample(area.contains(record.lastPosition()))) {
+        switch (monitor.sample(inside)) {
             case ESCAPED -> facility.security().reportEscape(record.id(), record.lastPosition(),
-                    ResponsePlan.forSize(reading.width(), reading.height()), now);
+                    ResponsePlan.forSize(reading.width(), reading.height()), now, isAutomatic(area), reading.asleep());
             case RETURNED -> {
                 if (facility.security().close(record.id())) {
                     facility.log(Severity.INFO, "secured", record.name(), area.name());
                 }
             }
             case NONE -> { }
+        }
+    }
+
+    private boolean isAutomatic(ContainmentArea area) {
+        return area.response() == AreaResponse.FACILITY ? facility.security().automaticResponse() : area.response() == AreaResponse.AUTOMATIC;
+    }
+
+    /** A sleeping dinosaur has to be carried. One that wakes up is an ordinary escape again. */
+    private void followSleep(Incident incident, DinosaurRecord record, DinosaurReading reading, Entity entity, boolean inside) {
+        boolean wanted = reading.asleep() && !inside;
+        if (incident.quiet() && !reading.asleep() && !inside) {
+            facility.log(Severity.ALERT, "woke_up", record.name());
+        }
+        facility.security().setTransport(record.id(), wanted, incident.quiet() && reading.asleep());
+        if (wanted && incident.crewCount(UnitType.TRANSPORTER) > 0) {
+            facility.gateway().tranquilize(entity, KEEP_ASLEEP); // Until the transporter is there.
         }
     }
 
