@@ -1,0 +1,112 @@
+package com.silencedc.mantahcorp.security;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.silencedc.mantahcorp.core.FacilityPos;
+import com.silencedc.mantahcorp.core.MoreCodecs;
+
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * One escaped dinosaur. There is at most one incident per dinosaur, so the dinosaur's id is the
+ * incident's id. Only {@link SecurityNetwork} changes an incident.
+ */
+public final class Incident {
+    public enum State {
+        /** Waiting for an operator to approve the response. */
+        AWAITING_AUTHORIZATION,
+        RESPONDING,
+        /** An operator called the units off. The dinosaur is still loose. */
+        STOOD_DOWN;
+
+        public static final Codec<State> CODEC = MoreCodecs.enumByName(State.class);
+    }
+
+    /** The crew is deliberately not saved: units rejoin after a restart and are assigned afresh. */
+    public static final Codec<Incident> CODEC = RecordCodecBuilder.create(i -> i.group(
+            MoreCodecs.UUID_STRING.fieldOf("dinosaur").forGetter(Incident::dinosaurId),
+            Codec.LONG.fieldOf("opened_at").forGetter(Incident::openedAt),
+            ResponsePlan.CODEC.fieldOf("plan").forGetter(Incident::plan),
+            State.CODEC.fieldOf("state").forGetter(Incident::state),
+            FacilityPos.CODEC.fieldOf("position").forGetter(Incident::position)
+    ).apply(i, Incident::new));
+
+    private final UUID dinosaurId;
+    private final long openedAt;
+    private final ResponsePlan plan;
+    private final Map<UUID, UnitType> crew = new LinkedHashMap<>();
+    /** Units that failed to reach the dinosaur, and the time they may be tried again. */
+    final Map<UUID, Long> retryAfter = new HashMap<>();
+    private State state;
+    private FacilityPos position;
+    boolean backupRequested;
+
+    public Incident(UUID dinosaurId, long openedAt, ResponsePlan plan, State state, FacilityPos position) {
+        this.dinosaurId = dinosaurId;
+        this.openedAt = openedAt;
+        this.plan = plan;
+        this.state = state;
+        this.position = position;
+    }
+
+    public UUID dinosaurId() {
+        return dinosaurId;
+    }
+
+    public long openedAt() {
+        return openedAt;
+    }
+
+    public ResponsePlan plan() {
+        return plan;
+    }
+
+    public State state() {
+        return state;
+    }
+
+    /** Last reported position of the dinosaur, shared by the whole crew. */
+    public FacilityPos position() {
+        return position;
+    }
+
+    /** Every unit taking part, so units can find each other. */
+    public Set<UUID> crew() {
+        return Collections.unmodifiableSet(crew.keySet());
+    }
+
+    public int crewCount(UnitType type) {
+        int count = 0;
+        for (UnitType member : crew.values()) {
+            if (member == type) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    public int vacancies(UnitType type) {
+        return Math.max(0, plan.required(type) - crewCount(type));
+    }
+
+    void setState(State state) {
+        this.state = state;
+    }
+
+    void setPosition(FacilityPos position) {
+        this.position = position;
+    }
+
+    void join(SecurityUnit unit) {
+        crew.put(unit.unitId(), unit.unitType());
+    }
+
+    void leave(UUID unitId) {
+        crew.remove(unitId);
+    }
+}

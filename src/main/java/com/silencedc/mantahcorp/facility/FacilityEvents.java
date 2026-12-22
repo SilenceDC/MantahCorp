@@ -1,0 +1,72 @@
+package com.silencedc.mantahcorp.facility;
+
+import com.silencedc.mantahcorp.MantahCorp;
+import com.silencedc.mantahcorp.command.MantahCommand;
+import com.silencedc.mantahcorp.dinosaur.DinosaurEvents;
+import com.silencedc.mantahcorp.dinosaur.DinosaurGateway;
+import com.silencedc.mantahcorp.dinosaur.JurassicRebornGateway;
+import net.minecraft.server.MinecraftServer;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+
+import java.util.Optional;
+
+/** Starts, ticks and stops the facility together with the server. */
+@EventBusSubscriber(modid = MantahCorp.MOD_ID)
+public final class FacilityEvents {
+    public static final DinosaurGateway GATEWAY = new JurassicRebornGateway();
+
+    private static Facility facility;
+
+    /** The running facility. Server thread only; throws when no world is running. */
+    public static Facility facility() {
+        if (facility == null) {
+            throw new IllegalStateException("No facility: the server is not running");
+        }
+        return facility;
+    }
+
+    /** For callers that can run while the server is still starting or already stopping. */
+    public static Optional<Facility> running() {
+        return Optional.ofNullable(facility);
+    }
+
+    @SubscribeEvent
+    static void onStarted(ServerStartedEvent event) {
+        MinecraftServer server = event.getServer();
+        facility = new Facility(server, GATEWAY, DinosaurEvents.LIVE);
+        MantahCorp.LOGGER.info("Facility online: {} dinosaurs, {} units, {} areas, {} open incidents",
+                facility.data().dinosaurs().size(), facility.data().units().size(),
+                facility.data().areas().size(), facility.security().incidents().size());
+    }
+
+    @SubscribeEvent
+    static void onStopped(ServerStoppedEvent event) {
+        facility = null;
+        DinosaurEvents.clear();
+    }
+
+    @SubscribeEvent
+    static void onTick(ServerTickEvent.Post event) {
+        if (facility != null) {
+            facility.tick();
+        }
+    }
+
+    @SubscribeEvent
+    static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        running().ifPresent(f -> f.tablets().close(event.getEntity().getUUID()));
+    }
+
+    @SubscribeEvent
+    static void onCommands(RegisterCommandsEvent event) {
+        MantahCommand.register(event.getDispatcher());
+    }
+
+    private FacilityEvents() {}
+}

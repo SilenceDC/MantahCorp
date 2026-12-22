@@ -1,0 +1,39 @@
+package com.silencedc.mantahcorp.containment;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.silencedc.mantahcorp.core.FacilityPos;
+import com.silencedc.mantahcorp.core.MoreCodecs;
+
+import java.util.UUID;
+
+/** A named box of blocks that dinosaurs can be assigned to. Both corners are inclusive. */
+public record ContainmentArea(UUID id, String name, String dimension,
+                              int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
+    public static final Codec<ContainmentArea> CODEC = RecordCodecBuilder.create(i -> i.group(
+            MoreCodecs.UUID_STRING.fieldOf("id").forGetter(ContainmentArea::id),
+            Codec.STRING.fieldOf("name").forGetter(ContainmentArea::name),
+            Codec.STRING.fieldOf("dimension").forGetter(ContainmentArea::dimension),
+            Codec.INT.fieldOf("min_x").forGetter(ContainmentArea::minX),
+            Codec.INT.fieldOf("min_y").forGetter(ContainmentArea::minY),
+            Codec.INT.fieldOf("min_z").forGetter(ContainmentArea::minZ),
+            Codec.INT.fieldOf("max_x").forGetter(ContainmentArea::maxX),
+            Codec.INT.fieldOf("max_y").forGetter(ContainmentArea::maxY),
+            Codec.INT.fieldOf("max_z").forGetter(ContainmentArea::maxZ)
+    ).apply(i, ContainmentArea::new));
+
+    /** Accepts the corners in any order. */
+    public static ContainmentArea between(UUID id, String name, String dimension,
+                                          int x1, int y1, int z1, int x2, int y2, int z2) {
+        return new ContainmentArea(id, name, dimension,
+                Math.min(x1, x2), Math.min(y1, y2), Math.min(z1, z2),
+                Math.max(x1, x2), Math.max(y1, y2), Math.max(z1, z2));
+    }
+
+    public boolean contains(FacilityPos pos) {
+        return dimension.equals(pos.dimension())
+                && pos.x() >= minX && pos.x() < maxX + 1
+                && pos.y() >= minY && pos.y() < maxY + 1
+                && pos.z() >= minZ && pos.z() < maxZ + 1;
+    }
+}

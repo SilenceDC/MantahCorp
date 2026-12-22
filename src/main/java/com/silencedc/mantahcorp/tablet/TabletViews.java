@@ -1,0 +1,141 @@
+package com.silencedc.mantahcorp.tablet;
+
+import com.silencedc.mantahcorp.access.AccessLevel;
+import com.silencedc.mantahcorp.containment.ContainmentArea;
+import com.silencedc.mantahcorp.core.FacilityPos;
+import com.silencedc.mantahcorp.dinosaur.DinosaurRecord;
+import com.silencedc.mantahcorp.facility.Facility;
+import com.silencedc.mantahcorp.facility.FacilityData;
+import com.silencedc.mantahcorp.log.LogEntry;
+import com.silencedc.mantahcorp.security.Incident;
+import com.silencedc.mantahcorp.security.UnitRecord;
+import com.silencedc.mantahcorp.tablet.TabletRow.Tone;
+import net.minecraft.network.chat.Component;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+
+/** Turns facility state into tablet pages. Runs on the server. */
+final class TabletViews {
+    private static final int DASHBOARD_LOG_ROWS = 20;
+    /** Bounds the packet size on very large facilities. */
+    private static final int MAX_ROWS = 500;
+
+    static TabletView build(Facility facility, TabletSection section, AccessLevel access) {
+        FacilityData data = facility.data();
+        List<TabletRow> rows = switch (section) {
+            case DASHBOARD -> dashboard(facility);
+            case DINOSAURS -> data.dinosaurs().stream().map(d -> dinosaur(facility, d)).toList();
+            case UNITS -> data.units().stream().map(u -> unit(facility, u)).toList();
+            case ALERTS -> facility.security().incidents().stream().map(i -> incident(facility, i)).toList();
+            case PADDOCKS -> data.areas().stream().map(a -> area(facility, a)).toList();
+            case ACTIVITY -> log(facility, MAX_ROWS);
+        };
+        if (rows.size() > MAX_ROWS) {
+            rows = rows.subList(0, MAX_ROWS);
+        }
+        return new TabletView(section, access, facility.security().automaticResponse(), data.dinosaurs().size(),
+                data.units().size(), data.areas().size(), facility.security().incidents().size(), rows);
+    }
+
+    private static List<TabletRow> dashboard(Facility facility) {
+        List<TabletRow> rows = new ArrayList<>();
+        facility.security().incidents().forEach(i -> rows.add(incident(facility, i)));
+        rows.addAll(log(facility, DASHBOARD_LOG_ROWS));
+        return rows;
+    }
+
+    private static TabletRow dinosaur(Facility facility, DinosaurRecord d) {
+        String status;
+        Tone tone;
+        if (!d.alive()) {
+            status = "deceased";
+            tone = Tone.MUTED;
+        } else if (facility.security().incident(d.id()).isPresent()) {
+            status = "escaped";
+            tone = Tone.ALERT;
+        } else if (facility.liveDinosaurs().find(d.id()).isEmpty()) {
+            status = "out_of_range";
+            tone = Tone.MUTED;
+        } else if (d.asleep()) {
+            status = "asleep";
+            tone = Tone.NORMAL;
+        } else if (d.areaId().isEmpty()) {
+            status = "unassigned";
+            tone = Tone.WARNING;
+        } else {
+            status = "contained";
+            tone = Tone.GOOD;
+        }
+        String area = d.areaId().map(facility.data()::area).map(ContainmentArea::name).orElse("-");
+        return new TabletRow(Optional.of(d.id()),
+                Component.literal(d.name() + "  " + d.tag()),
+                text("dinosaur.detail", d.speciesName(), position(d.lastPosition()), Math.round(d.health()),
+                        Math.round(d.maxHealth()), area, d.growthPercent()),
+                text("status." + status), tone);
+    }
+
+    private static TabletRow unit(Facility facility, UnitRecord u) {
+        boolean online = facility.security().units().stream().anyMatch(unit -> unit.unitId().equals(u.id()));
+        Optional<Incident> task = facility.security().assignmentOf(u.id());
+        String status = task.isPresent() ? "responding" : online ? "available" : "out_of_range";
+        Tone tone = task.isPresent() ? Tone.WARNING : online ? Tone.GOOD : Tone.MUTED;
+        return new TabletRow(Optional.of(u.id()), Component.literal(u.name()),
+                text("unit.detail", Math.round(u.battery() * 100), position(u.lastPosition())),
+                text("status." + status), tone);
+    }
+
+    private static TabletRow incident(Facility facility, Incident i) {
+        DinosaurRecord d = facility.data().dinosaur(i.dinosaurId());
+        String name = d == null ? "?" : d.name();
+        Tone tone = i.state() == Incident.State.RESPONDING ? Tone.WARNING : Tone.ALERT;
+        return new TabletRow(Optional.of(i.dinosaurId()), text("incident.title", name),
+                text("incident.detail", i.crew().size(), i.plan().total(), position(i.position())),
+                text("incident." + i.state().name().toLowerCase(Locale.ROOT)), tone);
+    }
+
+    private static TabletRow area(Facility facility, ContainmentArea a) {
+        List<DinosaurRecord> assigned = facility.data().dinosaurs().stream()
+                .filter(d -> d.alive() && d.areaId().filter(a.id()::equals).isPresent()).toList();
+        long loose = assigned.stream().filter(d -> facility.security().incident(d.id()).isPresent()).count();
+        return new TabletRow(Optional.of(a.id()), Component.literal(a.name()),
+                text("area.detail", assigned.size(), a.maxX() - a.minX() + 1, a.maxZ() - a.minZ() + 1,
+                        a.minX() + ", " + a.minY() + ", " + a.minZ()),
+                loose > 0 ? text("area.breach", loose) : text("status.secure"),
+                loose > 0 ? Tone.ALERT : Tone.GOOD);
+    }
+
+    private static List<TabletRow> log(Facility facility, int limit) {
+        List<LogEntry> entries = new ArrayList<>(facility.data().log());
+        List<TabletRow> rows = new ArrayList<>();
+        for (int i = entries.size() - 1; i >= 0 && rows.size() < limit; i--) {
+            LogEntry entry = entries.get(i);
+            Tone tone = switch (entry.severity()) {
+                case INFO -> Tone.NORMAL;
+                case WARNING -> Tone.WARNING;
+                case ALERT -> Tone.ALERT;
+            };
+            rows.add(new TabletRow(Optional.empty(), Component.translatable(entry.key(), entry.args().toArray()),
+                    text("log.time", entry.gameTime() / 24000 + 1, clock(entry.gameTime())), Component.empty(), tone));
+        }
+        return rows;
+    }
+
+    /** Minecraft days start at 06:00. */
+    private static String clock(long gameTime) {
+        long minutes = (gameTime % 24000) * 60 / 1000 + 6 * 60;
+        return "%02d:%02d".formatted(minutes / 60 % 24, minutes % 60);
+    }
+
+    private static String position(FacilityPos p) {
+        return "%d, %d, %d".formatted((int) Math.floor(p.x()), (int) Math.floor(p.y()), (int) Math.floor(p.z()));
+    }
+
+    private static Component text(String key, Object... args) {
+        return Component.translatable("tablet.mantahcorp." + key, args);
+    }
+
+    private TabletViews() {}
+}

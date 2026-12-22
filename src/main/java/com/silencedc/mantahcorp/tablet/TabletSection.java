@@ -1,0 +1,33 @@
+package com.silencedc.mantahcorp.tablet;
+
+import com.silencedc.mantahcorp.facility.Topic;
+
+import java.util.Locale;
+import java.util.Set;
+
+/**
+ * Tablet pages, in navigation order. A page is added in the phase that gives it real content, so the
+ * tablet never shows an empty promise. Topics decide when an open page is refreshed.
+ */
+public enum TabletSection {
+    DASHBOARD(Topic.DINOSAURS, Topic.UNITS, Topic.INCIDENTS, Topic.AREAS, Topic.LOG, Topic.SETTINGS),
+    DINOSAURS(Topic.DINOSAURS, Topic.INCIDENTS, Topic.AREAS, Topic.SETTINGS),
+    UNITS(Topic.UNITS, Topic.SETTINGS),
+    ALERTS(Topic.INCIDENTS, Topic.DINOSAURS, Topic.SETTINGS),
+    PADDOCKS(Topic.AREAS, Topic.DINOSAURS, Topic.INCIDENTS, Topic.SETTINGS),
+    ACTIVITY(Topic.LOG, Topic.SETTINGS);
+
+    private final Set<Topic> topics;
+
+    TabletSection(Topic... topics) {
+        this.topics = Set.of(topics);
+    }
+
+    public Set<Topic> topics() {
+        return topics;
+    }
+
+    public String translationKey() {
+        return "tablet.mantahcorp.section." + name().toLowerCase(Locale.ROOT);
+    }
+}

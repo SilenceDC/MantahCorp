@@ -1,0 +1,197 @@
+package com.silencedc.mantahcorp.test;
+
+import com.silencedc.mantahcorp.MantahCorp;
+import com.silencedc.mantahcorp.client.tablet.TabletLayout;
+import com.silencedc.mantahcorp.client.tablet.TabletScreen;
+import com.silencedc.mantahcorp.containment.ContainmentArea;
+import com.silencedc.mantahcorp.core.FacilityPos;
+import com.silencedc.mantahcorp.facility.Facility;
+import com.silencedc.mantahcorp.facility.FacilityEvents;
+import com.silencedc.mantahcorp.registry.ModItems;
+import com.silencedc.mantahcorp.security.Incident;
+import com.silencedc.mantahcorp.security.UnitType;
+import com.silencedc.mantahcorp.tablet.TabletSection;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+
+import java.util.ArrayDeque;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.Queue;
+import java.util.UUID;
+import java.util.function.BooleanSupplier;
+
+/**
+ * Plays the game by itself for CI: creates a world, stages an escape, opens the tablet the way a
+ * player does, and photographs every page at several window sizes. Active only in the screenshots run.
+ */
+@EventBusSubscriber(modid = MantahCorpTests.MOD_ID, value = Dist.CLIENT)
+public final class ScreenshotTour {
+    private record Step(String name, BooleanSupplier ready, Runnable action) {}
+
+    private record View(String name, int width, int height, int guiScale) {}
+
+    private static final List<View> VIEWS = List.of(
+            new View("1280x720", 1280, 720, 2),
+            new View("smallest", 854, 480, 2),
+            new View("1920x1080", 1920, 1080, 3));
+
+    private static final Queue<Step> STEPS = new ArrayDeque<>();
+    private static int wait;
+    private static int stuck;
+
+    static {
+        if (Boolean.getBoolean("mantahcorp.screenshots")) {
+            plan();
+        }
+    }
+
+    @SubscribeEvent
+    static void onTick(ClientTickEvent.Post event) {
+        Step step = STEPS.peek();
+        if (step == null || wait-- > 0) {
+            return;
+        }
+        if (!step.ready.getAsBoolean()) {
+            if (++stuck > 6000) {
+                throw new IllegalStateException("Screenshot tour is stuck at: " + step.name + ", screen " + minecraft().screen);
+            }
+            return;
+        }
+        stuck = 0;
+        MantahCorp.LOGGER.info("Screenshot tour: {}", step.name);
+        STEPS.remove();
+        step.action.run();
+    }
+
+    private static void plan() {
+        add("create world", () -> minecraft().screen instanceof TitleScreen && minecraft().getOverlay() == null, ScreenshotTour::createWorld);
+        add("stage facility", () -> minecraft().player != null && minecraft().screen == null, () -> {
+            onServer(ScreenshotTour::stage);
+            wait = 200; // Long enough to confirm the escape and render the dinosaurs.
+        });
+        add("photograph world", () -> true, () -> photograph("world"));
+        add("use tablet", () -> minecraft().player.getMainHandItem().is(ModItems.COMMAND_TABLET.get()),
+                () -> minecraft().gameMode.useItem(minecraft().player, InteractionHand.MAIN_HAND));
+        for (View view : VIEWS) {
+            add("resize to " + view.name, () -> tablet() != null, () -> {
+                minecraft().options.guiScale().set(view.guiScale);
+                minecraft().getWindow().setWindowed(view.width, view.height);
+                wait = 10;
+            });
+            add("apply scale", () -> true, () -> minecraft().resizeDisplay());
+            for (TabletSection section : TabletSection.values()) {
+                add("open " + section, () -> tablet() != null, () -> {
+                    tablet().open(section);
+                    wait = 5;
+                });
+                add("photograph " + section, () -> tablet().isLoaded() && tablet().section() == section,
+                        () -> photograph(view.name + "_" + section.name().toLowerCase(Locale.ROOT)));
+            }
+        }
+        add("open alerts again", () -> tablet() != null, () -> tablet().open(TabletSection.ALERTS));
+        add("click the incident", () -> tablet().isLoaded(), () -> {
+            TabletLayout layout = TabletLayout.compute(tablet().width, tablet().height);
+            tablet().mouseClicked(layout.list().x() + 10, layout.list().y() + 10, 0);
+            tablet().mouseClicked(layout.footer().right() - 10, layout.footer().y() + 5, 0);
+        });
+        add("wait for the server to stand down", () -> FacilityEvents.facility().security().incidents().stream()
+                .allMatch(incident -> incident.state() == Incident.State.STOOD_DOWN), () -> wait = 20);
+        add("photograph stand down", () -> true, () -> photograph("stand_down"));
+        add("finish", () -> true, () -> {
+            MantahCorp.LOGGER.info("Screenshot tour complete");
+            wait = 20;
+            add("quit", () -> true, () -> minecraft().stop());
+        });
+    }
+
+    private static void createWorld() {
+        minecraft().options.pauseOnLostFocus = false;
+        minecraft().options.renderDistance().set(6);
+        minecraft().createWorldOpenFlows().createFreshLevel("tour-" + System.currentTimeMillis(),
+                new LevelSettings("Tour", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, new GameRules(), WorldDataConfiguration.DEFAULT),
+                new WorldOptions(1, false, false),
+                registries -> registries.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(),
+                minecraft().screen);
+    }
+
+    private static void stage(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, level.getServer());
+        level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, level.getServer());
+        level.setDayTime(3000);
+        player.setItemInHand(InteractionHand.MAIN_HAND, ModItems.COMMAND_TABLET.toStack());
+        BlockPos at = player.blockPosition();
+        player.teleportTo(level, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
+
+        Facility facility = FacilityEvents.facility();
+        String dimension = level.dimension().location().toString();
+        ContainmentArea paddock = ContainmentArea.between(UUID.randomUUID(), "North Paddock", dimension,
+                at.getX() - 12, at.getY() - 3, at.getZ() + 6, at.getX() + 12, at.getY() + 20, at.getZ() + 30);
+        facility.addArea(paddock);
+        facility.addArea(ContainmentArea.between(UUID.randomUUID(), "Rainforest Dome", dimension,
+                at.getX() + 40, at.getY() - 3, at.getZ(), at.getX() + 90, at.getY() + 40, at.getZ() + 50));
+        dinosaur(facility, level, "tyrannosaurus", "Big Eatie", at.offset(-6, 0, 18), paddock);
+        dinosaur(facility, level, "triceratops", "Harriet", at.offset(7, 0, 16), paddock);
+        dinosaur(facility, level, "velociraptor", "Whiskers", at.offset(2, 0, 4), paddock); // Outside: escapes.
+        FacilityPos post = new FacilityPos(dimension, at.getX() + 5, at.getY(), at.getZ());
+        for (int i = 0; i < 5; i++) {
+            facility.connect(new TestUnit(i < 2 ? UnitType.BRAD : i < 3 ? UnitType.BRAD_X : UnitType.DRONE, post, 1 - i * 0.12F));
+        }
+    }
+
+    private static void dinosaur(Facility facility, ServerLevel level, String species, String name, BlockPos at, ContainmentArea area) {
+        Mob mob = (Mob) BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.fromNamespaceAndPath("jurassicreborn", species)).create(level);
+        mob.setNoAi(true);
+        mob.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 150, 0);
+        level.addFreshEntity(mob);
+        facility.register(mob, name).orElseThrow();
+        facility.assign(mob.getUUID(), Optional.of(area.id()));
+    }
+
+    private static void onServer(java.util.function.Consumer<ServerPlayer> action) {
+        var server = minecraft().getSingleplayerServer();
+        UUID id = minecraft().player.getUUID();
+        server.execute(() -> action.accept(server.getPlayerList().getPlayer(id)));
+    }
+
+    private static void photograph(String name) {
+        Screenshot.grab(minecraft().gameDirectory, name + ".png", minecraft().getMainRenderTarget(),
+                message -> MantahCorp.LOGGER.info("{}", message.getString()));
+    }
+
+    private static TabletScreen tablet() {
+        return minecraft().screen instanceof TabletScreen screen ? screen : null;
+    }
+
+    private static void add(String name, BooleanSupplier ready, Runnable action) {
+        STEPS.add(new Step(name, ready, action));
+    }
+
+    private static Minecraft minecraft() {
+        return Minecraft.getInstance();
+    }
+
+    private ScreenshotTour() {}
+}

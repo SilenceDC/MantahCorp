@@ -1,0 +1,234 @@
+package com.silencedc.mantahcorp.facility;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.silencedc.mantahcorp.MantahCorp;
+import com.silencedc.mantahcorp.access.PersonnelRecord;
+import com.silencedc.mantahcorp.containment.ContainmentArea;
+import com.silencedc.mantahcorp.dinosaur.DinosaurRecord;
+import com.silencedc.mantahcorp.log.LogEntry;
+import com.silencedc.mantahcorp.security.Incident;
+import com.silencedc.mantahcorp.security.UnitRecord;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.level.saveddata.SavedData;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Deque;
+import java.util.EnumMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Everything the facility remembers across restarts, in one file saved with the overworld. Holds
+ * data only; the rules live in {@link Facility}.
+ */
+public final class FacilityData extends SavedData {
+    public static final String FILE_NAME = "mantahcorp_facility";
+    /** Raise this and convert old data in {@link #load} when the format changes. */
+    static final int FORMAT = 1;
+    public static final int MAX_LOG_ENTRIES = 500;
+
+    private static final String STATE_KEY = "state";
+    private static final String UNREADABLE_KEY = "unreadable_state";
+
+    /** Immutable image of this object, used only for saving and loading. */
+    private record State(int format, int lastDinosaurNumber, int lastUnitNumber, boolean automaticResponse,
+                         List<DinosaurRecord> dinosaurs, List<UnitRecord> units, List<ContainmentArea> areas,
+                         List<Incident> incidents, List<PersonnelRecord> personnel, List<LogEntry> log) {
+        static final Codec<State> CODEC = RecordCodecBuilder.create(i -> i.group(
+                Codec.INT.fieldOf("format").forGetter(State::format),
+                Codec.INT.fieldOf("last_dinosaur_number").forGetter(State::lastDinosaurNumber),
+                Codec.INT.fieldOf("last_unit_number").forGetter(State::lastUnitNumber),
+                Codec.BOOL.fieldOf("automatic_response").forGetter(State::automaticResponse),
+                DinosaurRecord.CODEC.listOf().fieldOf("dinosaurs").forGetter(State::dinosaurs),
+                UnitRecord.CODEC.listOf().fieldOf("units").forGetter(State::units),
+                ContainmentArea.CODEC.listOf().fieldOf("areas").forGetter(State::areas),
+                Incident.CODEC.listOf().fieldOf("incidents").forGetter(State::incidents),
+                PersonnelRecord.CODEC.listOf().fieldOf("personnel").forGetter(State::personnel),
+                LogEntry.CODEC.listOf().fieldOf("log").forGetter(State::log)
+        ).apply(i, State::new));
+    }
+
+    private final Map<UUID, DinosaurRecord> dinosaurs = new LinkedHashMap<>();
+    private final Map<UUID, UnitRecord> units = new LinkedHashMap<>();
+    private final Map<UUID, ContainmentArea> areas = new LinkedHashMap<>();
+    private final Map<UUID, PersonnelRecord> personnel = new LinkedHashMap<>();
+    private final Deque<LogEntry> log = new ArrayDeque<>();
+    private final Map<Topic, Integer> revisions = new EnumMap<>(Topic.class);
+    private List<Incident> incidents = List.of();
+    private int lastDinosaurNumber;
+    private int lastUnitNumber;
+    private boolean automaticResponse = true;
+    private CompoundTag unreadable;
+
+    public static FacilityData get(MinecraftServer server) {
+        return server.overworld().getDataStorage()
+                .computeIfAbsent(new Factory<>(FacilityData::new, FacilityData::load), FILE_NAME);
+    }
+
+    public static FacilityData load(CompoundTag tag, HolderLookup.Provider registries) {
+        FacilityData data = new FacilityData();
+        if (tag.contains(UNREADABLE_KEY)) {
+            data.unreadable = tag.getCompound(UNREADABLE_KEY);
+        }
+        State.CODEC.parse(NbtOps.INSTANCE, tag.get(STATE_KEY))
+                .ifSuccess(data::restore)
+                .ifError(error -> {
+                    // Never silently replace a facility: keep the original beside the fresh state.
+                    MantahCorp.LOGGER.error("Facility data could not be read and was set aside under '{}': {}",
+                            UNREADABLE_KEY, error.message());
+                    data.unreadable = tag.getCompound(STATE_KEY);
+                    data.setDirty();
+                });
+        return data;
+    }
+
+    private void restore(State state) {
+        lastDinosaurNumber = state.lastDinosaurNumber();
+        lastUnitNumber = state.lastUnitNumber();
+        automaticResponse = state.automaticResponse();
+        state.dinosaurs().forEach(d -> dinosaurs.put(d.id(), d));
+        state.units().forEach(u -> units.put(u.id(), u));
+        state.areas().forEach(a -> areas.put(a.id(), a));
+        state.personnel().forEach(p -> personnel.put(p.playerId(), p));
+        log.addAll(state.log());
+        incidents = state.incidents();
+    }
+
+    @Override
+    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+        State state = new State(FORMAT, lastDinosaurNumber, lastUnitNumber, automaticResponse,
+                List.copyOf(dinosaurs.values()), List.copyOf(units.values()), List.copyOf(areas.values()),
+                incidents, List.copyOf(personnel.values()), List.copyOf(log));
+        Tag encoded = State.CODEC.encodeStart(NbtOps.INSTANCE, state).getOrThrow();
+        tag.put(STATE_KEY, encoded);
+        if (unreadable != null) {
+            tag.put(UNREADABLE_KEY, unreadable);
+        }
+        return tag;
+    }
+
+    /** Marks a topic as changed, both for saving and for open tablets. */
+    void changed(Topic topic) {
+        revisions.merge(topic, 1, Integer::sum);
+        setDirty();
+    }
+
+    public int revision(Topic topic) {
+        return revisions.getOrDefault(topic, 0);
+    }
+
+    public Collection<DinosaurRecord> dinosaurs() {
+        return dinosaurs.values();
+    }
+
+    public DinosaurRecord dinosaur(UUID id) {
+        return dinosaurs.get(id);
+    }
+
+    void put(DinosaurRecord dinosaur) {
+        dinosaurs.put(dinosaur.id(), dinosaur);
+        changed(Topic.DINOSAURS);
+    }
+
+    void removeDinosaur(UUID id) {
+        dinosaurs.remove(id);
+        changed(Topic.DINOSAURS);
+    }
+
+    int nextDinosaurNumber() {
+        return ++lastDinosaurNumber;
+    }
+
+    public Collection<UnitRecord> units() {
+        return units.values();
+    }
+
+    public UnitRecord unit(UUID id) {
+        return units.get(id);
+    }
+
+    void put(UnitRecord unit) {
+        units.put(unit.id(), unit);
+        changed(Topic.UNITS);
+    }
+
+    void removeUnit(UUID id) {
+        units.remove(id);
+        changed(Topic.UNITS);
+    }
+
+    int nextUnitNumber() {
+        return ++lastUnitNumber;
+    }
+
+    public Collection<ContainmentArea> areas() {
+        return areas.values();
+    }
+
+    public ContainmentArea area(UUID id) {
+        return areas.get(id);
+    }
+
+    void put(ContainmentArea area) {
+        areas.put(area.id(), area);
+        changed(Topic.AREAS);
+    }
+
+    void removeArea(UUID id) {
+        areas.remove(id);
+        changed(Topic.AREAS);
+    }
+
+    public Collection<PersonnelRecord> personnel() {
+        return personnel.values();
+    }
+
+    public PersonnelRecord person(UUID playerId) {
+        return personnel.get(playerId);
+    }
+
+    void put(PersonnelRecord person) {
+        personnel.put(person.playerId(), person);
+        changed(Topic.SETTINGS);
+    }
+
+    public List<Incident> incidents() {
+        return incidents;
+    }
+
+    void setIncidents(Collection<Incident> incidents) {
+        this.incidents = new ArrayList<>(incidents);
+        changed(Topic.INCIDENTS);
+    }
+
+    public boolean automaticResponse() {
+        return automaticResponse;
+    }
+
+    void setAutomaticResponse(boolean automaticResponse) {
+        this.automaticResponse = automaticResponse;
+        changed(Topic.SETTINGS);
+    }
+
+    /** Oldest first. */
+    public Collection<LogEntry> log() {
+        return log;
+    }
+
+    void append(LogEntry entry) {
+        log.addLast(entry);
+        if (log.size() > MAX_LOG_ENTRIES) {
+            log.removeFirst();
+        }
+        changed(Topic.LOG);
+    }
+}
