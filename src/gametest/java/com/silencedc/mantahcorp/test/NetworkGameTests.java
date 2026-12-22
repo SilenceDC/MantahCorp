@@ -164,7 +164,7 @@ public final class NetworkGameTests {
     }
 
     /** Home is a floor below. It cannot walk there, so it is put to sleep and rides the truck down the elevator. */
-    @GameTest(template = "hall", batch = "underground", timeoutTicks = 6000, skyAccess = true, attempts = 4, requiredSuccesses = 4)
+    @GameTest(template = "hall", batch = "underground", timeoutTicks = 6000, skyAccess = true, attempts = 40, requiredSuccesses = 40)
     public static void escapedDinosaurIsTakenUnderground(GameTestHelper helper) {
         BatchCleanup.reset(helper.getLevel());
         int upper = 9;
@@ -182,10 +182,17 @@ public final class NetworkGameTests {
         }
         Mob raptor = dinosaur(helper, "velociraptor", new BlockPos(9, upper + 1, 16));
         UUID id = assign(helper, raptor, new BlockPos(0, 0, 0), new BlockPos(18, 7, 39));
+        StringBuilder way = new StringBuilder();
+        helper.onEachTick(() -> {
+            if (raptor.tickCount % 20 == 0 && raptor.tickCount < 800) {
+                way.append(' ').append(at(helper, raptor));
+            }
+        });
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(facility().security().incident(id).isPresent(), "no alarm"))
-                .thenWaitUntil(() -> helper.assertTrue(truck.cargo().isPresent(), "not loaded, raptor asleep %s, truck %s %s".formatted(
-                        FacilityEvents.GATEWAY.read(raptor).asleep(), at(helper, truck), truck.activity())))
+                .thenWaitUntil(() -> helper.assertTrue(truck.cargo().isPresent(), "not loaded, raptor %s asleep %s home %s incident %s, truck %s %s, raptor's way:%s".formatted(
+                        at(helper, raptor), FacilityEvents.GATEWAY.read(raptor).asleep(), facility().isAtHome(id, raptor.position()),
+                        facility().security().incident(id).isPresent(), at(helper, truck), truck.activity(), way)))
                 .thenIdle(25)
                 .thenExecute(() -> {
                     Incident incident = facility().security().incident(id).orElseThrow();
