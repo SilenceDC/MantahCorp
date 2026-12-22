@@ -2,6 +2,19 @@
   "values": [
     "mantahcorp:brad_station",
     "mantahcorp:brad_x_station",
-    "mantahcorp:drone_station"
+    "mantahcorp:drone_station",
+    "mantahcorp:elevator_platform",
+    "mantahcorp:floor_marker",
+    "mantahcorp:wall_panel",
+    "mantahcorp:banded_wall_panel",
+    "mantahcorp:wall_vent",
+    "mantahcorp:facility_floor",
+    "mantahcorp:hazard_floor",
+    "mantahcorp:ceiling_light",
+    "mantahcorp:security_door",
+    "mantahcorp:containment_gate",
+    "mantahcorp:control_panel",
+    "mantahcorp:warning_light",
+    "mantahcorp:emergency_button"
   ]
 }

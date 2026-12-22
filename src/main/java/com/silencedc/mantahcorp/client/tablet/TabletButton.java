@@ -8,13 +8,13 @@ import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.network.chat.Component;
 
 /** A flat button in the tablet's style. Selected buttons are lit. */
-final class TabletButton extends AbstractButton {
+public final class TabletButton extends AbstractButton {
     private final Runnable action;
-    boolean selected;
+    public boolean selected;
     /** Drawn in red, for actions that stop everything. */
     boolean alarm;
 
-    TabletButton(Rect area, Component label, Runnable action) {
+    public TabletButton(Rect area, Component label, Runnable action) {
         super(area.x(), area.y(), area.width(), area.height(), label);
         this.action = action;
     }

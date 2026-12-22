@@ -1,0 +1,11 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "mantahcorp:block/security_door"
+    },
+    "axis=z": {
+      "model": "mantahcorp:block/security_door",
+      "y": 90
+    }
+  }
+}

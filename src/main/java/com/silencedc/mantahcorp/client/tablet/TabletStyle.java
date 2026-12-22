@@ -9,7 +9,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 
 /** Colors and drawing helpers shared by every tablet page. */
-final class TabletStyle {
+public final class TabletStyle {
     static final int FRAME = 0xFF232A33;
     static final int FRAME_LIGHT = 0xFF8D99A3;
     static final int SCREEN = 0xFF0C2350;
@@ -23,7 +23,7 @@ final class TabletStyle {
     static final int EDGE = 0xFF7DEBFF;
     static final int EDGE_DIM = 0xFF2F6FB5;
     static final int TEXT = 0xFFC5E4F7;
-    static final int TEXT_BRIGHT = 0xFFFFFFFF;
+    public static final int TEXT_BRIGHT = 0xFFFFFFFF;
     static final int TEXT_MUTED = 0xFF7D9CC2;
 
     private static final int CORNER = 7;
@@ -39,7 +39,7 @@ final class TabletStyle {
     }
 
     /** Draws text that is shortened with an ellipsis instead of ever leaving its space. */
-    static void text(GuiGraphics graphics, Font font, Component text, int x, int y, int maxWidth, int color) {
+    public static void text(GuiGraphics graphics, Font font, Component text, int x, int y, int maxWidth, int color) {
         if (maxWidth <= 0) {
             return;
         }
@@ -54,7 +54,7 @@ final class TabletStyle {
     }
 
     /** The tablet body: a dark frame around a gridded screen with cut corners and a bright outline. */
-    static void tablet(GuiGraphics graphics, Rect panel) {
+    public static void tablet(GuiGraphics graphics, Rect panel) {
         chamfered(graphics, panel.x() - 4, panel.y() - 4, panel.right() + 4, panel.bottom() + 4, CORNER + 2, FRAME_LIGHT);
         chamfered(graphics, panel.x() - 3, panel.y() - 3, panel.right() + 3, panel.bottom() + 3, CORNER + 2, FRAME);
         chamfered(graphics, panel.x(), panel.y(), panel.right(), panel.bottom(), CORNER, EDGE);

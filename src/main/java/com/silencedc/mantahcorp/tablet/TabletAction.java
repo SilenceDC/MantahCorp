@@ -20,7 +20,12 @@ public enum TabletAction {
     CONTROL_RELEASE(AccessLevel.SECURITY),
     CONTROL_POWER(AccessLevel.SECURITY),
     /** Open to all staff, because anyone may have to stop an accident. */
-    CONTROL_EMERGENCY(AccessLevel.STAFF);
+    CONTROL_EMERGENCY(AccessLevel.STAFF),
+    DOOR_OPEN(AccessLevel.SECURITY),
+    DOOR_LOCK(AccessLevel.SECURITY),
+    DOOR_ACCESS(AccessLevel.ADMIN),
+    /** Starts it for any staff. Ending it is checked separately. */
+    LOCKDOWN(AccessLevel.STAFF);
 
     private final AccessLevel required;
     @Nullable

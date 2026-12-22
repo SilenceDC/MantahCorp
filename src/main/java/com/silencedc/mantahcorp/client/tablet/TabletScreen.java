@@ -1,5 +1,6 @@
 package com.silencedc.mantahcorp.client.tablet;
 
+import com.silencedc.mantahcorp.access.AccessLevel;
 import com.silencedc.mantahcorp.client.tablet.TabletLayout.Rect;
 import com.silencedc.mantahcorp.network.TabletPayloads.Perform;
 import com.silencedc.mantahcorp.network.TabletPayloads.ViewSection;
@@ -46,6 +47,7 @@ public final class TabletScreen extends Screen {
     private TabletButton responseMode;
     private TabletButton selectAll;
     private TabletButton emergency;
+    private TabletButton lockdown;
 
     public TabletScreen() {
         super(Component.translatable("item.mantahcorp.command_tablet"));
@@ -58,6 +60,7 @@ public final class TabletScreen extends Screen {
         responseMode = null;
         selectAll = null;
         emergency = null;
+        lockdown = null;
         navigation.clear();
         for (TabletSection target : TabletSection.values()) {
             navigation.add(addRenderableWidget(new TabletButton(layout.navRow(target.ordinal()),
@@ -91,7 +94,7 @@ public final class TabletScreen extends Screen {
     private int footerRows() {
         return switch (section) {
             case CONTROL -> 3;
-            case UNITS -> 2;
+            case UNITS, INFRASTRUCTURE -> 2;
             default -> 1;
         };
     }
@@ -116,6 +119,14 @@ public final class TabletScreen extends Screen {
                         Component.translatable("tablet.mantahcorp.action.control_emergency"),
                         () -> send(TabletAction.CONTROL_EMERGENCY, Util.NIL_UUID)));
                 emergency.alarm = true;
+            }
+            case INFRASTRUCTURE -> {
+                addAction(0, 0, 3, TabletAction.DOOR_OPEN);
+                addAction(1, 0, 3, TabletAction.DOOR_LOCK);
+                addAction(2, 0, 3, TabletAction.DOOR_ACCESS);
+                lockdown = addRenderableWidget(new TabletButton(layout.footerCell(0, 1, 1), Component.empty(),
+                        () -> send(TabletAction.LOCKDOWN, Util.NIL_UUID)));
+                lockdown.alarm = true;
             }
             case UNITS -> {
                 addSelectAll();
@@ -228,6 +239,12 @@ public final class TabletScreen extends Screen {
         }
         if (emergency != null) {
             emergency.active = permits(TabletAction.CONTROL_EMERGENCY) && view != null && !view.rows().isEmpty();
+        }
+        if (lockdown != null) {
+            boolean on = view != null && view.lockdown();
+            lockdown.active = view != null && view.access().allows(on ? AccessLevel.SECURITY : AccessLevel.STAFF);
+            lockdown.selected = on;
+            lockdown.setMessage(Component.translatable("tablet.mantahcorp.lockdown." + (on ? "end" : "start")));
         }
         if (responseMode != null) {
             responseMode.active = permits(TabletAction.TOGGLE_AUTOMATIC_RESPONSE);

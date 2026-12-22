@@ -9,6 +9,11 @@ import com.silencedc.mantahcorp.core.FacilityPos;
 import com.silencedc.mantahcorp.dinosaur.DinosaurRecord;
 import com.silencedc.mantahcorp.facility.Facility;
 import com.silencedc.mantahcorp.facility.FacilityEvents;
+import com.silencedc.mantahcorp.client.infrastructure.FloorScreen;
+import com.silencedc.mantahcorp.infrastructure.BuilderToolItem;
+import com.silencedc.mantahcorp.infrastructure.DoorMode;
+import com.silencedc.mantahcorp.infrastructure.DoorRecord;
+import com.silencedc.mantahcorp.infrastructure.ElevatorCarEntity;
 import com.silencedc.mantahcorp.registry.ModBlocks;
 import com.silencedc.mantahcorp.registry.ModEntities;
 import com.silencedc.mantahcorp.registry.ModItems;
@@ -39,6 +44,8 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
@@ -89,6 +96,7 @@ public final class ScreenshotTour {
 
     @SubscribeEvent
     static void onTick(ClientTickEvent.Post event) {
+        measureRide();
         Step step = STEPS.peek();
         if (step == null || wait-- > 0) {
             return;
@@ -128,6 +136,7 @@ public final class ScreenshotTour {
         photographRobots(ModEntities.BRAD_X, "brad_x", ModBlocks.BRAD_X_STATION, -400, 6);
         photographPulse();
         photographDrones();
+        photographInfrastructure();
         returnHome();
         add("use tablet", () -> minecraft().player.getMainHandItem().is(ModItems.COMMAND_TABLET.get()),
                 () -> minecraft().gameMode.useItem(minecraft().player, InteractionHand.MAIN_HAND));
@@ -431,6 +440,182 @@ public final class ScreenshotTour {
                 player.serverLevel().getEntitiesOfClass(DroneEntity.class, player.getBoundingBox().inflate(200)).forEach(DroneEntity::discard);
             });
         });
+    }
+
+    /** A corridor end with a security door, a dinosaur gate, and an elevator on its way. */
+    private static void photographInfrastructure() {
+        add("build doors", () -> true, () -> {
+            minecraft().options.fov().set(60);
+            onServer(player -> {
+                ServerLevel level = player.serverLevel();
+                studio = home.offset(0, 0, -800);
+                BlockPos at = studio;
+                fill(level, at.offset(-7, -1, -1), at.offset(7, -1, 9), "facility_floor");
+                fill(level, at.offset(-5, -1, 1), at.offset(5, -1, 5), "hazard_floor");
+                fill(level, at.offset(-4, -1, 2), at.offset(4, -1, 4), "facility_floor");
+                fill(level, at.offset(-7, 0, 0), at.offset(7, 5, 0), "wall_panel");
+                fill(level, at.offset(-7, 1, 0), at.offset(7, 1, 0), "banded_wall_panel");
+                fill(level, at.offset(-7, 0, 1), at.offset(-7, 5, 9), "wall_panel");
+                fill(level, at.offset(-7, 1, 1), at.offset(-7, 1, 9), "banded_wall_panel");
+                fill(level, at.offset(-7, 6, 0), at.offset(7, 6, 9), "facility_floor");
+                fill(level, at.offset(-3, 6, 3), at.offset(3, 6, 4), "ceiling_light");
+                fill(level, at.offset(-5, 3, 0), at.offset(-4, 3, 0), "wall_vent");
+                build(level, at.offset(-2, 0, 0), at.offset(1, 3, 0), "security_door");
+                device(level, at.offset(3, 1, 1), "control_panel");
+                device(level, at.offset(-4, 1, 1), "emergency_button");
+                device(level, at.offset(3, 4, 1), "warning_light");
+                BlockPos gate = at.offset(40, 0, 0);
+                fill(level, gate.offset(-10, 0, 0), gate.offset(10, 9, 0), "wall_panel");
+                fill(level, gate.offset(-10, 3, 0), gate.offset(10, 3, 0), "banded_wall_panel");
+                build(level, gate.offset(-5, 0, 0), gate.offset(4, 6, 0), "containment_gate");
+                BlockPos lift = at.offset(80, 0, 0);
+                fill(level, lift.offset(-1, 0, -1), lift.offset(1, 0, 1), "elevator_platform");
+                fill(level, lift.offset(-1, 1, -1), lift.offset(1, 3, -1), "wall_panel");
+                fill(level, lift.offset(-1, 1, -1), lift.offset(-1, 3, 1), "banded_wall_panel");
+                fill(level, lift.offset(-1, 4, -1), lift.offset(1, 4, 1), "ceiling_light");
+                fill(level, lift.offset(3, 0, 0), lift.offset(3, 0, 0), "floor_marker");
+                fill(level, lift.offset(3, 12, 0), lift.offset(3, 12, 0), "floor_marker");
+                BuilderToolItem.connect(FacilityEvents.facility(), level, lift.offset(-1, 0, -1), lift.offset(1, 4, 1));
+                device(level, lift.offset(0, 2, 0), "control_panel");
+                player.getAbilities().flying = true;
+                player.onUpdateAbilities();
+                player.teleportTo(level, at.getX() + 0.5, at.getY() + 0.4, at.getZ() + 7.5, 180, 0);
+            });
+            minecraft().options.hideGui = true;
+            wait = 80;
+        });
+        add("photograph the closed door", () -> true, () -> photograph("door_closed"));
+        for (String which : new String[]{"half", "open"}) {
+            add("open the door " + which, () -> true, () -> {
+                onServer(player -> doorMode(player, DoorMode.OPEN));
+                wait = which.equals("half") ? 21 : 40;
+            });
+            add("photograph door " + which, () -> true, () -> photograph("door_" + which));
+        }
+        add("lock down", () -> true, () -> {
+            onServer(player -> {
+                doorMode(player, DoorMode.LOCKED);
+                FacilityEvents.facility().setLockdown(true, "Tour");
+            });
+            wait = 60;
+        });
+        add("photograph the lockdown", () -> true, () -> {
+            photograph("door_lockdown");
+            onServer(player -> {
+                FacilityEvents.facility().setLockdown(false, "Tour");
+                player.teleportTo(player.serverLevel(), studio.getX() + 40.5, studio.getY() + 1.5, studio.getZ() + 13, 180, 2);
+            });
+            wait = 80;
+        });
+        add("photograph the closed gate", () -> true, () -> {
+            photograph("gate_closed");
+            onServer(player -> doorMode(player, DoorMode.OPEN));
+            wait = 40;
+        });
+        add("photograph the opening gate", () -> true, () -> {
+            photograph("gate_half");
+            onServer(player -> player.teleportTo(player.serverLevel(), studio.getX() + 86.5, studio.getY() + 5, studio.getZ() + 6.5, 135, 12));
+            wait = 80;
+        });
+        add("send the elevator", () -> true, () -> {
+            photograph("elevator_waiting");
+            onServer(player -> {
+                Mob cow = EntityType.COW.create(player.serverLevel());
+                cow.moveTo(studio.getX() + 80.5, studio.getY() + 1, studio.getZ() + 0.8, -30, 0);
+                player.serverLevel().addFreshEntity(cow);
+                FacilityEvents.facility().elevators().all().forEach(e -> FacilityEvents.facility().elevators().call(e.id(), studio.getY() + 12));
+            });
+            wait = 50;
+        });
+        add("photograph the moving elevator", () -> !minecraft().level.getEntitiesOfClass(ElevatorCarEntity.class, new AABB(studio).move(80, 0, 0).inflate(20)).isEmpty(), () -> {
+            photograph("elevator_moving");
+            wait = 120;
+        });
+        add("get in", () -> FacilityEvents.facility().elevators().all().stream().allMatch(e -> e.moving().isEmpty()), () -> {
+            onServer(player -> {
+                player.setGameMode(GameType.SURVIVAL);
+                player.teleportTo(player.serverLevel(), studio.getX() + 80.9, studio.getY() + 13, studio.getZ() + 0.9, 135, 5);
+            });
+            wait = 40;
+        });
+        add("open the floor selection", () -> true, () -> {
+            minecraft().options.hideGui = false;
+            onServer(player -> FacilityEvents.facility().elevators().all().forEach(e -> FacilityEvents.facility().elevators().offer(player, e)));
+            wait = 10;
+        });
+        add("choose the lower floor", () -> minecraft().screen instanceof FloorScreen, () -> {
+            photograph("elevator_floors");
+            minecraft().setScreen(null);
+            onServer(player -> FacilityEvents.facility().elevators().all().forEach(e -> FacilityEvents.facility().elevators().call(e.id(), studio.getY())));
+        });
+        for (int i = 0; i < 2; i++) {
+            double below = studioHeight(i);
+            String frame = "elevator_riding_" + i;
+            add("photograph " + frame, () -> minecraft().player.getY() < studio.getY() + below, () -> photograph(frame));
+        }
+        add("check the ride", () -> FacilityEvents.facility().elevators().all().stream().allMatch(e -> e.moving().isEmpty() && e.y() == studio.getY()), () -> wait = 20);
+        add("still standing in the car", () -> Math.abs(minecraft().player.getY() - studio.getY() - 1) < 0.01, () -> {
+            String ride = "player %.3f off the floor, %.3f blocks in one tick, animal %.3f off the floor".formatted(worstGap, worstStep, worstCowGap);
+            MantahCorp.LOGGER.info("Elevator ride: {}", ride);
+            if (worstGap > 0.05 || worstStep > 0.22 || worstCowGap > 0.05) {
+                throw new IllegalStateException("The ride was not smooth: " + ride);
+            }
+            if (minecraft().player.getHealth() < minecraft().player.getMaxHealth()) {
+                throw new IllegalStateException("The elevator hurt its passenger");
+            }
+            onServer(player -> player.setGameMode(GameType.CREATIVE));
+        });
+    }
+
+    /** How far feet and floor drift apart, and the largest step in one tick, as the client shows them. */
+    private static double worstGap;
+    private static double worstStep;
+    private static double worstCowGap;
+
+    private static void measureRide() {
+        if (minecraft().level == null || minecraft().player == null) {
+            return;
+        }
+        for (Entity entity : minecraft().level.entitiesForRendering()) {
+            if (entity instanceof ElevatorCarEntity car) {
+                double floor = car.getY() + 1;
+                if (car.cabin().inflate(0, 0.5, 0).contains(minecraft().player.position())) {
+                    worstGap = Math.max(worstGap, Math.abs(minecraft().player.getY() - floor));
+                    worstStep = Math.max(worstStep, Math.abs(minecraft().player.getY() - minecraft().player.yo));
+                }
+                for (Mob mob : minecraft().level.getEntitiesOfClass(Mob.class, car.cabin().inflate(0, 1, 0))) {
+                    double gap = Math.abs(mob.getY() - floor);
+                    worstCowGap = Math.max(worstCowGap, gap);
+                }
+            }
+        }
+    }
+
+    private static double studioHeight(int frame) {
+        return frame == 0 ? 10 : 5;
+    }
+
+    private static void doorMode(ServerPlayer player, DoorMode mode) {
+        Facility facility = FacilityEvents.facility();
+        facility.doors().all().stream().filter(door -> door.area().box().distanceToSqr(player.position()) < 400).map(DoorRecord::id).toList()
+                .forEach(id -> facility.doors().setMode(id, mode));
+    }
+
+    private static Block block(String name) {
+        return BuiltInRegistries.BLOCK.get(MantahCorp.id(name));
+    }
+
+    private static void fill(ServerLevel level, BlockPos from, BlockPos to, String name) {
+        BlockPos.betweenClosed(from, to).forEach(pos -> level.setBlockAndUpdate(pos, block(name).defaultBlockState()));
+    }
+
+    private static void build(ServerLevel level, BlockPos from, BlockPos to, String name) {
+        fill(level, from, to, name);
+        BuilderToolItem.connect(FacilityEvents.facility(), level, from, to);
+    }
+
+    private static void device(ServerLevel level, BlockPos pos, String name) {
+        level.setBlockAndUpdate(pos, block(name).defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH));
     }
 
     private static void shooter(Consumer<BradXEntity> action) {

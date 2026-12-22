@@ -4,6 +4,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.WrappedGoal;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.EnumSet;
 
@@ -26,18 +27,28 @@ final class DrivenGoal extends Goal {
     }
 
     static void drive(Mob dinosaur, Vec3 destination) {
-        DrivenGoal goal = null;
-        for (WrappedGoal wrapped : dinosaur.goalSelector.getAvailableGoals()) {
-            if (wrapped.getGoal() instanceof DrivenGoal existing) {
-                goal = existing;
-            }
-        }
+        DrivenGoal goal = of(dinosaur);
         if (goal == null) {
             goal = new DrivenGoal(dinosaur);
             dinosaur.goalSelector.addGoal(PRIORITY, goal);
         }
         goal.destination = destination;
         goal.until = dinosaur.tickCount + LAPSES_AFTER;
+    }
+
+    static boolean isDriven(Mob dinosaur) {
+        DrivenGoal goal = of(dinosaur);
+        return goal != null && goal.canUse();
+    }
+
+    @Nullable
+    private static DrivenGoal of(Mob dinosaur) {
+        for (WrappedGoal wrapped : dinosaur.goalSelector.getAvailableGoals()) {
+            if (wrapped.getGoal() instanceof DrivenGoal goal) {
+                return goal;
+            }
+        }
+        return null;
     }
 
     @Override

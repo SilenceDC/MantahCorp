@@ -1,12 +1,16 @@
 package com.silencedc.mantahcorp.registry;
 
 import com.silencedc.mantahcorp.MantahCorp;
+import com.silencedc.mantahcorp.access.AccessLevel;
+import com.silencedc.mantahcorp.access.KeycardItem;
 import com.silencedc.mantahcorp.control.ControlChipItem;
 import com.silencedc.mantahcorp.control.ControlRemoteItem;
+import com.silencedc.mantahcorp.infrastructure.BuilderToolItem;
 import com.silencedc.mantahcorp.robot.PatrolPlannerItem;
 import com.silencedc.mantahcorp.robot.PatrolRoute;
 import com.silencedc.mantahcorp.robot.RobotItem;
 import com.silencedc.mantahcorp.tablet.CommandTabletItem;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
@@ -16,6 +20,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -64,6 +69,31 @@ public final class ModItems {
 
     public static final DeferredItem<ControlRemoteItem> CONTROL_REMOTE = ITEMS.registerItem("control_remote",
             ControlRemoteItem::new, new Item.Properties().stacksTo(1));
+
+    /** The first of two blocks marked with the builder's tool. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<GlobalPos>> MARKED =
+            COMPONENTS.registerComponentType("marked", builder -> builder.persistent(GlobalPos.CODEC).networkSynchronized(GlobalPos.STREAM_CODEC));
+
+    public static final DeferredItem<BuilderToolItem> BUILDER_TOOL = ITEMS.registerItem("builder_tool",
+            BuilderToolItem::new, new Item.Properties().stacksTo(1));
+
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<AccessLevel>> CARD_LEVEL =
+            COMPONENTS.registerComponentType("card_level", builder -> builder.persistent(AccessLevel.CODEC)
+                    .networkSynchronized(NeoForgeStreamCodecs.enumCodec(AccessLevel.class)));
+
+    public static final DeferredItem<KeycardItem> KEYCARD = ITEMS.registerItem("keycard", KeycardItem::new, new Item.Properties().stacksTo(1));
+
+    public static final DeferredItem<BlockItem> SECURITY_DOOR = ITEMS.registerSimpleBlockItem(ModBlocks.SECURITY_DOOR);
+    public static final DeferredItem<BlockItem> CONTAINMENT_GATE = ITEMS.registerSimpleBlockItem(ModBlocks.CONTAINMENT_GATE);
+    public static final DeferredItem<BlockItem> ELEVATOR_PLATFORM = ITEMS.registerSimpleBlockItem(ModBlocks.ELEVATOR_PLATFORM);
+    public static final DeferredItem<BlockItem> FLOOR_MARKER = ITEMS.registerSimpleBlockItem(ModBlocks.FLOOR_MARKER);
+    public static final DeferredItem<BlockItem> CONTROL_PANEL = ITEMS.registerSimpleBlockItem(ModBlocks.CONTROL_PANEL);
+    public static final DeferredItem<BlockItem> WARNING_LIGHT = ITEMS.registerSimpleBlockItem(ModBlocks.WARNING_LIGHT);
+    public static final DeferredItem<BlockItem> EMERGENCY_BUTTON = ITEMS.registerSimpleBlockItem(ModBlocks.EMERGENCY_BUTTON);
+
+    static {
+        ModBlocks.BUILDING_BLOCKS.forEach(ITEMS::registerSimpleBlockItem);
+    }
 
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("main",
             () -> CreativeModeTab.builder()

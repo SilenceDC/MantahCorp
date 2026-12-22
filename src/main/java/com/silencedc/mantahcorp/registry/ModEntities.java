@@ -1,6 +1,7 @@
 package com.silencedc.mantahcorp.registry;
 
 import com.silencedc.mantahcorp.MantahCorp;
+import com.silencedc.mantahcorp.infrastructure.ElevatorCarEntity;
 import com.silencedc.mantahcorp.robot.BradEntity;
 import com.silencedc.mantahcorp.robot.BradXEntity;
 import com.silencedc.mantahcorp.robot.DroneEntity;
@@ -34,6 +35,11 @@ public final class ModEntities {
     public static final DeferredHolder<EntityType<?>, EntityType<EmpPulseEntity>> EMP_PULSE = TYPES.register("emp_pulse",
             () -> EntityType.Builder.<EmpPulseEntity>of(EmpPulseEntity::new, MobCategory.MISC)
                     .sized(0.5F, 0.5F).clientTrackingRange(6).updateInterval(2).noSave().build("emp_pulse"));
+
+    /** The shape comes from the blocks it carries. */
+    public static final DeferredHolder<EntityType<?>, EntityType<ElevatorCarEntity>> ELEVATOR_CAR = TYPES.register("elevator_car",
+            () -> EntityType.Builder.<ElevatorCarEntity>of(ElevatorCarEntity::new, MobCategory.MISC)
+                    .sized(1, 1).clientTrackingRange(10).updateInterval(20).fireImmune().noSummon().build("elevator_car"));
 
     public static void register(IEventBus modBus) {
         TYPES.register(modBus);

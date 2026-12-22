@@ -1,16 +1,23 @@
 package com.silencedc.mantahcorp.client;
 
 import com.silencedc.mantahcorp.MantahCorp;
+import com.silencedc.mantahcorp.access.KeycardItem;
+import com.silencedc.mantahcorp.client.infrastructure.DoorRenderer;
+import com.silencedc.mantahcorp.client.infrastructure.ElevatorCarRenderer;
 import com.silencedc.mantahcorp.client.robot.ArcParticle;
 import com.silencedc.mantahcorp.client.robot.DroneRenderer;
 import com.silencedc.mantahcorp.client.robot.EmpPulseRenderer;
 import com.silencedc.mantahcorp.client.robot.GasParticle;
 import com.silencedc.mantahcorp.client.robot.RobotRenderer;
+import com.silencedc.mantahcorp.registry.ModBlocks;
 import com.silencedc.mantahcorp.registry.ModEffects;
 import com.silencedc.mantahcorp.registry.ModEntities;
+import com.silencedc.mantahcorp.registry.ModItems;
+import net.minecraft.client.renderer.item.ItemProperties;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 
@@ -21,7 +28,16 @@ public final class ClientSetup {
         event.registerEntityRenderer(ModEntities.BRAD.get(), context -> new RobotRenderer<>(context, "brad", 0.7F));
         event.registerEntityRenderer(ModEntities.BRAD_X.get(), context -> new RobotRenderer<>(context, "brad_x", 0.6F));
         event.registerEntityRenderer(ModEntities.DRONE.get(), DroneRenderer::new);
+        event.registerEntityRenderer(ModEntities.ELEVATOR_CAR.get(), ElevatorCarRenderer::new);
+        event.registerBlockEntityRenderer(ModBlocks.DOOR_ENTITY.get(), DoorRenderer::new);
         event.registerEntityRenderer(ModEntities.EMP_PULSE.get(), EmpPulseRenderer::new);
+    }
+
+    /** Keycards of every level have their own picture. */
+    @SubscribeEvent
+    static void registerItemProperties(FMLClientSetupEvent event) {
+        event.enqueueWork(() -> ItemProperties.register(ModItems.KEYCARD.get(), MantahCorp.id("level"),
+                (stack, level, holder, seed) -> KeycardItem.level(stack).ordinal() / 10F));
     }
 
     @SubscribeEvent
