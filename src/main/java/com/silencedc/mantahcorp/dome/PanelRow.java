@@ -39,8 +39,8 @@ public final class PanelRow {
         if (count <= 0) {
             return List.of();
         }
-        double out = shape.radius() * 0.72;
-        double width = Math.min(shape.radius() * 0.42, 24);
+        double out = shape.radius() * 0.62;
+        double width = Math.min(shape.radius() * 0.45, 24);
         // Smaller until all fit beside each other and below the sky.
         while (width > 1 && (step(width, out) * count > WIDEST_ROW || top(shape, out, width) - width * SHAPE < LOWEST)) {
             width *= 0.95;
@@ -48,7 +48,7 @@ public final class PanelRow {
         double step = step(width, out);
         double height = width * SHAPE;
         // In a tall dome they do not hang from the ceiling but where one can read them.
-        double y = Math.min(top(shape, out, width), LOWEST + height + shape.height() * 0.3) - height / 2;
+        double y = Math.min(top(shape, out, width), LOWEST + height + shape.height() * 0.4) - height / 2;
         List<Place> places = new ArrayList<>();
         for (int i = 0; i < count; i++) {
             places.add(new Place(back + (i - (count - 1) / 2.0) * step, out, y, width, height));

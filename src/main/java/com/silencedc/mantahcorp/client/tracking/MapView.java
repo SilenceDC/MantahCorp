@@ -47,7 +47,7 @@ public final class MapView {
 
     public MapView(Rect area) {
         LocalPlayer player = Minecraft.getInstance().player;
-        projection = new MapProjection(area, player == null ? 0 : player.getX(), player == null ? 0 : player.getZ(), 1);
+        projection = new MapProjection(area, player == null ? 0 : player.getX(), player == null ? 0 : player.getZ(), 0.5);
     }
 
     MapProjection projection() {

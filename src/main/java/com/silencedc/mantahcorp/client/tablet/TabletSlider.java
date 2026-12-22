@@ -65,6 +65,11 @@ public final class TabletSlider extends AbstractSliderButton {
         int filled = getX() + (int) (value * (width - 3));
         graphics.fill(getX(), getY(), filled, getY() + height, lit ? TabletStyle.BUTTON_LIT : TabletStyle.BUTTON);
         graphics.fill(filled, getY(), filled + 3, getY() + height, active ? TabletStyle.EDGE : TabletStyle.EDGE_DIM);
+        // A dark edge, because the handle can stand behind the words.
+        for (int i = -1; i <= 1; i += 2) {
+            TabletStyle.text(graphics, Minecraft.getInstance().font, getMessage(), getX() + 7 + i, getY() + (height - 8) / 2, width - 12, TabletStyle.SCREEN);
+            TabletStyle.text(graphics, Minecraft.getInstance().font, getMessage(), getX() + 7, getY() + (height - 8) / 2 + i, width - 12, TabletStyle.SCREEN);
+        }
         TabletStyle.text(graphics, Minecraft.getInstance().font, getMessage(), getX() + 7, getY() + (height - 8) / 2, width - 12,
                 active ? TabletStyle.TEXT_BRIGHT : TabletStyle.TEXT_MUTED);
     }

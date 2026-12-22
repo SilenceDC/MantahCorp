@@ -39,6 +39,7 @@ public final class TabletViews {
     /** Bounds the packet size on very large facilities. */
     private static final int MAX_ROWS = 500;
     private static final int MAX_DOORS = 60;
+    private static final int DOORS_NEARBY = 100;
 
     /** The state of a dinosaur in one word, which is the last part of a translation key. */
     private record Status(String key, Tone tone) {}
@@ -303,6 +304,7 @@ public final class TabletViews {
         List<AreaProfile.DoorChoice> doors = facility.data().doors().stream().filter(door -> door.area().dimension().equals(a.dimension()))
                 .map(door -> new AreaProfile.DoorChoice(door.id(), door.name(),
                         (int) Math.sqrt(a.box().distanceToSqr(door.area().box().getCenter())), a.doors().contains(door.id())))
+                .filter(door -> door.linked() || door.distance() <= DOORS_NEARBY)
                 .sorted(Comparator.comparing((AreaProfile.DoorChoice door) -> !door.linked()).thenComparing(AreaProfile.DoorChoice::distance)
                         .thenComparing(AreaProfile.DoorChoice::name))
                 .limit(MAX_DOORS).toList();

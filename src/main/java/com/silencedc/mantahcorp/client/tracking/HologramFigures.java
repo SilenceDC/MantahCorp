@@ -32,7 +32,7 @@ import java.util.Optional;
  * without the texture. After that a figure costs two draw calls, however large the dinosaur is.
  */
 public final class HologramFigures {
-    /** Sizes in blocks, counted from the feet. */
+    /** Sizes in blocks. It turns around the middle of its body and tail, so it needs no more room than it has to. */
     record Figure(VertexBuffer mesh, float radius, float bottom, float top) {
         float height() {
             return top - bottom;
@@ -83,18 +83,28 @@ public final class HologramFigures {
             return Optional.empty();
         }
         float radius = 0;
+        float minX = Float.MAX_VALUE;
+        float maxX = -Float.MAX_VALUE;
+        float minZ = Float.MAX_VALUE;
+        float maxZ = -Float.MAX_VALUE;
+        for (int i = 0; i < count * FLOATS; i += FLOATS) {
+            minX = Math.min(minX, points.getFloat(i));
+            maxX = Math.max(maxX, points.getFloat(i));
+            minZ = Math.min(minZ, points.getFloat(i + 2));
+            maxZ = Math.max(maxZ, points.getFloat(i + 2));
+        }
         float bottom = Float.MAX_VALUE;
         float top = -Float.MAX_VALUE;
         BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
         for (int i = 0; i < count * FLOATS; i += FLOATS) {
-            float x = points.getFloat(i);
+            float x = points.getFloat(i) - (minX + maxX) / 2;
             float y = points.getFloat(i + 1);
-            float z = points.getFloat(i + 2);
+            float z = points.getFloat(i + 2) - (minZ + maxZ) / 2;
             radius = Math.max(radius, (float) Math.hypot(x, z));
             bottom = Math.min(bottom, y);
             top = Math.max(top, y);
             // Lit from above and a little from the front, and the light turns with the figure.
-            float shade = Math.clamp(0.56F + 0.30F * points.getFloat(i + 4) + 0.14F * points.getFloat(i + 5), 0.2F, 1);
+            float shade = Math.clamp(0.72F + 0.26F * points.getFloat(i + 4) + 0.12F * points.getFloat(i + 5), 0.3F, 1);
             builder.addVertex(x, y, z).setColor(shade, shade, shade, 1);
         }
         VertexBuffer mesh = new VertexBuffer(VertexBuffer.Usage.STATIC);

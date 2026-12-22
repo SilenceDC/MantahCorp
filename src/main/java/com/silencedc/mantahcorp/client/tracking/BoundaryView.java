@@ -145,14 +145,14 @@ final class BoundaryView {
             z = (boundary.minZ() + boundary.maxZ() + 1) / 2.0;
         }
         double y = Math.clamp(camera.y + 1.5, boundary.minY(), boundary.maxY() + 1);
-        float size = (float) Math.max(0.025, Math.sqrt(camera.distanceToSqr(x, y, z)) * 0.0035);
+        float size = (float) Math.max(0.025, Math.sqrt(camera.distanceToSqr(x, y, z)) * 0.0045);
         poses.pushPose();
         poses.translate(x, y, z);
         poses.mulPose(event.getCamera().rotation());
         poses.scale(size, -size, size);
         Font font = minecraft.font;
         font.drawInBatch(boundary.name(), -font.width(boundary.name()) / 2F, 0, TabletStyle.color(boundary.tone()), false, poses.last().pose(), buffers,
-                Font.DisplayMode.SEE_THROUGH, 0x80000000, LightTexture.FULL_BRIGHT);
+                Font.DisplayMode.SEE_THROUGH, 0, LightTexture.FULL_BRIGHT);
         poses.popPose();
     }
 

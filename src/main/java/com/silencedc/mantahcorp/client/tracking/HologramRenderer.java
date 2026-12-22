@@ -105,7 +105,7 @@ final class HologramRenderer {
             Matrix4f body = new Matrix4f(event.getModelViewMatrix()).mul(upright)
                     .translate((FIGURE_X - WIDE / 2) * scale, (HIGH / 2 - FIGURE_FEET) * scale, 0)
                     .scale(size).rotateY(time * 0.45F * (0.25F + 0.75F * lit)).translate(0, -figure.bottom(), 0);
-            HologramFigures.draw(figure, body, event.getProjectionMatrix(), red(bright), green(bright), blue(bright), content * (0.6F + 0.22F * lit));
+            HologramFigures.draw(figure, body, event.getProjectionMatrix(), red(bright), green(bright), blue(bright), content * (0.62F + 0.3F * lit));
         }
         if (lit < 1) {
             // In front of the figure.

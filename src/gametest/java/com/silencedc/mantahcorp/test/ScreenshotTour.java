@@ -921,7 +921,7 @@ public final class ScreenshotTour {
                 dinosaur(facility, level, "triceratops", "Domino", studio.offset(-8, 0, -4), facility.data().area(area));
                 dinosaur(facility, level, "velociraptor", "Dash", studio.offset(60, 0, 0), facility.data().area(area));
             });
-            stand(-1, 0.2, 14, 180, -13);
+            stand(-1, 0.2, 9, 180, -19);
             wait = 160;
         });
         add("photograph the holograms", () -> HologramPanels.open() == 3, () -> {
@@ -933,13 +933,26 @@ public final class ScreenshotTour {
             photograph("holograms_close");
             onServer(player -> FacilityEvents.facility().domes().all().forEach(dome ->
                     FacilityEvents.facility().domes().setClimate(dome.id(), dome.climate().with(DomeWeather.THUNDERSTORM), "Tour")));
-            stand(-1, 0.2, 14, 180, -13);
+            stand(-1, 0.2, 9, 180, -19);
             wait = 190;
         });
         add("photograph them in a storm", () -> true, () -> {
             photograph("holograms_storm");
             MantahCorp.LOGGER.info("Screenshot tour: {} fps with three holograms", minecraft().getFps());
             onServer(player -> FacilityEvents.facility().domes().all().forEach(dome -> FacilityEvents.facility().domes().setHolograms(dome.id(), false)));
+        });
+        add("take the tablet into the dome", () -> true, () -> {
+            onServer(player -> player.setItemInHand(InteractionHand.MAIN_HAND, ModItems.COMMAND_TABLET.toStack()));
+            wait = 20;
+        });
+        add("use it there", () -> true, () -> minecraft().gameMode.useItem(minecraft().player, InteractionHand.MAIN_HAND));
+        add("open the map there", () -> tablet() != null, () -> {
+            tablet().open(TabletSection.MAP);
+            wait = 60;
+        });
+        add("photograph the dome on the map", () -> tablet().isLoaded(), () -> {
+            photograph("map_dome");
+            tablet().onClose();
         });
         add("wait until they are gone", () -> HologramPanels.open() == 0, () -> onServer(player -> {
             Facility facility = FacilityEvents.facility();

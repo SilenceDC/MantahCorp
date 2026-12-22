@@ -138,6 +138,7 @@ public final class NetworkGameTests {
     /** Moved to another paddock by order: the same truck comes, but nothing is an escape. */
     @GameTest(template = "hall", batch = "transfer", timeoutTicks = 3000, skyAccess = true)
     public static void dinosaurIsTransferredWithoutAnAlarm(GameTestHelper helper) {
+        long start = facility().now(); // The log is shared with all other tests.
         paddock(helper);
         TransporterEntity truck = mannedTruck(helper, new BlockPos(8, 2, 30));
         Mob raptor = dinosaur(helper, "velociraptor", new BlockPos(10, 2, 8));
@@ -161,8 +162,8 @@ public final class NetworkGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(facility().security().incident(id).isEmpty(), "not moved, truck " + at(helper, truck) + ", raptor " + at(helper, raptor)))
                 .thenExecute(() -> {
                     helper.assertTrue(facility().isAtHome(id, raptor.position()), "not in the new paddock");
-                    helper.assertTrue(facility().data().log().stream().noneMatch(entry -> entry.key().endsWith(".escaped") && entry.args().contains(facility().data().dinosaur(id).name())), "logged as an escape");
-                    helper.assertTrue(facility().data().log().stream().anyMatch(entry -> entry.key().endsWith(".transfer_done")), "arrival not logged");
+                    helper.assertTrue(facility().data().log().stream().noneMatch(entry -> entry.gameTime() >= start && entry.key().endsWith(".escaped")), "logged as an escape");
+                    helper.assertTrue(facility().data().log().stream().anyMatch(entry -> entry.gameTime() >= start && entry.key().endsWith(".transfer_done")), "arrival not logged");
                 })
                 .thenExecute(() -> BatchCleanup.reset(helper.getLevel()))
                 .thenSucceed();

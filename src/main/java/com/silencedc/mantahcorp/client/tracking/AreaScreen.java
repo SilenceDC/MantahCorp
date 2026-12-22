@@ -115,7 +115,7 @@ public final class AreaScreen extends Screen {
         AccessLevel access = profile == null ? AccessLevel.NONE : profile.access();
         save.active = access.allows(AccessLevel.ADMIN) && !typed.isBlank() && !typed.equals(profile.boundary().name());
         response.active = access.allows(TabletAction.AREA_RESPONSE.required());
-        response.setMessage(Component.translatable("tablet.mantahcorp.response.area_"
+        response.setMessage(text("response_"
                 + (profile == null ? "facility" : profile.response().name().toLowerCase(Locale.ROOT))));
         boolean sealed = profile != null && profile.sealed();
         seal.active = access.allows(sealed ? AccessLevel.SECURITY : AccessLevel.STAFF);
