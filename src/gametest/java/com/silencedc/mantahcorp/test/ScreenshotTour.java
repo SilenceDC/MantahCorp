@@ -557,7 +557,7 @@ public final class ScreenshotTour {
         add("still standing in the car", () -> Math.abs(minecraft().player.getY() - studio.getY() - 1) < 0.01, () -> {
             String ride = "player %.3f off the floor, %.3f blocks in one tick, animal %.3f off the floor".formatted(worstGap, worstStep, worstCowGap);
             MantahCorp.LOGGER.info("Elevator ride: {}", ride);
-            if (worstGap > 0.05 || worstStep > 0.22 || worstCowGap > 0.25) {
+            if (worstGap > 0.05 || worstStep > 0.22 || worstCowGap > 0.05) {
                 throw new IllegalStateException("The ride was not smooth: " + ride);
             }
             if (minecraft().player.getHealth() < minecraft().player.getMaxHealth()) {
@@ -571,7 +571,6 @@ public final class ScreenshotTour {
     private static double worstGap;
     private static double worstStep;
     private static double worstCowGap;
-    private static int gaps;
 
     private static void measureRide() {
         if (minecraft().level == null || minecraft().player == null) {
@@ -587,10 +586,6 @@ public final class ScreenshotTour {
                 for (Mob mob : minecraft().level.getEntitiesOfClass(Mob.class, car.cabin().inflate(0, 1, 0))) {
                     double gap = Math.abs(mob.getY() - floor);
                     worstCowGap = Math.max(worstCowGap, gap);
-                    if (gap > 0.21 && gaps++ < 12) {
-                        MantahCorp.LOGGER.info("Elevator ride: age {}, car {} from {}, {} {} from {}, target {}", car.tickCount, car.getY(), car.yo,
-                                mob.getType().toShortString(), mob.getY(), mob.yo, mob.lerpTargetY());
-                    }
                 }
             }
         }

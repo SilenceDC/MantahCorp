@@ -258,20 +258,37 @@ public class ElevatorCarEntity extends Entity implements IEntityWithComplexSpawn
     private void carry(double up) {
         AABB cabin = cabin();
         double floor = getBoundingBox().maxY;
-        List<Entity> inside = level().getEntities(this, cabin.expandTowards(0, -Math.abs(up), 0).inflate(0.01),
-                entity -> (entity instanceof LivingEntity || entity instanceof ItemEntity) && !entity.isPassenger() && !entity.isSpectator());
-        for (Entity entity : inside) {
-            Vec3 at = entity.position();
-            // Somebody who only leans in from a landing is not a passenger.
-            if (at.x < cabin.minX || at.x > cabin.maxX || at.z < cabin.minZ || at.z > cabin.maxZ) {
-                continue;
-            }
+        for (Entity entity : passengers(cabin.expandTowards(0, -Math.abs(up), 0).inflate(0.01))) {
             if (entity instanceof Player player) {
                 carryPlayer(player, floor);
-            } else {
+            } else if (!level().isClientSide) {
                 carryOther(entity, floor, up);
             }
             entity.resetFallDistance();
+        }
+    }
+
+    private List<Entity> passengers(AABB cabin) {
+        return level().getEntities(this, cabin, entity -> (entity instanceof LivingEntity || entity instanceof ItemEntity)
+                && !entity.isPassenger() && !entity.isSpectator()
+                // Somebody who only leans in from a landing is not a passenger.
+                && entity.getX() > cabin.minX && entity.getX() < cabin.maxX && entity.getZ() > cabin.minZ && entity.getZ() < cabin.maxZ);
+    }
+
+    /**
+     * Client only, after everything has moved. Positions from the server are a little old when they
+     * arrive, and would make passengers sink into the floor and jump back up. Here the height of the
+     * floor is known exactly, for this tick and the last one.
+     */
+    public void settlePassengers() {
+        double floor = getBoundingBox().maxY;
+        double before = floor + yOld - getY();
+        for (Entity entity : passengers(cabin().inflate(0, 0.6, 0))) {
+            if (!(entity instanceof Player player && player.isLocalPlayer()) && !entity.isNoGravity()) {
+                entity.setPos(entity.getX(), floor, entity.getZ());
+                entity.yo = before;
+                entity.yOld = before;
+            }
         }
     }
 
@@ -292,11 +309,6 @@ public class ElevatorCarEntity extends Entity implements IEntityWithComplexSpawn
     private void carryOther(Entity entity, double floor, double up) {
         boolean flying = entity.isNoGravity();
         double y = flying ? Math.max(floor, entity.getY() + up) : floor;
-        if (level().isClientSide) {
-            // Its position from the server is a little old by now. The height is known better here.
-            entity.lerpTo(entity.lerpTargetX(), y, entity.lerpTargetZ(), entity.lerpTargetYRot(), entity.lerpTargetXRot(), 1);
-            return;
-        }
         Vec3 at = inside(entity);
         entity.setPos(at.x, y, at.z);
         if (!flying) {

@@ -156,7 +156,8 @@ overlap for three ticks at both ends, so nobody ever stands on nothing.
 
 `Trip` calculates the height from the time, on the server and on every client alike. Minecraft lets
 each client move its own player, so the car on a client carries that player and is solid for them,
-while the car on the server carries everything else and is not solid at all. An access transformer
+while the car on the server carries everything else and is not solid at all. Clients then level
+everybody else with the floor they see, because positions from the server are always a little old. An access transformer
 resets the counter that would kick passengers for flying.
 
 Stops are not stored with the elevator: every floor marker within three blocks of the shaft is one.
