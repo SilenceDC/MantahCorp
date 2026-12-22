@@ -24,13 +24,15 @@ public record DomeShape(int radius, int height) {
     private static final double MIN_RIB_SPACING = 4;
 
     /**
-     * A tunnel with a door at each end.
+     * A tunnel with a door at each end. All of it lies outside the wall, so nothing of it stands in the
+     * dome. The wall leans inward, so between it and the inner door there is a niche.
      *
      * @param half   blocks beside the middle one, so the opening is {@code 2 * half + 1} wide
-     * @param from   where the inner door stands, in blocks from the middle of the dome
+     * @param mouth  where the niche begins, in blocks from the middle of the dome
+     * @param from   where the inner door stands
      * @param to     where the outer door stands
      */
-    public record Entrance(Direction direction, boolean gate, int half, int height, int from, int to) {
+    public record Entrance(Direction direction, boolean gate, int half, int height, int mouth, int from, int to) {
         /** A place in the tunnel, counted from the middle of the dome. */
         public BlockPos at(int along, int across, int up) {
             Direction side = direction.getClockWise();
@@ -53,12 +55,11 @@ public record DomeShape(int radius, int height) {
     private Entrance entrance(Direction direction, boolean large) {
         int half = large ? 3 : 1;
         int tall = large ? 7 : 3;
-        int chamber = large ? 11 : 5;
-        // The inner door stands where the ceiling is still high enough for the whole tunnel.
+        int chamber = large ? 13 : 6;
         double across = (half + 1.5) / radius;
         double up = (tall + 1.5) / height;
-        int from = (int) (radius * Math.sqrt(Math.max(0, 1 - across * across - up * up))) - 1;
-        return new Entrance(direction, large, half, tall, from, radius + chamber);
+        int mouth = (int) (radius * Math.sqrt(Math.max(0, 1 - across * across - up * up))) - 1;
+        return new Entrance(direction, large, half, tall, mouth, radius + 1, radius + 1 + chamber);
     }
 
     // --- Blocks ---

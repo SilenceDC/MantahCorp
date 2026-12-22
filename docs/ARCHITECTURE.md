@@ -192,11 +192,12 @@ each client works out the rest from it: `DomeView` moves clock and climate gradu
 and the height of the sun into colors, and lightning follows from the world's time, so everybody sees the
 same bolt without a packet.
 
-**The sky is a wall, not a sky.** `DomeSky` draws a mesh two blocks behind the glass right after the real sky
-and before the world, and it fills the depth buffer. So the glass and ribs stand in front of it, and nothing
+**The sky is a wall, not a sky.** `DomeSky` draws a mesh at the glass right after the real sky
+and before the world, and it fills the depth buffer. So nothing
 beyond is drawn at all. The shader looks from the camera through each point, which makes the landscape
-endless; the hexagons belong to the wall itself. A tunnel that stands in the dome is covered by a box with the same shader, which is
-why it vanishes: every point of it shows what lies behind it in the endless landscape. Somebody outside gets only `dome_glass`, a reflection.
+endless; the hexagons belong to the wall itself. Without support bars the wall is drawn just inside the
+glass, so it also hides the tunnels, which lie completely outside. Near a door the shader leaves out small
+panels one by one. Somebody outside gets only `dome_glass`, a reflection.
 
 Light and fog are global in Minecraft, but only one's own view matters: while the camera is in a dome,
 `ClientDomes` replaces them. Two small mixins are needed, because NeoForge offers the hooks only to the owner

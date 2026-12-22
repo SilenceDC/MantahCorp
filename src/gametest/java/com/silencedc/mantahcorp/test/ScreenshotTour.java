@@ -809,7 +809,7 @@ public final class ScreenshotTour {
             stand(-3, 0.2, 13, 178, -8);
             wait = 60;
         });
-        for (double z : new double[]{-12, -16}) {
+        for (double z : new double[]{-12, -19}) {
             add("walk to the hidden door", () -> true, () -> {
                 stand(0, 0.2, z, 180, 0);
                 wait = z < -14 ? 11 : 60;

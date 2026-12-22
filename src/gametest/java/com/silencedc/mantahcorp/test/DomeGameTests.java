@@ -65,7 +65,10 @@ public final class DomeGameTests {
                     helper.assertTrue(bars(helper) > 80, "only " + bars(helper) + " bars");
                     helper.assertTrue(leak(helper, dome(id)) == null, "open after the bars came");
                     DomeShape.Entrance tunnel = dome(id).tunnels().getFirst();
-                    for (int along = tunnel.from() + 1; along < tunnel.to(); along++) {
+                    for (int along = 0; along < tunnel.to(); along++) {
+                        if (along == tunnel.from()) {
+                            continue; // The door.
+                        }
                         helper.assertTrue(helper.getBlockState(MIDDLE.offset(tunnel.at(along, 0, 0))).isAir(), "the tunnel is blocked");
                     }
                     facility().domes().setSupports(id, false);
@@ -256,7 +259,7 @@ public final class DomeGameTests {
         for (DomeShape.Entrance e : dome.tunnels()) {
             int along = in.getX() * e.direction().getStepX() + in.getZ() * e.direction().getStepZ();
             int across = Math.abs(in.getX() * e.direction().getStepZ()) + Math.abs(in.getZ() * e.direction().getStepX());
-            if (along >= e.from() && across <= e.half() + 1 && in.getY() <= e.height()) {
+            if (along >= e.mouth() && across <= e.half() + 1 && in.getY() <= e.height()) {
                 return true;
             }
         }

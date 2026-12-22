@@ -111,7 +111,7 @@ final class DomeView {
             // Also while it opens for somebody else, or a truck would drive out of nothing.
             boolean moving = state.hasProperty(DoorBlock.PHASE) && state.getValue(DoorBlock.PHASE) == DoorPhase.OPEN;
             wasRevealed[i] = revealed[i];
-            revealed[i] = Mth.clamp(revealed[i] + (near < DOOR_NOTICED || moving ? 1 : -1) / REVEAL_TIME, 0, 1);
+            revealed[i] = Mth.clamp(revealed[i] + (near < DOOR_NOTICED || moving || dome.supports() ? 1 : -1) / REVEAL_TIME, 0, 1);
         }
     }
 
@@ -186,6 +186,14 @@ final class DomeView {
     boolean holds(ClientLevel level, Vec3 camera) {
         if (!dome.isIn(level)) {
             return false;
+        }
+        for (DomeShape.Entrance tunnel : dome.tunnels()) {
+            Vec3 in = dome.inward(camera);
+            double along = in.x * tunnel.direction().getStepX() + in.z * tunnel.direction().getStepZ();
+            double across = in.x * tunnel.direction().getStepZ() - in.z * tunnel.direction().getStepX();
+            if (along > tunnel.mouth() && along < tunnel.from() && Math.abs(across) < tunnel.half() + 0.5 && in.y >= 0 && in.y < tunnel.height()) {
+                return true; // In the niche before the door.
+            }
         }
         // Rooms below the floor are not part of the dome, but a valley in it is.
         double below = dome.dig() ? 2 : 24;

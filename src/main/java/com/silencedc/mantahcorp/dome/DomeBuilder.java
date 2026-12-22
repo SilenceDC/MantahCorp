@@ -355,7 +355,7 @@ public final class DomeBuilder {
     /** All tunnels at once, because a door has to be complete. False if a part is not loaded. */
     private boolean entrances() {
         for (Entrance entrance : dome.tunnels()) {
-            for (int end : new int[]{entrance.from(), entrance.to() + APPROACH}) {
+            for (int end : new int[]{entrance.mouth(), entrance.to() + APPROACH}) {
                 for (int across : new int[]{-entrance.half() - 1, entrance.half() + 1}) {
                     if (!level.isLoaded(center.offset(entrance.at(end, across, 0)))) {
                         return false;
@@ -374,14 +374,21 @@ public final class DomeBuilder {
         BlockState hazard = ModBlocks.BUILDING_BLOCKS.get(4).get().defaultBlockState();
         BlockState lamp = ModBlocks.BUILDING_BLOCKS.get(5).get().defaultBlockState();
         BlockState door = (e.gate() ? ModBlocks.CONTAINMENT_GATE : ModBlocks.SECURITY_DOOR).get().defaultBlockState();
-        for (int along = e.from(); along <= e.to() + APPROACH; along++) {
+        for (int along = e.mouth(); along <= e.to() + APPROACH; along++) {
             boolean outside = along > e.to();
+            boolean niche = along < e.from();
             boolean doorway = along == e.from() || along == e.to();
             for (int across = -e.half() - 1; across <= e.half() + 1; across++) {
                 boolean side = Math.abs(across) > e.half();
                 for (int up = -1; up <= e.height(); up++) {
-                    BlockPos pos = center.offset(e.at(along, across, up));
+                    BlockPos in = e.at(along, across, up);
+                    BlockPos pos = center.offset(in);
                     BlockState wanted;
+                    // The niche is cut into the wall, and gets walls of its own only behind it.
+                    boolean wallHere = side || up == e.height();
+                    if (niche && (up >= 0 ? wallHere && shape.contains(in.getX(), in.getY(), in.getZ()) : isSolid(pos))) {
+                        continue;
+                    }
                     if (outside) {
                         if (side || up < 0 || up >= e.height()) {
                             continue;
@@ -390,7 +397,7 @@ public final class DomeBuilder {
                     } else if (up < 0) {
                         wanted = doorway ? hazard : floor;
                     } else if (up == e.height()) {
-                        wanted = !doorway && Math.abs(across) == e.half() - 1 && (along - e.from()) % 3 == 1 ? lamp : wall;
+                        wanted = !doorway && !niche && Math.abs(across) == e.half() - 1 && (along - e.from()) % 3 == 1 ? lamp : wall;
                     } else if (side) {
                         wanted = up == e.height() / 2 ? banded : wall;
                     } else {
@@ -405,12 +412,16 @@ public final class DomeBuilder {
         }
     }
 
+    private boolean isSolid(BlockPos pos) {
+        return level.getBlockState(pos).isCollisionShapeFullBlock(level, pos);
+    }
+
     private static boolean isOurs(BlockState state) {
         return state.is(ModBlocks.DOME_FRAME.get()) || state.is(ModBlocks.DOME_GLASS.get());
     }
 
     private void removeTunnel(Entrance e) {
-        for (int along = e.from(); along <= e.to(); along++) {
+        for (int along = e.mouth(); along <= e.to(); along++) {
             for (int across = -e.half() - 1; across <= e.half() + 1; across++) {
                 for (int up = -1; up <= e.height(); up++) {
                     BlockPos pos = center.offset(e.at(along, across, up));

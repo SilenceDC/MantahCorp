@@ -24,7 +24,6 @@ uniform float Strike;
 uniform vec2 Scenery;
 uniform vec4 Entrance0; // Direction, half width and height.
 uniform vec4 Entrance1;
-uniform float Cover;     // Which hidden door this covers, or less than nothing for the dome itself.
 uniform vec2 Revealed;   // How far the panels in front of each door have opened.
 
 in vec3 spot;
@@ -166,8 +165,20 @@ bool doorway(vec4 entrance) {
     return entrance.z > 0.0 && along > 0.0 && abs(across) < entrance.z && spot.y > -1.6 && spot.y < entrance.w;
 }
 
+// Small panels in front of a hidden door. They open from the middle, one after the other.
+bool opened(vec4 entrance, float revealed) {
+    if (revealed <= 0.0 || !doorway(entrance)) {
+        return false;
+    }
+    vec2 at = vec2(dot(spot.xz, vec2(-entrance.y, entrance.x)), spot.y);
+    vec4 hex = hexagon(at / 0.9);
+    vec2 middle = at / 0.9 - hex.xy;
+    float from = length(middle * 0.9 - vec2(0.0, entrance.w * 0.45)) / length(vec2(entrance.z, entrance.w * 0.6));
+    return revealed >= 0.98 || min(from, 1.0) * 0.7 + hash(hex.zw * 7.0 + 3.0) * 0.25 < revealed;
+}
+
 void main() {
-    if (Cover < 0.0 && (doorway(Entrance0) || doorway(Entrance1))) {
+    if (opened(Entrance0, Revealed.x) || opened(Entrance1, Revealed.y)) {
         discard;
     }
     // Unrolled from the top of the dome, so the panels keep their size all the way down.
@@ -175,15 +186,6 @@ void main() {
     float reach = (Size.x + Size.y) * 0.5;
     vec2 flat2 = normalize(spot.xz + vec2(1e-5)) * (polar * reach + max(-spot.y, 0.0));
     float panel = max(3.5, reach / 7.0);
-    vec4 entrance = Cover > 0.5 ? Entrance1 : Entrance0;
-    float revealed = Cover > 0.5 ? Revealed.y : Revealed.x;
-    if (Cover >= 0.0) {
-        // Unrolled around the corners of the box, with smaller panels.
-        float along = dot(spot.xz, entrance.xy);
-        float across = dot(spot.xz, vec2(-entrance.y, entrance.x));
-        flat2 = vec2(across + sign(across) * along, spot.y + 0.37 * along * step(entrance.w - 0.01, spot.y));
-        panel = 1.6;
-    }
     vec4 hex = hexagon(flat2 / panel);
     vec2 middle = flat2 / panel - hex.xy;
     float edge = 0.5 - max(dot(abs(hex.xy), vec2(0.5, 0.8660254)), abs(hex.x));
@@ -196,15 +198,6 @@ void main() {
     }
     float side = clamp(0.5 + 0.5 * dot(middle * panel, vec2(0.86, 0.51)) / (reach * 1.5708), 0.0, 1.0);
     float start = side * 0.80 + own * 0.10;
-    if (Cover >= 0.0) {
-        // Opens from the middle of the door.
-        float from = length(vec2(dot(spot.xz, vec2(-entrance.y, entrance.x)), spot.y - entrance.w * 0.4)) / (entrance.z + entrance.w);
-        if (Revealed.x + Revealed.y > 0.0 && clamp(from, 0.0, 1.0) * 0.65 + own * 0.3 < revealed) {
-            discard;
-        }
-        side = 0.5;
-        start = 0.45 + own * 0.1;
-    }
     float turned = Change >= 0.999 ? 1.0 : smoothstep(start, start + 0.10, Change);
 
     vec3 dir = normalize(spot - CameraSpot);
@@ -224,12 +217,8 @@ void main() {
     // panels are at work, or around a hidden door that somebody comes near.
     float shown = smoothstep(0.0, 0.06, Change) * (1.0 - smoothstep(0.90, 1.0, Change));
     shown = max(shown, 1.0 - smoothstep(0.7, 1.0, Power));
-    if (Cover >= 0.0) {
-        shown = max(shown, smoothstep(0.0, 0.25, revealed));
-    } else {
-        shown = max(shown, Revealed.x * (1.0 - smoothstep(4.0, 9.0, beside(Entrance0))));
-        shown = max(shown, Revealed.y * (1.0 - smoothstep(4.0, 9.0, beside(Entrance1))));
-    }
+    shown = max(shown, Revealed.x * (1.0 - smoothstep(4.0, 9.0, beside(Entrance0))));
+    shown = max(shown, Revealed.y * (1.0 - smoothstep(4.0, 9.0, beside(Entrance1))));
     float light = dot(color, vec3(0.3, 0.6, 0.1));
     float width = 0.028 / panel + 0.8 * fwidth(edge);
     float seam = 1.0 - smoothstep(width * 0.6, width * 1.4, edge);

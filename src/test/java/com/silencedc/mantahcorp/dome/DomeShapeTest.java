@@ -49,10 +49,10 @@ class DomeShapeTest {
                     }
                     for (DomeShape.Entrance e : shape.entrances(kind, Direction.WEST)) {
                         String size = radius + "x" + height + " " + kind;
-                        assertTrue(e.from() > 1, size + ": the tunnel reaches the middle");
+                        assertTrue(e.mouth() > 1 && e.mouth() < e.from(), size + ": the tunnel reaches the middle");
                         assertTrue(e.to() - e.from() >= (e.gate() ? 11 : 5), size + ": too short");
-                        // The frame of the inner door is still inside, so the ceiling closes above the tunnel.
-                        assertTrue(shape.contains(e.from(), e.height(), e.half() + 1), size + ": a hole above the inner door");
+                        // The niche begins where the wall is still higher than it, so it always cuts through.
+                        assertTrue(shape.contains(e.mouth(), e.height(), e.half() + 1), size + ": the wall is in front of the niche");
                     }
                 }
             }
