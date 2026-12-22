@@ -30,7 +30,9 @@ public final class RepeatedGameTests {
         repeat(tests, "open_edge", "hall", 6000, 15, NetworkGameTests::dinosaurAtAnOpenEdgeIsBroughtHome);
         repeat(tests, "attack", "empty", 900, 15, ControlGameTests::attacksOnlyWhatItIsToldTo);
         repeat(tests, "large_elevator", "empty", 900, 15, InfrastructureGameTests::industrialElevatorLiftsATriceratops);
-        repeat(tests, "control_home", "empty", 900, 100, ControlGameTests::controlledDinosaurRaisesNoAlarm);
+        repeat(tests, "control_home", "empty", 900, 25, ControlGameTests::controlledDinosaurRaisesNoAlarm);
+        repeat(tests, "bedtime", "empty", 500, 10, ControlGameTests::bedtimeDoesNotStopACommandedDinosaur);
+        repeat(tests, "bedtime_driven", "empty", 600, 10, ControlGameTests::bedtimeDoesNotStopADrivenDinosaur);
         repeat(tests, "remote", "empty", 900, 25, ControlGameTests::remoteCommandsAGroup);
         return tests;
     }

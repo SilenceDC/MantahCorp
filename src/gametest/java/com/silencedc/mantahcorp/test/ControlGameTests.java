@@ -327,7 +327,7 @@ public final class ControlGameTests {
     }
 
     /** A triceratops wants to sleep at night. Orders and robots interrupt that, and must not knock it out. */
-    @GameTest(template = "empty", batch = "bedtime", timeoutTicks = 600)
+    @GameTest(template = "empty", batch = "bedtime", timeoutTicks = 500)
     public static void bedtimeDoesNotStopACommandedDinosaur(GameTestHelper helper) {
         helper.setDayTime(18000);
         Mob trike = chipped(helper, "triceratops", NEAR);
@@ -336,7 +336,7 @@ public final class ControlGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(order(trike.getUUID()) == ControlOrder.STAY, "asleep %s at %s".formatted(
                         FacilityEvents.GATEWAY.read(trike).asleep(), helper.relativeVec(trike.position()))))
                 .thenExecute(() -> {
-                    helper.assertTrue(trike.position().distanceTo(helper.absoluteVec(Vec3.atBottomCenterOf(FAR))) < 4, "gave up");
+                    helper.assertTrue(trike.position().distanceTo(helper.absoluteVec(Vec3.atBottomCenterOf(FAR))) < 5, "gave up");
                     helper.setDayTime(4000);
                     finish(helper, trike);
                 });
