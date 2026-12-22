@@ -12,7 +12,7 @@ class DomeShapeTest {
     @Test
     void everySizeIsClosed() {
         for (int radius : new int[]{8, 9, 13, 24, 40}) {
-            for (int height : new int[]{6, 11, 20, 45}) {
+            for (int height : new int[]{8, 11, 20, 45}) {
                 DomeShape shape = new DomeShape(radius, height);
                 String size = radius + "x" + height;
                 int blocks = 0;
@@ -51,7 +51,8 @@ class DomeShapeTest {
                         String size = radius + "x" + height + " " + kind;
                         assertTrue(e.mouth() > 1 && e.mouth() < e.from(), size + ": the tunnel reaches the middle");
                         assertTrue(e.to() - e.from() >= (e.gate() ? 11 : 5), size + ": too short");
-                        // The niche begins where the wall is still higher than it, so it always cuts through.
+                        // The door and its frame are lower than the straight part of the wall.
+                        assertTrue(e.height() < shape.wall(), size + ": the door reaches into the curve");
                         assertTrue(shape.contains(e.mouth(), e.height(), e.half() + 1), size + ": the wall is in front of the niche");
                     }
                 }

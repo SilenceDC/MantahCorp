@@ -111,6 +111,14 @@
       "values": [
         999.0
       ]
+    },
+    {
+      "name": "Wall",
+      "type": "float",
+      "count": 1,
+      "values": [
+        4.0
+      ]
     }
   ]
 }

@@ -25,6 +25,7 @@ import com.silencedc.mantahcorp.facility.Facility;
 import com.silencedc.mantahcorp.facility.FacilityEvents;
 import com.silencedc.mantahcorp.client.infrastructure.FloorScreen;
 import com.silencedc.mantahcorp.infrastructure.BuilderToolItem;
+import com.silencedc.mantahcorp.infrastructure.DoorBlockEntity;
 import com.silencedc.mantahcorp.infrastructure.DoorMode;
 import com.silencedc.mantahcorp.infrastructure.DoorRecord;
 import com.silencedc.mantahcorp.infrastructure.ElevatorCarEntity;
@@ -809,17 +810,22 @@ public final class ScreenshotTour {
             stand(-3, 0.2, 13, 178, -8);
             wait = 60;
         });
-        for (double z : new double[]{-12, -19}) {
-            add("walk to the hidden door", () -> true, () -> {
-                stand(0, 0.2, z, 180, 0);
-                wait = z < -14 ? 11 : 60;
-            });
-            add("photograph the hidden door", () -> true, () -> {
-                photograph(z < -14 ? "door_opening" : "door_hidden");
-                wait = 40;
-            });
-        }
-        add("photograph the found door", () -> true, () -> photograph("door_found"));
+        add("stand before the hidden door", () -> true, () -> {
+            stand(0, 0.2, -13, 180, 0);
+            wait = 60;
+        });
+        add("photograph the hidden door", () -> true, () -> {
+            photograph("door_hidden");
+            stand(0, 0.2, -20.5, 180, 0);
+            wait = 60;
+        });
+        add("photograph the outline", () -> true, () -> {
+            photograph("door_noticed");
+            BlockPos door = studio.offset(0, 1, -24);
+            minecraft().gameMode.useItemOn(minecraft().player, InteractionHand.MAIN_HAND, new BlockHitResult(door.getCenter(), Direction.SOUTH, door, false));
+        });
+        add("photograph the opening door", () -> slid() > 0.3, () -> photograph("door_opening"));
+        add("photograph the open door", () -> slid() >= 1, () -> photograph("door_found"));
         add("walk to the large door", () -> true, () -> {
             stand(-3, 0.2, 16, -25, 0);
             wait = 60;
@@ -922,6 +928,11 @@ public final class ScreenshotTour {
             photograph("dome_" + name);
             MantahCorp.LOGGER.info("Screenshot tour: {} fps in the {} dome", minecraft().getFps(), name);
         });
+    }
+
+    /** How far the small door of the dome has opened. */
+    private static float slid() {
+        return minecraft().level.getBlockEntity(studio.offset(-1, 0, -24)) instanceof DoorBlockEntity door ? door.apart(1) : 0;
     }
 
     /** A place counted from the studio. */

@@ -1,6 +1,7 @@
 package com.silencedc.mantahcorp.test;
 
 import com.silencedc.mantahcorp.MantahCorp;
+import com.silencedc.mantahcorp.access.AccessLevel;
 import com.silencedc.mantahcorp.containment.ContainmentArea;
 import com.silencedc.mantahcorp.dome.Climate;
 import com.silencedc.mantahcorp.dome.ClimatePreset;
@@ -24,6 +25,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
@@ -31,6 +33,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -100,7 +103,7 @@ public final class DomeGameTests {
     /** Everything from phases 6 to 8 together: a truck brings a sleeping dinosaur into a dome through its airlock. */
     @GameTest(template = "site", batch = "dome_truck", timeoutTicks = 6000, skyAccess = true)
     public static void transporterBringsADinosaurIntoADome(GameTestHelper helper) {
-        UUID id = build(helper, "Home", MIDDLE, new DomeShape(17, 14), DomeEntrances.LARGE, false);
+        UUID id = build(helper, "Home", MIDDLE, new DomeShape(17, 16), DomeEntrances.LARGE, false);
         TransporterEntity truck = helper.spawn(ModEntities.TRANSPORTER.get(), new BlockPos(60, 2, 32));
         BradEntity driver = helper.spawn(ModEntities.BRAD.get(), new BlockPos(60, 2, 28));
         driver.drive(truck);
@@ -122,6 +125,34 @@ public final class DomeGameTests {
                     helper.assertTrue(dome(id).contains(raptor.position(), 1), "not in the dome: " + helper.relativeVec(raptor.position()));
                     helper.assertTrue(dome(id).doors().stream().filter(facility().doors()::isPassable).count() < 2, "both doors of the airlock are open");
                 })
+                .thenExecute(() -> BatchCleanup.reset(helper.getLevel()))
+                .thenSucceed();
+    }
+
+    /** From inside, the door is a piece of sky until a hand is put on it. From the tunnel it is a door. */
+    @GameTest(template = "site", batch = "dome_door", timeoutTicks = 1200, skyAccess = true)
+    public static void hiddenDoorOpensWhenTouched(GameTestHelper helper) {
+        DomeShape shape = new DomeShape(10, 8);
+        UUID id = build(helper, "Touch", MIDDLE, shape, DomeEntrances.PEOPLE, false);
+        ServerPlayer staff = PlayerGameTests.player(helper, AccessLevel.STAFF);
+        staff.setInvulnerable(true);
+        BlockPos door = MIDDLE.offset(10, 1, 0);
+        helper.startSequence()
+                .thenWaitUntil(() -> ready(helper, id))
+                .thenExecute(() -> staff.moveTo(helper.absoluteVec(new Vec3(28.5, 2, 20.5))))
+                .thenIdle(50)
+                .thenExecute(() -> {
+                    UUID inner = facility().doors().at(helper.getLevel(), helper.absolutePos(door)).orElseThrow().id();
+                    helper.assertTrue(!facility().doors().isOpen(inner), "opened by itself");
+                    BlockPos at = helper.absolutePos(door);
+                    helper.getBlockState(door).useWithoutItem(helper.getLevel(), staff, new BlockHitResult(at.getCenter(), Direction.WEST, at, false));
+                })
+                .thenWaitUntil(() -> helper.assertTrue(helper.getBlockState(door).getCollisionShape(helper.getLevel(), helper.absolutePos(door)).isEmpty(), "does not open"))
+                .thenExecute(() -> staff.moveTo(helper.absoluteVec(new Vec3(26.5, 2, 20.5))))
+                .thenWaitUntil(() -> helper.assertTrue(!facility().doors().isOpen(dome(id).doors().getFirst()), "stays open"))
+                .thenExecute(() -> staff.moveTo(helper.absoluteVec(new Vec3(32.5, 2, 20.5))))
+                .thenWaitUntil(() -> helper.assertTrue(facility().doors().isOpen(dome(id).doors().getFirst()), "does not open from the tunnel"))
+                .thenExecute(() -> PlayerGameTests.leave(helper, staff))
                 .thenExecute(() -> BatchCleanup.reset(helper.getLevel()))
                 .thenSucceed();
     }
@@ -161,7 +192,7 @@ public final class DomeGameTests {
         fill(helper, new BlockPos(4, 2, 4), new BlockPos(36, 15, 36), Blocks.STONE);
         fill(helper, new BlockPos(14, 7, 8), new BlockPos(26, 8, 14), Blocks.WATER);
         fill(helper, new BlockPos(18, 13, 18), new BlockPos(22, 14, 22), Blocks.SAND);
-        DomeShape shape = new DomeShape(9, 7);
+        DomeShape shape = new DomeShape(9, 8);
         UUID id = build(helper, "Deep", MIDDLE, shape, DomeEntrances.PEOPLE, true);
         helper.startSequence()
                 .thenWaitUntil(() -> ready(helper, id))
@@ -188,10 +219,10 @@ public final class DomeGameTests {
     @GameTest(template = "site", batch = "dome_climate", timeoutTicks = 200, skyAccess = true)
     public static void everyDomeHasItsOwnClimate(GameTestHelper helper) {
         Domes domes = facility().domes();
-        UUID hot = build(helper, "Hot", new BlockPos(12, 2, 12), new DomeShape(8, 6), DomeEntrances.PEOPLE, false);
-        UUID cold = build(helper, "Cold", new BlockPos(50, 2, 12), new DomeShape(8, 6), DomeEntrances.PEOPLE, false);
-        helper.assertTrue(plan(helper, "Third", new BlockPos(20, 2, 12), new DomeShape(8, 6), DomeEntrances.PEOPLE) == Domes.Plan.OVERLAPS, "built into another dome");
-        helper.assertTrue(plan(helper, "hot", new BlockPos(30, 2, 34), new DomeShape(8, 6), DomeEntrances.PEOPLE) == Domes.Plan.NAME_TAKEN, "same name twice");
+        UUID hot = build(helper, "Hot", new BlockPos(12, 2, 12), new DomeShape(8, 8), DomeEntrances.PEOPLE, false);
+        UUID cold = build(helper, "Cold", new BlockPos(50, 2, 12), new DomeShape(8, 8), DomeEntrances.PEOPLE, false);
+        helper.assertTrue(plan(helper, "Third", new BlockPos(20, 2, 12), new DomeShape(8, 8), DomeEntrances.PEOPLE) == Domes.Plan.OVERLAPS, "built into another dome");
+        helper.assertTrue(plan(helper, "hot", new BlockPos(30, 2, 34), new DomeShape(8, 8), DomeEntrances.PEOPLE) == Domes.Plan.NAME_TAKEN, "same name twice");
         helper.assertTrue(plan(helper, "Small", new BlockPos(30, 2, 34), new DomeShape(10, 8), DomeEntrances.LARGE) == Domes.Plan.TOO_SMALL, "a gate larger than the dome");
 
         domes.setClimate(hot, dome(hot).climate().with(ClimatePreset.DESERT).with(DomeWeather.SANDSTORM), "Tester");

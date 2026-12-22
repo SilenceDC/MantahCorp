@@ -196,8 +196,8 @@ same bolt without a packet.
 and before the world, and it fills the depth buffer. So nothing
 beyond is drawn at all. The shader looks from the camera through each point, which makes the landscape
 endless; the hexagons belong to the wall itself. Without support bars the wall is drawn just inside the
-glass, so it also hides the tunnels, which lie completely outside. Near a door the shader leaves out small
-panels one by one. Somebody outside gets only `dome_glass`, a reflection.
+glass, so it also hides the tunnels, which lie completely outside. The inner door stands in the
+straight part of the wall, and the shader leaves out exactly what its leaves have uncovered. Somebody outside gets only `dome_glass`, a reflection.
 
 Light and fog are global in Minecraft, but only one's own view matters: while the camera is in a dome,
 `ClientDomes` replaces them. Two small mixins are needed, because NeoForge offers the hooks only to the owner

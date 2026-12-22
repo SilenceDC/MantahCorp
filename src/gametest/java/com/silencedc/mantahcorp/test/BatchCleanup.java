@@ -147,6 +147,11 @@ public final class BatchCleanup {
         reset(level);
     }
 
+    @AfterBatch(batch = "dome_door")
+    public static void afterDomeDoor(ServerLevel level) {
+        reset(level);
+    }
+
     @AfterBatch(batch = "dome_nature")
     public static void afterDomeNature(ServerLevel level) {
         reset(level);

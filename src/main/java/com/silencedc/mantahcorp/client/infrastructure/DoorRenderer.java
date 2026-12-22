@@ -40,7 +40,6 @@ public final class DoorRenderer implements BlockEntityRenderer<DoorBlockEntity> 
     private static final int AMBER = 0xFFFFB020;
     private static final int WHITE = 0xFFFFFFFF;
     /** The lock is released during this part of the way, before the leaves move. */
-    private static final float UNLOCKING = 0.25F;
 
     private record Size(DoorKind kind, int width, int height) {}
 
@@ -54,9 +53,8 @@ public final class DoorRenderer implements BlockEntityRenderer<DoorBlockEntity> 
         int height = door.height();
         float leaf = width == 1 ? 1 : width / 2F;
         float progress = door.progress(partialTick);
-        float sliding = Mth.clamp((progress - UNLOCKING) / (1 - UNLOCKING), 0, 1);
-        float shift = leaf * sliding * sliding * (3 - 2 * sliding);
-        float sunk = 1 - 0.35F * Mth.clamp(progress / UNLOCKING, 0, 1);
+        float shift = leaf * door.apart(partialTick);
+        float sunk = 1 - 0.35F * Mth.clamp(progress / DoorBlockEntity.UNLOCKING, 0, 1);
         int lamp = door.isMoving() ? AMBER : door.isLocked() ? RED : GREEN;
         DoorMesh mesh = meshes.computeIfAbsent(new Size(door.kind(), width, height), size -> new DoorMesh(size.kind, leaf, height));
 

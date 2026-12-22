@@ -3,6 +3,7 @@
 // Light on the outside of a biome dome.
 
 uniform vec3 Size;
+uniform float Wall;
 uniform vec3 CameraSpot;
 uniform vec3 Shine; // The color of the real sky.
 uniform float Top;  // How far it has been built.
@@ -20,7 +21,7 @@ bool doorway(vec4 entrance) {
 }
 
 void main() {
-    vec3 out_ = normalize(vec3(spot.x, max(spot.y, 0.0) * Size.x * Size.x / (Size.y * Size.y), spot.z));
+    vec3 out_ = normalize(vec3(spot.x, max(spot.y - Wall, 0.0) * Size.x * Size.x / (Size.y * Size.y), spot.z));
     vec3 dir = normalize(spot - CameraSpot);
     float facing = -dot(out_, dir);
     if (facing <= 0.0 || spot.y < 0.0 || spot.y > Top || doorway(Entrance0) || doorway(Entrance1)) {

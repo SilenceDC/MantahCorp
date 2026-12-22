@@ -3,13 +3,11 @@ package com.silencedc.mantahcorp.client.dome;
 import com.silencedc.mantahcorp.dome.Climate;
 import com.silencedc.mantahcorp.dome.DomeRecord;
 import com.silencedc.mantahcorp.dome.DomeShape;
-import com.silencedc.mantahcorp.infrastructure.DoorBlock;
-import com.silencedc.mantahcorp.infrastructure.DoorPhase;
+import com.silencedc.mantahcorp.infrastructure.DoorBlockEntity;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
@@ -28,7 +26,7 @@ final class DomeView {
     private static final int FLASH = 9;
     /** Blocks from a hidden door at which it gives itself away. */
     private static final double DOOR_NOTICED = 6;
-    private static final float REVEAL_TIME = 22;
+    private static final float NOTICE_TIME = 15;
 
     private DomeRecord dome;
     private Climate before;
@@ -39,9 +37,9 @@ final class DomeView {
     /** Time of day, from 0 to 1. */
     private float clock = -1;
     private float oldClock;
-    /** How far the panels in front of each hidden door have opened. */
-    private final float[] revealed = {1, 1};
-    private final float[] wasRevealed = {1, 1};
+    /** How clearly the seams around each hidden door show. */
+    private final float[] noticed = new float[2];
+    private final float[] wasNoticed = new float[2];
     private long strikeWindow;
     private long strikeAt = Long.MIN_VALUE / 2;
     private int strikes;
@@ -71,20 +69,20 @@ final class DomeView {
         return dome.sky() && dome.stands();
     }
 
-    /** The sky has been there all along, and the door one came through is still open to see. */
+    /** The sky has been there all along. */
     void enter() {
         power = isOn() ? 1 : 0;
         oldPower = power;
         clock = -1;
         change = 1;
         oldChange = 1;
-        Arrays.fill(revealed, 1);
-        Arrays.fill(wasRevealed, 1);
+        Arrays.fill(noticed, 0);
+        Arrays.fill(wasNoticed, 0);
     }
 
     /** Returns true if a bolt strikes this very tick. */
     boolean tick(ClientLevel level, Vec3 camera) {
-        revealDoors(level, camera);
+        noticeDoors(camera);
         oldPower = power;
         oldChange = change;
         power = Mth.clamp(power + (isOn() ? 1 : -1) / POWER_TIME, 0, 1);
@@ -101,22 +99,32 @@ final class DomeView {
         return thunder(level.getGameTime());
     }
 
-    private void revealDoors(ClientLevel level, Vec3 camera) {
+    /** Seams appear around a hidden door when one comes near, but it opens only when it is touched. */
+    private void noticeDoors(Vec3 camera) {
         List<DomeShape.Entrance> tunnels = dome.tunnels();
         for (int i = 0; i < tunnels.size(); i++) {
             DomeShape.Entrance tunnel = tunnels.get(i);
             BlockPos door = dome.center().offset(tunnel.at(tunnel.from(), 0, 0));
             double near = door.getBottomCenter().subtract(camera).horizontalDistance() - tunnel.half();
-            BlockState state = level.getBlockState(door);
-            // Also while it opens for somebody else, or a truck would drive out of nothing.
-            boolean moving = state.hasProperty(DoorBlock.PHASE) && state.getValue(DoorBlock.PHASE) == DoorPhase.OPEN;
-            wasRevealed[i] = revealed[i];
-            revealed[i] = Mth.clamp(revealed[i] + (near < DOOR_NOTICED || moving || dome.supports() ? 1 : -1) / REVEAL_TIME, 0, 1);
+            wasNoticed[i] = noticed[i];
+            noticed[i] = Mth.clamp(noticed[i] + (near < DOOR_NOTICED ? 1 : -1) / NOTICE_TIME, 0, 1);
         }
     }
 
-    float revealed(int tunnel, float partialTick) {
-        return Mth.lerp(partialTick, wasRevealed[tunnel], revealed[tunnel]);
+    float noticed(int tunnel, float partialTick) {
+        return Mth.lerp(partialTick, wasNoticed[tunnel], noticed[tunnel]);
+    }
+
+    /** How far the leaves of the inner door are apart. The sky in front of them moves along. */
+    float opened(ClientLevel level, int tunnel, float partialTick) {
+        List<DomeShape.Entrance> tunnels = dome.tunnels();
+        if (tunnel >= tunnels.size() || dome.supports()) {
+            return 1;
+        }
+        DomeShape.Entrance e = tunnels.get(tunnel);
+        BlockPos corner = dome.center().offset(BlockPos.min(e.at(e.from(), -e.half(), 0), e.at(e.from(), e.half(), 0)));
+        // Without a door, for example because somebody took it out, the way is open.
+        return level.getBlockEntity(corner) instanceof DoorBlockEntity door ? door.apart(partialTick) : 1;
     }
 
     private boolean thunder(long now) {

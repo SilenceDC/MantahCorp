@@ -184,7 +184,7 @@
   "message.mantahcorp.dome.removing": "This dome is being taken down",
   "message.mantahcorp.dome.started": "Construction has started",
   "message.mantahcorp.dome.too_large": "That is too large",
-  "message.mantahcorp.dome.too_small": "Large entrances need a radius of 16 and a height of 12",
+  "message.mantahcorp.dome.too_small": "Large entrances need a radius of 16 and a height of 16",
   "message.mantahcorp.door.airlock_busy": "The other door of the airlock has to close first",
   "message.mantahcorp.door.blank": "This panel controls nothing yet. Connect it with a Builder's Tool",
   "message.mantahcorp.door.closing": "%s closes",

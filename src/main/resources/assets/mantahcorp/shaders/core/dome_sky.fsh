@@ -24,7 +24,9 @@ uniform float Strike;
 uniform vec2 Scenery;
 uniform vec4 Entrance0; // Direction, half width and height.
 uniform vec4 Entrance1;
-uniform vec2 Revealed;   // How far the panels in front of each door have opened.
+uniform float Wall;      // Height of the straight part of the dome.
+uniform vec2 Opened;     // How far the leaves of each hidden door are apart.
+uniform vec2 Noticed;    // How close the camera is to each hidden door.
 
 in vec3 spot;
 
@@ -165,26 +167,32 @@ bool doorway(vec4 entrance) {
     return entrance.z > 0.0 && along > 0.0 && abs(across) < entrance.z && spot.y > -1.6 && spot.y < entrance.w;
 }
 
-// Small panels in front of a hidden door. They open from the middle, one after the other.
-bool opened(vec4 entrance, float revealed) {
-    if (revealed <= 0.0 || !doorway(entrance)) {
-        return false;
+// The leaves of a hidden door carry the sky with them as they slide into the wall.
+bool gone(vec4 entrance, float opened) {
+    return doorway(entrance) && abs(dot(spot.xz, vec2(-entrance.y, entrance.x))) < entrance.z * opened;
+}
+
+// The outline of a hidden door, and the edges of its leaves while they move.
+float outline(vec4 entrance, float opened, float noticed) {
+    float along = dot(spot.xz, entrance.xy);
+    float across = abs(dot(spot.xz, vec2(-entrance.y, entrance.x)));
+    if (entrance.z <= 0.0 || along <= 0.0 || across > entrance.z + 0.1 || spot.y > entrance.w + 0.1 || spot.y < -0.1) {
+        return 0.0;
     }
-    vec2 at = vec2(dot(spot.xz, vec2(-entrance.y, entrance.x)), spot.y);
-    vec4 hex = hexagon(at / 0.9);
-    vec2 middle = at / 0.9 - hex.xy;
-    float from = length(middle * 0.9 - vec2(0.0, entrance.w * 0.45)) / length(vec2(entrance.z, entrance.w * 0.6));
-    return revealed >= 0.98 || min(from, 1.0) * 0.7 + hash(hex.zw * 7.0 + 3.0) * 0.25 < revealed;
+    float frame = min(abs(across - entrance.z), abs(spot.y - entrance.w));
+    float leaf = across - entrance.z * opened;
+    float line = noticed * (1.0 - smoothstep(0.02, 0.05, min(frame, leaf)));
+    return opened > 0.0 && opened < 1.0 ? max(line, 1.0 - smoothstep(0.03, 0.09, leaf)) : line;
 }
 
 void main() {
-    if (opened(Entrance0, Revealed.x) || opened(Entrance1, Revealed.y)) {
+    if (gone(Entrance0, Opened.x) || gone(Entrance1, Opened.y)) {
         discard;
     }
     // Unrolled from the top of the dome, so the panels keep their size all the way down.
-    float polar = atan(length(spot.xz) / Size.x, max(spot.y, 0.0) / Size.y);
+    float polar = atan(length(spot.xz) / Size.x, max(spot.y - Wall, 0.0) / Size.y);
     float reach = (Size.x + Size.y) * 0.5;
-    vec2 flat2 = normalize(spot.xz + vec2(1e-5)) * (polar * reach + max(-spot.y, 0.0));
+    vec2 flat2 = normalize(spot.xz + vec2(1e-5)) * (polar * reach + max(Wall - spot.y, 0.0));
     float panel = max(3.5, reach / 7.0);
     vec4 hex = hexagon(flat2 / panel);
     vec2 middle = flat2 / panel - hex.xy;
@@ -217,8 +225,8 @@ void main() {
     // panels are at work, or around a hidden door that somebody comes near.
     float shown = smoothstep(0.0, 0.06, Change) * (1.0 - smoothstep(0.90, 1.0, Change));
     shown = max(shown, 1.0 - smoothstep(0.7, 1.0, Power));
-    shown = max(shown, Revealed.x * (1.0 - smoothstep(4.0, 9.0, beside(Entrance0))));
-    shown = max(shown, Revealed.y * (1.0 - smoothstep(4.0, 9.0, beside(Entrance1))));
+    shown = max(shown, Noticed.x * (1.0 - smoothstep(4.0, 9.0, beside(Entrance0))));
+    shown = max(shown, Noticed.y * (1.0 - smoothstep(4.0, 9.0, beside(Entrance1))));
     float light = dot(color, vec3(0.3, 0.6, 0.1));
     float width = 0.028 / panel + 0.8 * fwidth(edge);
     float seam = 1.0 - smoothstep(width * 0.6, width * 1.4, edge);
@@ -226,6 +234,8 @@ void main() {
     color = mix(color, color + vec3(0.10, 0.12, 0.13) * (0.35 + light), shown * seam * 0.5 * (1.0 - 0.9 * smoothstep(0.4, 0.85, thick)));
     color *= 1.0 + (0.03 * own - 0.015) * shown;
     color *= 1.0 - 0.022 * shown * step(0.5, fract(gl_FragCoord.y / 3.0));
+    float drawn = max(outline(Entrance0, Opened.x, Noticed.x), outline(Entrance1, Opened.y, Noticed.y));
+    color = mix(color, vec3(0.62, 0.95, 1.0) * (0.35 + light), drawn * 0.6);
     float turning = 4.0 * turned * (1.0 - turned);
     color = mix(color, color * 0.35, turning * 0.8);
     color += vec3(0.25, 0.75, 0.85) * turning * (0.12 + 0.6 * seam);

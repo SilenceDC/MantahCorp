@@ -15,6 +15,7 @@ import com.silencedc.mantahcorp.network.DomePayloads;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
@@ -223,6 +224,12 @@ public final class Domes {
         Optional<DoorRecord> door = facility.doors().at(level, low);
         door.ifPresent(d -> facility.doors().rename(d.id(), dome.name() + (entrance.gate() ? " large " : " ") + place + " door"));
         return door.map(DoorRecord::id);
+    }
+
+    /** True if this door looks like a piece of sky from where somebody stands. Then it waits to be touched. */
+    public boolean isHidden(UUID door, Entity viewer) {
+        return data.domes().stream().anyMatch(dome -> dome.doors().contains(door) && dome.sky() && !dome.supports()
+                && dome.isIn(viewer.level()) && dome.contains(viewer.position(), DomeShape.MAX_HEIGHT));
     }
 
     // --- Climate ---

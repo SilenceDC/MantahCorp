@@ -82,7 +82,7 @@ Version 0.9.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (
 | Underground domes dig their own room and hold back water and sand | In-game test in solid stone; light and sky inspected in game |
 | Airlocks of a dome, up to a transporter bringing a sleeping dinosaur in | In-game test with a velociraptor |
 | Support bars of a dome, put in and taken out at any time; off unless asked for | In-game test |
-| Hidden doors: the airlock cannot be told from the landscape until one comes near or it opens, then its panels fold away | Inspected in game |
+| Hidden doors: nothing to see from a distance, a thin outline up close. They open at a touch, and by themselves for robots; the sky slides aside with the leaves | Inspected in game; the touch in an in-game test with a simulated player |
 | Hexagons show only while the climate changes and around a hidden door | Inspected in game |
 | Taking a dome down again | In-game test, dedicated server test |
 | A dome is also a containment area with the same name | In-game test |
@@ -149,7 +149,7 @@ Version 0.9.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (
 - One facility per world.
 - Containment areas are boxes, also those of domes, so the corners outside the glass count as inside.
 - A climate changes what one sees and hears, not the blocks: grass stays grass in a desert, and nothing freezes or catches fire. Dinosaurs sleep by the clock of the world, not that of the dome.
-- Domes have a radius of 8 to 128 blocks and a height of 6 to 128, underground up to 48. Large entrances need a radius of 16 and a height of 12.
+- Domes have a radius of 8 to 128 blocks and a height of 8 to 128, underground up to 48. Large entrances need a radius of 16 and a height of 16.
 - A dome is built only while its chunks are loaded. Large ones need a player near the middle and enough view distance.
 - Where the wall of a dome meets a hill, the hill becomes part of the wall and can be seen through the glass.
 - Building a dome costs no materials.

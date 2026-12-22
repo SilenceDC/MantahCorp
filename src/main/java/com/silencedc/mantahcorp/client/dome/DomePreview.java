@@ -60,17 +60,22 @@ final class DomePreview {
         float green = o.fits ? 0.92F : 0.45F;
         float blue = o.fits ? 1 : 0.4F;
         double r = o.shape.radius() + 0.5;
-        double h = o.shape.height() + 0.5;
+        double h = o.shape.height() - o.shape.wall() + 0.5;
+        double wall = o.shape.wall();
         int steps = 48;
         for (int ring = 0; ring < 4; ring++) {
             double up = Math.PI / 2 * ring / 4;
             for (int i = 0; i < steps; i++) {
-                line(poses, lines, point(r, h, i, steps, up), point(r, h, i + 1, steps, up), red, green, blue);
+                line(poses, lines, point(r, h, wall, i, steps, up), point(r, h, wall, i + 1, steps, up), red, green, blue);
             }
         }
+        for (int i = 0; i < steps; i++) {
+            line(poses, lines, point(r, h, 0, i, steps, 0), point(r, h, 0, i + 1, steps, 0), red, green, blue);
+        }
         for (int rib = 0; rib < 16; rib++) {
+            line(poses, lines, point(r, h, 0, rib, 16, 0), point(r, h, wall, rib, 16, 0), red, green, blue);
             for (int i = 0; i < 12; i++) {
-                line(poses, lines, point(r, h, rib, 16, Math.PI / 2 * i / 12), point(r, h, rib, 16, Math.PI / 2 * (i + 1) / 12), red, green, blue);
+                line(poses, lines, point(r, h, wall, rib, 16, Math.PI / 2 * i / 12), point(r, h, wall, rib, 16, Math.PI / 2 * (i + 1) / 12), red, green, blue);
             }
         }
         if (o.fits) {
@@ -84,9 +89,9 @@ final class DomePreview {
         poses.popPose();
     }
 
-    private static Vec3 point(double r, double h, int i, int steps, double up) {
+    private static Vec3 point(double r, double h, double wall, int i, int steps, double up) {
         double around = Math.PI * 2 * i / steps;
-        return new Vec3(Math.cos(around) * Math.cos(up) * r, Math.sin(up) * h, Math.sin(around) * Math.cos(up) * r);
+        return new Vec3(Math.cos(around) * Math.cos(up) * r, wall + Math.sin(up) * h, Math.sin(around) * Math.cos(up) * r);
     }
 
     private static void line(PoseStack poses, VertexConsumer lines, Vec3 a, Vec3 b, float red, float green, float blue) {

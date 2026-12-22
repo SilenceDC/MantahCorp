@@ -260,12 +260,29 @@
       ]
     },
     {
-      "name": "Revealed",
+      "name": "Wall",
+      "type": "float",
+      "count": 1,
+      "values": [
+        4.0
+      ]
+    },
+    {
+      "name": "Opened",
       "type": "float",
       "count": 2,
       "values": [
         1.0,
         1.0
+      ]
+    },
+    {
+      "name": "Noticed",
+      "type": "float",
+      "count": 2,
+      "values": [
+        0.0,
+        0.0
       ]
     }
   ]

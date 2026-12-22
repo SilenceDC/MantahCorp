@@ -34,9 +34,9 @@ public final class DomeSky {
     /** How far behind the glass the panels are if there are bars to see in front of them. Closer than {@link DomeShape#GAP}, the room dug for them. */
     private static final float BEHIND_BARS = 2;
     /** Without bars they are just in front of the wall, so they hide the tunnels behind it. */
-    private static final float BEFORE_WALL = -0.95F;
+    private static final float BEFORE_WALL = -1.1F;
     /** They always keep this distance from the camera. One cannot tell, because they show what is far away. */
-    private static final float FROM_CAMERA = 0.6F;
+    private static final float FROM_CAMERA = 0.15F;
     private static final int AROUND = 96;
     private static final int UPWARD = 24;
     private static final float[] CLOUD_LAYERS = {0.60F, 0.63F, 0.66F, 0.69F};
@@ -68,8 +68,8 @@ public final class DomeSky {
         DomeRecord dome = view.dome();
         Vec3 camera = event.getCamera().getPosition();
         float r = dome.shape().radius() + 0.5F;
-        float h = dome.shape().height() + 0.5F;
-        float behind = dome.supports() ? BEHIND_BARS : behind(dome.inward(camera), r, h);
+        float h = dome.shape().height() - dome.shape().wall() + 0.5F;
+        float behind = dome.supports() ? BEHIND_BARS : behind(dome.inward(camera).subtract(0, dome.shape().wall(), 0), r, h);
         Vector3f size = new Vector3f(r + behind, h + behind, r + behind);
         ShaderInstance shader = skyShader;
         shared(shader, view, level, camera, partialTick);
@@ -88,8 +88,10 @@ public final class DomeSky {
         RenderSystem.depthMask(true);
         RenderSystem.disableBlend();
         RenderSystem.disableCull();
-        shader.safeGetUniform("Revealed").set(view.revealed(0, partialTick), view.revealed(1, partialTick));
-        draw(shell, shader, dome, camera, new Vector3f(), size, event);
+        shader.safeGetUniform("Opened").set(view.opened(level, 0, partialTick), view.opened(level, 1, partialTick));
+        shader.safeGetUniform("Noticed").set(view.noticed(0, partialTick), view.noticed(1, partialTick));
+        shader.safeGetUniform("Wall").set((float) dome.shape().wall());
+        draw(shell, shader, dome, camera, 0, new Vector3f(1, 1, 1), event);
         RenderSystem.enableCull();
     }
 
@@ -110,7 +112,8 @@ public final class DomeSky {
         }
         buildMeshes();
         ShaderInstance shader = glassShader;
-        Vector3f size = new Vector3f(radius + 1.4F, dome.shape().height() + 1.4F, radius + 1.4F);
+        Vector3f size = new Vector3f(radius + 1.4F, dome.shape().height() - dome.shape().wall() + 1.4F, radius + 1.4F);
+        shader.safeGetUniform("Wall").set((float) dome.shape().wall());
         set(shader, "Size", size);
         shader.safeGetUniform("Top").set(DomeBuilder.builtHeight(dome) + 1.5F);
         Vec3 in = dome.inward(camera);
@@ -123,7 +126,7 @@ public final class DomeSky {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableCull();
-        draw(shell, shader, dome, camera, new Vector3f(), size, event);
+        draw(shell, shader, dome, camera, 0, new Vector3f(1, 1, 1), event);
         RenderSystem.enableCull();
         RenderSystem.disableBlend();
         RenderSystem.depthMask(true);
@@ -142,7 +145,7 @@ public final class DomeSky {
         for (int i = 0; i < 2; i++) {
             if (i < tunnels.size()) {
                 DomeShape.Entrance e = tunnels.get(i);
-                shader.safeGetUniform("Entrance" + i).set((float) e.direction().getStepX(), (float) e.direction().getStepZ(), e.half() + 0.65F, e.height() + 0.25F);
+                shader.safeGetUniform("Entrance" + i).set((float) e.direction().getStepX(), (float) e.direction().getStepZ(), e.half() + 0.5F, (float) e.height());
             } else {
                 shader.safeGetUniform("Entrance" + i).set(0F, 0F, 0F, 0F);
             }
@@ -174,7 +177,7 @@ public final class DomeSky {
             Vector3f size = new Vector3f(reach, 1, reach);
             set(shader, "Size", size);
             shader.safeGetUniform("Layer").set(layer / (CLOUD_LAYERS.length - 1F));
-            draw(disc, shader, dome, camera, new Vector3f(0, y, 0), size, event);
+            draw(disc, shader, dome, camera, y, size, event);
         }
         RenderSystem.enableCull();
         RenderSystem.defaultBlendFunc();
@@ -213,9 +216,9 @@ public final class DomeSky {
         shader.safeGetUniform(name).set(value.x, value.y, value.z);
     }
 
-    private static void draw(VertexBuffer mesh, ShaderInstance shader, DomeRecord dome, Vec3 camera, Vector3f offset, Vector3f size, RenderLevelStageEvent event) {
+    private static void draw(VertexBuffer mesh, ShaderInstance shader, DomeRecord dome, Vec3 camera, float up, Vector3f size, RenderLevelStageEvent event) {
         Matrix4f place = new Matrix4f(event.getModelViewMatrix())
-                .translate((float) (dome.center().getX() + 0.5 + offset.x - camera.x), (float) (dome.center().getY() + offset.y - camera.y), (float) (dome.center().getZ() + 0.5 + offset.z - camera.z))
+                .translate((float) (dome.center().getX() + 0.5 - camera.x), (float) (dome.center().getY() + up - camera.y), (float) (dome.center().getZ() + 0.5 - camera.z))
                 .scale(size.x, size.y, size.z);
         RenderSystem.setShaderColor(1, 1, 1, 1);
         mesh.bind();
@@ -225,7 +228,7 @@ public final class DomeSky {
 
     // --- Shapes, one block large ---
 
-    /** Half a ball on a pipe. The pipe hides the world where the ground is lower than the floor. */
+    /** Half a ball on a pipe. The shader makes the pipe as long as the wall, and a good bit longer downward for low ground. */
     private static VertexBuffer buildShell() {
         BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION);
         for (int i = 0; i < AROUND; i++) {
