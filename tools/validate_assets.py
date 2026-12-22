@@ -49,7 +49,7 @@ for text in sources.values():
 
 # Every block has states, drops, an item and a name, and its states point at real models.
 for text in sources.values():
-    for name in re.findall(r'BLOCKS\.register\w*\("(\w+)"', text):
+    for name in re.findall(r'(?:BLOCKS\.register\w*|= station)\("(\w+)"', text):
         states = documents.get(ASSETS / f"blockstates/{name}.json", {}).get("variants", {})
         check(states, f"block {name}: missing states")
         for state in states.values():
@@ -62,6 +62,8 @@ for text in sources.values():
 for text in sources.values():
     for name in re.findall(r'TYPES\.register\("(\w+)"', text):
         check(f"entity.mantahcorp.{name}" in lang, f"entity {name}: missing name")
+        if not name.startswith("brad"):
+            continue  # Drawn by code.
         check((ASSETS / f"textures/entity/{name}.png").is_file(), f"entity {name}: missing texture")
         geometry = documents.get(ASSETS / f"geo/entity/{name}.geo.json")
         clips = documents.get(ASSETS / f"animations/entity/{name}.animation.json")
@@ -76,6 +78,24 @@ for text in sources.values():
                     check(bone in names, f"entity {name}: animation {clip} moves unknown bone {bone}")
             for clip in re.findall(r'thenLoop\("(\w+)"\)', "".join(sources.values())):
                 check(clip in clips["animations"], f"entity {name}: missing animation {clip}")
+
+clips = {clip for path, data in documents.items() if path.name.endswith(".animation.json") for clip in data["animations"]}
+for text in sources.values():
+    for clip in re.findall(r'thenPlay\("(\w+)"\)|BLAST\w* = "(\w+)"', text):
+        check("".join(clip) in clips, f"missing animation {''.join(clip)}")
+
+# Every particle has pictures.
+for text in sources.values():
+    for name in re.findall(r'PARTICLES\.register\("(\w+)"', text):
+        textures = documents.get(ASSETS / f"particles/{name}.json", {}).get("textures", [])
+        check(textures, f"particle {name}: missing definition")
+        for ref in textures:
+            check((ASSETS / f"textures/particle/{ref.split(':')[1]}.png").is_file(), f"particle {name}: missing {ref}")
+
+# Textures named in code exist.
+for path, text in sources.items():
+    for name in re.findall(r'id\("(textures/[\w/]+\.png)"\)', text):
+        check((ASSETS / name).is_file(), f"{path.name}: missing {name}")
 
 # Literal translation keys exist.
 prefixes = ("tablet.mantahcorp.", "command.mantahcorp.", "log.mantahcorp.", "item.mantahcorp.", "itemGroup.mantahcorp", "message.mantahcorp.")

@@ -2,6 +2,8 @@ package com.silencedc.mantahcorp.registry;
 
 import com.silencedc.mantahcorp.MantahCorp;
 import com.silencedc.mantahcorp.robot.BradEntity;
+import com.silencedc.mantahcorp.robot.BradXEntity;
+import com.silencedc.mantahcorp.robot.EmpPulseEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -18,6 +20,15 @@ public final class ModEntities {
             () -> EntityType.Builder.of(BradEntity::new, MobCategory.MISC)
                     .sized(0.95F, 1.35F).eyeHeight(1.2F).clientTrackingRange(8).build("brad"));
 
+    /** Taller than two blocks: it needs passages three high. */
+    public static final DeferredHolder<EntityType<?>, EntityType<BradXEntity>> BRAD_X = TYPES.register("brad_x",
+            () -> EntityType.Builder.of(BradXEntity::new, MobCategory.MISC)
+                    .sized(0.95F, 2.4F).eyeHeight(2.3F).clientTrackingRange(8).build("brad_x"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<EmpPulseEntity>> EMP_PULSE = TYPES.register("emp_pulse",
+            () -> EntityType.Builder.<EmpPulseEntity>of(EmpPulseEntity::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F).clientTrackingRange(6).updateInterval(2).noSave().build("emp_pulse"));
+
     public static void register(IEventBus modBus) {
         TYPES.register(modBus);
         modBus.addListener(ModEntities::createAttributes);
@@ -25,6 +36,7 @@ public final class ModEntities {
 
     private static void createAttributes(EntityAttributeCreationEvent event) {
         event.put(BRAD.get(), BradEntity.createAttributes().build());
+        event.put(BRAD_X.get(), BradXEntity.createAttributes().build());
     }
 
     private ModEntities() {}

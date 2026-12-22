@@ -65,13 +65,16 @@ and are assigned again.
 ## Robots
 
 `SecurityRobot` holds everything ground robots share: standing order, battery, guard post, patrol
-route, saving, and the link to the facility. `BradEntity` adds only its speeds and animations.
+route, animation, saving, and the link to the facility. `BradEntity` adds only its numbers.
+`BradXEntity` also replaces the mission goal and adds `ProtectGoal`. `RobotRenderer` draws both.
 
 Behavior is a ranked list of goals. The highest one that applies runs, so a robot always falls back to
 its standing order by itself:
 
 1. `PowerOffGoal`: an empty battery stops everything.
-2. `TrackDinosaurGoal`: the security network has assigned an incident.
+2. The mission goal, when the security network has assigned an incident: `TrackDinosaurGoal` for the
+   B.R.A.D., `EscortDinosaurGoal` for the B.R.A.D.-X. `ProtectGoal` has the same rank and
+   fires `EmpPulseEntity`; `BradXEntity.shock` decides what a hit does.
 3. `ChargeGoal`: battery below 25%, or ordered to charge.
 4. The standing order: `StandbyGoal`, `FollowLeaderGoal`, `PatrolGoal` or `KeepPostGoal`.
 
@@ -84,6 +87,10 @@ Robots on `FOLLOW` or `STANDBY` are not operational, so the network leaves them 
 `Stations` lists charging stations. Blocks add and remove themselves, and a unit claims one before
 setting off, so nothing ever searches the world for a station.
 
+**Driving dinosaurs.** `DinosaurGateway.drive` adds one goal to the dinosaur that outranks its own and
+lapses about a second and a half after the last call. Nothing is removed or replaced, so natural
+behavior returns by itself even if the robot is destroyed. Mind control in phase 4 builds on this.
+
 **A new ground robot** extends `SecurityRobot`. **Anything else**, such as a drone, implements
 `SecurityUnit`, calls `Facility.connect` when it joins the server level and `Facility.disconnect` when
 it leaves. The `Incident` passed to `onAssigned` always holds the dinosaur's latest shared position and
@@ -92,8 +99,8 @@ the full crew.
 ## Models and animations
 
 Robots are built by scripts in `tools/models`, not by hand. `kit.py` holds the shared tools: boxes on
-bones, painted textures, GeckoLib files and a preview. `brad.py` describes the B.R.A.D. Run
-`python3 tools/models/brad.py <folder>` to rebuild its files and draw previews; never edit the
+bones, painted textures, GeckoLib files and a preview. `motion.py` solves legs. `brad.py` describes the B.R.A.D. Run
+`python3 tools/models/brad.py <folder>` (or `brad_x.py`) to rebuild its files and draw previews; never edit the
 generated files.
 
 Leg animations are solved from where the feet should be. The script prints the ground speed at which

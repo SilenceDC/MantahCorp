@@ -7,8 +7,9 @@ from pathlib import Path
 
 import numpy as np
 
-from brad import CREAM, DARK, bolt, build as build_brad, animations, pose_at
+from brad import CREAM, DARK, bolt, build as build_brad, animations
 from kit import RESOURCES, Model, _save, armor, flat, metal
+from motion import pose_at
 
 GREY = (150, 158, 164)
 STEEL = (66, 68, 75)
@@ -49,6 +50,22 @@ def build(charging):
     return m
 
 
+def preview_docked(station, robot, clip, out, **view):
+    """Draws a robot on the station, to check the fit."""
+    down = station.texture.shape[0]
+    for bone in robot.bones.values():
+        for cube in bone.cubes:
+            cube.uv = {f: (u, v + down, w, h) for f, (u, v, w, h) in cube.uv.items()}
+    both = Model("both")
+    both.bones = {**station.bones, **robot.bones}
+    both.texture = np.zeros((down + robot.texture.shape[0], max(station.texture.shape[1], robot.texture.shape[1]), 4), np.uint8)
+    both.texture[:down, :station.texture.shape[1]] = station.texture
+    both.texture[down:, :robot.texture.shape[1]] = robot.texture
+    pose = {**pose_at(clip, .5), "root": {"position": (0, 2, 0)}}
+    for name, yaw, pitch in (("dock_a", 40, 18), ("dock_b", 215, 18)):
+        both.preview(out / f"{name}.png", pose, yaw, pitch, tint={"lights": (110, 255, 140), "eyes": (92, 255, 122)}, **{"scale": 15, **view})
+
+
 if __name__ == "__main__":
     for charging in (False, True):
         station = build(charging)
@@ -58,17 +75,4 @@ if __name__ == "__main__":
     if len(sys.argv) > 1:
         out = Path(sys.argv[1])
         out.mkdir(parents=True, exist_ok=True)
-        # Show it with a robot docked, to check the fit.
-        brad = build_brad()
-        down = station.texture.shape[0]
-        for bone in brad.bones.values():
-            for cube in bone.cubes:
-                cube.uv = {f: (u, v + down, w, h) for f, (u, v, w, h) in cube.uv.items()}
-        both = Model("both")
-        both.bones = {**station.bones, **brad.bones}
-        both.texture = np.zeros((down + brad.texture.shape[0], max(station.texture.shape[1], brad.texture.shape[1]), 4), np.uint8)
-        both.texture[:down, :station.texture.shape[1]] = station.texture
-        both.texture[down:, :brad.texture.shape[1]] = brad.texture
-        pose = {**pose_at(animations()["charge"], .5), "root": {"position": (0, 2, 0)}}
-        for name, yaw, pitch in (("dock_a", 40, 22), ("dock_b", 0, 12)):
-            both.preview(out / f"{name}.png", pose, yaw, pitch, scale=15, tint={"lights": (110, 255, 140), "eyes": (92, 255, 122)})
+        preview_docked(station, build_brad(), animations()["charge"], out)

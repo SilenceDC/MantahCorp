@@ -4,6 +4,8 @@ import com.silencedc.mantahcorp.facility.Facility;
 import com.silencedc.mantahcorp.facility.FacilityEvents;
 import com.silencedc.mantahcorp.registry.ModEntities;
 import com.silencedc.mantahcorp.robot.BradEntity;
+import com.silencedc.mantahcorp.robot.BradXEntity;
+import com.silencedc.mantahcorp.robot.SecurityRobot;
 import com.silencedc.mantahcorp.security.UnitOrder;
 import com.silencedc.mantahcorp.security.UnitRecord;
 import com.silencedc.mantahcorp.security.UnitType;
@@ -12,6 +14,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -59,23 +62,35 @@ public final class BradGameTests {
     }
 
     @GameTest(template = "empty", timeoutTicks = 300)
-    public static void walkingPaceMatchesTheAnimation(GameTestHelper helper) {
-        measurePace(helper, 1, BradEntity.WALK_PACE, 60, 50);
+    public static void bradWalksAtItsAnimationsPace(GameTestHelper helper) {
+        measurePace(helper, ModEntities.BRAD.get(), false, BradEntity.WALK_PACE);
     }
 
     @GameTest(template = "empty", timeoutTicks = 300)
-    public static void runningPaceMatchesTheAnimation(GameTestHelper helper) {
-        measurePace(helper, BradEntity.RUN_FACTOR, BradEntity.RUN_PACE, 35, 15);
+    public static void bradRunsAtItsAnimationsPace(GameTestHelper helper) {
+        measurePace(helper, ModEntities.BRAD.get(), true, BradEntity.RUN_PACE);
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void bradXWalksAtItsAnimationsPace(GameTestHelper helper) {
+        measurePace(helper, ModEntities.BRAD_X.get(), false, BradXEntity.WALK_PACE);
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void bradXRunsAtItsAnimationsPace(GameTestHelper helper) {
+        measurePace(helper, ModEntities.BRAD_X.get(), true, BradXEntity.RUN_PACE);
     }
 
     /** Sends it across the room, lets it reach full speed, and measures. */
-    private static void measurePace(GameTestHelper helper, double factor, double expected, int warmUp, int ticks) {
-        BradEntity brad = helper.spawn(ModEntities.BRAD.get(), new BlockPos(1, 2, 8));
+    private static void measurePace(GameTestHelper helper, EntityType<? extends SecurityRobot> type, boolean run, double expected) {
+        int warmUp = run ? 35 : 60;
+        int ticks = run ? 15 : 50;
+        SecurityRobot brad = helper.spawn(type, new BlockPos(1, 2, 8));
         brad.goalSelector.removeAllGoals(goal -> true);
         Vec3 goal = helper.absoluteVec(new Vec3(14.5, 2, 8.5));
         Vec3[] start = new Vec3[1];
         // Minecraft refuses to plan a path in mid-air, so give it time to land.
-        helper.runAfterDelay(15, () -> helper.assertTrue(brad.getNavigation().moveTo(goal.x, goal.y, goal.z, factor), "no path"));
+        helper.runAfterDelay(15, () -> helper.assertTrue(brad.getNavigation().moveTo(goal.x, goal.y, goal.z, run ? brad.runFactor() : 1), "no path"));
         helper.runAfterDelay(warmUp, () -> start[0] = brad.position());
         helper.runAfterDelay(warmUp + ticks, () -> {
             double pace = brad.position().subtract(start[0]).horizontalDistance() / ticks;

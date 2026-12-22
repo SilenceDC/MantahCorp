@@ -29,6 +29,11 @@ public final class ModItems {
     public static final DeferredItem<RobotItem> BRAD = ITEMS.registerItem("brad",
             properties -> new RobotItem(ModEntities.BRAD, properties), new Item.Properties().stacksTo(1));
 
+    public static final DeferredItem<RobotItem> BRAD_X = ITEMS.registerItem("brad_x",
+            properties -> new RobotItem(ModEntities.BRAD_X, properties), new Item.Properties().stacksTo(1));
+
+    public static final DeferredItem<BlockItem> BRAD_X_STATION = ITEMS.registerSimpleBlockItem(ModBlocks.BRAD_X_STATION);
+
     public static final DeferredItem<BlockItem> BRAD_STATION = ITEMS.registerSimpleBlockItem(ModBlocks.BRAD_STATION);
 
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<PatrolRoute>> PATROL_ROUTE =

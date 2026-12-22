@@ -279,11 +279,11 @@ class Model:
             picture.save(path)
         return picture
 
-    def icon(self, name, tint=None):
+    def icon(self, name, tint=None, scale=17, center=(0, 11, -1), light=1.1):
         """A 32 pixel inventory icon drawn from the model itself."""
-        picture = self.preview(None, yaw=48, pitch=22, size=(640, 640), scale=17, center=(0, 11, -1), tint=tint, clear=True)
+        picture = self.preview(None, yaw=48, pitch=22, size=(640, 640), scale=scale, center=center, tint=tint, clear=True)
         small = np.array(picture.resize((32, 32), Image.BOX)).astype(float)
-        small[..., :3] = np.clip(small[..., :3] * 1.1, 0, 255)
+        small[..., :3] = np.clip(small[..., :3] * light, 0, 255)
         small[..., 3] = np.where(small[..., 3] > 90, 255, 0)
         path = RESOURCES / f"textures/item/{name}.png"
         path.parent.mkdir(parents=True, exist_ok=True)
