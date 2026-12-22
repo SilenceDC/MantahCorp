@@ -32,9 +32,9 @@ Version 0.4.0. **Phases 1 (foundation), 2 (normal B.R.A.D.) and 3 (B.R.A.D.-X) a
 | Charging station and patrol route display | Inspected in game |
 | Server load | Average tick with 0 robots 0.2 ms, with 25 patrolling robots 0.9 ms, of 50 ms available (CI machine, small room) |
 | B.R.A.D. unit number, name, renaming with a name tag, removal when destroyed | In-game test |
-| B.R.A.D.-X model, icon, charging station, and animations: idle, walk, gallop on all fours, sit, charge, strike, open jaw | Inspected in game; tests confirm its speeds match the animations, and its script fails if a planted foot or hand slides |
+| B.R.A.D.-X model, icon, charging station, and animations: idle, walk, gallop on all fours, sit, charge, open jaw, EMP blast | Inspected in game; tests confirm its speeds match the animations, and its script fails if a planted foot or hand slides |
 | B.R.A.D.-X drives an escaped dinosaur back into its area, then lets it go | In-game test with a real velociraptor using its own AI, on open ground |
-| B.R.A.D.-X protects the person it follows: fights attackers, sedates dinosaurs without hurting them, never attacks people | In-game tests with a simulated player |
+| B.R.A.D.-X protects the person it follows: fires an EMP pulse from its mouth that electrifies attackers, puts dinosaurs to sleep without hurting them, and passes through people | In-game tests with a simulated player |
 | B.R.A.D.-X uses only its own type of station | In-game test |
 
 ## Works, but not verified in game

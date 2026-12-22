@@ -239,6 +239,11 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
         entityData.set(ALERT, alert);
     }
 
+    /** True while something glows inside its mouth. */
+    public boolean isMouthLit() {
+        return false;
+    }
+
     // --- Battery ---
 
     @Override

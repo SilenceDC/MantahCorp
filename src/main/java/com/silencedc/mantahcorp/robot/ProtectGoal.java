@@ -3,7 +3,6 @@ package com.silencedc.mantahcorp.robot;
 import com.silencedc.mantahcorp.security.UnitOrder;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.Nullable;
@@ -13,23 +12,23 @@ import java.util.EnumSet;
 
 /**
  * Deals with whatever attacks the person the robot escorts, or the robot itself. It never touches
- * players, other robots or pets. Dinosaurs are put to sleep, not hurt.
+ * players, other robots or pets. Its weapon is the EMP pulse, which puts dinosaurs to sleep unhurt.
  */
 final class ProtectGoal extends Goal {
     private static final int SEARCH_INTERVAL = 10;
     private static final double WATCH_RANGE = 16;
     private static final double LEASH = 24;
     private static final int REMEMBER = 100;
-    private static final int STRIKE_INTERVAL = 25;
-    /** The blow lands when the arm does. */
-    private static final int WIND_UP = 6;
+    private static final double FIRE_RANGE = 10;
+    private static final int COOLDOWN = 25;
 
     private final BradXEntity robot;
     private final Travel travel;
     private LivingEntity threat;
     private int searchAt;
-    private int nextStrike;
-    private int landsAt;
+    private int readyAt;
+    /** When the charging pulse goes off, or 0 if none is charging. */
+    private int firesAt;
 
     ProtectGoal(BradXEntity robot) {
         this.robot = robot;
@@ -74,20 +73,18 @@ final class ProtectGoal extends Goal {
 
     private boolean isThreat(LivingEntity entity) {
         return entity.isAlive() && entity.level() == robot.level() && robot.distanceToSqr(entity) < LEASH * LEASH
-                && !(entity instanceof Player) && !(entity instanceof SecurityRobot)
-                && !(entity instanceof OwnableEntity pet && pet.getOwnerUUID() != null)
-                && !robot.isSubdued(entity);
+                && !BradXEntity.isFriendly(entity) && !robot.isSubdued(entity);
     }
 
     @Override
     public boolean canContinueToUse() {
-        return landsAt > 0 || threat != null && robot.order() != UnitOrder.STANDBY && isThreat(threat);
+        return threat != null && robot.order() != UnitOrder.STANDBY && isThreat(threat);
     }
 
     @Override
     public void start() {
         travel.reset();
-        landsAt = 0;
+        firesAt = 0;
         robot.setAlert(true);
     }
 
@@ -95,7 +92,8 @@ final class ProtectGoal extends Goal {
     public void stop() {
         travel.stop();
         threat = null;
-        landsAt = 0;
+        firesAt = 0;
+        robot.cancelPulse();
         robot.setAlert(false);
     }
 
@@ -110,27 +108,26 @@ final class ProtectGoal extends Goal {
             return; // Given up. Minecraft may tick a goal once more before it stops it.
         }
         robot.getLookControl().setLookAt(threat, 30, robot.getMaxHeadXRot());
-        double reach = 1.8 + threat.getBbWidth() / 2;
-        double distance = robot.distanceTo(threat);
-        if (landsAt > 0) {
-            if (robot.tickCount >= landsAt) {
-                landsAt = 0;
-                if (threat.isAlive() && distance < reach + 1.5) {
-                    robot.subdue(threat);
-                }
+        if (firesAt > 0) {
+            if (robot.tickCount >= firesAt) {
+                firesAt = 0;
+                readyAt = robot.tickCount + COOLDOWN;
+                robot.firePulse(threat);
             }
             return;
         }
-        if (distance > reach) {
-            if (travel.tick(threat.position(), reach * 0.8, true) == Travel.Status.BLOCKED) {
+        boolean clearShot = robot.distanceTo(threat) < FIRE_RANGE && robot.hasLineOfSight(threat);
+        if (!clearShot) {
+            if (travel.tick(threat.position(), 1.5, true) == Travel.Status.BLOCKED) {
                 searchAt = robot.tickCount + REMEMBER;
                 threat = null;
             }
-        } else if (robot.tickCount >= nextStrike) {
+        } else {
             travel.stop();
-            nextStrike = robot.tickCount + STRIKE_INTERVAL;
-            landsAt = robot.tickCount + WIND_UP;
-            robot.playStrike();
+            if (robot.tickCount >= readyAt) {
+                firesAt = robot.tickCount + BradXEntity.CHARGE_TICKS;
+                robot.chargePulse();
+            }
         }
     }
 }

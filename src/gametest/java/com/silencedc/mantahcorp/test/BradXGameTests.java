@@ -5,6 +5,7 @@ import com.silencedc.mantahcorp.containment.ContainmentArea;
 import com.silencedc.mantahcorp.facility.Facility;
 import com.silencedc.mantahcorp.facility.FacilityEvents;
 import com.silencedc.mantahcorp.registry.ModBlocks;
+import com.silencedc.mantahcorp.registry.ModEffects;
 import com.silencedc.mantahcorp.registry.ModEntities;
 import com.silencedc.mantahcorp.robot.BradXEntity;
 import com.silencedc.mantahcorp.robot.RobotStance;
@@ -86,6 +87,8 @@ public final class BradXGameTests {
                     helper.assertTrue(attacker.isAlive() && !robot.isAlert(), "attacked before there was a threat");
                     attacker.setTarget(player);
                 })
+                .thenWaitUntil(() -> helper.assertTrue(attacker.hasEffect(ModEffects.ELECTRIFIED), "not electrified"))
+                .thenExecute(() -> helper.assertTrue(robot.distanceTo(attacker) > 3, "it had to touch the attacker"))
                 .thenWaitUntil(() -> helper.assertTrue(!attacker.isAlive(), "the attacker is still standing"))
                 .thenExecute(() -> PlayerGameTests.leave(helper, player))
                 .thenSucceed();
@@ -107,6 +110,7 @@ public final class BradXGameTests {
                 })
                 .thenWaitUntil(() -> helper.assertTrue(FacilityEvents.GATEWAY.read(raptor).asleep(), "still awake"))
                 .thenExecute(() -> {
+                    helper.assertTrue(raptor.hasEffect(ModEffects.ELECTRIFIED), "not electrified");
                     helper.assertTrue(raptor.getHealth() >= before[0], "hurt: %s to %s of %s".formatted(before[0], raptor.getHealth(), raptor.getMaxHealth()));
                     PlayerGameTests.leave(helper, player);
                 })

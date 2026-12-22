@@ -12,6 +12,7 @@ import com.silencedc.mantahcorp.registry.ModEntities;
 import com.silencedc.mantahcorp.registry.ModItems;
 import com.silencedc.mantahcorp.robot.BradXEntity;
 import com.silencedc.mantahcorp.robot.ChargingStationBlock;
+import com.silencedc.mantahcorp.robot.EmpPulseEntity;
 import com.silencedc.mantahcorp.robot.PatrolRoute;
 import com.silencedc.mantahcorp.robot.RobotStance;
 import com.silencedc.mantahcorp.robot.SecurityRobot;
@@ -52,6 +53,7 @@ import java.util.Optional;
 import java.util.Queue;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
@@ -109,7 +111,7 @@ public final class ScreenshotTour {
         photographRobots(ModEntities.BRAD, "brad", ModBlocks.BRAD_STATION, -200, 4);
         photographPatrol();
         photographRobots(ModEntities.BRAD_X, "brad_x", ModBlocks.BRAD_X_STATION, -400, 6);
-        photographStrike();
+        photographPulse();
         returnHome();
         add("use tablet", () -> minecraft().player.getMainHandItem().is(ModItems.COMMAND_TABLET.get()),
                 () -> minecraft().gameMode.useItem(minecraft().player, InteractionHand.MAIN_HAND));
@@ -255,20 +257,41 @@ public final class ScreenshotTour {
         add("photograph patrol", () -> true, () -> photograph("patrol_route"));
     }
 
-    private static void photographStrike() {
-        add("stage a strike", () -> true, () -> {
-            minecraft().options.fov().set(42);
+    /** A raptor eight blocks away, a charging mouth, the pulse in flight, and the hit. */
+    private static void photographPulse() {
+        add("stage the pulse", () -> true, () -> {
+            minecraft().options.fov().set(50);
             minecraft().options.hideGui = true;
-            onServer(player -> portrait(ModEntities.BRAD_X, player.serverLevel(), studio, 240, 60, RobotStance.STANDING, true));
-            camera(240, 6);
+            onServer(player -> {
+                ServerLevel level = player.serverLevel();
+                portrait(ModEntities.BRAD_X, level, studio, 240, -90, RobotStance.STANDING, true);
+                Mob raptor = (Mob) BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.fromNamespaceAndPath("jurassicreborn", "velociraptor")).create(level);
+                raptor.setNoAi(true);
+                raptor.moveTo(studio.getX() + 248.5, studio.getY(), studio.getZ() + 0.5, 90, 0);
+                level.addFreshEntity(raptor);
+            });
+            camera(244, 8);
             wait = 60;
         });
-        add("strike", () -> true, () -> {
-            onServer(player -> player.serverLevel().getEntitiesOfClass(BradXEntity.class, player.getBoundingBox().inflate(10))
-                    .forEach(robot -> robot.triggerAnim("arms", "strike")));
-            wait = 7;
+        add("charge", () -> true, () -> {
+            shooter(BradXEntity::chargePulse);
+            wait = 14;
         });
-        add("photograph the strike", () -> true, () -> photograph("brad_x_strike"));
+        add("photograph the charge", () -> true, () -> {
+            photograph("brad_x_charging_pulse");
+            shooter(robot -> robot.firePulse(robot.level().getEntitiesOfClass(Mob.class, robot.getBoundingBox().inflate(12),
+                    mob -> !(mob instanceof SecurityRobot)).getFirst()));
+        });
+        add("photograph the pulse", () -> minecraft().level.getEntitiesOfClass(EmpPulseEntity.class, new AABB(studio).move(244, 1, 0).inflate(8)).stream()
+                .anyMatch(pulse -> pulse.getX() > studio.getX() + 242.5), () -> {
+            photograph("brad_x_pulse");
+            wait = 8;
+        });
+        add("photograph the hit", () -> true, () -> photograph("brad_x_electrified"));
+    }
+
+    private static void shooter(Consumer<BradXEntity> action) {
+        onServer(player -> player.serverLevel().getEntitiesOfClass(BradXEntity.class, player.getBoundingBox().inflate(12)).forEach(action));
     }
 
     private static void returnHome() {
@@ -364,7 +387,7 @@ public final class ScreenshotTour {
         facility.assign(mob.getUUID(), Optional.of(area.id()));
     }
 
-    private static void onServer(java.util.function.Consumer<ServerPlayer> action) {
+    private static void onServer(Consumer<ServerPlayer> action) {
         var server = minecraft().getSingleplayerServer();
         UUID id = minecraft().player.getUUID();
         server.execute(() -> action.accept(server.getPlayerList().getPlayer(id)));

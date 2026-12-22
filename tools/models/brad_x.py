@@ -29,6 +29,7 @@ ARM_X = 6.3
 ARM = {"hip": SHOULDER, "knee": ELBOW, "ankle": WRIST}
 WAIST = np.array([0, 23.5, .4])
 PIVOT = np.array([0, 20.5, .4])
+MOUTH = (0, 34.6, -10.6)
 
 
 def lamp(art, face, w, h):
@@ -67,6 +68,7 @@ def build():
     m.bone("head_look", "head", (0, 36.4, -7.0))
     m.bone("jaw", "head_look", (0, 35.7, -7.6))
     m.bone("eyes", "head_look", (0, 37.4, -9.4))
+    m.bone("mouth", "head_look", MOUTH)
 
     # Pelvis and waist.
     m.box("body", (-2.6, 18.6, -1.8), (2.6, 22.0, 2.4), steel)
@@ -121,6 +123,12 @@ def build():
     m.box("jaw", (-2.3, 33.8, -14.6), (2.3, 35.0, -12.4), rim, (-8, 0, 0))
     m.box("jaw", (-1.9, 32.7, -11.4), (1.9, 33.7, -6.6), rim, (-6, 0, 0))
     m.box("jaw", (-2.4, 34.8, -14.0), (2.4, 35.15, -6.4), flat(DARK))
+    # The EMP charge. The game shows it only while a pulse builds up.
+    glow = flat((255, 255, 255))
+    for turn in (0, 45):
+        m.box("mouth", np.array(MOUTH) - (1.15, 1.15, .5), np.array(MOUTH) + (1.15, 1.15, .5), glow, (0, 0, turn))
+        m.box("mouth", np.array(MOUTH) - (.5, 1.15, 1.15), np.array(MOUTH) + (.5, 1.15, 1.15), glow, (turn, 0, 0))
+    m.box("mouth", (-2.3, 35.05, -13.4), (2.3, 35.17, -7.0), glow)
     tooth = flat((122, 126, 134))
     for i in range(6):
         z = -13.6 + i * 1.2
@@ -288,12 +296,19 @@ def animations():
         "chest": {"rotation": (-1, 0, 0)}, "neck": {"rotation": (16, 0, 0)}, "head": {"rotation": (22 + 1.2 * WAVE(p), 0, 0)}, **arms(2, 2, 6, 2)})
     alert = {"loop": True, "animation_length": .9, "bones": {
         "jaw": {"rotation": {"0.0": [16, 0, 0], "0.45": [21, 0, 0], "0.9": [16, 0, 0]}}}}
-    # One blow with the right arm: wind up, hit, recover.
-    blow = {"loop": False, "animation_length": .6, "bones": {
-        "arm_r_upper": {"rotation": {"0.0": [0, 0, 0], "0.15": [38, 0, 10], "0.3": [-88, -14, 0], "0.6": [0, 0, 0]}},
-        "arm_r_lower": {"rotation": {"0.0": [-16, 0, 0], "0.15": [-70, 0, 0], "0.3": [-6, 0, 0], "0.6": [-16, 0, 0]}},
-        "chest": {"rotation": {"0.0": [0, 0, 0], "0.15": [-4, -18, 0], "0.3": [12, 24, 0], "0.6": [0, 0, 0]}}}}
-    return {"walk": walk, "run": run, "turn": turn, "idle": idle, "sit": sit, "charge": charge, "alert": alert, "strike": blow}
+    # EMP: brace, rear the head back with the jaw wide open while the charge grows, then snap forward.
+    # The pulse leaves at 0.8 seconds, BradXEntity.CHARGE_TICKS.
+    keys = lambda **k: {t[1:].replace("_", "."): v for t, v in k.items()}
+    blast = {"loop": False, "animation_length": 1.3, "bones": {
+        "chest": {"rotation": keys(t0_0=[0, 0, 0], t0_4=[-9, 0, 0], t0_75=[-11, 0, 0], t0_85=[13, 0, 0], t1_3=[0, 0, 0])},
+        "neck": {"rotation": keys(t0_0=[0, 0, 0], t0_4=[-14, 0, 0], t0_75=[-17, 0, 0], t0_85=[12, 0, 0], t1_3=[0, 0, 0])},
+        "head": {"rotation": keys(t0_0=[0, 0, 0], t0_4=[10, 0, 0], t0_75=[12, 0, 0], t0_85=[-16, 0, 0], t1_3=[0, 0, 0])},
+        "jaw": {"rotation": keys(t0_0=[8, 0, 0], t0_3=[34, 0, 0], t0_75=[38, 0, 0], t0_85=[46, 0, 0], t1_3=[8, 0, 0])},
+        "mouth": {"scale": keys(t0_0=[.1, .1, .1], t0_4=[.6, .6, .6], t0_55=[.5, .5, .5], t0_7=[1.1, 1.1, 1.1], t0_8=[1.4, 1.4, 1.4], t1_3=[.1, .1, .1])},
+        **{f"arm_{side}_upper": {"rotation": keys(t0_0=[0, 0, 0], t0_4=[24, 0, sign * 16], t0_75=[27, 0, sign * 18], t0_85=[34, 0, sign * 20], t1_3=[0, 0, 0])}
+           for side, sign in (("l", -1), ("r", 1))},
+        **{f"arm_{side}_lower": {"rotation": keys(t0_0=[-16, 0, 0], t0_4=[-50, 0, 0], t0_85=[-40, 0, 0], t1_3=[-16, 0, 0])} for side in "lr"}}}
+    return {"walk": walk, "run": run, "turn": turn, "idle": idle, "sit": sit, "charge": charge, "alert": alert, "blast": blast}
 
 
 def check_feet(model, clips):
@@ -316,6 +331,7 @@ def check_feet(model, clips):
 if __name__ == "__main__":
     model, clips = build(), animations()
     model.write(clips)
+    hidden, model.bones["mouth"].cubes = model.bones["mouth"].cubes, []  # Off in portraits.
     cyan = {"eyes": (90, 225, 255)}
     model.icon("brad_x", cyan, 14, (0, 19.5, -4), 1.6)
     print(f"brad_x: {model.cube_count()} cubes, texture {model.texture.shape[1]}x{model.texture.shape[0]}, bounds {[a.round(1).tolist() for a in model.bounds()]}")
@@ -332,6 +348,8 @@ if __name__ == "__main__":
                 part = 8 if clip == "walk" else 4
                 model.preview(out / f"{clip}{i}.png", pose_at(clips[clip], clips[clip]["animation_length"] * i / part), 90, 0, **view)
         model.preview(out / "face.png", pose_at(clips["idle"], 0), 25, 8, **{**view, "scale": 40, "center": (0, 36, -9)})
-        for clip, time in (("sit", .3), ("charge", .3), ("alert", .3), ("strike", .3)):
+        for clip, time in (("sit", .3), ("charge", .3), ("alert", .3), ("blast", .75)):
+            model.bones["mouth"].cubes = hidden if clip == "blast" else []
+            view["tint"] = {**cyan, "mouth": (130, 210, 255)}
             pose = {**pose_at(clips["idle"], 0), **pose_at(clips[clip], time)}
             model.preview(out / f"{clip}.png", pose, 65, 8, **view)

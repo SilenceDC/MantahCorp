@@ -25,6 +25,7 @@ public final class RobotRenderer<T extends SecurityRobot> extends GeoEntityRende
     private static final int EYES_IDLE = 0xFFF4FBFF;
     private static final int EYES_WORKING = 0xFF4FE3FF;
     private static final int EYES_ALERT = 0xFFFF2A1E;
+    private static final int MOUTH = 0xFF6FCBFF;
     private static final int EYES_OFF = 0xFF23282C;
     private static final int EYES_CHARGING = 0xFF5CFF7A;
 
@@ -36,16 +37,20 @@ public final class RobotRenderer<T extends SecurityRobot> extends GeoEntityRende
     }
 
     /**
-     * The eyes are drawn at full brightness in the color of the robot's state. Doing it here, on the
-     * one bone that needs it, avoids drawing the whole robot a second time for a glow layer.
+     * The eyes, and a charging pulse in the mouth, are drawn at full brightness in the color of the robot's state. Doing it here, on the
+     * bones that need it, avoids drawing the whole robot a second time for a glow layer.
      */
     @Override
     public void renderRecursively(PoseStack poseStack, T robot, GeoBone bone, RenderType renderType, MultiBufferSource bufferSource,
                                   VertexConsumer buffer, boolean isReRender, float partialTick, int packedLight, int packedOverlay, int colour) {
-        if (bone.getName().equals("eyes")) {
+        boolean mouth = bone.getName().equals("mouth");
+        if (mouth && !robot.isMouthLit()) {
+            return;
+        }
+        if (mouth || bone.getName().equals("eyes")) {
             drawingEyes = true;
             super.renderRecursively(poseStack, robot, bone, renderType, bufferSource, buffer, isReRender, partialTick,
-                    LightTexture.FULL_BRIGHT, packedOverlay, eyeColor(robot));
+                    LightTexture.FULL_BRIGHT, packedOverlay, mouth ? MOUTH : eyeColor(robot));
             drawingEyes = false;
         } else {
             super.renderRecursively(poseStack, robot, bone, renderType, bufferSource, buffer, isReRender, partialTick, packedLight, packedOverlay, colour);

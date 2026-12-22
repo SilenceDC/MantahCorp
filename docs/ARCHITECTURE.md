@@ -73,7 +73,8 @@ its standing order by itself:
 
 1. `PowerOffGoal`: an empty battery stops everything.
 2. The mission goal, when the security network has assigned an incident: `TrackDinosaurGoal` for the
-   B.R.A.D., `EscortDinosaurGoal` for the B.R.A.D.-X. `ProtectGoal` has the same rank.
+   B.R.A.D., `EscortDinosaurGoal` for the B.R.A.D.-X. `ProtectGoal` has the same rank and
+   fires `EmpPulseEntity`; `BradXEntity.shock` decides what a hit does.
 3. `ChargeGoal`: battery below 25%, or ordered to charge.
 4. The standing order: `StandbyGoal`, `FollowLeaderGoal`, `PatrolGoal` or `KeepPostGoal`.
 

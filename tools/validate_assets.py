@@ -62,6 +62,8 @@ for text in sources.values():
 for text in sources.values():
     for name in re.findall(r'TYPES\.register\("(\w+)"', text):
         check(f"entity.mantahcorp.{name}" in lang, f"entity {name}: missing name")
+        if not name.startswith("brad"):
+            continue  # Drawn by code.
         check((ASSETS / f"textures/entity/{name}.png").is_file(), f"entity {name}: missing texture")
         geometry = documents.get(ASSETS / f"geo/entity/{name}.geo.json")
         clips = documents.get(ASSETS / f"animations/entity/{name}.animation.json")
@@ -79,8 +81,13 @@ for text in sources.values():
 
 clips = {clip for path, data in documents.items() if path.name.endswith(".animation.json") for clip in data["animations"]}
 for text in sources.values():
-    for clip in re.findall(r'thenPlay\("(\w+)"\)|STRIKE = "(\w+)"', text):
+    for clip in re.findall(r'thenPlay\("(\w+)"\)|BLAST = "(\w+)"', text):
         check("".join(clip) in clips, f"missing animation {''.join(clip)}")
+
+# Textures named in code exist.
+for path, text in sources.items():
+    for name in re.findall(r'id\("(textures/[\w/]+\.png)"\)', text):
+        check((ASSETS / name).is_file(), f"{path.name}: missing {name}")
 
 # Literal translation keys exist.
 prefixes = ("tablet.mantahcorp.", "command.mantahcorp.", "log.mantahcorp.", "item.mantahcorp.", "itemGroup.mantahcorp", "message.mantahcorp.")

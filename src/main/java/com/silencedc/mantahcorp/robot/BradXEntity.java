@@ -1,16 +1,27 @@
 package com.silencedc.mantahcorp.robot;
 
 import com.silencedc.mantahcorp.facility.FacilityEvents;
+import com.silencedc.mantahcorp.registry.ModEffects;
+import com.silencedc.mantahcorp.registry.ModEntities;
 import com.silencedc.mantahcorp.security.UnitType;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import software.bernie.geckolib.animation.AnimatableManager;
 import software.bernie.geckolib.animation.AnimationController;
 import software.bernie.geckolib.animation.PlayState;
@@ -22,9 +33,13 @@ public class BradXEntity extends SecurityRobot {
     public static final double WALK_PACE = 0.0740;
     public static final double RUN_PACE = 0.2431;
 
-    private static final String ARMS = "arms";
-    private static final String STRIKE = "strike";
+    /** Matches the moment the head snaps forward in the "blast" animation. */
+    static final int CHARGE_TICKS = 16;
+
+    private static final EntityDataAccessor<Boolean> CHARGING_PULSE = SynchedEntityData.defineId(BradXEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final String BLAST = "blast";
     private static final int SEDATION = 1200;
+    private static final int ELECTRIFIED_TICKS = 80;
 
     public BradXEntity(EntityType<? extends BradXEntity> type, Level level) {
         super(type, level);
@@ -66,20 +81,62 @@ public class BradXEntity extends SecurityRobot {
         playSound(SoundEvents.IRON_GOLEM_STEP, 0.35F, 1.1F);
     }
 
-    // --- Force ---
+    // --- EMP ---
 
-    void playStrike() {
-        triggerAnim(ARMS, STRIKE);
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(CHARGING_PULSE, false);
     }
 
-    /** Sedates a dinosaur, hits anything else. */
-    void subdue(LivingEntity target) {
+    /** True while the pulse builds up. The throat glows. */
+    @Override
+    public boolean isMouthLit() {
+        return entityData.get(CHARGING_PULSE);
+    }
+
+    /** Opens the mouth and builds up a charge. Call {@link #firePulse} {@link #CHARGE_TICKS} later. */
+    public void chargePulse() {
+        entityData.set(CHARGING_PULSE, true);
+        triggerAnim(BLAST, BLAST);
+        playSound(SoundEvents.BEACON_POWER_SELECT, 0.8F, 1.8F);
+    }
+
+    void cancelPulse() {
+        entityData.set(CHARGING_PULSE, false);
+    }
+
+    public void firePulse(LivingEntity target) {
+        cancelPulse();
+        EmpPulseEntity pulse = ModEntities.EMP_PULSE.get().create(level());
+        if (pulse == null) {
+            return;
+        }
+        Vec3 mouth = getEyePosition().add(getViewVector(1).scale(0.9)).subtract(0, 0.15 + pulse.getBbHeight() / 2, 0);
+        Vec3 aim = target.position().add(0, target.getBbHeight() * 0.6, 0).subtract(mouth);
+        pulse.setOwner(this);
+        pulse.setPos(mouth);
+        pulse.shoot(aim.x, aim.y, aim.z, EmpPulseEntity.SPEED, 0);
+        level().addFreshEntity(pulse);
+        playSound(SoundEvents.FIREWORK_ROCKET_BLAST, 1, 0.6F);
+    }
+
+    /** A pulse has struck. Everything is electrified; dinosaurs pass out, anything else is hurt. */
+    void shock(EmpPulseEntity pulse, LivingEntity target) {
+        target.addEffect(new MobEffectInstance(ModEffects.ELECTRIFIED, ELECTRIFIED_TICKS, 0, false, false), this);
         if (FacilityEvents.GATEWAY.isDinosaur(target)) {
             FacilityEvents.GATEWAY.tranquilize(target, SEDATION);
             facility().ifPresent(facility -> facility.warnAbout(this, "sedated", target.getDisplayName().getString()));
         } else {
-            doHurtTarget(target);
+            var type = level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(ModEffects.EMP_DAMAGE);
+            target.hurt(new DamageSource(type, pulse, this), (float) getAttributeValue(Attributes.ATTACK_DAMAGE));
         }
+    }
+
+    /** People, other robots and pets. The pulse goes straight through them. */
+    static boolean isFriendly(LivingEntity entity) {
+        return entity instanceof Player || entity instanceof SecurityRobot
+                || entity instanceof OwnableEntity pet && pet.getOwnerUUID() != null;
     }
 
     /** True if the target is a dinosaur that is already harmless. */
@@ -94,7 +151,7 @@ public class BradXEntity extends SecurityRobot {
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         super.registerControllers(controllers);
-        controllers.add(new AnimationController<>(this, ARMS, 2, state -> PlayState.STOP)
-                .triggerableAnim(STRIKE, RawAnimation.begin().thenPlay(STRIKE)));
+        controllers.add(new AnimationController<>(this, BLAST, 3, state -> PlayState.STOP)
+                .triggerableAnim(BLAST, RawAnimation.begin().thenPlay(BLAST)));
     }
 }

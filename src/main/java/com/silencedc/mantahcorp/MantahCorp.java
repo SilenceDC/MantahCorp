@@ -2,6 +2,7 @@ package com.silencedc.mantahcorp;
 
 import com.mojang.logging.LogUtils;
 import com.silencedc.mantahcorp.registry.ModBlocks;
+import com.silencedc.mantahcorp.registry.ModEffects;
 import com.silencedc.mantahcorp.registry.ModEntities;
 import com.silencedc.mantahcorp.registry.ModItems;
 import net.minecraft.resources.ResourceLocation;
@@ -16,6 +17,7 @@ public final class MantahCorp {
 
     public MantahCorp(IEventBus modBus) {
         ModBlocks.register(modBus);
+        ModEffects.register(modBus);
         ModEntities.register(modBus);
         ModItems.register(modBus);
     }

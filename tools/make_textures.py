@@ -1,4 +1,6 @@
 """Draws MantahCorp's original textures. Run after changing it: python3 tools/make_textures.py"""
+import math
+import random
 from pathlib import Path
 
 from PIL import Image, ImageDraw
@@ -47,6 +49,40 @@ def patrol_planner():
     image.save(OUT / "item/patrol_planner.png")
 
 
+def emp():
+    """The pulse: a soft core and a ring of lightning, on black because they are drawn as light."""
+    size, out = 64, OUT / "entity"
+    out.mkdir(parents=True, exist_ok=True)
+    core = Image.new("RGBA", (size, size))
+    for y in range(size):
+        for x in range(size):
+            r = min(1, math.hypot(x - 31.5, y - 31.5) / 31.5)
+            glow, heart = (1 - r) ** 1.6, max(0, 1 - r / .38) ** .7
+            core.putpixel((x, y), tuple(round(min(1, c * glow + heart) * 255) for c in (.12, .5, 1)) + (255,))
+    core.save(out / "emp_core.png")
+
+    rng, arcs = random.Random(7), Image.new("RGBA", (size, size), "#000000")
+    d = ImageDraw.Draw(arcs)
+    for i in range(7):
+        angle, r, points = i / 7 * math.tau, 7, []
+        while r < 30:
+            points.append((31.5 + r * math.cos(angle), 31.5 + r * math.sin(angle)))
+            r += rng.uniform(3, 6)
+            angle += rng.uniform(-.38, .38)
+        d.line(points, fill="#1c63c8", width=3)
+        d.line(points, fill="#c9ecff", width=1)
+        if len(points) > 3:
+            x, y = points[2]
+            d.line([(x, y), (x + rng.uniform(-8, 8), y + rng.uniform(-8, 8))], fill="#5fb4ff", width=1)
+    arcs.save(out / "emp_arcs.png")
+
+    icon = Image.new("RGBA", (18, 18))
+    ImageDraw.Draw(icon).polygon([(10, 1), (4, 10), (8, 10), (6, 17), (14, 7), (10, 7), (12, 1)], fill="#6fcbff", outline="#174a8c")
+    (OUT / "mob_effect").mkdir(parents=True, exist_ok=True)
+    icon.save(OUT / "mob_effect/electrified.png")
+
+
 if __name__ == "__main__":
     command_tablet()
     patrol_planner()
+    emp()
