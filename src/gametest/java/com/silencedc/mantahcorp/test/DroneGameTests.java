@@ -274,11 +274,18 @@ public final class DroneGameTests {
     private static String route(GameTestHelper helper, DroneEntity drone) {
         var path = drone.getNavigation().getPath();
         StringBuilder probe = new StringBuilder("\n");
-        for (BlockPos to : List.of(new BlockPos(4, 5, 11), new BlockPos(5, 3, 12), new BlockPos(6, 3, 11), new BlockPos(7, 3, 11), new BlockPos(8, 3, 11),
-                new BlockPos(9, 3, 11), new BlockPos(10, 3, 11), new BlockPos(12, 3, 11), new BlockPos(12, 5, 7), new BlockPos(12, 5, 3))) {
-            var way = drone.getNavigation().createPath(helper.absolutePos(to), 0);
-            probe.append(to.toShortString()).append(way == null ? " null" : way.canReach() ? " ok " + way.getNodeCount() : " no, ends " + way.getEndNode().asBlockPos().subtract(helper.absolutePos(BlockPos.ZERO)).toShortString())
-                    .append(helper.getBlockState(to).isAir() ? "" : " NOT AIR").append("; ");
+        var range = drone.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.FOLLOW_RANGE);
+        probe.append("range ").append(range.getValue()).append("; ");
+        for (double reach : new double[]{range.getValue(), 200}) {
+            range.setBaseValue(reach);
+            for (float effort : new float[]{1, 5, 50}) {
+                drone.getNavigation().setMaxVisitedNodesMultiplier(effort);
+                for (BlockPos to : List.of(new BlockPos(3, 5, 3), new BlockPos(12, 5, 3), new BlockPos(3, 5, 8), new BlockPos(12, 5, 8), new BlockPos(3, 2, 3), new BlockPos(12, 2, 3))) {
+                    var way = drone.getNavigation().createPath(helper.absolutePos(to), 1);
+                    probe.append(way == null ? "null " : way.canReach() ? way.getNodeCount() + " " : "no ");
+                }
+                probe.append("| ");
+            }
         }
         if (true) return probe.toString();
         return path == null ? "no path" : "%s of %s, reaches %s: %s".formatted(path.getNextNodeIndex(), path.getNodeCount(), path.canReach(),
