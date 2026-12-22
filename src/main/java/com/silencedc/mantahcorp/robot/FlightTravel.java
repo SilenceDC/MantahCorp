@@ -9,6 +9,8 @@ import net.minecraft.world.phys.Vec3;
  */
 final class FlightTravel implements Travel {
     private static final int CHECK_INTERVAL = 10;
+    /** Planning is the expensive part, so a way that was not found is not looked for at every check. */
+    private static final int REPLAN_INTERVAL = 4;
     private static final int SIDESTEP_EVERY = 5;
     private static final int GIVE_UP_AFTER = 18;
     /** Beyond this the way is not checked, because a drone looks again long before it gets there. */
@@ -22,6 +24,7 @@ final class FlightTravel implements Travel {
     private double bestDistance;
     private int stalled;
     private int checkIn;
+    private int planIn;
 
     FlightTravel(DroneEntity drone) {
         this.drone = drone;
@@ -36,6 +39,7 @@ final class FlightTravel implements Travel {
         bestDistance = Double.MAX_VALUE;
         stalled = 0;
         checkIn = 0;
+        planIn = 0;
     }
 
     @Override
@@ -99,7 +103,9 @@ final class FlightTravel implements Travel {
             return true;
         }
         aim = null;
-        if (plannedFor == null || plannedFor.distanceToSqr(target) > 1 || drone.getNavigation().isDone()) {
+        planIn--;
+        if (plannedFor == null || planIn <= 0 && (plannedFor.distanceToSqr(target) > 1 || drone.getNavigation().isDone())) {
+            planIn = REPLAN_INTERVAL;
             drone.getNavigation().moveTo(target.x, target.y, target.z, speed);
             plannedFor = target;
         } else {

@@ -37,6 +37,7 @@ public class DroneEntity extends SecurityRobot {
 
     private static final double HOVER_HEIGHT = 2;
     private static final double WORKING_HEIGHT = 3;
+    private static final float SEARCH_EFFORT = 5;
     private static final double SINK_SPEED = 0.12;
 
     private static final RawAnimation HOVER = RawAnimation.begin().thenLoop("hover");
@@ -96,6 +97,8 @@ public class DroneEntity extends SecurityRobot {
     protected PathNavigation createNavigation(Level level) {
         FlyingPathNavigation navigation = new FlyingPathNavigation(this, level);
         navigation.setCanOpenDoors(false);
+        // Searching in three dimensions takes more steps than on the ground.
+        navigation.setMaxVisitedNodesMultiplier(SEARCH_EFFORT);
         return navigation;
     }
 

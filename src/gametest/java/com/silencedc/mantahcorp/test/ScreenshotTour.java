@@ -511,8 +511,8 @@ public final class ScreenshotTour {
             }
         }
         FacilityPos post = new FacilityPos(dimension, at.getX() + 5, at.getY(), at.getZ());
-        for (int i = 0; i < 5; i++) {
-            facility.connect(new TestUnit(i < 2 ? UnitType.BRAD : i < 3 ? UnitType.BRAD_X : UnitType.DRONE, post, 1 - i * 0.12F));
+        for (int i = 0; i < 7; i++) {
+            facility.connect(new TestUnit(i < 2 ? UnitType.BRAD : i < 3 ? UnitType.BRAD_X : UnitType.DRONE, post, 1 - i * 0.08F));
         }
     }
 
