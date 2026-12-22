@@ -166,14 +166,13 @@ public final class NetworkGameTests {
     /** Home is a floor below. It cannot walk there, so it is put to sleep and rides the truck down the elevator. */
     @GameTest(template = "hall", batch = "underground", timeoutTicks = 6000, skyAccess = true)
     public static void escapedDinosaurIsTakenUnderground(GameTestHelper helper) {
-        int upper = 9;
-        fill(helper, new BlockPos(0, upper, 0), new BlockPos(22, upper, 39), Blocks.STONE);
-        // The car stands upstairs, nine blocks long, and opens to the hall below on its far side.
-        fill(helper, new BlockPos(23, upper, 14), new BlockPos(31, upper, 18), ModBlocks.ELEVATOR_PLATFORM.get());
-        helper.setBlock(new BlockPos(20, upper, 16), ModBlocks.FLOOR_MARKER.get());
-        helper.setBlock(new BlockPos(20, 1, 16), ModBlocks.FLOOR_MARKER.get());
-        fill(helper, new BlockPos(23, 1, 14), new BlockPos(31, 1, 18), Blocks.AIR); // The bottom of the shaft.
-        connect(helper, new BlockPos(23, upper, 14), new BlockPos(31, upper, 18), "connected_elevator");
+        int upper = twoFloors(helper);
+        // A railing, because raptors like to jump down.
+        fill(helper, new BlockPos(22, upper + 1, 0), new BlockPos(22, upper + 6, 13), Blocks.GLASS);
+        fill(helper, new BlockPos(22, upper + 1, 19), new BlockPos(22, upper + 6, 39), Blocks.GLASS);
+        fill(helper, new BlockPos(23, upper + 1, 13), new BlockPos(31, upper + 6, 13), Blocks.GLASS);
+        fill(helper, new BlockPos(23, upper + 1, 19), new BlockPos(31, upper + 6, 19), Blocks.GLASS);
+        fill(helper, new BlockPos(32, upper + 1, 14), new BlockPos(32, upper + 6, 18), Blocks.GLASS);
         TransporterEntity truck = mannedTruck(helper, new BlockPos(6, upper + 1, 32));
         List<SecurityRobot> drones = new ArrayList<>();
         for (int i = 0; i < 4; i++) {
@@ -192,7 +191,7 @@ public final class NetworkGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(truck.cargo().isPresent(), "not loaded, raptor %s asleep %s home %s incident %s, truck %s %s, raptor's way:%s".formatted(
                         at(helper, raptor), FacilityEvents.GATEWAY.read(raptor).asleep(), facility().isAtHome(id, raptor.position()),
                         facility().security().incident(id).isPresent(), at(helper, truck), truck.activity(), way)))
-                .thenIdle(25)
+                .thenIdle(45)
                 .thenExecute(() -> {
                     Incident incident = facility().security().incident(id).orElseThrow();
                     helper.assertTrue(incident.crew().size() == 1, "nobody but the truck is needed now, but there are " + incident.crew().size());
@@ -202,6 +201,33 @@ public final class NetworkGameTests {
                     helper.assertTrue(raptor.isAlive() && facility().isAtHome(id, raptor.position()), "not downstairs: " + at(helper, raptor));
                     helper.assertTrue(raptor.getY() < helper.absolutePos(new BlockPos(0, 4, 0)).getY(), "still upstairs");
                 })
+                .thenExecute(() -> BatchCleanup.reset(helper.getLevel()))
+                .thenSucceed();
+    }
+
+    /** It jumped down to the floor of its home, but outside. The units are still upstairs. */
+    @GameTest(template = "hall", batch = "jumped_down", timeoutTicks = 6000, skyAccess = true)
+    public static void dinosaurThatJumpedDownIsBroughtHome(GameTestHelper helper) {
+        int upper = twoFloors(helper);
+        TransporterEntity truck = mannedTruck(helper, new BlockPos(6, upper + 1, 32));
+        List<SecurityRobot> drones = new ArrayList<>();
+        for (int i = 0; i < 4; i++) {
+            drones.add(helper.spawn(ModEntities.DRONE.get(), new BlockPos(3 + i * 4, upper + 1, 3)));
+        }
+        Mob raptor = dinosaur(helper, "velociraptor", new BlockPos(26, 2, 30));
+        UUID id = assign(helper, raptor, new BlockPos(0, 0, 0), new BlockPos(18, 7, 39));
+        StringBuilder way = new StringBuilder();
+        helper.onEachTick(() -> {
+            if (raptor.tickCount % 400 == 0) {
+                way.append(' ').append(at(helper, raptor)).append(FacilityEvents.GATEWAY.read(raptor).asleep() ? "z" : "");
+            }
+        });
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(facility().security().incident(id).isPresent(), "no alarm"))
+                .thenWaitUntil(() -> helper.assertTrue(facility().security().incident(id).isEmpty(), "not home: raptor %s, truck %s %s, drones %s, way%s".formatted(
+                        at(helper, raptor), at(helper, truck), truck.activity(),
+                        drones.stream().map(drone -> at(helper, drone) + drone.activity() + Math.round(drone.batteryLevel() * 100) + "%").toList(), way)))
+                .thenExecute(() -> helper.assertTrue(raptor.isAlive() && facility().isAtHome(id, raptor.position()), "closed too early"))
                 .thenExecute(() -> BatchCleanup.reset(helper.getLevel()))
                 .thenSucceed();
     }
@@ -226,6 +252,19 @@ public final class NetworkGameTests {
     }
 
     // --- Setting up ---
+
+    /** A second floor over half of the hall, and an elevator for the truck. Returns the height of that floor. */
+    private static int twoFloors(GameTestHelper helper) {
+        int upper = 9;
+        fill(helper, new BlockPos(0, upper, 0), new BlockPos(22, upper, 39), Blocks.STONE);
+        // The car stands upstairs, nine blocks long, and opens to the hall below on its far side.
+        fill(helper, new BlockPos(23, upper, 14), new BlockPos(31, upper, 18), ModBlocks.ELEVATOR_PLATFORM.get());
+        helper.setBlock(new BlockPos(20, upper, 16), ModBlocks.FLOOR_MARKER.get());
+        helper.setBlock(new BlockPos(20, 1, 16), ModBlocks.FLOOR_MARKER.get());
+        fill(helper, new BlockPos(23, 1, 14), new BlockPos(31, 1, 18), Blocks.AIR); // The bottom of the shaft.
+        connect(helper, new BlockPos(23, upper, 14), new BlockPos(31, upper, 18), "connected_elevator");
+        return upper;
+    }
 
     private static List<SecurityRobot> crew(GameTestHelper helper) {
         List<SecurityRobot> units = new ArrayList<>();

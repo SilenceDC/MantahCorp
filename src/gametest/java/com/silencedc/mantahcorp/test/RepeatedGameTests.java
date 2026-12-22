@@ -26,6 +26,8 @@ public final class RepeatedGameTests {
         repeat(tests, "fetch", "hall", 3000, 10, NetworkGameTests::sleepingDinosaurIsFetchedThroughAGate);
         repeat(tests, "everyone", "hall", 4000, 20, NetworkGameTests::everyoneWorksTogetherOnOneEscape);
         repeat(tests, "underground", "hall", 6000, 40, NetworkGameTests::escapedDinosaurIsTakenUnderground);
+        repeat(tests, "jumped_down", "hall", 6000, 40, NetworkGameTests::dinosaurThatJumpedDownIsBroughtHome);
+        repeat(tests, "attack", "empty", 900, 40, ControlGameTests::attacksOnlyWhatItIsToldTo);
         repeat(tests, "large_elevator", "empty", 900, 80, InfrastructureGameTests::industrialElevatorLiftsATriceratops);
         repeat(tests, "remote", "empty", 900, 20, ControlGameTests::remoteCommandsAGroup);
         return tests;

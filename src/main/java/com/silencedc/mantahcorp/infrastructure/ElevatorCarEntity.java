@@ -3,6 +3,7 @@ package com.silencedc.mantahcorp.infrastructure;
 import com.silencedc.mantahcorp.core.BlockArea;
 import com.silencedc.mantahcorp.facility.FacilityEvents;
 import com.silencedc.mantahcorp.registry.ModEntities;
+import com.silencedc.mantahcorp.robot.SecurityRobot;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -21,6 +22,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -323,6 +325,10 @@ public class ElevatorCarEntity extends Entity implements IEntityWithComplexSpawn
         double y = flying ? Math.max(floor, entity.getY() + up) : floor;
         Vec3 at = inside(entity);
         entity.setPos(at.x, y, at.z);
+        if (entity instanceof Mob animal && !(animal instanceof SecurityRobot)) {
+            // It planned its way on the old floor, and would follow it over the edge of the new one.
+            animal.getNavigation().stop();
+        }
         if (!flying) {
             entity.setDeltaMovement(entity.getDeltaMovement().multiply(1, 0, 1));
             entity.setOnGround(true);

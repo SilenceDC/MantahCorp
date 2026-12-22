@@ -169,7 +169,10 @@ public final class ControlGameTests {
                     helper.assertTrue(other.isAlive() && target.isAlive(), "hunted although told to stay");
                     helper.assertTrue(control().attack(id, target, "Tester"), "refused");
                 })
-                .thenWaitUntil(() -> helper.assertTrue(!target.isAlive(), "target has %.0f health".formatted(target.getHealth())))
+                .thenWaitUntil(() -> helper.assertTrue(!target.isAlive(), "target has %.0f health at %s, raptor at %s in water %s, %s, prey %s, goals %s, path %s".formatted(
+                        target.getHealth(), helper.relativeVec(target.position()), helper.relativeVec(raptor.position()), raptor.isInWater(), control().chip(id), raptor.getTarget(),
+                        raptor.goalSelector.getAvailableGoals().stream().filter(goal -> goal.isRunning()).map(goal -> goal.getGoal().getClass().getSimpleName()).toList(),
+                        raptor.getNavigation().getPath())))
                 .thenWaitUntil(() -> helper.assertTrue(order(id) == ControlOrder.STAY, "order is " + order(id)))
                 .thenExecute(() -> {
                     helper.assertTrue(other.isAlive(), "killed a bystander");
