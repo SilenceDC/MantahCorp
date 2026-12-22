@@ -79,25 +79,20 @@ final class TabletViews {
     }
 
     private static TabletRow unit(Facility facility, UnitRecord u) {
-        Optional<SecurityUnit> live = facility.security().units().stream().filter(unit -> unit.unitId().equals(u.id())).findFirst();
-        String status;
-        Tone tone;
-        if (facility.security().assignmentOf(u.id()).isPresent()) {
-            status = "responding";
-            tone = Tone.WARNING;
-        } else if (live.isEmpty()) {
-            status = "out_of_range";
-            tone = Tone.MUTED;
-        } else if (live.get().isOperational()) {
-            status = "available";
-            tone = Tone.GOOD;
-        } else {
-            status = "standby";
-            tone = Tone.NORMAL;
-        }
-        return new TabletRow(Optional.of(u.id()), Component.literal(u.name()),
+        SecurityUnit live = facility.security().units().stream()
+                .filter(unit -> unit.unitId().equals(u.id())).findFirst().orElse(null);
+        String activity = live == null ? "out_of_range" : live.activity();
+        Tone tone = switch (activity) {
+            case "out_of_range", "standby" -> Tone.MUTED;
+            case "responding", "low_battery" -> Tone.WARNING;
+            case "no_power" -> Tone.ALERT;
+            case "charging", "returning", "following" -> Tone.NORMAL;
+            default -> Tone.GOOD;
+        };
+        // Orders only reach loaded units, so the others cannot be selected.
+        return new TabletRow(Optional.ofNullable(live).map(SecurityUnit::unitId), Component.literal(u.name()),
                 text("unit.detail", Math.round(u.battery() * 100), position(u.lastPosition())),
-                text("status." + status), tone);
+                text("status." + activity), tone);
     }
 
     private static TabletRow incident(Facility facility, Incident i) {

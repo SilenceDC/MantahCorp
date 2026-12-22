@@ -42,7 +42,8 @@ public final class FacilityData extends SavedData {
     /** Immutable image of this object, used only for saving and loading. */
     private record State(int format, int lastDinosaurNumber, int lastUnitNumber, boolean automaticResponse,
                          List<DinosaurRecord> dinosaurs, List<UnitRecord> units, List<ContainmentArea> areas,
-                         List<Incident> incidents, List<PersonnelRecord> personnel, List<LogEntry> log) {
+                         List<Incident> incidents, List<PersonnelRecord> personnel, List<LogEntry> log,
+                         List<StationRecord> stations) {
         static final Codec<State> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.INT.fieldOf("format").forGetter(State::format),
                 Codec.INT.fieldOf("last_dinosaur_number").forGetter(State::lastDinosaurNumber),
@@ -53,7 +54,9 @@ public final class FacilityData extends SavedData {
                 ContainmentArea.CODEC.listOf().fieldOf("areas").forGetter(State::areas),
                 Incident.CODEC.listOf().fieldOf("incidents").forGetter(State::incidents),
                 PersonnelRecord.CODEC.listOf().fieldOf("personnel").forGetter(State::personnel),
-                LogEntry.CODEC.listOf().fieldOf("log").forGetter(State::log)
+                LogEntry.CODEC.listOf().fieldOf("log").forGetter(State::log),
+                // Added in 0.3.0; older facilities simply have none.
+                StationRecord.CODEC.listOf().optionalFieldOf("stations", List.of()).forGetter(State::stations)
         ).apply(i, State::new));
     }
 
@@ -61,6 +64,7 @@ public final class FacilityData extends SavedData {
     private final Map<UUID, UnitRecord> units = new LinkedHashMap<>();
     private final Map<UUID, ContainmentArea> areas = new LinkedHashMap<>();
     private final Map<UUID, PersonnelRecord> personnel = new LinkedHashMap<>();
+    private final List<StationRecord> stations = new ArrayList<>();
     private final Deque<LogEntry> log = new ArrayDeque<>();
     private final Map<Topic, Integer> revisions = new EnumMap<>(Topic.class);
     private List<Incident> incidents = List.of();
@@ -99,6 +103,7 @@ public final class FacilityData extends SavedData {
         state.units().forEach(u -> units.put(u.id(), u));
         state.areas().forEach(a -> areas.put(a.id(), a));
         state.personnel().forEach(p -> personnel.put(p.playerId(), p));
+        stations.addAll(state.stations());
         log.addAll(state.log());
         incidents = state.incidents();
     }
@@ -107,7 +112,7 @@ public final class FacilityData extends SavedData {
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         State state = new State(FORMAT, lastDinosaurNumber, lastUnitNumber, automaticResponse,
                 List.copyOf(dinosaurs.values()), List.copyOf(units.values()), List.copyOf(areas.values()),
-                incidents, List.copyOf(personnel.values()), List.copyOf(log));
+                incidents, List.copyOf(personnel.values()), List.copyOf(log), List.copyOf(stations));
         Tag encoded = State.CODEC.encodeStart(NbtOps.INSTANCE, state).getOrThrow();
         tag.put(STATE_KEY, encoded);
         if (unreadable != null) {
@@ -168,6 +173,11 @@ public final class FacilityData extends SavedData {
 
     int nextUnitNumber() {
         return ++lastUnitNumber;
+    }
+
+    /** Changed only by {@link Stations}. */
+    List<StationRecord> stations() {
+        return stations;
     }
 
     public Collection<ContainmentArea> areas() {

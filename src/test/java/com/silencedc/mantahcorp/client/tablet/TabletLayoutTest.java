@@ -15,8 +15,9 @@ class TabletLayoutTest {
     void nothingOverlapsOrLeavesTheScreenAtAnySize() {
         for (int width = 320; width <= 3840; width += 7) {
             for (int height = 240; height <= 2160; height += 7) {
+                int rows = 1 + height % 2; // Pages have one or two rows of buttons.
                 String size = width + "x" + height;
-                TabletLayout layout = TabletLayout.compute(width, height);
+                TabletLayout layout = TabletLayout.compute(width, height, rows);
                 assertTrue(new Rect(0, 0, width, height).encloses(layout.panel()), size);
                 for (List<Rect> page : List.of(
                         List.of(layout.header(), layout.nav(), layout.search(), layout.list(), layout.footer()),
@@ -29,6 +30,10 @@ class TabletLayoutTest {
                     }
                 }
                 assertTrue(layout.nav().encloses(layout.navRow(TabletSection.values().length - 1)), size);
+                for (int column = 0; column < 3; column++) {
+                    assertTrue(layout.footer().encloses(layout.footerCell(column, rows - 1, 3)), size);
+                    assertFalse(layout.footerCell(column, 0, 3).overlaps(layout.footerCell(column + 1, 0, 3)), size);
+                }
                 assertTrue(layout.list().height() >= 4 * TabletLayout.LIST_ROW, size + " list too short");
             }
         }

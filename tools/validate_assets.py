@@ -47,6 +47,17 @@ for text in sources.values():
         check((ASSETS / f"models/item/{name}.json").is_file(), f"item {name}: missing model")
         check(f"item.mantahcorp.{name}" in lang, f"item {name}: missing name")
 
+# Every block has states, drops, an item and a name, and its states point at real models.
+for text in sources.values():
+    for name in re.findall(r'BLOCKS\.register\w*\("(\w+)"', text):
+        states = documents.get(ASSETS / f"blockstates/{name}.json", {}).get("variants", {})
+        check(states, f"block {name}: missing states")
+        for state in states.values():
+            check((ASSETS / f"models/{state['model'].split(':')[1]}.json").is_file(), f"block {name}: missing {state['model']}")
+        check((ASSETS / f"models/item/{name}.json").is_file(), f"block {name}: missing item model")
+        check((RES / f"data/mantahcorp/loot_table/blocks/{name}.json").is_file(), f"block {name}: drops nothing")
+        check(f"block.mantahcorp.{name}" in lang, f"block {name}: missing name")
+
 # Every entity has a name, a model, a texture and animations that only move bones it has.
 for text in sources.values():
     for name in re.findall(r'TYPES\.register\("(\w+)"', text):

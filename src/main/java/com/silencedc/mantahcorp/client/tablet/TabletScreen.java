@@ -16,9 +16,13 @@ import net.minecraft.util.Mth;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -33,12 +37,14 @@ public final class TabletScreen extends Screen {
     private List<TabletRow> visibleRows = List.of();
     private EditBox search;
     private String query = "";
-    private UUID selected;
+    /** Rows that buttons act on. Several only for units, through "Select all". */
+    private final Set<UUID> selected = new LinkedHashSet<>();
     private double scroll;
     private boolean subscribed;
-    private TabletButton authorize;
-    private TabletButton standDown;
+    /** The current page's buttons and the action each performs. */
+    private final Map<TabletButton, TabletAction> actionButtons = new LinkedHashMap<>();
     private TabletButton responseMode;
+    private TabletButton selectAll;
 
     public TabletScreen() {
         super(Component.translatable("item.mantahcorp.command_tablet"));
@@ -46,7 +52,10 @@ public final class TabletScreen extends Screen {
 
     @Override
     protected void init() {
-        layout = TabletLayout.compute(width, height);
+        layout = TabletLayout.compute(width, height, footerRows());
+        actionButtons.clear();
+        responseMode = null;
+        selectAll = null;
         navigation.clear();
         for (TabletSection target : TabletSection.values()) {
             navigation.add(addRenderableWidget(new TabletButton(layout.navRow(target.ordinal()),
@@ -64,25 +73,62 @@ public final class TabletScreen extends Screen {
             query = text;
             scroll = 0;
             filterRows();
+            refreshControls();
         });
         addRenderableWidget(search);
 
-        Rect f = layout.footer();
-        int half = (f.width() - 4) / 2;
-        Rect firstHalf = new Rect(f.x(), f.y(), half, f.height());
-        Rect secondHalf = new Rect(f.right() - half, f.y(), half, f.height());
-        authorize = addRenderableWidget(new TabletButton(firstHalf,
-                Component.translatable("tablet.mantahcorp.action.authorize"), () -> act(TabletAction.AUTHORIZE_RESPONSE, selected)));
-        standDown = addRenderableWidget(new TabletButton(secondHalf,
-                Component.translatable("tablet.mantahcorp.action.stand_down"), () -> act(TabletAction.STAND_DOWN, selected)));
-        responseMode = addRenderableWidget(new TabletButton(f, Component.empty(),
-                () -> act(TabletAction.TOGGLE_AUTOMATIC_RESPONSE, Util.NIL_UUID)));
+        addFooter();
 
         if (!subscribed) {
             subscribed = true;
             PacketDistributor.sendToServer(new ViewSection(Optional.of(section)));
         }
         refreshControls();
+    }
+
+    private int footerRows() {
+        return section == TabletSection.UNITS ? 2 : 1;
+    }
+
+    private void addFooter() {
+        switch (section) {
+            case DASHBOARD -> responseMode = addRenderableWidget(new TabletButton(layout.footer(), Component.empty(),
+                    () -> send(TabletAction.TOGGLE_AUTOMATIC_RESPONSE, Util.NIL_UUID)));
+            case ALERTS -> {
+                addAction(0, 0, 2, TabletAction.AUTHORIZE_RESPONSE);
+                addAction(1, 0, 2, TabletAction.STAND_DOWN);
+            }
+            case UNITS -> {
+                selectAll = addRenderableWidget(new TabletButton(layout.footerCell(0, 0, 3),
+                        Component.translatable("tablet.mantahcorp.select_all"), this::toggleSelectAll));
+                addAction(1, 0, 3, TabletAction.ORDER_FOLLOW);
+                addAction(2, 0, 3, TabletAction.ORDER_STAY);
+                addAction(0, 1, 3, TabletAction.ORDER_PATROL);
+                addAction(1, 1, 3, TabletAction.ORDER_CHARGE);
+                addAction(2, 1, 3, TabletAction.ORDER_STANDBY);
+            }
+            default -> { }
+        }
+    }
+
+    private void addAction(int column, int row, int columns, TabletAction action) {
+        Component label = Component.translatable("tablet.mantahcorp.action." + action.name().toLowerCase(Locale.ROOT));
+        actionButtons.put(addRenderableWidget(new TabletButton(layout.footerCell(column, row, columns), label,
+                () -> selected.forEach(target -> send(action, target)))), action);
+    }
+
+    /** Applies to the rows that match the search, so a group can be picked by typing. */
+    private void toggleSelectAll() {
+        boolean clear = allSelected();
+        selected.clear();
+        if (!clear) {
+            visibleRows.forEach(row -> row.id().ifPresent(selected::add));
+        }
+        refreshControls();
+    }
+
+    private boolean allSelected() {
+        return !selected.isEmpty() && visibleRows.stream().allMatch(row -> row.id().map(selected::contains).orElse(true));
     }
 
     @Override
@@ -97,11 +143,11 @@ public final class TabletScreen extends Screen {
         section = target;
         view = null;
         visibleRows = List.of();
-        selected = null;
+        selected.clear();
         scroll = 0;
-        search.setValue("");
+        query = "";
         PacketDistributor.sendToServer(new ViewSection(Optional.of(section)));
-        refreshControls();
+        rebuildWidgets(); // Each page has its own buttons.
     }
 
     /** Accepts an update from the server. A late answer for a page that was left is ignored. */
@@ -122,10 +168,8 @@ public final class TabletScreen extends Screen {
         return section;
     }
 
-    private void act(TabletAction action, UUID target) {
-        if (target != null) {
-            PacketDistributor.sendToServer(new Perform(action, target));
-        }
+    private static void send(TabletAction action, UUID target) {
+        PacketDistributor.sendToServer(new Perform(action, target));
     }
 
     private void filterRows() {
@@ -137,9 +181,8 @@ public final class TabletScreen extends Screen {
             String wanted = query.toLowerCase(Locale.ROOT).trim();
             visibleRows = view.rows().stream().filter(row -> matches(row, wanted)).toList();
         }
-        if (visibleRows.stream().noneMatch(row -> row.id().filter(id -> id.equals(selected)).isPresent())) {
-            selected = null;
-        }
+        // Never act on something that is no longer on screen.
+        selected.removeIf(id -> visibleRows.stream().noneMatch(row -> row.id().filter(id::equals).isPresent()));
         scroll = Mth.clamp(scroll, 0, maxScroll());
     }
 
@@ -153,17 +196,18 @@ public final class TabletScreen extends Screen {
             navigation.get(i).selected = i == section.ordinal();
         }
         boolean dashboard = section == TabletSection.DASHBOARD;
-        boolean alerts = section == TabletSection.ALERTS;
         search.visible = !dashboard;
         search.active = !dashboard;
-        authorize.visible = alerts;
-        standDown.visible = alerts;
-        authorize.active = alerts && selected != null && permits(TabletAction.AUTHORIZE_RESPONSE);
-        standDown.active = alerts && selected != null && permits(TabletAction.STAND_DOWN);
-        responseMode.visible = dashboard;
-        responseMode.active = permits(TabletAction.TOGGLE_AUTOMATIC_RESPONSE);
-        String mode = view != null && !view.automaticResponse() ? "manual" : "automatic";
-        responseMode.setMessage(Component.translatable("tablet.mantahcorp.response." + mode));
+        actionButtons.forEach((button, action) -> button.active = !selected.isEmpty() && permits(action));
+        if (selectAll != null) {
+            selectAll.active = visibleRows.stream().anyMatch(row -> row.id().isPresent());
+            selectAll.selected = allSelected();
+        }
+        if (responseMode != null) {
+            responseMode.active = permits(TabletAction.TOGGLE_AUTOMATIC_RESPONSE);
+            String mode = view != null && !view.automaticResponse() ? "manual" : "automatic";
+            responseMode.setMessage(Component.translatable("tablet.mantahcorp.response." + mode));
+        }
     }
 
     private boolean permits(TabletAction action) {
@@ -234,7 +278,7 @@ public final class TabletScreen extends Screen {
         for (int i = first; i < last; i++) {
             TabletRow row = visibleRows.get(i);
             int y = area.y() + i * TabletLayout.LIST_ROW - (int) scroll;
-            boolean isSelected = row.id().filter(id -> id.equals(selected)).isPresent();
+            boolean isSelected = row.id().filter(selected::contains).isPresent();
             boolean hovered = selectable(row) && area.contains(mouseX, mouseY) && mouseY >= y && mouseY < y + TabletLayout.LIST_ROW - 2;
             int color = TabletStyle.color(row.tone());
             graphics.fill(area.x(), y, area.x() + rowWidth, y + TabletLayout.LIST_ROW - 2,
@@ -263,9 +307,8 @@ public final class TabletScreen extends Screen {
         return Math.max(0, visibleRows.size() * TabletLayout.LIST_ROW - 2 - layout.list().height());
     }
 
-    /** Only incidents can be acted on so far. */
     private boolean selectable(TabletRow row) {
-        return section == TabletSection.ALERTS && row.id().isPresent();
+        return !actionButtons.isEmpty() && row.id().isPresent();
     }
 
     // --- Input ---
@@ -278,7 +321,8 @@ public final class TabletScreen extends Screen {
         if (button == 0 && layout.list().contains(mouseX, mouseY)) {
             int index = (int) ((mouseY - layout.list().y() + scroll) / TabletLayout.LIST_ROW);
             if (index < visibleRows.size() && selectable(visibleRows.get(index))) {
-                selected = visibleRows.get(index).id().orElseThrow();
+                selected.clear();
+                selected.add(visibleRows.get(index).id().orElseThrow());
                 refreshControls();
                 return true;
             }

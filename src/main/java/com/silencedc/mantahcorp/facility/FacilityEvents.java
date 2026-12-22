@@ -40,9 +40,9 @@ public final class FacilityEvents {
     static void onStarted(ServerStartedEvent event) {
         MinecraftServer server = event.getServer();
         facility = new Facility(server, GATEWAY, DinosaurEvents.LIVE);
-        MantahCorp.LOGGER.info("Facility online: {} dinosaurs, {} units, {} areas, {} open incidents",
+        MantahCorp.LOGGER.info("Facility online: {} dinosaurs, {} units, {} areas, {} open incidents, {} stations",
                 facility.data().dinosaurs().size(), facility.data().units().size(),
-                facility.data().areas().size(), facility.security().incidents().size());
+                facility.data().areas().size(), facility.security().incidents().size(), facility.stations().all().size());
     }
 
     @SubscribeEvent

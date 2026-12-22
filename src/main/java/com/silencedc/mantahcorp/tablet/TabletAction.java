@@ -1,16 +1,37 @@
 package com.silencedc.mantahcorp.tablet;
 
 import com.silencedc.mantahcorp.access.AccessLevel;
+import com.silencedc.mantahcorp.security.UnitOrder;
+import org.jetbrains.annotations.Nullable;
 
 public enum TabletAction {
     AUTHORIZE_RESPONSE(AccessLevel.SECURITY),
     STAND_DOWN(AccessLevel.SECURITY),
-    TOGGLE_AUTOMATIC_RESPONSE(AccessLevel.ADMIN);
+    TOGGLE_AUTOMATIC_RESPONSE(AccessLevel.ADMIN),
+    ORDER_FOLLOW(UnitOrder.FOLLOW),
+    ORDER_STAY(UnitOrder.STAY),
+    ORDER_PATROL(UnitOrder.PATROL),
+    ORDER_CHARGE(UnitOrder.CHARGE),
+    ORDER_STANDBY(UnitOrder.STANDBY);
 
     private final AccessLevel required;
+    @Nullable
+    private final UnitOrder order;
 
     TabletAction(AccessLevel required) {
         this.required = required;
+        this.order = null;
+    }
+
+    TabletAction(UnitOrder order) {
+        this.required = AccessLevel.STAFF;
+        this.order = order;
+    }
+
+    /** The order this button gives to a unit, or null for other buttons. */
+    @Nullable
+    public UnitOrder order() {
+        return order;
     }
 
     public AccessLevel required() {

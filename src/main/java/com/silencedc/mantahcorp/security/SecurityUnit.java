@@ -21,6 +21,16 @@ public interface SecurityUnit {
     /** False while destroyed, disabled, or under a manual order that must not be interrupted. */
     boolean isOperational();
 
+    /** What it is doing, as the last part of a {@code tablet.mantahcorp.status.*} translation key. */
+    default String activity() {
+        return isOperational() ? "available" : "standby";
+    }
+
+    /** Gives a standing order. Returns false if this unit cannot carry it out. */
+    default boolean order(UnitOrder order, UUID issuedBy) {
+        return false;
+    }
+
     void onAssigned(Incident incident);
 
     void onReleased(Incident incident, ReleaseReason reason);

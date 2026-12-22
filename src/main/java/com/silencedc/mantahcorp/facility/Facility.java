@@ -5,6 +5,7 @@ import com.silencedc.mantahcorp.access.PersonnelRecord;
 import com.silencedc.mantahcorp.containment.ContainmentArea;
 import com.silencedc.mantahcorp.core.FacilityPos;
 import com.silencedc.mantahcorp.dinosaur.DinosaurGateway;
+import com.silencedc.mantahcorp.dinosaur.DinosaurReading;
 import com.silencedc.mantahcorp.dinosaur.DinosaurRecord;
 import com.silencedc.mantahcorp.dinosaur.LiveDinosaurs;
 import com.silencedc.mantahcorp.log.LogEntry;
@@ -14,16 +15,20 @@ import com.silencedc.mantahcorp.security.ReleaseReason;
 import com.silencedc.mantahcorp.security.SecurityListener;
 import com.silencedc.mantahcorp.security.SecurityNetwork;
 import com.silencedc.mantahcorp.security.SecurityUnit;
+import com.silencedc.mantahcorp.security.UnitOrder;
 import com.silencedc.mantahcorp.security.UnitRecord;
 import com.silencedc.mantahcorp.tablet.TabletHub;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 
 /**
  * The running facility: one per server, reached through {@link FacilityEvents}. Every change to
@@ -31,6 +36,7 @@ import java.util.UUID;
  */
 public final class Facility {
     private static final int UNIT_SAMPLE_INTERVAL = 40;
+    private static final int STRAY_REPORT_INTERVAL = 24000;
 
     private final MinecraftServer server;
     private final DinosaurGateway gateway;
@@ -38,6 +44,8 @@ public final class Facility {
     private final LiveDinosaurs liveDinosaurs;
     private final SecurityNetwork security;
     private final DinosaurTracker tracker = new DinosaurTracker(this);
+    private final Stations stations;
+    private final Map<UUID, Long> strayReports = new HashMap<>();
     private final TabletHub tablets = new TabletHub(this);
 
     Facility(MinecraftServer server, DinosaurGateway gateway, LiveDinosaurs liveDinosaurs) {
@@ -45,6 +53,7 @@ public final class Facility {
         this.gateway = gateway;
         this.liveDinosaurs = liveDinosaurs;
         this.data = FacilityData.get(server);
+        this.stations = new Stations(data);
         this.security = new SecurityNetwork(new Recorder(), data.automaticResponse(), data.incidents());
     }
 
@@ -80,6 +89,10 @@ public final class Facility {
 
     public SecurityNetwork security() {
         return security;
+    }
+
+    public Stations stations() {
+        return stations;
     }
 
     public TabletHub tablets() {
@@ -215,11 +228,59 @@ public final class Facility {
             return;
         }
         if (destroyed) {
+            stations.release(record.id());
             data.removeUnit(record.id());
             log(Severity.WARNING, "unit_lost", record.name());
         } else {
             data.put(record.observed(unit.batteryLevel(), unit.unitPosition()));
         }
+    }
+
+    /** Passes a standing order to a unit. False if it is not loaded or cannot comply. */
+    public boolean order(UUID unitId, UnitOrder order, UUID issuedBy) {
+        for (SecurityUnit unit : security.units()) {
+            if (unit.unitId().equals(unitId)) {
+                return unit.order(order, issuedBy);
+            }
+        }
+        return false;
+    }
+
+    /** Called by a unit when its activity changes, so open tablets show it. */
+    public void unitChanged() {
+        data.changed(Topic.UNITS);
+    }
+
+    /** A warning about one unit, by its name. */
+    public void warnAbout(SecurityUnit unit, String key) {
+        UnitRecord record = data.unit(unit.unitId());
+        if (record != null) {
+            log(Severity.WARNING, key, record.name());
+        }
+    }
+
+    /**
+     * Reports a dinosaur a unit can see that is neither registered nor inside any containment area.
+     * Each is reported once a day, so wild dinosaurs do not flood the log.
+     */
+    public void reportStray(SecurityUnit unit, Entity dinosaur, BooleanSupplier visible) {
+        if (data.dinosaur(dinosaur.getUUID()) != null) {
+            return;
+        }
+        Long last = strayReports.get(dinosaur.getUUID());
+        if (last != null && now() - last < STRAY_REPORT_INTERVAL) {
+            return;
+        }
+        DinosaurReading reading = gateway.read(dinosaur);
+        // The line of sight check is the expensive part, so it comes last.
+        if (reading.carcass() || data.areas().stream().anyMatch(area -> area.contains(reading.position())) || !visible.getAsBoolean()) {
+            return;
+        }
+        strayReports.values().removeIf(time -> now() - time >= STRAY_REPORT_INTERVAL);
+        strayReports.put(dinosaur.getUUID(), now());
+        UnitRecord record = data.unit(unit.unitId());
+        log(Severity.WARNING, "stray", record == null ? "?" : record.name(), reading.speciesName(),
+                "%d, %d, %d".formatted(dinosaur.blockPosition().getX(), dinosaur.blockPosition().getY(), dinosaur.blockPosition().getZ()));
     }
 
     private void sampleUnits() {

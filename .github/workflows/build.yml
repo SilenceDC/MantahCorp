@@ -56,7 +56,7 @@ jobs:
       - run: |
           set -o pipefail
           ./gradlew runGameTestServer --console=plain 2>&1 | tee run.log || { python3 tools/annotate.py error "In-game tests" run.log; exit 1; }
-          grep -E 'Read [0-9]+ dinosaur|required tests passed' run.log > summary.txt
+          grep -E 'Read [0-9]+ dinosaur|Server load|required tests passed' run.log > summary.txt
           python3 tools/annotate.py notice "In-game tests" summary.txt
 
   server:

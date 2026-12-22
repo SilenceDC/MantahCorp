@@ -31,5 +31,22 @@ def command_tablet():
     image.save(path)
 
 
+def patrol_planner():
+    image = Image.new("RGBA", (32, 32))
+    d = ImageDraw.Draw(image)
+    d.line([(5, 27), (17, 15)], fill="#15191f", width=7)
+    d.line([(5, 27), (17, 15)], fill="#6b7883", width=4)
+    d.line([(5, 25), (15, 15)], fill="#a9b5be")
+    d.line([(7, 27), (9, 25)], fill="#ffc857", width=2)
+    d.polygon([(14, 12), (20, 18), (17, 21), (11, 15)], fill="#e2d4ba", outline="#15191f")
+    d.ellipse((15, 3, 28, 16), fill="#15191f")
+    d.ellipse((16, 4, 27, 15), fill="#123a86")
+    d.ellipse((18, 6, 25, 13), outline="#6fe3fb")
+    d.rectangle((21, 9, 22, 10), fill="#dff8ff")
+    d.point([(18, 5), (19, 5)], fill="#dff8ff")
+    image.save(OUT / "item/patrol_planner.png")
+
+
 if __name__ == "__main__":
     command_tablet()
+    patrol_planner()
