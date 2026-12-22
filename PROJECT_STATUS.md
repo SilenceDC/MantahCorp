@@ -1,6 +1,6 @@
 # Project status
 
-Version 0.2.0. **Phase 1 (foundation) is complete. Phase 2 (normal B.R.A.D.) is in progress. Phases 3 to 12 have not been started.**
+Version 0.3.0. **Phases 1 (foundation) and 2 (normal B.R.A.D.) are complete. Phases 3 to 12 have not been started.**
 
 "Verified" below means CI checked it in a running game or server, not just that it compiled.
 
@@ -19,23 +19,31 @@ Version 0.2.0. **Phase 1 (foundation) is complete. Phase 2 (normal B.R.A.D.) is 
 | Tablet actions reaching the server | A real click stands units down in game |
 | B.R.A.D. model, texture and icon | Inspected in game from the front, side, back and three-quarter view |
 | B.R.A.D. animations: idle, walk, run, sit, charge, open jaw | Inspected in game; tests confirm its walking and running speeds match the animations, so planted feet do not slide |
+| B.R.A.D. patrols: loops its route, walks around walls, skips a waypoint it cannot reach | In-game tests |
+| B.R.A.D. guard post: comes back after being moved away | In-game test |
+| Battery and charging: goes to a free station when low, docks, charges, is repaired, returns to work; two robots never share a station; gives up on one it cannot reach | In-game tests; a charging robot survives a server restart |
+| Empty battery stops the robot, and it restarts once charged | In-game test |
+| Tracking: sent by the security network, shadows the escaped dinosaur at a distance with red eyes and open jaw, then returns to its post | In-game test with a real velociraptor |
+| Reporting unregistered dinosaurs it sees, once each per day | In-game test |
+| Charging station and patrol route display | Inspected in game |
+| Server load | Average tick with 0 robots 0.2 ms, with 25 patrolling robots 0.9 ms, of 50 ms available (CI machine, small room) |
 | B.R.A.D. unit number, name, renaming with a name tag, removal when destroyed | In-game test |
 
 ## Works, but not verified in game
 
-- B.R.A.D. orders by hand: use it to make it follow or stay, sneak and use it to make it sit or stand.
+- B.R.A.D. orders by hand: use it to make it follow you or guard the spot, sneak and use it to make it stand by, use redstone to charge it a little.
 - B.R.A.D. following (it walks, and runs when far behind), turning on the spot, and looking at players.
-- B.R.A.D. alert state: red eyes and an open jaw within 32 blocks of an escaped dinosaur.
-- Placing a B.R.A.D. from its item. It has no crafting recipe yet; take it from the creative tab.
+- Marking waypoints with the Patrol Planner, and giving the route to a robot with it.
+- The tablet's order buttons. Selecting units is verified; pressing an order for a robot is not.
+- Placing robots and stations from their items, and all crafting recipes.
 - Access levels with several players online. The rules are in place, but only an administrator has been tested.
 - Search typing, list scrolling, and the approve and response-mode buttons.
-- The tablet recipe (iron, glass pane, redstone, compass).
-- Very large facilities. Nothing has been load tested yet; the plan's tests with 1 to 25 units need real robots.
+- FPS with many robots on screen. That needs a real graphics card.
 
 ## Not built yet
 
-- B.R.A.D.s do not patrol, guard, track dinosaurs or answer escapes yet, so the network lists them as on standby and does not assign them.
-- The B.R.A.D. battery is saved and shown but never drains, and there are no charging stations. Its charging pose exists and waits for them.
+- A B.R.A.D. tracks an escaped dinosaur but cannot bring it home. Herding needs the B.R.A.D.-X and the drones.
+- Robots do not open doors yet; doors come in phase 6.
 - B.R.A.D. sounds are stand-ins from the base game.
 - B.R.A.D.-Xs and drones do not exist. Tests use stand-ins.
 - Dinosaurs and areas are managed with `/mantah` commands. Collars, chips and the boundary tool come in later phases.
