@@ -11,6 +11,8 @@ import net.minecraft.network.chat.Component;
 final class TabletButton extends AbstractButton {
     private final Runnable action;
     boolean selected;
+    /** Drawn in red, for actions that stop everything. */
+    boolean alarm;
 
     TabletButton(Rect area, Component label, Runnable action) {
         super(area.x(), area.y(), area.width(), area.height(), label);
@@ -25,7 +27,7 @@ final class TabletButton extends AbstractButton {
     @Override
     protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         boolean lit = active && (selected || isHoveredOrFocused());
-        graphics.fill(getX(), getY(), getX() + width, getY() + height, lit ? TabletStyle.BUTTON_LIT : TabletStyle.BUTTON);
+        graphics.fill(getX(), getY(), getX() + width, getY() + height, alarm && active ? lit ? TabletStyle.ALARM_LIT : TabletStyle.ALARM : lit ? TabletStyle.BUTTON_LIT : TabletStyle.BUTTON);
         graphics.fill(getX(), getY(), getX() + 2, getY() + height, selected ? TabletStyle.EDGE : TabletStyle.EDGE_DIM);
         int color = !active ? TabletStyle.TEXT_MUTED : lit ? TabletStyle.TEXT_BRIGHT : TabletStyle.TEXT;
         TabletStyle.text(graphics, Minecraft.getInstance().font, getMessage(),

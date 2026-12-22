@@ -21,6 +21,15 @@ public interface DinosaurGateway {
      */
     boolean drive(Entity entity, Vec3 destination);
 
+    /**
+     * Takes over the dinosaur's body. Must be repeated to keep control; when it stops, the dinosaur
+     * stands calm for a few seconds and then does as it likes. False for a carcass.
+     */
+    boolean control(Entity entity, ControlCommand command);
+
+    /** Wakes the dinosaur. Drugged sleep is ended only when forced. */
+    void wake(Entity entity, boolean force);
+
     /** Puts the dinosaur to sleep for at least this many ticks. */
     void tranquilize(Entity entity, int ticks);
 }

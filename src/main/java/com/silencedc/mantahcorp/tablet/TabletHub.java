@@ -1,9 +1,11 @@
 package com.silencedc.mantahcorp.tablet;
 
 import com.silencedc.mantahcorp.access.AccessLevel;
+import com.silencedc.mantahcorp.core.FacilityPos;
 import com.silencedc.mantahcorp.facility.Facility;
 import com.silencedc.mantahcorp.facility.Topic;
 import com.silencedc.mantahcorp.network.TabletPayloads;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -83,6 +85,17 @@ public final class TabletHub {
             case STAND_DOWN -> facility.security().standDown(target);
             case TOGGLE_AUTOMATIC_RESPONSE -> facility.setAutomaticResponse(
                     !facility.security().automaticResponse(), player.getGameProfile().getName());
+            case CONTROL_FOLLOW -> facility.mindControl().follow(target, player.getUUID());
+            case CONTROL_STAY -> facility.mindControl().stay(target);
+            case CONTROL_SLEEP -> facility.mindControl().sleep(target);
+            case CONTROL_RELEASE -> facility.mindControl().release(target);
+            case CONTROL_POWER -> facility.mindControl().chip(target)
+                    .ifPresent(chip -> facility.mindControl().setActive(target, !chip.active()));
+            case CONTROL_EMERGENCY -> facility.mindControl().emergencyStop(player.getGameProfile().getName());
+            case CONTROL_HOME -> facility.homeOf(target).ifPresentOrElse(
+                    home -> facility.mindControl().move(target, new FacilityPos(
+                            facility.data().dinosaur(target).lastPosition().dimension(), home.x, home.y, home.z)),
+                    () -> player.sendSystemMessage(Component.translatable("message.mantahcorp.control.no_home")));
             default -> facility.order(target, action.order(), player.getUUID());
         }
     }

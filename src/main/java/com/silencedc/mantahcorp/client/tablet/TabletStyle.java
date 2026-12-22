@@ -18,6 +18,8 @@ final class TabletStyle {
     static final int PANEL_LIT = 0xFF1B4A94;
     static final int BUTTON = 0xFF143874;
     static final int BUTTON_LIT = 0xFF2160B4;
+    static final int ALARM = 0xFF7A2430;
+    static final int ALARM_LIT = 0xFFB5303C;
     static final int EDGE = 0xFF7DEBFF;
     static final int EDGE_DIM = 0xFF2F6FB5;
     static final int TEXT = 0xFFC5E4F7;

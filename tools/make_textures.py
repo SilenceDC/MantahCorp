@@ -95,7 +95,39 @@ def emp():
     icon.save(OUT / "mob_effect/electrified.png")
 
 
+def control():
+    image = Image.new("RGBA", (32, 32))
+    d = ImageDraw.Draw(image)
+    for i in range(4):
+        for x0, x1 in ((3, 8), (23, 28)):
+            d.rectangle((x0, 8 + i * 5, x1, 9 + i * 5), fill="#c9a24a")
+        d.point([(3, 8 + i * 5), (28, 8 + i * 5)], fill="#8a6a26")
+    d.rectangle((7, 5, 24, 26), fill="#15191f")
+    d.rectangle((8, 6, 23, 25), fill="#2b323c")
+    d.line([(8, 6), (23, 6)], fill="#4c5765")
+    d.rectangle((11, 10, 20, 20), fill="#0c2350", outline="#1f5fb8")
+    d.polygon([(16, 11), (13, 15), (15, 15), (14, 19), (18, 14), (16, 14), (17, 11)], fill="#6fe3fb")
+    d.rectangle((11, 23, 13, 23), fill="#6cf0a0")
+    image.save(OUT / "item/control_chip.png")
+
+    image = Image.new("RGBA", (32, 32))
+    d = ImageDraw.Draw(image)
+    d.line([(23, 1), (23, 8)], fill="#15191f", width=3)
+    d.line([(23, 2), (23, 8)], fill="#8d99a3")
+    d.rectangle((21, 0, 25, 2), fill="#ff7a70", outline="#15191f")
+    d.polygon([(8, 7), (25, 7), (27, 10), (25, 30), (9, 30), (6, 10)], fill="#15191f")
+    d.polygon([(9, 8), (24, 8), (26, 11), (24, 29), (10, 29), (7, 11)], fill="#3a434e")
+    d.line([(9, 8), (24, 8)], fill="#6b7883")
+    d.rectangle((10, 11, 23, 18), fill="#0c2350", outline="#6fe3fb")
+    d.ellipse((13, 12, 20, 17), outline="#4fe3ff")
+    d.point([(16, 14), (17, 15)], fill="#ffffff")
+    for x, y, c in ((11, 21, "#e2d4ba"), (16, 21, "#e2d4ba"), (21, 21, "#e2d4ba"), (11, 25, "#6cf0a0"), (16, 25, "#ffc857"), (21, 25, "#ff5a50")):
+        d.rectangle((x, y, x + 2, y + 1), fill=c)
+    image.save(OUT / "item/control_remote.png")
+
+
 if __name__ == "__main__":
     command_tablet()
     patrol_planner()
     emp()
+    control()

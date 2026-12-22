@@ -15,7 +15,7 @@ class TabletLayoutTest {
     void nothingOverlapsOrLeavesTheScreenAtAnySize() {
         for (int width = 320; width <= 3840; width += 7) {
             for (int height = 240; height <= 2160; height += 7) {
-                int rows = 1 + height % 2; // Pages have one or two rows of buttons.
+                int rows = 1 + height % 3; // Pages have one to three rows of buttons.
                 String size = width + "x" + height;
                 TabletLayout layout = TabletLayout.compute(width, height, rows);
                 assertTrue(new Rect(0, 0, width, height).encloses(layout.panel()), size);

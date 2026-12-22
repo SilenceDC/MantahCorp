@@ -37,7 +37,7 @@ public final class TabletScreen extends Screen {
     private List<TabletRow> visibleRows = List.of();
     private EditBox search;
     private String query = "";
-    /** Rows that buttons act on. Several only for units, through "Select all". */
+    /** Rows that buttons act on. Several only through "Select all". */
     private final Set<UUID> selected = new LinkedHashSet<>();
     private double scroll;
     private boolean subscribed;
@@ -45,6 +45,7 @@ public final class TabletScreen extends Screen {
     private final Map<TabletButton, TabletAction> actionButtons = new LinkedHashMap<>();
     private TabletButton responseMode;
     private TabletButton selectAll;
+    private TabletButton emergency;
 
     public TabletScreen() {
         super(Component.translatable("item.mantahcorp.command_tablet"));
@@ -56,6 +57,7 @@ public final class TabletScreen extends Screen {
         actionButtons.clear();
         responseMode = null;
         selectAll = null;
+        emergency = null;
         navigation.clear();
         for (TabletSection target : TabletSection.values()) {
             navigation.add(addRenderableWidget(new TabletButton(layout.navRow(target.ordinal()),
@@ -87,7 +89,11 @@ public final class TabletScreen extends Screen {
     }
 
     private int footerRows() {
-        return section == TabletSection.UNITS ? 2 : 1;
+        return switch (section) {
+            case CONTROL -> 3;
+            case UNITS -> 2;
+            default -> 1;
+        };
     }
 
     private void addFooter() {
@@ -98,9 +104,21 @@ public final class TabletScreen extends Screen {
                 addAction(0, 0, 2, TabletAction.AUTHORIZE_RESPONSE);
                 addAction(1, 0, 2, TabletAction.STAND_DOWN);
             }
+            case CONTROL -> {
+                addSelectAll();
+                addAction(1, 0, 3, TabletAction.CONTROL_FOLLOW);
+                addAction(2, 0, 3, TabletAction.CONTROL_STAY);
+                addAction(0, 1, 3, TabletAction.CONTROL_HOME);
+                addAction(1, 1, 3, TabletAction.CONTROL_SLEEP);
+                addAction(2, 1, 3, TabletAction.CONTROL_RELEASE);
+                addAction(0, 2, 2, TabletAction.CONTROL_POWER);
+                emergency = addRenderableWidget(new TabletButton(layout.footerCell(1, 2, 2),
+                        Component.translatable("tablet.mantahcorp.action.control_emergency"),
+                        () -> send(TabletAction.CONTROL_EMERGENCY, Util.NIL_UUID)));
+                emergency.alarm = true;
+            }
             case UNITS -> {
-                selectAll = addRenderableWidget(new TabletButton(layout.footerCell(0, 0, 3),
-                        Component.translatable("tablet.mantahcorp.select_all"), this::toggleSelectAll));
+                addSelectAll();
                 addAction(1, 0, 3, TabletAction.ORDER_FOLLOW);
                 addAction(2, 0, 3, TabletAction.ORDER_STAY);
                 addAction(0, 1, 3, TabletAction.ORDER_PATROL);
@@ -109,6 +127,11 @@ public final class TabletScreen extends Screen {
             }
             default -> { }
         }
+    }
+
+    private void addSelectAll() {
+        selectAll = addRenderableWidget(new TabletButton(layout.footerCell(0, 0, 3),
+                Component.translatable("tablet.mantahcorp.select_all"), this::toggleSelectAll));
     }
 
     private void addAction(int column, int row, int columns, TabletAction action) {
@@ -202,6 +225,9 @@ public final class TabletScreen extends Screen {
         if (selectAll != null) {
             selectAll.active = visibleRows.stream().anyMatch(row -> row.id().isPresent());
             selectAll.selected = allSelected();
+        }
+        if (emergency != null) {
+            emergency.active = permits(TabletAction.CONTROL_EMERGENCY) && view != null && !view.rows().isEmpty();
         }
         if (responseMode != null) {
             responseMode.active = permits(TabletAction.TOGGLE_AUTOMATIC_RESPONSE);

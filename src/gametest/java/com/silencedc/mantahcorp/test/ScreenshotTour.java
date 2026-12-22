@@ -4,7 +4,9 @@ import com.silencedc.mantahcorp.MantahCorp;
 import com.silencedc.mantahcorp.client.tablet.TabletLayout;
 import com.silencedc.mantahcorp.client.tablet.TabletScreen;
 import com.silencedc.mantahcorp.containment.ContainmentArea;
+import com.silencedc.mantahcorp.control.ChipRecord;
 import com.silencedc.mantahcorp.core.FacilityPos;
+import com.silencedc.mantahcorp.dinosaur.DinosaurRecord;
 import com.silencedc.mantahcorp.facility.Facility;
 import com.silencedc.mantahcorp.facility.FacilityEvents;
 import com.silencedc.mantahcorp.registry.ModBlocks;
@@ -108,6 +110,17 @@ public final class ScreenshotTour {
             wait = 200; // Long enough to confirm the escape and render the dinosaurs.
         });
         add("photograph world", () -> true, () -> photograph("world"));
+        add("select with the remote", () -> true, () -> {
+            onServer(player -> {
+                ItemStack remote = ModItems.CONTROL_REMOTE.toStack();
+                remote.set(ModItems.CONTROL_SELECTION.get(), FacilityEvents.facility().mindControl().chips().stream()
+                        .filter(ChipRecord::active).map(ChipRecord::dinosaurId).toList());
+                player.setItemInHand(InteractionHand.MAIN_HAND, remote);
+                player.teleportTo(player.serverLevel(), player.getX(), player.getY(), player.getZ(), 0, 10);
+            });
+            wait = 60;
+        });
+        add("photograph the remote", () -> true, () -> photograph("control_remote"));
         photographRobots(ModEntities.BRAD, "brad", ModBlocks.BRAD_STATION, -200, 4);
         photographPatrol();
         photographRobots(ModEntities.BRAD_X, "brad_x", ModBlocks.BRAD_X_STATION, -400, 6);
@@ -138,6 +151,13 @@ public final class ScreenshotTour {
             wait = 5;
         });
         add("photograph selected units", () -> true, () -> photograph("units_selected"));
+        add("open control again", () -> tablet() != null, () -> tablet().open(TabletSection.CONTROL));
+        add("select all chips", () -> tablet().isLoaded(), () -> {
+            TabletLayout.Rect button = TabletLayout.compute(tablet().width, tablet().height, 3).footerCell(0, 0, 3);
+            tablet().mouseClicked(button.x() + 5, button.y() + 5, 0);
+            wait = 5;
+        });
+        add("photograph selected chips", () -> true, () -> photograph("control_selected"));
         add("open alerts again", () -> tablet() != null, () -> tablet().open(TabletSection.ALERTS));
         add("click the incident", () -> tablet().isLoaded(), () -> {
             TabletLayout layout = TabletLayout.compute(tablet().width, tablet().height, 1);
@@ -381,6 +401,16 @@ public final class ScreenshotTour {
         dinosaur(facility, level, "tyrannosaurus", "Big Eatie", at.offset(-6, 0, 18), paddock);
         dinosaur(facility, level, "triceratops", "Harriet", at.offset(7, 0, 16), paddock);
         dinosaur(facility, level, "velociraptor", "Whiskers", at.offset(2, 0, 4), paddock); // Outside: escapes.
+        var control = facility.mindControl();
+        facility.data().dinosaurs().stream().map(DinosaurRecord::id).toList().forEach(id ->
+                control.implant(facility.liveDinosaurs().find(id).orElseThrow(), true));
+        for (DinosaurRecord record : List.copyOf(facility.data().dinosaurs())) {
+            switch (record.name()) {
+                case "Big Eatie" -> control.follow(record.id(), player.getUUID());
+                case "Harriet" -> control.stay(record.id());
+                default -> control.setActive(record.id(), false);
+            }
+        }
         FacilityPos post = new FacilityPos(dimension, at.getX() + 5, at.getY(), at.getZ());
         for (int i = 0; i < 5; i++) {
             facility.connect(new TestUnit(i < 2 ? UnitType.BRAD : i < 3 ? UnitType.BRAD_X : UnitType.DRONE, post, 1 - i * 0.12F));

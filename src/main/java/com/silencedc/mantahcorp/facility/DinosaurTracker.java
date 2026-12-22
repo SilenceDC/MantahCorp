@@ -58,7 +58,8 @@ final class DinosaurTracker {
 
     private void checkContainment(DinosaurRecord record, DinosaurReading reading, long now) {
         ContainmentArea area = record.areaId().map(facility.data()::area).orElse(null);
-        if (area == null) {
+        // A dinosaur that acts on orders may go anywhere. Once released, it is watched again.
+        if (area == null || facility.mindControl().isCommanded(record.id())) {
             return;
         }
         boolean knownEscaped = facility.security().incident(record.id()).isPresent();
