@@ -110,6 +110,30 @@ public final class RobotBehaviorGameTests {
                 .thenSucceed();
     }
 
+    /** Giving up on a station once crashed the server. */
+    @GameTest(template = "empty", batch = ROBOTS, timeoutTicks = 900)
+    public static void unreachableStationIsGivenUp(GameTestHelper helper) {
+        helper.setBlock(STATION, ModBlocks.BRAD_STATION.get());
+        for (BlockPos pos : BlockPos.betweenClosed(STATION.offset(-1, 0, -1), STATION.offset(1, 2, 1))) {
+            if (!pos.equals(STATION) && !pos.equals(STATION.above())) {
+                helper.setBlock(pos.immutable(), Blocks.STONE);
+            }
+        }
+        BradEntity brad = spawn(helper, 3, 3);
+        brad.order(UnitOrder.CHARGE, null);
+        BlockPos at = helper.absolutePos(STATION);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(claimed(at), "never claimed"))
+                .thenWaitUntil(() -> helper.assertTrue(!claimed(at), "still trying"))
+                .thenIdle(40)
+                .thenExecute(() -> helper.assertTrue(brad.isAlive() && brad.stance() == RobotStance.STANDING, "in a bad state"))
+                .thenSucceed();
+    }
+
+    private static boolean claimed(BlockPos at) {
+        return facility().stations().all().stream().anyMatch(s -> s.x() == at.getX() && s.z() == at.getZ() && s.user().isPresent());
+    }
+
     @GameTest(template = "empty", batch = ROBOTS, timeoutTicks = 400)
     public static void twoRobotsDoNotShareAStation(GameTestHelper helper) {
         BlockPos other = new BlockPos(12, 2, 3);

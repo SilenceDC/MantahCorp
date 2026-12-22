@@ -78,6 +78,9 @@ final class ChargeGoal extends Goal {
 
     @Override
     public void tick() {
+        if (station == null) {
+            return; // Given up. Minecraft may tick a goal once more before it stops it.
+        }
         Vec3 pad = Vec3.atBottomCenterOf(station).add(0, ChargingStationBlock.PAD_HEIGHT, 0);
         if (!docked) {
             switch (travel.tick(pad, 0.9, robot.position().distanceTo(pad) > 24)) {

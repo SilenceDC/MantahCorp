@@ -203,14 +203,20 @@ public final class ScreenshotTour {
                 ServerLevel level = player.serverLevel();
                 level.setBlockAndUpdate(studio.offset(200, 0, 0), ModBlocks.BRAD_STATION.get().defaultBlockState()
                         .setValue(ChargingStationBlock.FACING, Direction.SOUTH));
-                BradEntity brad = brad(level, studio.offset(204, 0, -3), 0);
-                brad.setBattery(0.2F);
-                level.addFreshEntity(brad);
                 player.teleportTo(level, studio.getX() + 202.6, studio.getY() + 0.6, studio.getZ() + 4.4, 153, 20);
             });
+            wait = 80;
         });
         add("photograph the station", () -> minecraft().level.getBlockState(studio.offset(200, 0, 0)).is(ModBlocks.BRAD_STATION.get()),
-                () -> photograph("station_empty"));
+                () -> {
+                    photograph("station_empty");
+                    onServer(player -> {
+                        ServerLevel level = player.serverLevel();
+                        BradEntity brad = brad(level, studio.offset(204, 0, -3), 0);
+                        brad.setBattery(0.2F);
+                        level.addFreshEntity(brad);
+                    });
+                });
         add("wait for docking", () -> minecraft().level.getBlockState(studio.offset(200, 0, 0)).getOptionalValue(ChargingStationBlock.CHARGING).orElse(false),
                 () -> wait = 50);
         add("photograph docked", () -> true, () -> photograph("station_docked"));

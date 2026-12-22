@@ -1,6 +1,7 @@
 package com.silencedc.mantahcorp.robot;
 
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
+import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -18,6 +19,7 @@ final class Travel {
     private final SecurityRobot robot;
     private Vec3 plannedFor;
     private Vec3 lastTarget;
+    private Vec3 lastPosition;
     private double bestDistance;
     private int stalled;
     private int checkIn;
@@ -31,6 +33,7 @@ final class Travel {
     void reset() {
         plannedFor = null;
         lastTarget = null;
+        lastPosition = null;
         bestDistance = Double.MAX_VALUE;
         stalled = 0;
         checkIn = 0;
@@ -60,8 +63,15 @@ final class Travel {
         ran = run;
 
         boolean targetMoved = lastTarget != null && lastTarget.distanceToSqr(target) > 4;
-        if (distance < bestDistance - 0.4 || targetMoved) {
-            bestDistance = distance;
+        // On a complete path, moving is progress even when a detour leads away from the target.
+        Path path = robot.getNavigation().getPath();
+        boolean onDetour = path != null && path.canReach() && lastPosition != null && robot.position().distanceTo(lastPosition) > 0.5;
+        lastPosition = robot.position();
+        if (distance < bestDistance - 0.4 || targetMoved || onDetour) {
+            bestDistance = Math.min(bestDistance, distance);
+            if (targetMoved) {
+                bestDistance = distance;
+            }
             stalled = 0;
         } else if (robot.onGround() && ++stalled >= GIVE_UP_AFTER) {
             stop();

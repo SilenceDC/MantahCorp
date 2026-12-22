@@ -81,7 +81,8 @@ final class TabletViews {
     private static TabletRow unit(Facility facility, UnitRecord u) {
         SecurityUnit live = facility.security().units().stream()
                 .filter(unit -> unit.unitId().equals(u.id())).findFirst().orElse(null);
-        String activity = live == null ? "out_of_range" : live.activity();
+        String activity = live == null ? "out_of_range"
+                : facility.security().assignmentOf(u.id()).isPresent() ? "responding" : live.activity();
         Tone tone = switch (activity) {
             case "out_of_range", "standby" -> Tone.MUTED;
             case "responding", "low_battery" -> Tone.WARNING;

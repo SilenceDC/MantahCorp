@@ -126,8 +126,11 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
         return true;
     }
 
-    /** Sets the waypoints and starts walking them. */
+    /** Sets the waypoints and starts walking them. Refuses fewer than two. */
     public boolean patrol(List<BlockPos> waypoints) {
+        if (waypoints.size() < 2) {
+            return false;
+        }
         route = List.copyOf(waypoints);
         routeIndex = 0;
         return order(UnitOrder.PATROL, null);
