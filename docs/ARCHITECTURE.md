@@ -26,7 +26,7 @@ Jurassic Reborn dinosaurs
 | `facility` | `Facility` runs the show and is the only code that changes state. `FacilityData` is the save file. `DinosaurTracker` detects escapes and returns. |
 | `dinosaur` | `DinosaurGateway` is the only door to Jurassic Reborn. `LiveDinosaurs` indexes loaded dinosaurs. |
 | `security` | `SecurityNetwork`: units, incidents, assignments. Plain Java, no Minecraft classes except codecs. |
-| `robot` | Robot entities, their behavior, and the items that place them. |
+| `robot` | Robot and drone entities, their behavior, and the items that place them. |
 | `control` | Control chips, the remote, and what a chip saves. `facility.MindControl` gives and carries out the orders. |
 | `containment` | Areas, and the rule for when a dinosaur counts as escaped. |
 | `access` | Who may do what. |
@@ -65,7 +65,7 @@ and are assigned again.
 
 ## Robots
 
-`SecurityRobot` holds everything ground robots share: standing order, battery, guard post, patrol
+`SecurityRobot` holds everything robots share, on the ground or in the air: standing order, battery, guard post, patrol
 route, animation, saving, and the link to the facility. `BradEntity` adds only its numbers.
 `BradXEntity` also replaces the mission goal and adds `ProtectGoal`. `RobotRenderer` draws both.
 
@@ -74,12 +74,12 @@ its standing order by itself:
 
 1. `PowerOffGoal`: an empty battery stops everything.
 2. The mission goal, when the security network has assigned an incident: `TrackDinosaurGoal` for the
-   B.R.A.D., `EscortDinosaurGoal` for the B.R.A.D.-X. `ProtectGoal` has the same rank and
+   B.R.A.D., `EscortDinosaurGoal` for the B.R.A.D.-X, `FormationGoal` for the drone. `ProtectGoal` has the same rank and
    fires `EmpPulseEntity`; `BradXEntity.shock` decides what a hit does.
 3. `ChargeGoal`: battery below 25%, or ordered to charge.
 4. The standing order: `StandbyGoal`, `FollowLeaderGoal`, `PatrolGoal` or `KeepPostGoal`.
 
-All movement goes through `Travel`, which plans a path at most once a second, sidesteps when it makes
+All movement goes through `Travel`: `GroundTravel` for robots with legs, `FlightTravel` for drones. `GroundTravel` plans a path at most once a second, sidesteps when it makes
 no progress, and reports `BLOCKED` after about nine seconds. Each goal decides what that means: a
 patrol skips the waypoint, a tracker tells the network, and a charging robot frees its station.
 
@@ -92,10 +92,25 @@ setting off, so nothing ever searches the world for a station.
 lapses about a second and a half after the last call. Nothing is removed or replaced, so natural
 behavior returns by itself even if the robot is destroyed.
 
-**A new ground robot** extends `SecurityRobot`. **Anything else**, such as a drone, implements
-`SecurityUnit`, calls `Facility.connect` when it joins the server level and `Facility.disconnect` when
+**A new robot** extends `SecurityRobot`. **Anything else** implements `SecurityUnit`, calls `Facility.connect` when it joins the server level and `Facility.disconnect` when
 it leaves. The `Incident` passed to `onAssigned` always holds the dinosaur's latest shared position and
 the full crew.
+
+## Drones
+
+`DroneEntity` is a `SecurityRobot` that flies, so orders, battery, stations, saving and the tablet work
+unchanged. Goals keep giving places on the ground; `workingPlace` turns one into a place in the air.
+`DroneMoveControl` sets the speed directly, with gradual acceleration, and brakes to a hover when nothing
+steers it. `FlightTravel` flies straight if the drone's own outline fits along the line, and only
+otherwise searches for a path.
+
+**Formations have no commander.** Every drone on an incident works out the same ring from the same crew:
+sorted by direction, spaced evenly, sized to the dinosaur, tightened where a wall is in the way. When
+one is lost, the next calculation simply has fewer places. The barrier rises when every drone is in
+place and there are at least three. The first of the crew also drives the dinosaur home, and gasses it
+if it hunts a person or a robot. If that one is lost, the next is first.
+
+Each drone tells clients only which drone it is linked to. `DroneRenderer` draws the barrier from that.
 
 ## Mind control
 

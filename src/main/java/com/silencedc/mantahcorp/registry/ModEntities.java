@@ -3,6 +3,7 @@ package com.silencedc.mantahcorp.registry;
 import com.silencedc.mantahcorp.MantahCorp;
 import com.silencedc.mantahcorp.robot.BradEntity;
 import com.silencedc.mantahcorp.robot.BradXEntity;
+import com.silencedc.mantahcorp.robot.DroneEntity;
 import com.silencedc.mantahcorp.robot.EmpPulseEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
@@ -25,6 +26,11 @@ public final class ModEntities {
             () -> EntityType.Builder.of(BradXEntity::new, MobCategory.MISC)
                     .sized(0.95F, 2.4F).eyeHeight(2.3F).clientTrackingRange(8).build("brad_x"));
 
+    /** Its rotors reach further than this. It needs openings two blocks wide. */
+    public static final DeferredHolder<EntityType<?>, EntityType<DroneEntity>> DRONE = TYPES.register("drone",
+            () -> EntityType.Builder.of(DroneEntity::new, MobCategory.MISC)
+                    .sized(1.2F, 0.55F).eyeHeight(0.2F).clientTrackingRange(8).updateInterval(2).build("drone"));
+
     public static final DeferredHolder<EntityType<?>, EntityType<EmpPulseEntity>> EMP_PULSE = TYPES.register("emp_pulse",
             () -> EntityType.Builder.<EmpPulseEntity>of(EmpPulseEntity::new, MobCategory.MISC)
                     .sized(0.5F, 0.5F).clientTrackingRange(6).updateInterval(2).noSave().build("emp_pulse"));
@@ -36,6 +42,7 @@ public final class ModEntities {
 
     private static void createAttributes(EntityAttributeCreationEvent event) {
         event.put(BRAD.get(), BradEntity.createAttributes().build());
+        event.put(DRONE.get(), DroneEntity.createAttributes().build());
         event.put(BRAD_X.get(), BradXEntity.createAttributes().build());
     }
 

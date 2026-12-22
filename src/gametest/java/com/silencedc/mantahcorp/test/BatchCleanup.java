@@ -1,0 +1,86 @@
+package com.silencedc.mantahcorp.test;
+
+import com.silencedc.mantahcorp.facility.Facility;
+import com.silencedc.mantahcorp.facility.FacilityEvents;
+import com.silencedc.mantahcorp.robot.SecurityRobot;
+import net.minecraft.gametest.framework.AfterBatch;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** A failed test must not leave an escape behind, or the robots of every later test go after it. */
+@GameTestHolder(MantahCorpTests.MOD_ID)
+public final class BatchCleanup {
+    @AfterBatch(batch = "control_escape")
+    public static void controlEscape(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "control_emergency")
+    public static void controlEmergency(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "drone_gas")
+    public static void droneGas(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "drone_raptor")
+    public static void droneRaptor(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "drone_three")
+    public static void droneThree(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "drone_triceratops")
+    public static void droneTriceratops(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "escort")
+    public static void escort(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "tracking")
+    public static void tracking(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "guards")
+    public static void guards(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "players")
+    public static void players(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "control")
+    public static void control(ServerLevel level) {
+        reset(level);
+    }
+
+    private static void reset(ServerLevel level) {
+        Facility facility = FacilityEvents.facility();
+        List.copyOf(facility.data().dinosaurs()).forEach(dinosaur -> facility.unregister(dinosaur.id()));
+        List.copyOf(facility.data().areas()).forEach(area -> facility.removeArea(area.id()));
+        List<Entity> robots = new ArrayList<>();
+        level.getAllEntities().forEach(entity -> {
+            if (entity instanceof SecurityRobot) {
+                robots.add(entity);
+            }
+        });
+        robots.forEach(Entity::discard);
+    }
+
+    private BatchCleanup() {}
+}

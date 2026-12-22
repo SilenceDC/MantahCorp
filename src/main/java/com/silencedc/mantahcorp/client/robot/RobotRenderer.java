@@ -23,7 +23,7 @@ import software.bernie.geckolib.renderer.GeoEntityRenderer;
 import java.util.Set;
 
 /** Draws any robot whose model has the bones neck_look, head_look and eyes. */
-public final class RobotRenderer<T extends SecurityRobot> extends GeoEntityRenderer<T> {
+public class RobotRenderer<T extends SecurityRobot> extends GeoEntityRenderer<T> {
     private static final int EYES_IDLE = 0xFFF4FBFF;
     private static final int EYES_WORKING = 0xFF4FE3FF;
     private static final int EYES_ALERT = 0xFFFF2A1E;
@@ -32,29 +32,45 @@ public final class RobotRenderer<T extends SecurityRobot> extends GeoEntityRende
     private static final int EYES_OFF = 0xFF23282C;
     private static final int EYES_CHARGING = 0xFF5CFF7A;
 
-    private boolean drawingEyes;
+    /** Answers of {@link #glow} that are not a color. */
+    protected static final int NOT_GLOWING = 0;
+    private static final int HIDDEN = 1;
+
+    private boolean drawingGlow;
 
     public RobotRenderer(EntityRendererProvider.Context context, String name, float shadow) {
-        super(context, new Model<>(name));
+        this(context, new Model<>(name), shadow);
+    }
+
+    protected RobotRenderer(EntityRendererProvider.Context context, Model<T> model, float shadow) {
+        super(context, model);
         shadowRadius = shadow;
     }
 
+    /** The color a bone shines in, if it does. */
+    protected int glow(T robot, String bone) {
+        if (MOUTH_BONES.contains(bone)) {
+            return robot.isMouthLit() ? MOUTH : HIDDEN;
+        }
+        return bone.equals("eyes") ? eyeColor(robot) : NOT_GLOWING;
+    }
+
     /**
-     * The eyes, and a charging pulse in the mouth, are drawn at full brightness in the color of the robot's state. Doing it here, on the
-     * bones that need it, avoids drawing the whole robot a second time for a glow layer.
+     * Eyes, lights and a charging pulse are drawn at full brightness in the color of the robot's state. Doing
+     * it here, on the bones that need it, avoids drawing the whole robot a second time for a glow layer.
      */
     @Override
     public void renderRecursively(PoseStack poseStack, T robot, GeoBone bone, RenderType renderType, MultiBufferSource bufferSource,
                                   VertexConsumer buffer, boolean isReRender, float partialTick, int packedLight, int packedOverlay, int colour) {
-        boolean mouth = MOUTH_BONES.contains(bone.getName());
-        if (mouth && !robot.isMouthLit()) {
+        int glow = glow(robot, bone.getName());
+        if (glow == HIDDEN) {
             return;
         }
-        if (mouth || bone.getName().equals("eyes")) {
-            drawingEyes = true;
+        if (glow != NOT_GLOWING) {
+            drawingGlow = true;
             super.renderRecursively(poseStack, robot, bone, renderType, bufferSource, buffer, isReRender, partialTick,
-                    LightTexture.FULL_BRIGHT, packedOverlay, mouth ? MOUTH : eyeColor(robot));
-            drawingEyes = false;
+                    LightTexture.FULL_BRIGHT, packedOverlay, glow);
+            drawingGlow = false;
         } else {
             super.renderRecursively(poseStack, robot, bone, renderType, bufferSource, buffer, isReRender, partialTick, packedLight, packedOverlay, colour);
         }
@@ -64,7 +80,7 @@ public final class RobotRenderer<T extends SecurityRobot> extends GeoEntityRende
     @Override
     public void createVerticesOfQuad(GeoQuad quad, Matrix4f poseState, Vector3f normal, VertexConsumer buffer,
                                      int packedLight, int packedOverlay, int colour) {
-        if (drawingEyes) {
+        if (drawingGlow) {
             normal.set(0, 1, 0);
         }
         super.createVerticesOfQuad(quad, poseState, normal, buffer, packedLight, packedOverlay, colour);
@@ -82,7 +98,7 @@ public final class RobotRenderer<T extends SecurityRobot> extends GeoEntityRende
         };
     }
 
-    private static final class Model<T extends SecurityRobot> extends DefaultedEntityGeoModel<T> {
+    protected static class Model<T extends SecurityRobot> extends DefaultedEntityGeoModel<T> {
         Model(String name) {
             super(MantahCorp.id(name));
         }
@@ -98,7 +114,7 @@ public final class RobotRenderer<T extends SecurityRobot> extends GeoEntityRende
             turn("head_look", yaw * 0.55F, pitch * 0.7F);
         }
 
-        private void turn(String name, float yaw, float pitch) {
+        protected final void turn(String name, float yaw, float pitch) {
             GeoBone bone = getAnimationProcessor().getBone(name);
             if (bone != null) {
                 bone.setRotY(yaw);

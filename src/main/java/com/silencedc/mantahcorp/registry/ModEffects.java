@@ -20,6 +20,8 @@ public final class ModEffects {
 
     /** A small flash of lightning. */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> ARC = PARTICLES.register("arc", () -> new SimpleParticleType(false));
+    /** Tranquilizer gas from a drone. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> GAS = PARTICLES.register("gas", () -> new SimpleParticleType(false));
     /** Defined in data/mantahcorp/damage_type/emp.json. */
     public static final ResourceKey<DamageType> EMP_DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, MantahCorp.id("emp"));
 

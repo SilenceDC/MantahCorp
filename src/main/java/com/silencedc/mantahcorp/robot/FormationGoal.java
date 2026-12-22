@@ -1,0 +1,259 @@
+package com.silencedc.mantahcorp.robot;
+
+import com.silencedc.mantahcorp.core.FacilityPos;
+import com.silencedc.mantahcorp.dinosaur.DinosaurReading;
+import com.silencedc.mantahcorp.facility.Facility;
+import com.silencedc.mantahcorp.registry.ModEffects;
+import com.silencedc.mantahcorp.security.Incident;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Surrounds an escaped dinosaur together with the other drones on the incident, raises barriers
+ * between them, and moves the ring home with the dinosaur inside.
+ *
+ * <p>Nobody hands out places. Every drone works out the same ring from the same crew, so when one is
+ * lost the others close the gap by themselves. The first of the crew also drives the dinosaur, and puts
+ * it to sleep with gas if it goes for somebody.
+ */
+final class FormationGoal extends Goal {
+    /** Fewer cannot surround anything. */
+    private static final int MIN_RING = 3;
+    private static final double SPACING = 1.8;
+    private static final double ARRIVED = 1.3;
+    private static final double LOST = 3;
+    private static final int SEDATION = 600;
+    private static final double GAS_RANGE = 2;
+    private static final int HOME_INTERVAL = 100;
+    private static final int PROGRESS_CHECK = 400;
+    private static final int WARNING_INTERVAL = 6000;
+
+    private final DroneEntity drone;
+    private final Travel travel;
+    private Vec3 home;
+    private int findHomeAt;
+    private int sprayed;
+    private double homeDistance;
+    private int checkAt;
+    private int warnAgainAt;
+
+    FormationGoal(DroneEntity drone) {
+        this.drone = drone;
+        this.travel = drone.newTravel();
+        setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+    }
+
+    @Override
+    public boolean canUse() {
+        return drone.mission() != null;
+    }
+
+    @Override
+    public void start() {
+        travel.reset();
+        home = null;
+        findHomeAt = 0;
+        sprayed = 0;
+        homeDistance = Double.MAX_VALUE;
+        checkAt = drone.tickCount + PROGRESS_CHECK;
+        drone.setAlert(true);
+    }
+
+    @Override
+    public void stop() {
+        travel.stop();
+        drone.unlink();
+        drone.inPlace = false;
+        drone.spraying = false;
+        drone.setAlert(false);
+    }
+
+    @Override
+    public boolean requiresUpdateEveryTick() {
+        return true;
+    }
+
+    @Override
+    public void tick() {
+        Incident incident = drone.mission();
+        Facility facility = drone.facility().orElse(null);
+        if (incident == null || facility == null) {
+            return;
+        }
+        Entity dinosaur = facility.liveDinosaurs().find(incident.dinosaurId()).orElse(null);
+        if (dinosaur == null || dinosaur.level() != drone.level()) {
+            // While its chunk is unloaded, the last position the network knows is the best lead.
+            open();
+            FacilityPos last = incident.position();
+            if (travel.tick(drone.workingPlace(new Vec3(last.x(), last.y(), last.z())), 4, true) == Travel.Status.BLOCKED) {
+                facility.security().reportUnreachable(drone, facility.now());
+            }
+            return;
+        }
+        List<DroneEntity> crew = crew(incident);
+        DinosaurReading reading = facility.gateway().read(dinosaur);
+        drone.watch(dinosaur.position());
+        drone.getLookControl().setLookAt(dinosaur, 30, 60);
+
+        boolean first = !crew.isEmpty() && crew.getFirst() == drone;
+        if (first && drone.tickCount >= findHomeAt) {
+            findHomeAt = drone.tickCount + HOME_INTERVAL;
+            home = facility.homeOf(incident.dinosaurId()).orElse(home);
+        }
+        if (!first || reading.asleep()) {
+            drone.spraying = false;
+        } else if (threatensSomeone(facility, dinosaur)) {
+            drone.spraying = true;
+        }
+        if (drone.spraying) {
+            open();
+            spray(facility, dinosaur, reading);
+            return;
+        }
+        sprayed = 0;
+        boolean closed = takePlace(facility, crew, dinosaur, reading);
+        if (first && closed) {
+            lead(facility, dinosaur, reading);
+        }
+    }
+
+    private List<DroneEntity> crew(Incident incident) {
+        List<DroneEntity> crew = new ArrayList<>();
+        for (UUID id : incident.crew()) {
+            if (((ServerLevel) drone.level()).getEntity(id) instanceof DroneEntity other && other.mission() == incident) {
+                crew.add(other);
+            }
+        }
+        return crew;
+    }
+
+    private static boolean threatensSomeone(Facility facility, Entity dinosaur) {
+        LivingEntity prey = facility.gateway().prey(dinosaur).orElse(null);
+        return prey != null && prey.isAlive() && (prey instanceof Player || prey instanceof SecurityRobot);
+    }
+
+    private void open() {
+        drone.inPlace = false;
+        drone.unlink();
+    }
+
+    // --- The ring ---
+
+    /** Flies to its place in the ring. True once the barrier is closed all the way around. */
+    private boolean takePlace(Facility facility, List<DroneEntity> crew, Entity dinosaur, DinosaurReading reading) {
+        List<DroneEntity> ring = new ArrayList<>(crew);
+        ring.removeIf(other -> other.spraying);
+        // Going around in the order they already have keeps drones out of each other's way.
+        ring.sort(Comparator.comparingDouble(other -> bearing(dinosaur, other)));
+        int index = ring.indexOf(drone);
+        if (index < 0) {
+            return false;
+        }
+        double height = Mth.clamp(reading.height() * 0.75, 1.6, 6);
+        // Heads and tails reach far beyond a dinosaur's hitbox, about as far as it is tall.
+        double radius = Math.max(reading.width() / 2, reading.height()) + SPACING;
+        Vec3 place = place(dinosaur, index, ring.size(), radius, height);
+        double away = drone.position().distanceTo(place);
+        drone.inPlace = away < (drone.inPlace ? LOST : ARRIVED);
+
+        Vec3 aim = place;
+        if (drone.position().subtract(place).horizontalDistance() > 3) {
+            // Comes in from above, so it never has to pass through the dinosaur.
+            Vec3 high = new Vec3(place.x, Math.max(place.y, dinosaur.getY() + reading.height() + 1.5), place.z);
+            if (drone.level().noBlockCollision(drone, drone.getBoundingBox().move(high.subtract(drone.position())))) {
+                aim = high;
+            }
+        }
+        if (travel.tick(aim, 0.2, away > 1.5) == Travel.Status.BLOCKED && drone.distanceTo(dinosaur) > radius + 6) {
+            facility.security().reportUnreachable(drone, facility.now());
+            return false;
+        }
+        boolean closed = ring.size() >= MIN_RING && ring.stream().allMatch(other -> other.inPlace);
+        if (closed) {
+            drone.linkTo(ring.get((index + 1) % ring.size()), (float) Math.max(1, drone.getY() - dinosaur.getY()));
+        } else {
+            drone.unlink();
+        }
+        return closed;
+    }
+
+    private static double bearing(Entity dinosaur, Entity other) {
+        return Math.atan2(other.getZ() - dinosaur.getZ(), other.getX() - dinosaur.getX());
+    }
+
+    private Vec3 place(Entity dinosaur, int index, int count, double radius, double height) {
+        double angle = -Math.PI + Math.PI * 2 * (index + 0.5) / count;
+        Vec3 center = dinosaur.position().add(0, height, 0);
+        Vec3 out = new Vec3(Math.cos(angle), 0, Math.sin(angle));
+        // A wall or a tree in the way makes the ring tighter on that side.
+        var hit = drone.level().clip(new ClipContext(center, center.add(out.scale(radius + 0.7)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, drone));
+        double room = hit.getType() == HitResult.Type.MISS ? radius : hit.getLocation().distanceTo(center) - 0.8;
+        return center.add(out.scale(Math.max(dinosaur.getBbWidth() / 2, Math.min(radius, room))));
+    }
+
+    // --- The dinosaur ---
+
+    /** Drives the dinosaur home inside the ring, or keeps it where it is if it has no home to go to. */
+    private void lead(Facility facility, Entity dinosaur, DinosaurReading reading) {
+        if (reading.asleep()) {
+            return;
+        }
+        if (!facility.gateway().drive(dinosaur, home != null ? home : dinosaur.position())) {
+            // Swimmers and fliers cannot be driven. Asleep it at least stays inside the ring.
+            drone.spraying = true;
+            return;
+        }
+        if (drone.tickCount < checkAt) {
+            return;
+        }
+        checkAt = drone.tickCount + PROGRESS_CHECK;
+        double distance = home == null ? Double.MAX_VALUE : dinosaur.position().distanceTo(home);
+        if (distance > homeDistance - 2 && drone.tickCount >= warnAgainAt) {
+            warnAgainAt = drone.tickCount + WARNING_INTERVAL;
+            facility.warnAbout(drone, "escort_stuck");
+        }
+        homeDistance = Math.min(homeDistance, distance);
+    }
+
+    /** Bigger dinosaurs need more gas, so they take longer. */
+    private void spray(Facility facility, Entity dinosaur, DinosaurReading reading) {
+        Vec3 above = dinosaur.position().add(0, reading.height() + 1, 0);
+        travel.tick(above, 0.3, true);
+        if (drone.position().subtract(above).horizontalDistance() > GAS_RANGE + reading.width() / 2 || !drone.hasLineOfSight(dinosaur)) {
+            return;
+        }
+        ServerLevel level = (ServerLevel) drone.level();
+        Vec3 nozzle = drone.position().add(0, 0.15, 0);
+        Vec3 flow = dinosaur.position().add(0, reading.height() * 0.6, 0).subtract(nozzle).normalize().scale(0.22);
+        for (int i = 0; i < 3; i++) {
+            level.sendParticles(ModEffects.GAS.get(), nozzle.x, nozzle.y, nozzle.z, 0, flow.x + spread(), flow.y + spread() / 2, flow.z + spread(), 1);
+        }
+        if (sprayed % 8 == 0) {
+            drone.playSound(SoundEvents.FIRE_EXTINGUISH, 0.35F, 1.6F);
+        }
+        if (++sprayed >= 20 + 10 * Math.max(reading.width(), reading.height())) {
+            sprayed = 0;
+            drone.spraying = false;
+            facility.gateway().tranquilize(dinosaur, SEDATION);
+            facility.warnAbout(drone, "sedated", dinosaur.getDisplayName().getString());
+        }
+    }
+
+    private double spread() {
+        return (drone.getRandom().nextDouble() - 0.5) * 0.16;
+    }
+}

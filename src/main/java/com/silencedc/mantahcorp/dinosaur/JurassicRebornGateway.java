@@ -4,11 +4,13 @@ import com.silencedc.mantahcorp.core.FacilityPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import net.vit.jurassicreborn.common.entities.DinosaurEntity;
 import net.vit.jurassicreborn.common.entities.FlyingDinosaurEntity;
 
 import java.util.Locale;
+import java.util.Optional;
 
 /** The only class that may import Jurassic Reborn. Enforced by tools/validate_assets.py. */
 public final class JurassicRebornGateway implements DinosaurGateway {
@@ -45,6 +47,11 @@ public final class JurassicRebornGateway implements DinosaurGateway {
         }
         DrivenGoal.drive(dinosaur, destination);
         return true;
+    }
+
+    @Override
+    public Optional<LivingEntity> prey(Entity entity) {
+        return Optional.ofNullable(((DinosaurEntity) entity).getTarget());
     }
 
     @Override

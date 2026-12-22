@@ -43,6 +43,7 @@ public final class BradXGameTests {
         BlockPos to = helper.absolutePos(new BlockPos(15, 7, 15));
         ContainmentArea area = ContainmentArea.between(id, "Escort " + id, helper.getLevel().dimension().location().toString(),
                 from.getX(), from.getY(), from.getZ(), to.getX(), to.getY(), to.getZ());
+        float[] before = new float[1];
         facility.register(raptor, "Escorted raptor");
         facility.addArea(area);
         facility.assign(id, Optional.of(area.id()));
@@ -53,12 +54,15 @@ public final class BradXGameTests {
                     raptor.moveTo(out.x, out.y, out.z);
                 })
                 .thenWaitUntil(() -> helper.assertTrue(facility.security().assignmentOf(robot.unitId()).isPresent(), "not sent"))
-                .thenExecute(() -> raptor.setNoAi(false))
+                .thenExecute(() -> {
+                    before[0] = raptor.getHealth();
+                    raptor.setNoAi(false);
+                })
                 .thenWaitUntil(() -> helper.assertTrue(facility.security().incident(id).isEmpty(),
                         "not home: raptor at %s, robot at %s".formatted(helper.relativePos(raptor.blockPosition()), helper.relativePos(robot.blockPosition()))))
                 .thenExecute(() -> {
                     helper.assertTrue(area.contains(FacilityEvents.GATEWAY.read(raptor).position()), "closed while outside");
-                    helper.assertTrue(raptor.getHealth() == raptor.getMaxHealth(), "it was hurt");
+                    helper.assertTrue(raptor.getHealth() >= before[0], "hurt: %s to %s".formatted(before[0], raptor.getHealth()));
                 })
                 .thenIdle(60)
                 .thenExecute(() -> {

@@ -43,6 +43,11 @@ public final class ModItems {
 
     public static final DeferredItem<BlockItem> BRAD_STATION = ITEMS.registerSimpleBlockItem(ModBlocks.BRAD_STATION);
 
+    public static final DeferredItem<RobotItem> DRONE = ITEMS.registerItem("drone",
+            properties -> new RobotItem(ModEntities.DRONE, properties), new Item.Properties().stacksTo(4));
+
+    public static final DeferredItem<BlockItem> DRONE_STATION = ITEMS.registerSimpleBlockItem(ModBlocks.DRONE_STATION);
+
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<PatrolRoute>> PATROL_ROUTE =
             COMPONENTS.registerComponentType("patrol_route", builder -> builder.persistent(PatrolRoute.CODEC).networkSynchronized(PatrolRoute.STREAM_CODEC));
 

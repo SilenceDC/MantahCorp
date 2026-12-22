@@ -1,6 +1,6 @@
 # Project status
 
-Version 0.5.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X) and 4 (mind control) are complete. Phases 5 to 12 have not been started.**
+Version 0.6.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (mind control) and 5 (containment drones) are complete. Phases 6 to 12 have not been started.**
 
 "Verified" below means CI checked it in a running game or server, not just that it compiled.
 
@@ -45,6 +45,13 @@ Version 0.5.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X) and 
 | Controlled dinosaurs raise no escape alarm; taking control ends one; releasing outside the paddock starts one; "Go home" | In-game test |
 | Chips and orders survive a restart | In-game test, dedicated server test |
 | Mind control page | Inspected in game at three window sizes |
+| Drone model, icon, dock, and animations: hover, spinning rotors, landed, barrier emitters, leaning forward in flight | Inspected in game |
+| Drones take off, hover without drifting, land to stand by, sink gently when out of power, follow a person, patrol, and find the opening in a wall | In-game tests |
+| Drone docking and charging, and the return to its post | In-game test |
+| Four drones surround an escaped dinosaur, close the barrier, and move home with it inside; the ring then breaks up | In-game tests with a velociraptor and a triceratops using their own AI |
+| A ring closes the gap by itself when a drone is lost | In-game test, going from four drones to three |
+| Tranquilizer gas on a dinosaur that hunts a person or a robot | In-game test with a velociraptor and a simulated player; the gas on a tyrannosaur inspected in game |
+| Blinking orange barriers, and rings that fit the size of the dinosaur | Inspected in game around a tyrannosaur |
 
 ## Works, but not verified in game
 
@@ -52,6 +59,8 @@ Version 0.5.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X) and 
 - Several B.R.A.D.-Xs driving one dinosaur together.
 - Mind control of species other than those six, over long distances, and in rough terrain. A dinosaur that makes no progress for 30 seconds gives up, stays, and is logged.
 - Mind control attacks by flying and swimming dinosaurs.
+- Drone rings among trees and buildings, and around species other than those three.
+- Drones, B.R.A.D.s and B.R.A.D.-Xs together on one real escape. Each kind was tested alone.
 - Turning on the spot, and looking at players.
 - The crafting recipes load, but nobody has crafted them in game.
 - Access levels with several players online. The rules are in place, but only an administrator has been tested.
@@ -61,16 +70,19 @@ Version 0.5.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X) and 
 ## Not built yet
 
 - Escaped dinosaurs are driven home only if there is an open way in. Automatic gates come in phases 6 and 7; until then the log says when a robot is stuck.
-- Swimming, flying and sleeping dinosaurs cannot be driven. The robot stays with them.
+- Swimming, flying and sleeping dinosaurs cannot be driven. Robots stay with them, and drones put fliers and swimmers to sleep inside the ring.
 - Robots do not open doors yet; doors come in phase 6.
 - Robot sounds are stand-ins from the base game.
-- Drones do not exist. Tests use stand-ins.
 - Areas are managed with `/mantah` commands. The boundary tool comes in a later phase.
 - The tablet shows only pages with real content. The other planned pages arrive with their features.
 - No original sounds, building blocks, doors, domes, map or holograms.
 
 ## Known limits
 
+- Sending a group with the control remote failed once in CI: one raptor stopped short of its place. About twenty repeats passed, and the cause is not known.
+- The barrier works on the dinosaur's mind, not as a wall: the dinosaur inside goes where the drones drive it. People and other animals can walk through it.
+- Drones are two blocks wide with their rotors and need openings of that size.
+- A ring needs at least three drones.
 - A controlled dinosaur stops where its chunk unloads and continues when it loads again. No chunks are force-loaded.
 - The remote cannot order an attack on a chipped dinosaur, because using it on one selects it.
 - Chips need a dinosaur that is asleep: naturally, or from a tranquilizer or an EMP blast. In creative mode they always work.

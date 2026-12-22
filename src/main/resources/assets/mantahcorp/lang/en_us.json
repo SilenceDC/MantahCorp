@@ -1,6 +1,7 @@
 {
   "block.mantahcorp.brad_station": "B.R.A.D. Charging Station",
   "block.mantahcorp.brad_x_station": "B.R.A.D.-X Charging Station",
+  "block.mantahcorp.drone_station": "Drone Dock",
   "command.mantahcorp.access_set": "%s now has %s access",
   "command.mantahcorp.area_added": "Created containment area %s",
   "command.mantahcorp.area_removed": "Removed containment area %s",
@@ -24,6 +25,7 @@
   "effect.mantahcorp.electrified": "Electrified",
   "entity.mantahcorp.brad": "B.R.A.D.",
   "entity.mantahcorp.brad_x": "B.R.A.D.-X",
+  "entity.mantahcorp.drone": "Containment Drone",
   "entity.mantahcorp.emp_pulse": "EMP Pulse",
   "item.mantahcorp.brad": "B.R.A.D.",
   "item.mantahcorp.brad_x": "B.R.A.D.-X",
@@ -34,6 +36,7 @@
   "item.mantahcorp.control_remote.count": "%s dinosaurs selected",
   "item.mantahcorp.control_remote.help": "Use on a chipped dinosaur to select it, then on the ground or on a target.",
   "item.mantahcorp.control_remote.help2": "Sneak to clear the selection, or on a sleeping dinosaur to take its chip out.",
+  "item.mantahcorp.drone": "Containment Drone",
   "item.mantahcorp.patrol_planner": "Patrol Planner",
   "item.mantahcorp.patrol_planner.count": "%s waypoints",
   "item.mantahcorp.patrol_planner.help": "Use on blocks to mark waypoints, then on a robot. Sneak to undo, or to clear in the air.",
