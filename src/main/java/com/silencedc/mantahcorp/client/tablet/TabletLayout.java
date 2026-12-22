@@ -67,6 +67,17 @@ public record TabletLayout(Rect panel, Rect header, Rect nav, Rect search, Rect 
         return new Rect(footer.x() + column * (width + gap), footer.y() + row * FOOTER_ROW, width, FOOTER_ROW - FOOTER_GAP);
     }
 
+    /** The map takes the place of the list and of the empty strip above it. */
+    public Rect map() {
+        int top = search.bottom() + GAP;
+        return new Rect(list.x() + 1, top, list.width() - 2, list.bottom() - top - 13);
+    }
+
+    /** One line about what is selected on the map. */
+    public Rect mapInfo() {
+        return new Rect(list.x(), list.bottom() - 11, list.width(), 11);
+    }
+
     public Rect navRow(int index) {
         return new Rect(nav.x(), nav.y() + index * NAV_ROW, nav.width(), NAV_ROW - 2);
     }

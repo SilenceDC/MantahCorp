@@ -42,6 +42,7 @@ public final class ClimateScreen extends Screen {
     private Climate known;
     private boolean sky;
     private boolean supports;
+    private boolean holograms;
     private boolean draggingTemperature;
     private boolean sureToRemove;
 
@@ -53,6 +54,7 @@ public final class ClimateScreen extends Screen {
         this.known = dome.climate();
         this.sky = dome.sky();
         this.supports = dome.supports();
+        this.holograms = dome.holograms();
     }
 
     public UUID dome() {
@@ -90,10 +92,14 @@ public final class ClimateScreen extends Screen {
                 () -> PacketDistributor.sendToServer(new ChangeDome(dome, supports ? Change.SUPPORTS_OFF : Change.SUPPORTS_ON)));
         bars.selected = supports;
         addRenderableWidget(bars);
-        TabletButton remove = new TabletButton(layout.control(6, 0, 2), text(sureToRemove ? "remove_sure" : "remove"), this::remove);
+        TabletButton panels = new TabletButton(layout.control(6, 0, 3), text(holograms ? "holograms_on" : "holograms_off"),
+                () -> PacketDistributor.sendToServer(new ChangeDome(dome, holograms ? Change.HOLOGRAMS_OFF : Change.HOLOGRAMS_ON)));
+        panels.selected = holograms;
+        addRenderableWidget(panels);
+        TabletButton remove = new TabletButton(layout.control(6, 1, 3), text(sureToRemove ? "remove_sure" : "remove"), this::remove);
         remove.alarm = true;
         addRenderableWidget(remove);
-        addRenderableWidget(new TabletButton(layout.control(6, 1, 2), text("done"), this::onClose));
+        addRenderableWidget(new TabletButton(layout.control(6, 2, 3), text("done"), this::onClose));
     }
 
     private void remove() {
@@ -121,11 +127,12 @@ public final class ClimateScreen extends Screen {
         DomeRecord now = ClientDomes.dome(dome).orElse(null);
         if (now == null || now.stage() == DomeRecord.Stage.REMOVING) {
             onClose();
-        } else if ((!now.climate().equals(known) || now.sky() != sky || now.supports() != supports) && !isDragging() && !draggingTemperature) {
+        } else if ((!now.climate().equals(known) || now.sky() != sky || now.supports() != supports || now.holograms() != holograms) && !isDragging() && !draggingTemperature) {
             known = now.climate();
             climate = known;
             sky = now.sky();
             supports = now.supports();
+            holograms = now.holograms();
             rebuildWidgets();
         }
     }

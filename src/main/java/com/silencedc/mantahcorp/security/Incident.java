@@ -35,10 +35,13 @@ public final class Incident {
             State.CODEC.fieldOf("state").forGetter(Incident::state),
             FacilityPos.CODEC.fieldOf("position").forGetter(Incident::position),
             // Added in 0.8.0.
-            Codec.BOOL.optionalFieldOf("quiet", false).forGetter(Incident::quiet)
-    ).apply(i, (dinosaur, openedAt, plan, state, position, quiet) -> {
+            Codec.BOOL.optionalFieldOf("quiet", false).forGetter(Incident::quiet),
+            // Added in 0.10.0.
+            Codec.BOOL.optionalFieldOf("transfer", false).forGetter(Incident::transfer)
+    ).apply(i, (dinosaur, openedAt, plan, state, position, quiet, transfer) -> {
         Incident incident = new Incident(dinosaur, openedAt, plan, state, position);
         incident.quiet = quiet;
+        incident.transfer = transfer;
         return incident;
     }));
 
@@ -52,6 +55,8 @@ public final class Incident {
     private boolean transportWanted;
     /** The dinosaur sleeps, or lies on a transporter, and needs nobody else. */
     private boolean quiet;
+    /** Somebody ordered it to be moved to another area. */
+    private boolean transfer;
     private State state;
     private FacilityPos position;
     boolean backupRequested;
@@ -108,6 +113,19 @@ public final class Incident {
     /** True while nobody but a transporter is needed, so there is no reason for an alarm. */
     public boolean quiet() {
         return quiet;
+    }
+
+    public boolean transfer() {
+        return transfer;
+    }
+
+    void setTransfer() {
+        transfer = true;
+    }
+
+    /** Whether there is a reason for lights and sirens. */
+    public boolean alarming() {
+        return !quiet && !transfer;
     }
 
     void setTransport(boolean wanted, boolean quiet) {

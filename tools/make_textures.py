@@ -126,6 +126,42 @@ def control():
     image.save(OUT / "item/control_remote.png")
 
 
+def tracking():
+    image = Image.new("RGBA", (32, 32))
+    d = ImageDraw.Draw(image)
+    # A capsule with a ring of light, and the waves it sends.
+    d.line([(7, 25), (17, 15)], fill="#15191f", width=11)
+    d.ellipse((2, 20, 12, 30), fill="#15191f")
+    d.ellipse((12, 10, 22, 20), fill="#15191f")
+    d.line([(7, 25), (17, 15)], fill="#d5dbe0", width=8)
+    d.ellipse((3, 21, 11, 29), fill="#d5dbe0")
+    d.ellipse((13, 11, 21, 19), fill="#6fe3fb")
+    d.line([(9, 17), (16, 24)], fill="#1f5fb8", width=3)
+    d.line([(5, 24), (12, 17)], fill="#ffffff")
+    d.arc((9, 7, 25, 23), 285, 345, fill="#6fe3fb", width=2)
+    d.arc((5, 3, 29, 27), 285, 345, fill="#4fb8e8", width=2)
+    image.save(OUT / "item/tracking_implant.png")
+
+    image = Image.new("RGBA", (32, 32))
+    d = ImageDraw.Draw(image)
+    # Two posts with a beam between them, on a handle.
+    d.line([(16, 18), (16, 30)], fill="#15191f", width=7)
+    d.line([(16, 18), (16, 29)], fill="#6b7883", width=4)
+    d.line([(15, 18), (15, 29)], fill="#a9b5be")
+    d.rectangle((4, 15, 27, 20), fill="#15191f")
+    d.rectangle((5, 16, 26, 19), fill="#3a434e")
+    d.rectangle((14, 17, 17, 18), fill="#6cf0a0")
+    for x in (4, 23):
+        d.rectangle((x, 4, x + 4, 16), fill="#15191f")
+        d.rectangle((x + 1, 5, x + 3, 15), fill="#d99a26")
+        d.rectangle((x + 1, 8, x + 3, 9), fill="#15191f")
+        d.rectangle((x + 1, 12, x + 3, 13), fill="#15191f")
+        d.rectangle((x + 1, 2, x + 3, 5), fill="#ffc857")
+    d.line([(9, 6), (22, 6)], fill="#ffc857")
+    d.line([(9, 10), (22, 10)], fill="#ffe08a")
+    image.save(OUT / "item/boundary_tool.png")
+
+
 def drone():
     """The energy barrier, and puffs of gas."""
     w, h, art = 64, 128, Image.new("RGBA", (64, 128))
@@ -413,6 +449,7 @@ if __name__ == "__main__":
     patrol_planner()
     emp()
     control()
+    tracking()
     drone()
     infrastructure()
     domes()

@@ -145,6 +145,7 @@ public final class Doors {
             entity.show(false, false);
             level.sendBlockUpdated(area.min(), entity.getBlockState(), entity.getBlockState(), Block.UPDATE_CLIENTS);
         }
+        facility.areas().adopt(door);
         facility.log(Severity.INFO, "door_built", door.name());
         return Connection.CONNECTED;
     }
@@ -181,6 +182,7 @@ public final class Doors {
             working = false;
         }
         facility.devices().forget(id);
+        facility.areas().forgetDoor(id);
         facility.log(Severity.WARNING, "door_removed", door.name());
     }
 
@@ -238,8 +240,13 @@ public final class Doors {
         });
     }
 
+    /** During a lockdown of the facility, or of an area the door belongs to. */
+    boolean isRestricted(DoorRecord door) {
+        return data.lockdown() || facility.areas().isSealed(door.id());
+    }
+
     AccessLevel required(DoorRecord door) {
-        return data.lockdown() && !door.access().allows(AccessLevel.SECURITY) ? AccessLevel.SECURITY : door.access();
+        return isRestricted(door) && !door.access().allows(AccessLevel.SECURITY) ? AccessLevel.SECURITY : door.access();
     }
 
     /** A person puts a hand on a door. Empty if it is not one that waits for that. */
@@ -339,7 +346,7 @@ public final class Doors {
             }
         }
         if (level.getBlockEntity(door.area().min()) instanceof DoorBlockEntity entity) {
-            entity.show(motion.open, door.mode() == DoorMode.LOCKED || data.lockdown());
+            entity.show(motion.open, door.mode() == DoorMode.LOCKED || isRestricted(door));
         }
     }
 
@@ -386,7 +393,7 @@ public final class Doors {
         if (now < motion.heldUntil || landing == Landing.ARRIVED) {
             return true;
         }
-        return door.mode() == DoorMode.OPEN && !data.lockdown() || someoneComes(level, door);
+        return door.mode() == DoorMode.OPEN && !isRestricted(door) || someoneComes(level, door);
     }
 
     private boolean someoneComes(ServerLevel level, DoorRecord door) {

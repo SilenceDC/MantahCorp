@@ -177,6 +177,46 @@ public final class BatchCleanup {
         reset(level);
     }
 
+    @AfterBatch(batch = "tracking_implant")
+    public static void afterTrackingImplant(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "tracking_trail")
+    public static void afterTrackingTrail(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "tracking_signal")
+    public static void afterTrackingSignal(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "area_tools")
+    public static void afterAreaTools(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "area_seal")
+    public static void afterAreaSeal(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "area_dome")
+    public static void afterAreaDome(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "transfer")
+    public static void afterTransfer(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "map")
+    public static void afterMap(ServerLevel level) {
+        reset(level);
+    }
+
     /** Also at the start of tests that are repeated, because their batch ends only after the last try. */
     static void reset(ServerLevel level) {
         Facility facility = FacilityEvents.facility();

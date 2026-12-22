@@ -21,7 +21,8 @@ class TabletLayoutTest {
                 assertTrue(new Rect(0, 0, width, height).encloses(layout.panel()), size);
                 for (List<Rect> page : List.of(
                         List.of(layout.header(), layout.nav(), layout.search(), layout.list(), layout.footer()),
-                        List.of(layout.header(), layout.nav(), layout.stats(), layout.list(), layout.footer()))) {
+                        List.of(layout.header(), layout.nav(), layout.stats(), layout.list(), layout.footer()),
+                        List.of(layout.header(), layout.nav(), layout.search(), layout.map(), layout.mapInfo(), layout.footer()))) {
                     for (int i = 0; i < page.size(); i++) {
                         assertTrue(layout.panel().encloses(page.get(i)), size + " part " + i);
                         for (int j = i + 1; j < page.size(); j++) {

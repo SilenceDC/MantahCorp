@@ -24,6 +24,10 @@ import com.silencedc.mantahcorp.dinosaur.DinosaurRecord;
 import com.silencedc.mantahcorp.facility.Facility;
 import com.silencedc.mantahcorp.facility.FacilityEvents;
 import com.silencedc.mantahcorp.client.infrastructure.FloorScreen;
+import com.silencedc.mantahcorp.client.tracking.AreaScreen;
+import com.silencedc.mantahcorp.client.tracking.BoundaryScreen;
+import com.silencedc.mantahcorp.client.tracking.HologramPanels;
+import com.silencedc.mantahcorp.client.tracking.ProfileScreen;
 import com.silencedc.mantahcorp.infrastructure.BuilderToolItem;
 import com.silencedc.mantahcorp.infrastructure.DoorBlockEntity;
 import com.silencedc.mantahcorp.infrastructure.DoorMode;
@@ -159,7 +163,9 @@ public final class ScreenshotTour {
         photographInfrastructure();
         photographTransporter();
         photographDomes();
+        photographHolograms();
         photographUndergroundDome();
+        photographBoundaries();
         returnHome();
         add("use tablet", () -> minecraft().player.getMainHandItem().is(ModItems.COMMAND_TABLET.get()),
                 () -> minecraft().gameMode.useItem(minecraft().player, InteractionHand.MAIN_HAND));
@@ -179,6 +185,7 @@ public final class ScreenshotTour {
                         () -> photograph(view.name + "_" + section.name().toLowerCase(Locale.ROOT)));
             }
         }
+        photographProfiles();
         add("open units again", () -> tablet() != null, () -> tablet().open(TabletSection.UNITS));
         add("select all units", () -> tablet().isLoaded(), () -> {
             TabletLayout.Rect button = TabletLayout.compute(tablet().width, tablet().height, 2).footerCell(0, 0, 3);
@@ -898,6 +905,152 @@ public final class ScreenshotTour {
             photograph("dome_dry_inside");
             onServer(player -> player.serverLevel().setWeatherParameters(6000, 0, false, false));
         });
+    }
+
+    /** Two dinosaurs in the dome, and one that should be there but is not. */
+    private static void photographHolograms() {
+        add("move into the dome", () -> true, () -> {
+            onServer(player -> {
+                Facility facility = FacilityEvents.facility();
+                ServerLevel level = player.serverLevel();
+                UUID area = facility.domes().all().iterator().next().area().orElseThrow();
+                Mob rex = level.getEntitiesOfClass(Mob.class, new AABB(studio).inflate(20), facility.gateway()::isDinosaur).getFirst();
+                facility.register(rex, "Duchess").orElseThrow();
+                facility.assign(rex.getUUID(), Optional.of(area));
+                facility.tracking().implant(rex, true);
+                dinosaur(facility, level, "triceratops", "Domino", studio.offset(-8, 0, -4), facility.data().area(area));
+                dinosaur(facility, level, "velociraptor", "Dash", studio.offset(60, 0, 0), facility.data().area(area));
+            });
+            stand(-1, 0.2, 14, 180, -13);
+            wait = 160;
+        });
+        add("photograph the holograms", () -> HologramPanels.open() == 3, () -> {
+            photograph("holograms");
+            stand(0, 4, -2, 180, -14);
+            wait = 60;
+        });
+        add("photograph them closer", () -> true, () -> {
+            photograph("holograms_close");
+            onServer(player -> FacilityEvents.facility().domes().all().forEach(dome ->
+                    FacilityEvents.facility().domes().setClimate(dome.id(), dome.climate().with(DomeWeather.THUNDERSTORM), "Tour")));
+            stand(-1, 0.2, 14, 180, -13);
+            wait = 190;
+        });
+        add("photograph them in a storm", () -> true, () -> {
+            photograph("holograms_storm");
+            MantahCorp.LOGGER.info("Screenshot tour: {} fps with three holograms", minecraft().getFps());
+            onServer(player -> FacilityEvents.facility().domes().all().forEach(dome -> FacilityEvents.facility().domes().setHolograms(dome.id(), false)));
+        });
+        add("wait until they are gone", () -> HologramPanels.open() == 0, () -> onServer(player -> {
+            Facility facility = FacilityEvents.facility();
+            facility.data().dinosaurs().stream().filter(record -> List.of("Duchess", "Domino", "Dash").contains(record.name())).map(DinosaurRecord::id).toList().forEach(id -> {
+                facility.unregister(id);
+                facility.liveDinosaurs().find(id).filter(entity -> !facility.gateway().read(entity).speciesId().endsWith("tyrannosaurus")).ifPresent(Entity::discard);
+            });
+        }));
+    }
+
+    /** Holds the boundary tool before the paddocks, and makes a new one the way a player does. */
+    private static void photographBoundaries() {
+        add("take the boundary tool", () -> true, () -> {
+            minecraft().options.hideGui = false;
+            minecraft().options.fov().set(70);
+            onServer(player -> {
+                player.setItemInHand(InteractionHand.MAIN_HAND, ModItems.BOUNDARY_TOOL.toStack());
+                player.teleportTo(player.serverLevel(), home.getX() + 0.5, home.getY() + 5, home.getZ() - 5.5, 0, 14);
+            });
+            wait = 100;
+        });
+        add("photograph the borders", () -> true, () -> {
+            photograph("boundaries");
+            onServer(player -> player.teleportTo(player.serverLevel(), home.getX() + 0.5, home.getY(), home.getZ() + 0.5, 0, 20));
+            wait = 20;
+        });
+        for (BlockPos corner : List.of(new BlockPos(-3, -1, 0), new BlockPos(3, -1, 3))) {
+            add("mark a corner", () -> true, () -> {
+                BlockPos ground = home.offset(corner);
+                minecraft().gameMode.useItemOn(minecraft().player, InteractionHand.MAIN_HAND, new BlockHitResult(ground.getCenter(), Direction.UP, ground, false));
+                wait = 10;
+            });
+        }
+        add("step back from the new area", () -> minecraft().screen instanceof BoundaryScreen, () -> {
+            onServer(player -> player.teleportTo(player.serverLevel(), home.getX() - 5.5, home.getY() + 12, home.getZ() - 16.5, -12, 28));
+            wait = 30;
+        });
+        add("photograph the new area", () -> true, () -> {
+            photograph("boundary_new");
+            press("tablet.mantahcorp.profile.create");
+        });
+        add("wait for the new area", () -> FacilityEvents.facility().areaByName("Paddock 1").isPresent(), () ->
+                onServer(player -> FacilityEvents.facility().areaByName("Paddock 1").ifPresent(area -> FacilityEvents.facility().removeArea(area.id()))));
+    }
+
+    /** From the lists of the tablet to one dinosaur, the map and one paddock, and back again. */
+    private static void photographProfiles() {
+        for (int i = 0; i < 6; i++) {
+            int step = i;
+            add("walk a dinosaur around", () -> true, () -> {
+                onServer(player -> {
+                    Facility facility = FacilityEvents.facility();
+                    facility.data().dinosaurs().stream().filter(record -> record.name().equals("Harriet")).findFirst().flatMap(record -> facility.liveDinosaurs().find(record.id()))
+                            .ifPresent(entity -> entity.moveTo(home.getX() + 8 - step * 3.4, home.getY(), home.getZ() + (step % 2 == 0 ? 12 : 24) + step % 3));
+                });
+                wait = 25;
+            });
+        }
+        for (View view : List.of(VIEWS.get(1), VIEWS.get(0))) {
+            add("resize for the profiles", () -> tablet() != null, () -> {
+                minecraft().options.guiScale().set(view.guiScale);
+                minecraft().getWindow().setWindowed(view.width, view.height);
+                wait = 10;
+            });
+            add("apply scale", () -> true, () -> minecraft().resizeDisplay());
+            add("open the dinosaurs", () -> tablet() != null, () -> {
+                tablet().open(TabletSection.PADDOCKS);
+                tablet().open(TabletSection.DINOSAURS);
+            });
+            add("choose the second", () -> tablet().isLoaded(), () -> {
+                TabletLayout.Rect list = TabletLayout.compute(tablet().width, tablet().height, 1).list();
+                tablet().mouseClicked(list.x() + 10, list.y() + 34, 0);
+                press("tablet.mantahcorp.action.dinosaur_profile");
+            });
+            add("wait for the profile", () -> minecraft().screen instanceof ProfileScreen screen && screen.isLoaded(), () -> wait = 40);
+            add("photograph the profile", () -> true, () -> {
+                photograph("profile_" + view.name);
+                press("tablet.mantahcorp.profile.move");
+                wait = 5;
+            });
+            add("photograph the choice of areas", () -> true, () -> {
+                photograph("profile_move_" + view.name);
+                minecraft().screen.onClose();
+                wait = 10;
+            });
+            add("show it on the map", () -> tablet() != null && tablet().isLoaded(), () -> {
+                TabletLayout.Rect list = TabletLayout.compute(tablet().width, tablet().height, 1).list();
+                tablet().mouseClicked(list.x() + 10, list.y() + 34, 0);
+                press("tablet.mantahcorp.action.dinosaur_map");
+                wait = 40;
+            });
+            add("photograph the map", () -> tablet().isLoaded(), () -> {
+                photograph("map_" + view.name);
+                tablet().open(TabletSection.PADDOCKS);
+            });
+            add("open the paddock", () -> tablet().isLoaded(), () -> {
+                TabletLayout.Rect list = TabletLayout.compute(tablet().width, tablet().height, 2).list();
+                tablet().mouseClicked(list.x() + 10, list.y() + 10, 0);
+                press("tablet.mantahcorp.action.area_details");
+            });
+            add("wait for the area", () -> minecraft().screen instanceof AreaScreen screen && screen.isLoaded(), () -> {
+                press("tablet.mantahcorp.area.seal");
+                wait = 20;
+            });
+            add("photograph the area", () -> true, () -> {
+                photograph("area_" + view.name);
+                press("tablet.mantahcorp.area.unseal");
+                minecraft().screen.onClose();
+                wait = 10;
+            });
+        }
     }
 
     /** Under a hill of solid stone, where no sunlight has ever been. */

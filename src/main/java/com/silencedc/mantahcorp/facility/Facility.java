@@ -59,6 +59,9 @@ public final class Facility {
     private final Elevators elevators;
     private final Doors doors;
     private final Domes domes;
+    private final Areas areas;
+    private final Tracking tracking;
+    private final Displays displays;
     private final Map<UUID, Long> strayReports = new HashMap<>();
     private final TabletHub tablets = new TabletHub(this);
 
@@ -68,6 +71,9 @@ public final class Facility {
         this.liveDinosaurs = liveDinosaurs;
         this.data = FacilityData.get(server);
         this.stations = new Stations(data);
+        this.areas = new Areas(this);
+        this.tracking = new Tracking(this);
+        this.displays = new Displays(this);
         this.mindControl = new MindControl(this);
         this.devices = new Devices(this);
         this.elevators = new Elevators(this);
@@ -79,6 +85,7 @@ public final class Facility {
     void tick() {
         long now = now();
         tracker.tick(now);
+        tracking.tick(now);
         security.tick(now);
         mindControl.tick(now);
         elevators.tick(now);
@@ -88,6 +95,7 @@ public final class Facility {
         if (now % UNIT_SAMPLE_INTERVAL == 0) {
             sampleUnits();
         }
+        displays.tick(now);
         tablets.tick(now);
     }
 
@@ -125,6 +133,18 @@ public final class Facility {
 
     public Domes domes() {
         return domes;
+    }
+
+    public Areas areas() {
+        return areas;
+    }
+
+    public Tracking tracking() {
+        return tracking;
+    }
+
+    public Displays displays() {
+        return displays;
     }
 
     public Elevators elevators() {
@@ -180,8 +200,10 @@ public final class Facility {
             return false;
         }
         mindControl.remove(dinosaurId);
+        tracking.stop(dinosaurId);
         security.close(dinosaurId);
         tracker.reset(dinosaurId);
+        tracker.transfer(dinosaurId, false);
         data.removeDinosaur(dinosaurId);
         log(Severity.INFO, "unregistered", record.name(), record.tag());
         return true;
@@ -207,10 +229,20 @@ public final class Facility {
         }
         security.close(dinosaurId);
         tracker.reset(dinosaurId);
+        tracker.transfer(dinosaurId, false);
         data.put(record.withArea(areaId));
         String areaName = areaId.map(id -> data.area(id).name()).orElse("-");
         log(Severity.INFO, "assigned", record.name(), areaName);
         return true;
+    }
+
+    /** Assigns a dinosaur to an area and has it brought there. */
+    public boolean transfer(UUID dinosaurId, UUID areaId) {
+        boolean done = assign(dinosaurId, Optional.of(areaId));
+        if (done && liveDinosaurs.find(dinosaurId).filter(entity -> !gateway.read(entity).carcass()).isPresent()) {
+            tracker.transfer(dinosaurId, true);
+        }
+        return done;
     }
 
     /** Someone took control of the dinosaur by its chip. That ends an escape. */
@@ -242,6 +274,7 @@ public final class Facility {
             return false;
         }
         data.put(area);
+        areas.adoptDoors(area.id());
         log(Severity.INFO, "area_added", area.name());
         return true;
     }
@@ -329,7 +362,7 @@ public final class Facility {
     public boolean isAtHome(UUID dinosaurId, Vec3 place) {
         DinosaurRecord record = data.dinosaur(dinosaurId);
         ContainmentArea area = record == null ? null : record.areaId().map(data::area).orElse(null);
-        return area != null && area.contains(new FacilityPos(area.dimension(), place.x, place.y, place.z));
+        return area != null && areas.contains(area, new FacilityPos(area.dimension(), place.x, place.y, place.z));
     }
 
     public void setAreaResponse(UUID areaId, AreaResponse response) {
@@ -382,7 +415,7 @@ public final class Facility {
         }
         DinosaurReading reading = gateway.read(dinosaur);
         // The line of sight check is the expensive part, so it comes last.
-        if (reading.carcass() || data.areas().stream().anyMatch(area -> area.contains(reading.position())) || !visible.getAsBoolean()) {
+        if (reading.carcass() || data.areas().stream().anyMatch(area -> areas.contains(area, reading.position())) || !visible.getAsBoolean()) {
             return;
         }
         strayReports.values().removeIf(time -> now() - time >= STRAY_REPORT_INTERVAL);
@@ -479,7 +512,9 @@ public final class Facility {
         @Override
         public void incidentOpened(Incident incident) {
             data.setIncidents(security.incidents());
-            if (incident.quiet()) {
+            if (incident.transfer()) {
+                log(Severity.INFO, "transfer_started", dinosaurName(incident));
+            } else if (incident.quiet()) {
                 log(Severity.WARNING, "found_asleep", dinosaurName(incident));
             } else {
                 log(Severity.ALERT, "escaped", dinosaurName(incident));

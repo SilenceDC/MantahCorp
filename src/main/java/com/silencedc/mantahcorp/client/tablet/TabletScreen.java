@@ -3,12 +3,15 @@ package com.silencedc.mantahcorp.client.tablet;
 import com.silencedc.mantahcorp.access.AccessLevel;
 import com.silencedc.mantahcorp.client.dome.DomeScreens;
 import com.silencedc.mantahcorp.client.tablet.TabletLayout.Rect;
+import com.silencedc.mantahcorp.client.tracking.MapView;
+import com.silencedc.mantahcorp.client.tracking.TrackingClient;
 import com.silencedc.mantahcorp.network.TabletPayloads.Perform;
 import com.silencedc.mantahcorp.network.TabletPayloads.ViewSection;
 import com.silencedc.mantahcorp.tablet.TabletAction;
 import com.silencedc.mantahcorp.tablet.TabletRow;
 import com.silencedc.mantahcorp.tablet.TabletSection;
 import com.silencedc.mantahcorp.tablet.TabletView;
+import com.silencedc.mantahcorp.tracking.MapData;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
@@ -16,8 +19,10 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -49,6 +54,11 @@ public final class TabletScreen extends Screen {
     private TabletButton selectAll;
     private TabletButton emergency;
     private TabletButton lockdown;
+    @Nullable
+    private MapView map;
+    /** A dinosaur to show on the map as soon as it is loaded. */
+    @Nullable
+    private UUID wanted;
 
     public TabletScreen() {
         super(Component.translatable("item.mantahcorp.command_tablet"));
@@ -79,11 +89,18 @@ public final class TabletScreen extends Screen {
             query = text;
             scroll = 0;
             filterRows();
+            findOnMap();
             refreshControls();
         });
         addRenderableWidget(search);
 
         addFooter();
+        if (section == TabletSection.MAP) {
+            if (map == null) {
+                map = new MapView(layout.map());
+            }
+            map.place(layout.map());
+        }
 
         if (!subscribed) {
             subscribed = true;
@@ -95,7 +112,7 @@ public final class TabletScreen extends Screen {
     private int footerRows() {
         return switch (section) {
             case CONTROL -> 3;
-            case UNITS, INFRASTRUCTURE, DOMES -> 2;
+            case UNITS, INFRASTRUCTURE, DOMES, PADDOCKS -> 2;
             default -> 1;
         };
     }
@@ -108,7 +125,22 @@ public final class TabletScreen extends Screen {
                 addAction(0, 0, 2, TabletAction.AUTHORIZE_RESPONSE);
                 addAction(1, 0, 2, TabletAction.STAND_DOWN);
             }
-            case PADDOCKS -> addAction(0, 0, 1, TabletAction.AREA_RESPONSE);
+            case PADDOCKS -> {
+                addAction(0, 0, 2, TabletAction.AREA_DETAILS);
+                addAction(1, 0, 2, TabletAction.AREA_SEAL);
+                addAction(0, 1, 1, TabletAction.AREA_RESPONSE);
+            }
+            case DINOSAURS -> {
+                addAction(0, 0, 2, TabletAction.DINOSAUR_PROFILE);
+                addAction(1, 0, 2, TabletAction.DINOSAUR_MAP);
+            }
+            case MAP -> {
+                addAction(0, 0, 4, TabletAction.DINOSAUR_PROFILE);
+                addRenderableWidget(new TabletButton(layout.footerCell(1, 0, 4), Component.translatable("tablet.mantahcorp.map.me"),
+                        () -> map.center(minecraft.player.getX(), minecraft.player.getZ())));
+                addRenderableWidget(new TabletButton(layout.footerCell(2, 0, 4), Component.translatable("tablet.mantahcorp.map.closer"), () -> map.zoom(1)));
+                addRenderableWidget(new TabletButton(layout.footerCell(3, 0, 4), Component.translatable("tablet.mantahcorp.map.farther"), () -> map.zoom(-1)));
+            }
             case CONTROL -> {
                 addSelectAll();
                 addAction(1, 0, 3, TabletAction.CONTROL_FOLLOW);
@@ -135,9 +167,10 @@ public final class TabletScreen extends Screen {
                 addAction(1, 0, 4, TabletAction.DOME_RAINFOREST);
                 addAction(2, 0, 4, TabletAction.DOME_DESERT);
                 addAction(3, 0, 4, TabletAction.DOME_ARCTIC);
-                addAction(0, 1, 3, TabletAction.DOME_WEATHER);
-                addAction(1, 1, 3, TabletAction.DOME_SKY);
-                addAction(2, 1, 3, TabletAction.DOME_PANEL);
+                addAction(0, 1, 4, TabletAction.DOME_WEATHER);
+                addAction(1, 1, 4, TabletAction.DOME_SKY);
+                addAction(2, 1, 4, TabletAction.DOME_HOLOGRAMS);
+                addAction(3, 1, 4, TabletAction.DOME_PANEL);
             }
             case UNITS -> {
                 addSelectAll();
@@ -160,12 +193,49 @@ public final class TabletScreen extends Screen {
         Component label = Component.translatable("tablet.mantahcorp.action." + action.name().toLowerCase(Locale.ROOT));
         actionButtons.put(addRenderableWidget(new TabletButton(layout.footerCell(column, row, columns), label,
                 () -> {
-                    if (action == TabletAction.DOME_PANEL) {
-                        selected.stream().findFirst().ifPresent(DomeScreens::climate);
+                    if (action.isScreen()) {
+                        selected.stream().findFirst().ifPresent(target -> openScreen(action, target));
                     } else {
                         selected.forEach(target -> send(action, target));
                     }
                 })), action);
+    }
+
+    private void openScreen(TabletAction action, UUID target) {
+        switch (action) {
+            case DOME_PANEL -> DomeScreens.climate(target);
+            case AREA_DETAILS -> TrackingClient.openArea(target);
+            case DINOSAUR_PROFILE -> TrackingClient.openDinosaur(target);
+            case DINOSAUR_MAP -> {
+                open(TabletSection.MAP);
+                wanted = target;
+            }
+            default -> { }
+        }
+    }
+
+    private void find(MapData.Marker marker) {
+        map.center(marker.x() + 0.5, marker.z() + 0.5);
+        selected.clear();
+        selected.add(marker.id());
+    }
+
+    /** Typing a name moves the map there. */
+    private void findOnMap() {
+        if (section == TabletSection.MAP && map != null && !query.isBlank()) {
+            String text = query.toLowerCase(Locale.ROOT).trim();
+            markers().stream().filter(marker -> (marker.name() + " " + marker.detail()).toLowerCase(Locale.ROOT).contains(text))
+                    // Dinosaurs before units.
+                    .min(Comparator.comparing(MapData.Marker::kind)).ifPresent(this::find);
+        }
+    }
+
+    private List<MapData.Marker> markers() {
+        return view == null ? List.of() : view.map().map(MapData::markers).orElse(List.of());
+    }
+
+    private Optional<MapData.Marker> selectedMarker() {
+        return markers().stream().filter(marker -> selected.contains(marker.id())).findFirst();
     }
 
     /** Applies to the rows that match the search, so a group can be picked by typing. */
@@ -184,6 +254,10 @@ public final class TabletScreen extends Screen {
 
     @Override
     public void removed() {
+        subscribed = false; // It may come back, after a screen that was opened from here.
+        if (map != null) {
+            map.close();
+        }
         PacketDistributor.sendToServer(new ViewSection(Optional.empty()));
     }
 
@@ -197,6 +271,7 @@ public final class TabletScreen extends Screen {
         selected.clear();
         scroll = 0;
         query = "";
+        wanted = null;
         PacketDistributor.sendToServer(new ViewSection(Optional.of(section)));
         rebuildWidgets(); // Each page has its own buttons.
     }
@@ -206,6 +281,13 @@ public final class TabletScreen extends Screen {
         if (update.section() == section) {
             view = update;
             filterRows();
+            if (section == TabletSection.MAP && map != null) {
+                map.show(update.map().orElse(null));
+                if (wanted != null) {
+                    UUID target = wanted;
+                    markers().stream().filter(marker -> marker.id().equals(target)).findFirst().ifPresent(this::find);
+                }
+            }
             refreshControls();
         }
     }
@@ -232,6 +314,10 @@ public final class TabletScreen extends Screen {
             String wanted = query.toLowerCase(Locale.ROOT).trim();
             visibleRows = view.rows().stream().filter(row -> matches(row, wanted)).toList();
         }
+        if (section == TabletSection.MAP) {
+            selected.removeIf(id -> markers().stream().noneMatch(marker -> marker.id().equals(id)));
+            return;
+        }
         // Never act on something that is no longer on screen.
         selected.removeIf(id -> visibleRows.stream().noneMatch(row -> row.id().filter(id::equals).isPresent()));
         scroll = Mth.clamp(scroll, 0, maxScroll());
@@ -249,7 +335,8 @@ public final class TabletScreen extends Screen {
         boolean dashboard = section == TabletSection.DASHBOARD;
         search.visible = !dashboard;
         search.active = !dashboard;
-        actionButtons.forEach((button, action) -> button.active = !selected.isEmpty() && permits(action));
+        actionButtons.forEach((button, action) -> button.active = !selected.isEmpty() && permits(action)
+                && (section != TabletSection.MAP || selectedMarker().filter(marker -> marker.kind() == MapData.Kind.DINOSAUR).isPresent()));
         if (selectAll != null) {
             selectAll.active = visibleRows.stream().anyMatch(row -> row.id().isPresent());
             selectAll.selected = allSelected();
@@ -295,10 +382,33 @@ public final class TabletScreen extends Screen {
             Rect s = layout.search();
             graphics.fill(s.x(), s.y(), s.right(), s.bottom(), TabletStyle.PANEL);
             graphics.fill(s.x(), s.bottom() - 1, s.right(), s.bottom(), TabletStyle.EDGE_DIM);
-            Component count = Component.translatable("tablet.mantahcorp.results", visibleRows.size());
+            Component count = section == TabletSection.MAP ? Component.empty() : Component.translatable("tablet.mantahcorp.results", visibleRows.size());
             TabletStyle.text(graphics, font, count, s.x() + 2, s.bottom() + 3, s.width() - 4, TabletStyle.TEXT_MUTED);
         }
-        drawRows(graphics, mouseX, mouseY);
+        if (section == TabletSection.MAP) {
+            drawMap(graphics, mouseX, mouseY);
+        } else {
+            drawRows(graphics, mouseX, mouseY);
+        }
+    }
+
+    private void drawMap(GuiGraphics graphics, int mouseX, int mouseY) {
+        if (map == null) {
+            return;
+        }
+        map.render(graphics, font, mouseX, mouseY, selected.stream().findFirst().orElse(null));
+        Rect info = layout.mapInfo();
+        MapData.Marker marker = selectedMarker().or(() -> map.markerAt(mouseX, mouseY)).orElse(null);
+        Component text;
+        if (marker != null) {
+            text = Component.translatable(marker.live() ? "tablet.mantahcorp.map.selected" : "tablet.mantahcorp.map.last_seen", marker.name(), marker.detail(),
+                    Component.translatable("tablet.mantahcorp.status." + marker.status()), marker.x() + ", " + marker.y() + ", " + marker.z());
+        } else if (wanted != null && view != null) {
+            text = Component.translatable("tablet.mantahcorp.map.not_tracked");
+        } else {
+            text = Component.translatable("tablet.mantahcorp.map.hint", (int) Math.floor(map.worldX(mouseX)), (int) Math.floor(map.worldZ(mouseY)));
+        }
+        TabletStyle.text(graphics, font, text, info.x() + 2, info.y() + 2, info.width() - 4, marker == null ? TabletStyle.TEXT_MUTED : TabletStyle.color(marker.tone()));
     }
 
     private void drawStatistics(GuiGraphics graphics) {
@@ -378,6 +488,16 @@ public final class TabletScreen extends Screen {
         if (super.mouseClicked(mouseX, mouseY, button)) {
             return true;
         }
+        if (section == TabletSection.MAP) {
+            if (button == 0 && map != null && map.area().contains(mouseX, mouseY)) {
+                wanted = null;
+                selected.clear();
+                map.markerAt(mouseX, mouseY).ifPresent(marker -> selected.add(marker.id()));
+                refreshControls();
+                return true;
+            }
+            return false;
+        }
         if (button == 0 && layout.list().contains(mouseX, mouseY)) {
             int index = (int) ((mouseY - layout.list().y() + scroll) / TabletLayout.LIST_ROW);
             if (index < visibleRows.size() && selectable(visibleRows.get(index))) {
@@ -391,7 +511,30 @@ public final class TabletScreen extends Screen {
     }
 
     @Override
+    public void tick() {
+        if (section == TabletSection.MAP) {
+            TrackingClient.readTerrain();
+        }
+    }
+
+    @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (section == TabletSection.MAP && map != null && map.area().contains(mouseX, mouseY)) {
+            wanted = null; // No longer follow it.
+            map.drag(dragX, dragY);
+            return true;
+        }
+        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+    }
+
+    @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (section == TabletSection.MAP) {
+            if (map != null && map.area().contains(mouseX, mouseY) && scrollY != 0) {
+                map.zoom((int) Math.signum(scrollY), mouseX, mouseY);
+            }
+            return true;
+        }
         if (layout.list().contains(mouseX, mouseY)) {
             scroll = Mth.clamp(scroll - scrollY * TabletLayout.LIST_ROW, 0, maxScroll());
             return true;

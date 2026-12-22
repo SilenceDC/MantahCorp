@@ -1,6 +1,7 @@
 package com.silencedc.mantahcorp.client.dome;
 
 import com.silencedc.mantahcorp.MantahCorp;
+import com.silencedc.mantahcorp.client.tracking.HologramPanels;
 import com.silencedc.mantahcorp.dome.DomeRecord;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -98,6 +99,9 @@ public final class ClientDomes {
             DomeRecord dome = view.dome();
             buried = level.getBrightness(LightLayer.SKY, dome.center().above(dome.shape().height() - 2)) < 8;
         }
+        if (view != null) {
+            HologramPanels.tick(view.dome());
+        }
         DomeWeatherEffects.tick(minecraft, level, view, strike);
     }
 
@@ -167,6 +171,7 @@ public final class ClientDomes {
         } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_WEATHER) {
             DomeSky.renderClouds(view, minecraft.level, event, partialTick);
             DomeWeatherEffects.render(minecraft, view, event.getCamera().getPosition(), partialTick);
+            HologramPanels.render(view.dome(), minecraft.level, event, partialTick, view.power(partialTick));
         }
     }
 

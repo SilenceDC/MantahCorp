@@ -11,9 +11,11 @@ import com.silencedc.mantahcorp.facility.Facility;
 import com.silencedc.mantahcorp.facility.Topic;
 import com.silencedc.mantahcorp.infrastructure.DoorMode;
 import com.silencedc.mantahcorp.network.TabletPayloads;
+import com.silencedc.mantahcorp.network.TrackingPayloads;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.Iterator;
@@ -30,11 +32,15 @@ public final class TabletHub {
 
     private static final class Session {
         final TabletSection section;
+        /** One dinosaur or one area, or null for the whole page. */
+        @Nullable
+        final UUID subject;
         int sentRevision;
         long sentAt;
 
-        Session(TabletSection section) {
+        Session(TabletSection section, @Nullable UUID subject) {
             this.section = section;
+            this.subject = subject;
         }
     }
 
@@ -47,10 +53,15 @@ public final class TabletHub {
 
     /** Opens a page, or switches to it. */
     public void view(ServerPlayer player, TabletSection section) {
+        view(player, section, null);
+    }
+
+    /** Opens the profile of one dinosaur or area. */
+    public void view(ServerPlayer player, TabletSection section, @Nullable UUID subject) {
         if (!facility.accessOf(player).allows(AccessLevel.STAFF)) {
             return;
         }
-        Session session = new Session(section);
+        Session session = new Session(section, subject);
         sessions.put(player.getUUID(), session);
         send(player, session, facility.now());
     }
@@ -118,13 +129,25 @@ public final class TabletHub {
                     facility.setAreaResponse(target, all[(area.response().ordinal() + 1) % all.length]);
                 }
             }
+            case AREA_SEAL -> {
+                ContainmentArea area = facility.data().area(target);
+                if (area != null && (!area.sealed() || facility.accessOf(player).allows(AccessLevel.SECURITY))) {
+                    facility.areas().seal(target, !area.sealed(), player.getGameProfile().getName());
+                }
+            }
+            case AREA_REMOVE -> {
+                if (facility.areas().domeOf(target).isEmpty()) { // That one goes with its dome.
+                    facility.removeArea(target);
+                }
+            }
             case DOME_TROPICAL -> climate(player, target, climate -> climate.with(ClimatePreset.TROPICAL));
             case DOME_RAINFOREST -> climate(player, target, climate -> climate.with(ClimatePreset.RAINFOREST));
             case DOME_DESERT -> climate(player, target, climate -> climate.with(ClimatePreset.DESERT));
             case DOME_ARCTIC -> climate(player, target, climate -> climate.with(ClimatePreset.ARCTIC));
             case DOME_WEATHER -> climate(player, target, TabletHub::nextWeather);
             case DOME_SKY -> facility.domes().dome(target).ifPresent(dome -> facility.domes().setSky(target, !dome.sky()));
-            case DOME_PANEL -> { }
+            case DOME_HOLOGRAMS -> facility.domes().dome(target).ifPresent(dome -> facility.domes().setHolograms(target, !dome.holograms()));
+            case DOME_PANEL, AREA_DETAILS, DINOSAUR_PROFILE, DINOSAUR_MAP -> { }
             case LOCKDOWN -> facility.requestLockdown(player, !facility.data().lockdown());
             default -> facility.order(target, action.order(), player.getUUID());
         }
@@ -152,8 +175,15 @@ public final class TabletHub {
     private void send(ServerPlayer player, Session session, long now) {
         session.sentAt = now;
         session.sentRevision = revision(session.section);
-        PacketDistributor.sendToPlayer(player, new TabletPayloads.ShowView(
-                TabletViews.build(facility, session.section, facility.accessOf(player))));
+        AccessLevel access = facility.accessOf(player);
+        if (session.subject == null) {
+            PacketDistributor.sendToPlayer(player, new TabletPayloads.ShowView(
+                    TabletViews.build(facility, session.section, access, player.level().dimension().location().toString())));
+        } else if (session.section == TabletSection.PADDOCKS) {
+            PacketDistributor.sendToPlayer(player, new TrackingPayloads.ShowArea(TabletViews.areaProfile(facility, session.subject, access)));
+        } else {
+            PacketDistributor.sendToPlayer(player, new TrackingPayloads.ShowDinosaur(TabletViews.profile(facility, session.subject, access)));
+        }
     }
 
     private int revision(TabletSection section) {

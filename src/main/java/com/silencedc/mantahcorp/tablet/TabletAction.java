@@ -27,6 +27,13 @@ public enum TabletAction {
     /** Starts it for any staff. Ending it is checked separately. */
     LOCKDOWN(AccessLevel.STAFF),
     AREA_RESPONSE(AccessLevel.ADMIN),
+    /** Lockdown of one area. Starts it for any staff. Ending it is checked separately. */
+    AREA_SEAL(AccessLevel.STAFF),
+    AREA_REMOVE(AccessLevel.ADMIN),
+    /** Opens another screen on the client, like the ones below that say so. */
+    AREA_DETAILS(AccessLevel.STAFF),
+    DINOSAUR_PROFILE(AccessLevel.STAFF),
+    DINOSAUR_MAP(AccessLevel.STAFF),
     DOME_TROPICAL(AccessLevel.STAFF),
     DOME_RAINFOREST(AccessLevel.STAFF),
     DOME_DESERT(AccessLevel.STAFF),
@@ -34,6 +41,7 @@ public enum TabletAction {
     /** The next kind of weather. */
     DOME_WEATHER(AccessLevel.STAFF),
     DOME_SKY(AccessLevel.STAFF),
+    DOME_HOLOGRAMS(AccessLevel.STAFF),
     /** Opens another screen on the client, which sends its own messages. */
     DOME_PANEL(AccessLevel.STAFF);
 
@@ -59,5 +67,10 @@ public enum TabletAction {
 
     public AccessLevel required() {
         return required;
+    }
+
+    /** Whether it only changes what the client shows. */
+    public boolean isScreen() {
+        return this == DOME_PANEL || this == AREA_DETAILS || this == DINOSAUR_PROFILE || this == DINOSAUR_MAP;
     }
 }

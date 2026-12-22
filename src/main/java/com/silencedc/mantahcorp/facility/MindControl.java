@@ -70,6 +70,7 @@ public final class MindControl {
         }
         facility.register(dinosaur, "");
         data.put(ChipRecord.implanted(dinosaur.getUUID()));
+        facility.tracking().chipImplanted(dinosaur.getUUID());
         facility.log(Severity.INFO, "chip_implanted", nameOf(dinosaur.getUUID()));
         return ImplantResult.IMPLANTED;
     }
@@ -80,6 +81,7 @@ public final class MindControl {
         }
         endOrder(dinosaurId);
         data.removeChip(dinosaurId);
+        facility.tracking().chipRemoved(dinosaurId);
         facility.log(Severity.INFO, "chip_removed", nameOf(dinosaurId));
         return true;
     }

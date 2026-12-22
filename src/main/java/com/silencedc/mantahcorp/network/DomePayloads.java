@@ -70,7 +70,10 @@ public final class DomePayloads {
     }
 
     private static void change(Facility facility, ServerPlayer player, ChangeDome p) {
-        AccessLevel needed = p.change == Change.SKY_ON || p.change == Change.SKY_OFF ? AccessLevel.STAFF : AccessLevel.ADMIN;
+        AccessLevel needed = switch (p.change) {
+            case SKY_ON, SKY_OFF, HOLOGRAMS_ON, HOLOGRAMS_OFF -> AccessLevel.STAFF;
+            case SUPPORTS_ON, SUPPORTS_OFF, REMOVE -> AccessLevel.ADMIN;
+        };
         if (!facility.accessOf(player).allows(needed)) {
             tell(player, "denied");
             return;
@@ -80,6 +83,8 @@ public final class DomePayloads {
             case SKY_OFF -> facility.domes().setSky(p.dome, false);
             case SUPPORTS_ON -> facility.domes().setSupports(p.dome, true);
             case SUPPORTS_OFF -> facility.domes().setSupports(p.dome, false);
+            case HOLOGRAMS_ON -> facility.domes().setHolograms(p.dome, true);
+            case HOLOGRAMS_OFF -> facility.domes().setHolograms(p.dome, false);
             case REMOVE -> facility.domes().remove(p.dome);
         }
     }
@@ -178,7 +183,7 @@ public final class DomePayloads {
         }
     }
 
-    public enum Change { SKY_ON, SKY_OFF, SUPPORTS_ON, SUPPORTS_OFF, REMOVE }
+    public enum Change { SKY_ON, SKY_OFF, SUPPORTS_ON, SUPPORTS_OFF, HOLOGRAMS_ON, HOLOGRAMS_OFF, REMOVE }
 
     public record ChangeDome(UUID dome, Change change) implements CustomPacketPayload {
         public static final Type<ChangeDome> TYPE = DomePayloads.type("change_dome");

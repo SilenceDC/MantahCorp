@@ -9,6 +9,7 @@ import com.silencedc.mantahcorp.infrastructure.DeviceRecord.Type;
 import com.silencedc.mantahcorp.infrastructure.DoorMode;
 import com.silencedc.mantahcorp.infrastructure.DoorRecord;
 import com.silencedc.mantahcorp.infrastructure.ElevatorRecord;
+import com.silencedc.mantahcorp.security.Incident;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -123,9 +124,9 @@ public final class Devices {
         if (now % INTERVAL != 0) {
             return;
         }
-        boolean escape = data.incidents().stream().anyMatch(incident -> !incident.quiet());
+        boolean escape = data.incidents().stream().anyMatch(Incident::alarming);
         boolean siren = now % SIREN_INTERVAL == 0 && (data.lockdown()
-                || data.incidents().stream().anyMatch(incident -> !incident.quiet() && now - incident.openedAt() < SIREN_FOR_ESCAPE));
+                || data.incidents().stream().anyMatch(incident -> incident.alarming() && now - incident.openedAt() < SIREN_FOR_ESCAPE));
         for (DeviceRecord device : List.copyOf(data.devices())) {
             ServerLevel level = device.type() == Type.FLOOR ? null : facility.levelOf(device.dimension());
             if (level == null || !level.isLoaded(device.pos())) {
@@ -136,7 +137,7 @@ public final class Devices {
             if (state.getBlock() instanceof ControlPanelBlock) {
                 shown = state.setValue(ControlPanelBlock.SCREEN, screen(device));
             } else if (state.getBlock() instanceof AlarmBlock) {
-                shown = state.setValue(AlarmBlock.LIT, data.lockdown() || escape);
+                shown = state.setValue(AlarmBlock.LIT, data.lockdown() || escape || facility.areas().anySealed());
                 if (siren) {
                     level.playSound(null, device.pos(), SoundEvents.NOTE_BLOCK_BIT.value(), SoundSource.BLOCKS, 1.5F, now % (2 * SIREN_INTERVAL) == 0 ? 0.8F : 1.1F);
                 }
@@ -159,6 +160,6 @@ public final class Devices {
         if (facility.doors().isOpen(target)) {
             return Screen.OPEN;
         }
-        return door.mode() == DoorMode.LOCKED || data.lockdown() ? Screen.LOCKED : Screen.SHUT;
+        return door.mode() == DoorMode.LOCKED || facility.doors().isRestricted(door) ? Screen.LOCKED : Screen.SHUT;
     }
 }

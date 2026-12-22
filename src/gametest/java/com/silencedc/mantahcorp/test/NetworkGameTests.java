@@ -3,6 +3,7 @@ package com.silencedc.mantahcorp.test;
 import com.silencedc.mantahcorp.access.AccessLevel;
 import com.silencedc.mantahcorp.containment.AreaResponse;
 import com.silencedc.mantahcorp.containment.ContainmentArea;
+import com.silencedc.mantahcorp.facility.Areas;
 import com.silencedc.mantahcorp.facility.Facility;
 import com.silencedc.mantahcorp.facility.FacilityEvents;
 import com.silencedc.mantahcorp.infrastructure.BuilderToolItem;
@@ -130,6 +131,39 @@ public final class NetworkGameTests {
                     helper.assertTrue(FacilityEvents.GATEWAY.read(raptor).asleep(), "awake on arrival");
                 })
                 .thenWaitUntil(() -> helper.assertTrue(near(helper, truck, new BlockPos(8, 2, 30), 3.5), "the truck does not return, " + at(helper, truck)))
+                .thenExecute(() -> BatchCleanup.reset(helper.getLevel()))
+                .thenSucceed();
+    }
+
+    /** Moved to another paddock by order: the same truck comes, but nothing is an escape. */
+    @GameTest(template = "hall", batch = "transfer", timeoutTicks = 3000, skyAccess = true)
+    public static void dinosaurIsTransferredWithoutAnAlarm(GameTestHelper helper) {
+        paddock(helper);
+        TransporterEntity truck = mannedTruck(helper, new BlockPos(8, 2, 30));
+        Mob raptor = dinosaur(helper, "velociraptor", new BlockPos(10, 2, 8));
+        UUID id = assign(helper, raptor, new BlockPos(24, 0, 12), new BlockPos(39, 17, 28));
+        BlockPos from = helper.absolutePos(new BlockPos(2, 0, 2));
+        BlockPos to = helper.absolutePos(new BlockPos(18, 17, 16));
+        helper.assertTrue(facility().areas().create(helper.getLevel(), from, to, "Old paddock") == Areas.Plan.CREATED, "no old paddock");
+        facility().assign(id, facility().areaByName("Old paddock").map(ContainmentArea::id));
+        FacilityEvents.GATEWAY.tranquilize(raptor, 600);
+        helper.startSequence()
+                .thenIdle(100)
+                .thenExecute(() -> {
+                    helper.assertTrue(facility().security().incident(id).isEmpty(), "an alarm in its own paddock");
+                    helper.assertTrue(facility().transfer(id, id), "refused");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(facility().security().incident(id).isPresent(), "nobody is asked to move it"))
+                .thenExecute(() -> {
+                    Incident incident = facility().security().incident(id).orElseThrow();
+                    helper.assertTrue(incident.transfer() && !incident.alarming(), "treated as an escape");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(facility().security().incident(id).isEmpty(), "not moved, truck " + at(helper, truck) + ", raptor " + at(helper, raptor)))
+                .thenExecute(() -> {
+                    helper.assertTrue(facility().isAtHome(id, raptor.position()), "not in the new paddock");
+                    helper.assertTrue(facility().data().log().stream().noneMatch(entry -> entry.key().endsWith(".escaped") && entry.args().contains(facility().data().dinosaur(id).name())), "logged as an escape");
+                    helper.assertTrue(facility().data().log().stream().anyMatch(entry -> entry.key().endsWith(".transfer_done")), "arrival not logged");
+                })
                 .thenExecute(() -> BatchCleanup.reset(helper.getLevel()))
                 .thenSucceed();
     }

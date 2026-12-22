@@ -13,8 +13,10 @@ import com.silencedc.mantahcorp.security.UnitType;
 import net.minecraft.world.entity.Entity;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -29,6 +31,8 @@ final class DinosaurTracker {
 
     private final Facility facility;
     private final Map<UUID, ContainmentMonitor> monitors = new HashMap<>();
+    /** On their way to a new home by order, which is no escape. */
+    private final Set<UUID> transfers = new HashSet<>();
 
     DinosaurTracker(Facility facility) {
         this.facility = facility;
@@ -47,6 +51,14 @@ final class DinosaurTracker {
         monitors.remove(dinosaurId);
     }
 
+    void transfer(UUID dinosaurId, boolean wanted) {
+        if (wanted) {
+            transfers.add(dinosaurId);
+        } else {
+            transfers.remove(dinosaurId);
+        }
+    }
+
     private void sample(DinosaurRecord old, Entity entity, long now) {
         DinosaurReading reading = facility.gateway().read(entity);
         DinosaurRecord record = old.observed(reading, now);
@@ -57,6 +69,7 @@ final class DinosaurTracker {
             facility.dinosaurDied(record);
             return;
         }
+        facility.tracking().observe(record);
         facility.security().updatePosition(record.id(), record.lastPosition());
         checkContainment(record, reading, entity, now);
     }
@@ -73,7 +86,10 @@ final class DinosaurTracker {
             reset(record.id());
             return;
         }
-        boolean inside = area.contains(record.lastPosition());
+        boolean inside = facility.areas().contains(area, record.lastPosition());
+        if (inside) {
+            transfers.remove(record.id());
+        }
         Incident incident = facility.security().incident(record.id()).orElse(null);
         if (incident != null) {
             followSleep(incident, record, reading, entity, inside);
@@ -81,11 +97,21 @@ final class DinosaurTracker {
         boolean knownEscaped = incident != null;
         ContainmentMonitor monitor = monitors.computeIfAbsent(record.id(), id -> new ContainmentMonitor(knownEscaped));
         switch (monitor.sample(inside)) {
-            case ESCAPED -> facility.security().reportEscape(record.id(), record.lastPosition(),
-                    ResponsePlan.forSize(reading.width(), reading.height()), now, isAutomatic(area), reading.asleep());
+            case ESCAPED -> {
+                ResponsePlan plan = ResponsePlan.forSize(reading.width(), reading.height());
+                if (transfers.remove(record.id())) {
+                    facility.security().requestTransfer(record.id(), record.lastPosition(), plan, now, reading.asleep());
+                } else {
+                    facility.security().reportEscape(record.id(), record.lastPosition(), plan, now, isAutomatic(area), reading.asleep());
+                }
+            }
             case RETURNED -> {
                 if (facility.security().close(record.id())) {
-                    facility.log(Severity.INFO, "secured", record.name(), area.name());
+                    if (incident != null && incident.transfer()) {
+                        facility.log(Severity.INFO, "transfer_done", record.name(), area.name());
+                    } else {
+                        facility.log(Severity.INFO, "secured", record.name(), area.name());
+                    }
                 }
             }
             case NONE -> { }
@@ -99,7 +125,7 @@ final class DinosaurTracker {
     /** A sleeping dinosaur has to be carried. One that wakes up is an ordinary escape again. */
     private void followSleep(Incident incident, DinosaurRecord record, DinosaurReading reading, Entity entity, boolean inside) {
         boolean wanted = reading.asleep() && !inside;
-        if (incident.quiet() && !reading.asleep() && !inside) {
+        if (incident.quiet() && !incident.transfer() && !reading.asleep() && !inside) {
             facility.log(Severity.ALERT, "woke_up", record.name());
         }
         facility.security().setTransport(record.id(), wanted, incident.quiet() && reading.asleep());

@@ -22,9 +22,10 @@ import java.util.UUID;
  * @param sky    whether the artificial sky is switched on
  * @param step   how far the current building work has come
  * @param area   the containment area that was made for it
+ * @param holograms whether panels about its dinosaurs float in the sky
  */
 public record DomeRecord(UUID id, String name, String dimension, BlockPos center, DomeShape shape, Direction facing, DomeEntrances entrances,
-                         boolean dig, boolean supports, Stage stage, int step, boolean sky, Climate climate, Optional<UUID> area, List<UUID> doors) {
+                         boolean dig, boolean supports, Stage stage, int step, boolean sky, Climate climate, Optional<UUID> area, List<UUID> doors, boolean holograms) {
     public enum Stage {
         BUILDING, READY,
         /** Its support bars are being put in or taken out. Everything else goes on. */
@@ -54,19 +55,21 @@ public record DomeRecord(UUID id, String name, String dimension, BlockPos center
             Codec.BOOL.fieldOf("sky").forGetter(DomeRecord::sky),
             Climate.CODEC.fieldOf("climate").forGetter(DomeRecord::climate),
             MoreCodecs.UUID_STRING.optionalFieldOf("area").forGetter(DomeRecord::area),
-            MoreCodecs.UUID_STRING.listOf().fieldOf("doors").forGetter(DomeRecord::doors)
+            MoreCodecs.UUID_STRING.listOf().fieldOf("doors").forGetter(DomeRecord::doors),
+            // Added in 0.10.0.
+            Codec.BOOL.optionalFieldOf("holograms", true).forGetter(DomeRecord::holograms)
     ).apply(i, DomeRecord::new));
 
     public DomeRecord at(Stage stage, int step) {
-        return new DomeRecord(id, name, dimension, center, shape, facing, entrances, dig, supports, stage, step, sky, climate, area, doors);
+        return new DomeRecord(id, name, dimension, center, shape, facing, entrances, dig, supports, stage, step, sky, climate, area, doors, holograms);
     }
 
     public DomeRecord with(Climate climate) {
-        return new DomeRecord(id, name, dimension, center, shape, facing, entrances, dig, supports, stage, step, sky, climate, area, doors);
+        return new DomeRecord(id, name, dimension, center, shape, facing, entrances, dig, supports, stage, step, sky, climate, area, doors, holograms);
     }
 
     public DomeRecord withSupports(boolean supports) {
-        return new DomeRecord(id, name, dimension, center, shape, facing, entrances, dig, supports, stage, step, sky, climate, area, doors);
+        return new DomeRecord(id, name, dimension, center, shape, facing, entrances, dig, supports, stage, step, sky, climate, area, doors, holograms);
     }
 
     /** True once it is closed and its sky can be shown. */
@@ -75,15 +78,23 @@ public record DomeRecord(UUID id, String name, String dimension, BlockPos center
     }
 
     public DomeRecord withSky(boolean sky) {
-        return new DomeRecord(id, name, dimension, center, shape, facing, entrances, dig, supports, stage, step, sky, climate, area, doors);
+        return new DomeRecord(id, name, dimension, center, shape, facing, entrances, dig, supports, stage, step, sky, climate, area, doors, holograms);
+    }
+
+    public DomeRecord withHolograms(boolean holograms) {
+        return new DomeRecord(id, name, dimension, center, shape, facing, entrances, dig, supports, stage, step, sky, climate, area, doors, holograms);
+    }
+
+    public DomeRecord named(String name) {
+        return new DomeRecord(id, name, dimension, center, shape, facing, entrances, dig, supports, stage, step, sky, climate, area, doors, holograms);
     }
 
     public DomeRecord withArea(Optional<UUID> area) {
-        return new DomeRecord(id, name, dimension, center, shape, facing, entrances, dig, supports, stage, step, sky, climate, area, doors);
+        return new DomeRecord(id, name, dimension, center, shape, facing, entrances, dig, supports, stage, step, sky, climate, area, doors, holograms);
     }
 
     public DomeRecord withDoors(List<UUID> doors) {
-        return new DomeRecord(id, name, dimension, center, shape, facing, entrances, dig, supports, stage, step, sky, climate, area, List.copyOf(doors));
+        return new DomeRecord(id, name, dimension, center, shape, facing, entrances, dig, supports, stage, step, sky, climate, area, List.copyOf(doors), holograms);
     }
 
     public boolean isIn(Level level) {

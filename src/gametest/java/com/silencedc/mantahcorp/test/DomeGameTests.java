@@ -247,7 +247,7 @@ public final class DomeGameTests {
     @GameTest(template = "site", batch = "dome_speed", timeoutTicks = 200, skyAccess = true)
     public static void buildingDoesNotSlowTheServer(GameTestHelper helper) {
         DomeRecord plan = new DomeRecord(UUID.randomUUID(), "Speed", helper.getLevel().dimension().location().toString(), helper.absolutePos(MIDDLE), new DomeShape(17, 20),
-                Direction.EAST, DomeEntrances.LARGE, true, true, DomeRecord.Stage.BUILDING, 0, true, Climate.of(ClimatePreset.TROPICAL), Optional.empty(), List.of());
+                Direction.EAST, DomeEntrances.LARGE, true, true, DomeRecord.Stage.BUILDING, 0, true, Climate.of(ClimatePreset.TROPICAL), Optional.empty(), List.of(), true);
         DomeBuilder builder = new DomeBuilder(helper.getLevel(), plan);
         double total = 0;
         double worst = 0;
