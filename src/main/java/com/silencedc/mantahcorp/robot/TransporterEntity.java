@@ -50,13 +50,14 @@ public class TransporterEntity extends SecurityRobot {
     private static final double DECK = 19 / 16.0;
     private static final Vec3 DRIVER_SEAT = new Vec3(0.75, DECK, 2.6);
     private static final Vec3 PERSON_SEAT = new Vec3(-0.8, DECK, 2.5);
-    private static final Vec3 LOAD_PLACE = new Vec3(0, DECK, -0.5);
 
     /** How close a dinosaur has to be, measured from its edge. */
     static final double WINCH_REACH = 4;
     private static final int WINCH_TICKS = 50;
     private static final int TREATMENT_INTERVAL = 20;
     private static final int KEEP_ASLEEP = 100;
+    /** Long enough for the truck to be gone again. */
+    private static final int SLEEP_AFTERWARDS = 600;
     private static final float TREATMENT = 1;
     private static final float STEER = 3;
 
@@ -225,7 +226,7 @@ public class TransporterEntity extends SecurityRobot {
         getNavigation().stop();
         double t = (double) ++winchTicks / WINCH_TICKS;
         double eased = t * t * (3 - 2 * t);
-        Vec3 to = winchTo != null ? winchTo : position().add(turned(LOAD_PLACE));
+        Vec3 to = winchTo != null ? winchTo : position().add(turned(loadPlace(dinosaur)));
         // Up onto the deck first and then along it, or the other way around.
         double lift = winchTo == null ? Math.min(1, eased * 2) : Math.max(0, eased * 2 - 1);
         Vec3 flat = winchFrom.lerp(to, eased);
@@ -239,6 +240,8 @@ public class TransporterEntity extends SecurityRobot {
             winched = null;
             if (winchTo == null) {
                 dinosaur.startRiding(this, true);
+            } else {
+                FacilityEvents.GATEWAY.tranquilize(dinosaur, SLEEP_AFTERWARDS);
             }
             playSound(SoundEvents.PISTON_CONTRACT, 1, 0.5F);
         }
@@ -262,6 +265,11 @@ public class TransporterEntity extends SecurityRobot {
         return new Vec3(-Mth.cos(yaw) * offset.x - Mth.sin(yaw) * offset.z, offset.y, -Mth.sin(yaw) * offset.x + Mth.cos(yaw) * offset.z);
     }
 
+    /** The larger the dinosaur, the further back, because its head reaches out over the driver. */
+    private static Vec3 loadPlace(Entity dinosaur) {
+        return new Vec3(0, DECK, -0.5 - Mth.clamp(dinosaur.getBbWidth() - 1.5, 0, 2.5) * 0.7);
+    }
+
     @Override
     protected boolean canAddPassenger(Entity passenger) {
         if (passenger instanceof BradEntity) {
@@ -273,7 +281,7 @@ public class TransporterEntity extends SecurityRobot {
     @Override
     protected void positionRider(Entity passenger, MoveFunction move) {
         boolean person = passenger instanceof Player;
-        Vec3 at = position().add(turned(passenger instanceof BradEntity ? DRIVER_SEAT : person ? PERSON_SEAT : LOAD_PLACE));
+        Vec3 at = position().add(turned(passenger instanceof BradEntity ? DRIVER_SEAT : person ? PERSON_SEAT : loadPlace(passenger)));
         move.accept(passenger, at.x, at.y, at.z);
         if (!person) {
             passenger.setYRot(yBodyRot);

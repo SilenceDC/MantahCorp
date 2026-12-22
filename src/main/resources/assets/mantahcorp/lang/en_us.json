@@ -218,7 +218,7 @@
   "tablet.mantahcorp.action.order_stay": "Guard here",
   "tablet.mantahcorp.action.stand_down": "Stand down",
   "tablet.mantahcorp.area.breach": "%s escaped",
-  "tablet.mantahcorp.area.detail": "%s assigned | %s x %s blocks | from %s | %s",
+  "tablet.mantahcorp.area.detail": "%1$s assigned | %5$s | %2$s x %3$s blocks | from %4$s",
   "tablet.mantahcorp.connecting": "Connecting...",
   "tablet.mantahcorp.control.detail": "%s | %s | %s/%s HP",
   "tablet.mantahcorp.dinosaur.detail": "%s | %s | %s/%s HP | %s | %s%% grown",

@@ -1,6 +1,6 @@
 # Project status
 
-Version 0.7.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (mind control), 5 (containment drones) and 6 (facility infrastructure) are complete. Phases 7 to 12 have not been started.**
+Version 0.8.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (mind control), 5 (containment drones), 6 (facility infrastructure) and 7 (autonomous security network) are complete. Phases 8 to 12 have not been started.**
 
 "Verified" below means CI checked it in a running game or server, not just that it compiled.
 
@@ -65,6 +65,15 @@ Version 0.7.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (
 | Doors beside a shaft open only while the car is there | In-game test |
 | Doors, elevators and a running lockdown survive a restart | In-game test, dedicated server test |
 | Facility page on the tablet and the floor selection | Inspected in game |
+| All units on one escape: B.R.A.D.s, a B.R.A.D.-X, four drones and a manned transporter bring an awake raptor home through a gate, then return to their posts | In-game test in a hall of forty by forty blocks |
+| Transporter: model, turning wheels, lights, transport bay | Inspected in game |
+| A B.R.A.D. can be assigned as driver, climbs on, drives patrols, and leaves with its next order | In-game test |
+| A person can drive the transporter | Driven with real key presses in the game client |
+| Loading and unloading with the winch, without teleporting; the patient stays asleep and heals on the truck | In-game test with a triceratops |
+| A dinosaur found asleep outside its area raises no alarm; only a transporter fetches it, through a gate, and returns to its post | In-game test with a velociraptor; a tyrannosaur in the game client |
+| An escaped dinosaur whose home is on another floor is put to sleep, loaded, and taken down by elevator | In-game test with a velociraptor and four drones |
+| Units that are no longer needed are sent home early, and called again if the dinosaur wakes up | Unit test |
+| Every containment area can have its own response: automatic, ask first, or like the rest of the facility | In-game test |
 
 ## Works, but not verified in game
 
@@ -73,11 +82,11 @@ Version 0.7.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (
 - Mind control of species other than those six, over long distances, and in rough terrain. A dinosaur that makes no progress for 30 seconds gives up, stays, and is logged.
 - Mind control attacks by flying and swimming dinosaurs.
 - Drone rings among trees and buildings, and around species other than those three.
-- Drones, B.R.A.D.s and B.R.A.D.-Xs together on one real escape. Each kind was tested alone.
 - Riding an elevator on a dedicated server with real network delay. The ride was measured in single player.
 - Several people in one elevator.
 - Drones taking an elevator. They use the same code as the B.R.A.D.s.
-- Robots driving an escaped dinosaur home through a gate. Gates open for it, but the test used mind control.
+- The transporter with other large dinosaurs, on slopes, and in narrow buildings.
+- A B.R.A.D.-X putting a dinosaur to sleep for transport. The test used drones.
 - Turning on the spot, and looking at players.
 - The crafting recipes load, but nobody has crafted them in game.
 - Access levels with several players online. The rules are in place, but only an administrator has been tested.
@@ -86,17 +95,20 @@ Version 0.7.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (
 
 ## Not built yet
 
-- Dinosaurs are not taken into elevators by robots. That belongs to the coordinated recovery of phase 7.
-- Swimming, flying and sleeping dinosaurs cannot be driven. Robots stay with them, and drones put fliers and swimmers to sleep inside the ring.
+- Swimming and flying dinosaurs cannot be driven. Drones put them to sleep inside the ring, and a transporter can then fetch them. Transporting them has not been tested.
 - Robot sounds are stand-ins from the base game.
 - Areas are managed with `/mantah` commands. The boundary tool comes in a later phase.
 - The tablet shows only pages with real content. The other planned pages arrive with their features.
 - No original sounds, domes, map or holograms.
-- From the infrastructure list: security barriers, robot storage bays, laboratory and research equipment. The transport truck from the reference pictures does not exist either.
+- From the infrastructure list: security barriers, robot storage bays, laboratory and research equipment. The medical bay from the reference pictures does not exist either; the transporter does the treating.
 - Doors are not yet tied to containment areas; that comes with paddock management in phase 9.
 
 ## Known limits
 
+- Only the middle of the transporter collides with the world, because Minecraft gives entities square outlines. It needs passages at least four blocks wide, and its ends can brush through corners.
+- For the transporter an elevator has to be at least 4 by 8 blocks, with room above for the dinosaur.
+- A gate stays shut while an awake dinosaur is close to it, so a transporter may have to wait there.
+- Home has to be in loaded chunks. Otherwise the units wait with the dinosaur.
 - Doors are at most 8 by 6 blocks, gates 24 by 16, and elevator cars 16 by 16 by 12.
 - A door slides into the blocks beside it, so it needs a wall there to look right.
 - Blocks with contents, such as chests, cannot ride in an elevator. Neither can connected doors.

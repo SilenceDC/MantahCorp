@@ -682,7 +682,9 @@ public final class ScreenshotTour {
                 Facility facility = FacilityEvents.facility();
                 facility.data().dinosaurs().stream().filter(record -> record.name().equals("Patient")).map(DinosaurRecord::id).toList().forEach(id -> {
                     boolean home = facility.isAtHome(id, facility.liveDinosaurs().find(id).orElseThrow().position());
-                    MantahCorp.LOGGER.info("Screenshot tour: patient at home {}", home);
+                    if (!home) {
+                        throw new IllegalStateException("The patient did not get home");
+                    }
                     facility.liveDinosaurs().find(id).ifPresent(Entity::discard);
                     facility.unregister(id);
                 });
