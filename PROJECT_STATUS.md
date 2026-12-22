@@ -45,7 +45,7 @@ Version 0.6.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (
 | Controlled dinosaurs raise no escape alarm; taking control ends one; releasing outside the paddock starts one; "Go home" | In-game test |
 | Chips and orders survive a restart | In-game test, dedicated server test |
 | Mind control page | Inspected in game at three window sizes |
-| Drone model, icon, dock, and animations: hover, spinning rotors, landed, barrier emitters | Inspected in game |
+| Drone model, icon, dock, and animations: hover, spinning rotors, landed, barrier emitters, leaning forward in flight | Inspected in game |
 | Drones take off, hover without drifting, land to stand by, sink gently when out of power, follow a person, patrol, and find the opening in a wall | In-game tests |
 | Drone docking and charging, and the return to its post | In-game test |
 | Four drones surround an escaped dinosaur, close the barrier, and move home with it inside; the ring then breaks up | In-game tests with a velociraptor and a triceratops using their own AI |
@@ -61,7 +61,6 @@ Version 0.6.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (
 - Mind control attacks by flying and swimming dinosaurs.
 - Drone rings among trees and buildings, and around species other than those three.
 - Drones, B.R.A.D.s and B.R.A.D.-Xs together on one real escape. Each kind was tested alone.
-- Drones leaning into their flight. It is in place, but only still drones were photographed.
 - Turning on the spot, and looking at players.
 - The crafting recipes load, but nobody has crafted them in game.
 - Access levels with several players online. The rules are in place, but only an administrator has been tested.
@@ -80,6 +79,7 @@ Version 0.6.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (
 
 ## Known limits
 
+- Sending a group with the control remote failed once in CI: one raptor stopped short of its place. About twenty repeats passed, and the cause is not known.
 - The barrier works on the dinosaur's mind, not as a wall: the dinosaur inside goes where the drones drive it. People and other animals can walk through it.
 - Drones are two blocks wide with their rotors and need openings of that size.
 - A ring needs at least three drones.
