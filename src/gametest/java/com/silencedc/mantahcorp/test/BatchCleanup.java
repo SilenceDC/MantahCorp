@@ -217,6 +217,31 @@ public final class BatchCleanup {
         reset(level);
     }
 
+    @AfterBatch(batch = "dome_way_people")
+    public static void afterDomeWayPeople(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "dome_way_large")
+    public static void afterDomeWayLarge(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "dome_way_home")
+    public static void afterDomeWayHome(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "dome_way_chip")
+    public static void afterDomeWayChip(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "dome_way_truck")
+    public static void afterDomeWayTruck(ServerLevel level) {
+        reset(level);
+    }
+
     /** Also at the start of tests that are repeated, because their batch ends only after the last try. */
     static void reset(ServerLevel level) {
         Facility facility = FacilityEvents.facility();

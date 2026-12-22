@@ -47,3 +47,4 @@ def room(name, width, height, depth):
 room("empty", 16, 8, 16)
 room("hall", 40, 18, 40)
 room("site", 70, 26, 42)
+room("field", 80, 26, 80)
