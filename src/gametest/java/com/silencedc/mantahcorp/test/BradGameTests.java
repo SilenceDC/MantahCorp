@@ -68,11 +68,17 @@ public final class BradGameTests {
         brad.goalSelector.removeAllGoals(goal -> true);
         Vec3 goal = helper.absoluteVec(new Vec3(14.5, 1, 8.5));
         Vec3[] start = new Vec3[1];
-        helper.runAfterDelay(5, () -> brad.getNavigation().moveTo(goal.x, goal.y, goal.z, factor));
+        String[] sent = new String[1];
+        helper.runAfterDelay(5, () -> {
+            boolean accepted = brad.getNavigation().moveTo(goal.x, goal.y, goal.z, factor);
+            sent[0] = "accepted %s, path %s, on ground %s, at %s, wants %s".formatted(accepted, brad.getNavigation().getPath(), brad.onGround(), brad.position(), goal);
+        });
+        helper.runAfterDelay(12, () -> sent[0] += "; later at %s, done %s, move wanted %s, speed %s, forward %s, effective AI %s, motion %s".formatted(
+                brad.position(), brad.getNavigation().isDone(), brad.getMoveControl().hasWanted(), brad.getSpeed(), brad.zza, brad.isEffectiveAi(), brad.getDeltaMovement()));
         helper.runAfterDelay(warmUp, () -> start[0] = brad.position());
         helper.runAfterDelay(warmUp + ticks, () -> {
             double pace = brad.position().subtract(start[0]).horizontalDistance() / ticks;
-            helper.assertTrue(Math.abs(pace - expected) < expected * 0.05, "pace is %.4f, the animation needs %.4f".formatted(pace, expected));
+            helper.assertTrue(Math.abs(pace - expected) < expected * 0.05, "pace is %.4f, the animation needs %.4f; %s".formatted(pace, expected, sent[0]));
             helper.succeed();
         });
     }
