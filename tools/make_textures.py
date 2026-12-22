@@ -179,6 +179,66 @@ def padlock(d, x, y, size, color, closed):
     d.rounded_rectangle((x, y + w * .5, x + w, y + w * 1.15), radius=2, fill=color)
 
 
+def domes():
+    """Glass that is hardly there, the ribs, the wall screen, blown dust and the planner."""
+    glass = Image.new("RGBA", (16, 16), (190, 226, 240, 16))
+    d = ImageDraw.Draw(glass)
+    d.line([(3, 6), (6, 3)], fill=(235, 248, 255, 44))
+    d.line([(9, 12), (12, 9)], fill=(235, 248, 255, 30))
+    glass.save(OUT / "block/dome_glass.png")
+
+    frame = grain(32, 32, (150, 158, 165), 3, 21)
+    d = ImageDraw.Draw(frame)
+    bevel(d, (0, 0, 31, 31), (196, 203, 208), (96, 103, 110))
+    d.rectangle((5, 5, 26, 26), outline=(118, 126, 133))
+    d.rectangle((6, 6, 25, 25), outline=(178, 185, 190))
+    for x, y in ((3, 3), (28, 3), (3, 28), (28, 28)):
+        d.point([(x, y)], fill=(74, 80, 87))
+    frame.convert("RGBA").save(OUT / "block/dome_frame.png")
+
+    screen = Image.new("RGB", (64, 64), "#1a4fb0")
+    for y in range(4, 60):
+        t = (y - 4) / 56
+        ImageDraw.Draw(screen).line([(5, y), (9, y)], fill=tuple(round(a + (b - a) * t) for a, b in zip((255, 59, 78), (47, 123, 255))))
+    d = ImageDraw.Draw(screen)
+    d.rectangle((3, 3, 10, 60), outline="#7debff")
+    for i, (sky, land) in enumerate((("#5fb0f5", "#4e8a4c"), ("#9ccfe0", "#2f5f3a"), ("#f0c48a", "#b26a44"), ("#bfe0f8", "#f2f8fc"))):
+        y = 3 + i * 15
+        d.rectangle((15, y, 45, y + 12), fill=sky, outline="#7debff")
+        d.polygon([(16, y + 11), (16, y + 9), (24, y + 6), (31, y + 9), (38, y + 5), (44, y + 8), (44, y + 11)], fill=land)
+    for i in range(7):
+        d.rectangle((50, 5 + i * 8, 60, 8 + i * 8), fill="#0c2350", outline="#2f6fd6")
+        d.rectangle((50, 5 + i * 8, 52 + (i * 5) % 8, 8 + i * 8), fill="#7debff")
+    screen.convert("RGBA").save(OUT / "block/screen_climate.png")
+
+    dust, state = Image.new("L", (64, 16)), random.Random(31)
+    d = ImageDraw.Draw(dust)
+    for _ in range(26):
+        x, y, length = state.uniform(4, 50), state.uniform(3, 13), state.uniform(3, 12)
+        d.line([(x, y), (x + length, y + state.uniform(-.6, .6))], fill=state.randrange(110, 255), width=1)
+    dust = dust.filter(ImageFilter.GaussianBlur(.7)).point(lambda v: min(255, int(v * 1.7)))
+    picture = Image.new("RGBA", (64, 16), "#ffffff")
+    picture.putalpha(dust)
+    (OUT / "environment").mkdir(parents=True, exist_ok=True)
+    picture.save(OUT / "environment/dust.png")
+
+    image = Image.new("RGBA", (32, 32))
+    d = ImageDraw.Draw(image)
+    d.pieslice((3, 1, 28, 26), 180, 360, fill="#1f5fb8", outline="#7debff")
+    d.arc((9, 1, 22, 26), 180, 360, fill="#4fb8e8")
+    d.line([(16, 2), (16, 13)], fill="#4fb8e8")
+    d.line([(6, 8), (25, 8)], fill="#4fb8e8")
+    d.rectangle((2, 13, 29, 19), fill="#15191f")
+    d.rectangle((3, 14, 28, 18), fill="#6b7883")
+    d.line([(3, 14), (28, 14)], fill="#a9b5be")
+    d.rectangle((6, 16, 9, 17), fill="#ffc857")
+    d.rectangle((22, 16, 25, 17), fill="#6cf0a0")
+    d.rectangle((13, 20, 18, 30), fill="#15191f")
+    d.rectangle((14, 20, 17, 29), fill="#3a434e")
+    d.line([(14, 20), (14, 29)], fill="#6b7883")
+    image.save(OUT / "item/dome_planner.png")
+
+
 def infrastructure():
     """Doors, elevators and building blocks. Doors tile once per block, 64 pixels wide."""
     white, grey, dark, amber = (206, 211, 214), (118, 126, 133), (44, 48, 54), (226, 172, 44)
@@ -355,3 +415,4 @@ if __name__ == "__main__":
     control()
     drone()
     infrastructure()
+    domes()

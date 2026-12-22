@@ -8,6 +8,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.Mob;
@@ -111,6 +113,23 @@ public class DoorBlock extends Block implements EntityBlock {
         if (!level.isClientSide && !newState.is(this) && state.getValue(PHASE) != DoorPhase.LOOSE) {
             FacilityEvents.running().ifPresent(facility -> facility.doors().broken(level, pos));
         }
+    }
+
+    /** Hidden doors of a dome open when they are touched. The others notice people by themselves. */
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (state.getValue(PHASE) == DoorPhase.LOOSE) {
+            return InteractionResult.PASS;
+        }
+        if (player instanceof ServerPlayer serverPlayer) {
+            Facility facility = FacilityEvents.facility();
+            facility.doors().at(level, pos).flatMap(door -> facility.doors().touch(serverPlayer, door.id())).ifPresent(answer -> {
+                if (!answer.equals("opening")) {
+                    player.displayClientMessage(Component.translatable("message.mantahcorp.door." + answer, ""), true);
+                }
+            });
+        }
+        return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
     /** A name tag names the whole door. */

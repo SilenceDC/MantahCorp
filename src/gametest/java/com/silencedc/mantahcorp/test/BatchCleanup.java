@@ -137,6 +137,41 @@ public final class BatchCleanup {
         reset(level);
     }
 
+    @AfterBatch(batch = "dome_build")
+    public static void afterDomeBuild(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "dome_truck")
+    public static void afterDomeTruck(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "dome_door")
+    public static void afterDomeDoor(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "dome_nature")
+    public static void afterDomeNature(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "dome_dig")
+    public static void afterDomeDig(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "dome_climate")
+    public static void afterDomeClimate(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "dome_speed")
+    public static void afterDomeSpeed(ServerLevel level) {
+        reset(level);
+    }
+
     @AfterBatch(batch = "zones")
     public static void zones(ServerLevel level) {
         reset(level);
@@ -146,6 +181,7 @@ public final class BatchCleanup {
     static void reset(ServerLevel level) {
         Facility facility = FacilityEvents.facility();
         List.copyOf(facility.data().dinosaurs()).forEach(dinosaur -> facility.unregister(dinosaur.id()));
+        List.copyOf(facility.data().domes()).forEach(dome -> facility.domes().forget(dome.id()));
         List.copyOf(facility.data().areas()).forEach(area -> facility.removeArea(area.id()));
         facility.elevators().all().stream().map(ElevatorRecord::id).toList().forEach(facility.elevators()::disconnect);
         facility.doors().all().stream().map(DoorRecord::id).toList().forEach(facility.doors()::disconnect);

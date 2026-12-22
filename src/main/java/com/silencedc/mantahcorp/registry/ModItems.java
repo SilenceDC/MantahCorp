@@ -5,6 +5,7 @@ import com.silencedc.mantahcorp.access.AccessLevel;
 import com.silencedc.mantahcorp.access.KeycardItem;
 import com.silencedc.mantahcorp.control.ControlChipItem;
 import com.silencedc.mantahcorp.control.ControlRemoteItem;
+import com.silencedc.mantahcorp.dome.DomePlannerItem;
 import com.silencedc.mantahcorp.infrastructure.BuilderToolItem;
 import com.silencedc.mantahcorp.robot.PatrolPlannerItem;
 import com.silencedc.mantahcorp.robot.PatrolRoute;
@@ -95,6 +96,11 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> CONTROL_PANEL = ITEMS.registerSimpleBlockItem(ModBlocks.CONTROL_PANEL);
     public static final DeferredItem<BlockItem> WARNING_LIGHT = ITEMS.registerSimpleBlockItem(ModBlocks.WARNING_LIGHT);
     public static final DeferredItem<BlockItem> EMERGENCY_BUTTON = ITEMS.registerSimpleBlockItem(ModBlocks.EMERGENCY_BUTTON);
+
+    public static final DeferredItem<DomePlannerItem> DOME_PLANNER = ITEMS.registerItem("dome_planner", DomePlannerItem::new, new Item.Properties().stacksTo(1));
+    public static final DeferredItem<BlockItem> CLIMATE_PANEL = ITEMS.registerSimpleBlockItem(ModBlocks.CLIMATE_PANEL);
+    public static final DeferredItem<BlockItem> DOME_GLASS = ITEMS.registerSimpleBlockItem(ModBlocks.DOME_GLASS);
+    public static final DeferredItem<BlockItem> DOME_FRAME = ITEMS.registerSimpleBlockItem(ModBlocks.DOME_FRAME);
 
     static {
         ModBlocks.BUILDING_BLOCKS.forEach(ITEMS::registerSimpleBlockItem);

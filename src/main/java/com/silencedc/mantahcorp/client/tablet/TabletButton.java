@@ -12,7 +12,7 @@ public final class TabletButton extends AbstractButton {
     private final Runnable action;
     public boolean selected;
     /** Drawn in red, for actions that stop everything. */
-    boolean alarm;
+    public boolean alarm;
 
     public TabletButton(Rect area, Component label, Runnable action) {
         super(area.x(), area.y(), area.width(), area.height(), label);

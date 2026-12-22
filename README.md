@@ -29,12 +29,26 @@ Sneak and use the tool to take something apart.
 2. Assign the dinosaur to a containment area with `/mantah dinosaur assign`. If it sleeps outside that area, the truck fetches it by itself.
 3. To do it by hand, use the truck to drive it, and sneak and use it to load the nearest sleeping dinosaur or to put it down.
 
+## Biome domes
+
+1. Use the **Dome Planner** on the ground where the middle should be. Choose size, entrances and direction.
+2. **Look** closes the screen but keeps the outline, so you can step back. Use the planner in the air to continue.
+3. **Build**. Stay near until it is ready. For a dome in rock, switch on "Dig out the ground".
+4. Change the climate with the planner inside the dome, a **Climate Panel** on a wall, or the Domes page on the tablet.
+
+The support bars can be switched on and off in the planner and on the climate screen. Doors are hidden from inside:
+come close to see their outline, and right-click to open them. From the tunnel, use the blue panel on the wall. Robots just walk through.
+
+Each dome is also a containment area with the same name: `/mantah dinosaur assign <dinosaur> "Dome 1"`.
+Operators can use `/mantah dome build|climate|supports|remove`.
+
 ## Building
 
 | Command | What it does |
 |---|---|
 | `./gradlew build` | Compiles, runs unit tests, and writes the jar to `build/libs` |
 | `./gradlew runClient` | Starts the game with the mod and its dependencies |
+| `node tools/sky_preview.js <folder>` | Draws the dome skies without starting the game |
 | `./gradlew runGameTestServer` | Runs the in-game tests |
 | `python3 tools/server_restart_test.py` | Checks saving on a real dedicated server |
 | `python3 tools/validate_assets.py` | Checks models, textures and translations |

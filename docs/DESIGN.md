@@ -15,7 +15,8 @@ from the show is copied, and the references themselves are not stored in this re
 | Doors as built | An octagonal lock with a round lamp in the middle, braces from it to the corners of a pale frame, dark ribbed recesses. The lock sinks in, then two leaves slide apart. Gates have upright ribs, steel bolts and hazard edges. Lamps: green ready, amber moving, red locked. |
 | Lock panel | Tall chamfered wall screen. Blue with a closed padlock when locked, green with an open padlock when unlocked. |
 | Tablet and screens | Deep blue with a fine grid, thin cyan outlines, cut corners. |
-| Climate control | A temperature bar beside a column of biome pictures. |
-| Dome sky | Hexagonal panels. Weather changes panel by panel, so a storm visibly spreads across the ceiling. |
+| Climate control | A temperature bar beside a column of biome pictures, with gauges for the rest. The pictures are drawn by our own sky shader. |
+| Dome sky | Looks real until something gives it away. Hexagonal panels with thin light seams show only while the climate changes or near a hidden door. Weather changes panel by panel, so a storm visibly spreads across the ceiling. Near the ground each climate has its own landscape: islands, forest, mesas, mountains. |
+| Domes as built | Clear glass with a sheen on the outside, grey metal ribs and rings if wanted, and white tunnels with a gate at each end. |
 | Hologram | Cyan framed panel with bars and a turning figure. Grey when inactive. |
 | Transport | Low, wide, many-wheeled flatbed for a sleeping dinosaur. As built: dark chassis under a grey deck with hazard edges, five axles, pale skirts with amber lights, and a control unit in front with room for a B.R.A.D. beside the console. |

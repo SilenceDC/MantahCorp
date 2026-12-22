@@ -242,6 +242,14 @@ public final class Doors {
         return data.lockdown() && !door.access().allows(AccessLevel.SECURITY) ? AccessLevel.SECURITY : door.access();
     }
 
+    /** A person puts a hand on a door. Empty if it is not one that waits for that. */
+    public Optional<String> touch(ServerPlayer player, UUID id) {
+        if (door(id).filter(facility.domes()::waitsForHand).isEmpty()) {
+            return Optional.empty();
+        }
+        return Optional.of(isOpen(id) ? "opening" : press(player, id));
+    }
+
     /** A person uses a control panel. Returns what to tell them. */
     public String press(ServerPlayer player, UUID id) {
         DoorRecord door = data.door(id);
@@ -401,7 +409,7 @@ public final class Doors {
             return true;
         }
         AccessLevel required = required(door);
-        for (ServerPlayer player : level.players()) {
+        for (ServerPlayer player : facility.domes().waitsForHand(door) ? List.<ServerPlayer>of() : level.players()) {
             if (!player.isSpectator() && player.isAlive() && isNear(door, zone, player) && facility.clearanceOf(player).allows(required)) {
                 return true;
             }

@@ -1,7 +1,9 @@
 package com.silencedc.mantahcorp.registry;
 
 import com.silencedc.mantahcorp.MantahCorp;
+import com.silencedc.mantahcorp.dome.DomeGlassBlock;
 import com.silencedc.mantahcorp.infrastructure.AlarmBlock;
+import com.silencedc.mantahcorp.infrastructure.ClimatePanelBlock;
 import com.silencedc.mantahcorp.infrastructure.ControlPanelBlock;
 import com.silencedc.mantahcorp.infrastructure.DoorBlock;
 import com.silencedc.mantahcorp.infrastructure.DoorBlockEntity;
@@ -45,6 +47,15 @@ public final class ModBlocks {
             properties -> new AlarmBlock(false, 8, 8, 5, properties), solid().noOcclusion().noCollission().lightLevel(state -> state.getValue(AlarmBlock.LIT) ? 11 : 0));
     public static final DeferredBlock<AlarmBlock> EMERGENCY_BUTTON = BLOCKS.registerBlock("emergency_button",
             properties -> new AlarmBlock(true, 8, 10, 4, properties), solid().noOcclusion().noCollission().lightLevel(state -> state.getValue(AlarmBlock.LIT) ? 7 : 2));
+
+    public static final DeferredBlock<ClimatePanelBlock> CLIMATE_PANEL = BLOCKS.registerBlock("climate_panel", ClimatePanelBlock::new,
+            solid().noOcclusion().noCollission().lightLevel(state -> 6));
+    /** Strong enough that no dinosaur or explosion gets through by accident. */
+    public static final DeferredBlock<DomeGlassBlock> DOME_GLASS = BLOCKS.registerBlock("dome_glass", DomeGlassBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.NONE).strength(4, 1200).sound(SoundType.GLASS).noOcclusion()
+                    .isValidSpawn((state, level, pos, type) -> false).isRedstoneConductor((state, level, pos) -> false)
+                    .isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos) -> false));
+    public static final DeferredBlock<Block> DOME_FRAME = BLOCKS.registerSimpleBlock("dome_frame", solid().strength(5, 1200));
 
     public static final List<DeferredBlock<Block>> BUILDING_BLOCKS = List.of(
             BLOCKS.registerSimpleBlock("wall_panel", solid()),

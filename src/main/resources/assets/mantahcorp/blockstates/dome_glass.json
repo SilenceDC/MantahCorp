@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "clear=false": {
+      "model": "mantahcorp:block/dome_glass"
+    },
+    "clear=true": {
+      "model": "mantahcorp:block/dome_glass"
+    }
+  }
+}

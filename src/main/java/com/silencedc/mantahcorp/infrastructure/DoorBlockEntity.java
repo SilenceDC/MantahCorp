@@ -14,6 +14,9 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Sits in the lowest corner of a connected door and tells clients what to draw. */
 public class DoorBlockEntity extends BlockEntity {
+    /** The part of the way in which the lock lets go, before the leaves move. */
+    public static final float UNLOCKING = 0.25F;
+
     private int width = 1;
     private int height = 1;
     private boolean open;
@@ -72,6 +75,12 @@ public class DoorBlockEntity extends BlockEntity {
 
     public float progress(float partialTick) {
         return Mth.clamp(Mth.lerp(partialTick, oldProgress, progress), 0, 1);
+    }
+
+    /** How far the leaves have slid, from 0 to 1. The lock lets go first. */
+    public float apart(float partialTick) {
+        float sliding = Mth.clamp((progress(partialTick) - UNLOCKING) / (1 - UNLOCKING), 0, 1);
+        return sliding * sliding * (3 - 2 * sliding);
     }
 
     public boolean isMoving() {

@@ -29,6 +29,7 @@ Jurassic Reborn dinosaurs
 | `robot` | Robot and drone entities, their behavior, and the items that place them. |
 | `control` | Control chips, the remote, and what a chip saves. `facility.MindControl` gives and carries out the orders. |
 | `infrastructure` | Doors, elevators, panels and the builder's tool. The rules are in `facility.Doors`, `facility.Elevators` and `facility.Devices`. |
+| `dome` | Shapes, climates and the builder of biome domes. The rules are in `facility.Domes`, the skies in `client.dome`. |
 | `containment` | Areas, and the rule for when a dinosaur counts as escaped. |
 | `access` | Who may do what. |
 | `tablet`, `network` | Pages built on the server, and the packets that carry them. |
@@ -178,6 +179,29 @@ drives is not operational for anything else. `TransportGoal` does the job itself
 `FormationGoal` and `EscortDinosaurGoal` drive a dinosaur on foot as long as that works. When home is on
 another level, or the dinosaur gets no closer, and a transporter is free, they put it to sleep. Nothing
 else is needed to hand over: a sleeping dinosaur outside its area is what calls the truck.
+
+## Biome domes
+
+`DomeShape` is plain arithmetic: which blocks are glass, which are ribs, and where tunnels go. `DomeBuilder`
+turns it into blocks, one layer per step and at most 160 changes per tick. Only the number of the step is
+saved, because an interrupted layer can be done again. It stops at chunks that are not loaded and never loads
+any. Doors come from `Doors`, so everything that opens doors works for airlocks too.
+
+The server knows nothing about skies. It sends every `DomeRecord` to all clients whenever one changes, and
+each client works out the rest from it: `DomeView` moves clock and climate gradually, `Look` turns a climate
+and the height of the sun into colors, and lightning follows from the world's time, so everybody sees the
+same bolt without a packet.
+
+**The sky is a wall, not a sky.** `DomeSky` draws a mesh at the glass right after the real sky
+and before the world, and it fills the depth buffer. So nothing
+beyond is drawn at all. The shader looks from the camera through each point, which makes the landscape
+endless; the hexagons belong to the wall itself. Without support bars the wall is drawn just inside the
+glass, so it also hides the tunnels, which lie completely outside. The inner door stands in the
+straight part of the wall, and the shader leaves out exactly what its leaves have uncovered. Somebody outside gets only `dome_glass`, a reflection.
+
+Light and fog are global in Minecraft, but only one's own view matters: while the camera is in a dome,
+`ClientDomes` replaces them. Two small mixins are needed, because NeoForge offers the hooks only to the owner
+of a dimension: one for the light, one to hide natural rain from people inside.
 
 ## Models and animations
 

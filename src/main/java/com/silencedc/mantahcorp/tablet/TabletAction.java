@@ -26,7 +26,16 @@ public enum TabletAction {
     DOOR_ACCESS(AccessLevel.ADMIN),
     /** Starts it for any staff. Ending it is checked separately. */
     LOCKDOWN(AccessLevel.STAFF),
-    AREA_RESPONSE(AccessLevel.ADMIN);
+    AREA_RESPONSE(AccessLevel.ADMIN),
+    DOME_TROPICAL(AccessLevel.STAFF),
+    DOME_RAINFOREST(AccessLevel.STAFF),
+    DOME_DESERT(AccessLevel.STAFF),
+    DOME_ARCTIC(AccessLevel.STAFF),
+    /** The next kind of weather. */
+    DOME_WEATHER(AccessLevel.STAFF),
+    DOME_SKY(AccessLevel.STAFF),
+    /** Opens another screen on the client, which sends its own messages. */
+    DOME_PANEL(AccessLevel.STAFF);
 
     private final AccessLevel required;
     @Nullable

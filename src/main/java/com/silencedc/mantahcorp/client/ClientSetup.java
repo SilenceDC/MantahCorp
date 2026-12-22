@@ -2,6 +2,7 @@ package com.silencedc.mantahcorp.client;
 
 import com.silencedc.mantahcorp.MantahCorp;
 import com.silencedc.mantahcorp.access.KeycardItem;
+import com.silencedc.mantahcorp.client.dome.DomeSky;
 import com.silencedc.mantahcorp.client.infrastructure.DoorRenderer;
 import com.silencedc.mantahcorp.client.infrastructure.ElevatorCarRenderer;
 import com.silencedc.mantahcorp.client.robot.ArcParticle;
@@ -21,6 +22,9 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
+import net.neoforged.neoforge.client.event.RegisterShadersEvent;
+
+import java.io.IOException;
 
 @EventBusSubscriber(modid = MantahCorp.MOD_ID, value = Dist.CLIENT)
 public final class ClientSetup {
@@ -46,6 +50,11 @@ public final class ClientSetup {
     static void registerParticles(RegisterParticleProvidersEvent event) {
         event.registerSpriteSet(ModEffects.ARC.get(), ArcParticle.Provider::new);
         event.registerSpriteSet(ModEffects.GAS.get(), GasParticle.Provider::new);
+    }
+
+    @SubscribeEvent
+    static void registerShaders(RegisterShadersEvent event) throws IOException {
+        DomeSky.registerShaders(event);
     }
 
     private ClientSetup() {}

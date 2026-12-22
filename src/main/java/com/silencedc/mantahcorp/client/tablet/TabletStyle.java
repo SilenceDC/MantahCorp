@@ -14,17 +14,19 @@ public final class TabletStyle {
     static final int FRAME_LIGHT = 0xFF8D99A3;
     static final int SCREEN = 0xFF0C2350;
     static final int GRID = 0xFF13316A;
-    static final int PANEL = 0xFF0F2C63;
+    public static final int PANEL = 0xFF0F2C63;
     static final int PANEL_LIT = 0xFF1B4A94;
-    static final int BUTTON = 0xFF143874;
-    static final int BUTTON_LIT = 0xFF2160B4;
+    public static final int BUTTON = 0xFF143874;
+    public static final int BUTTON_LIT = 0xFF2160B4;
     static final int ALARM = 0xFF7A2430;
     static final int ALARM_LIT = 0xFFB5303C;
-    static final int EDGE = 0xFF7DEBFF;
-    static final int EDGE_DIM = 0xFF2F6FB5;
-    static final int TEXT = 0xFFC5E4F7;
+    public static final int EDGE = 0xFF7DEBFF;
+    public static final int EDGE_DIM = 0xFF2F6FB5;
+    public static final int TEXT = 0xFFC5E4F7;
     public static final int TEXT_BRIGHT = 0xFFFFFFFF;
-    static final int TEXT_MUTED = 0xFF7D9CC2;
+    public static final int TEXT_MUTED = 0xFF7D9CC2;
+
+    public static final int WARNING = 0xFFFFC857;
 
     private static final int CORNER = 7;
 
@@ -32,7 +34,7 @@ public final class TabletStyle {
         return switch (tone) {
             case NORMAL -> TEXT;
             case GOOD -> 0xFF6CF0A0;
-            case WARNING -> 0xFFFFC857;
+            case WARNING -> WARNING;
             case ALERT -> 0xFFFF7A70;
             case MUTED -> TEXT_MUTED;
         };
@@ -65,6 +67,12 @@ public final class TabletStyle {
         for (int y = panel.y() + 16; y < panel.bottom() - CORNER; y += 16) {
             graphics.fill(panel.x() + 2, y, panel.right() - 2, y + 1, GRID);
         }
+    }
+
+    /** The back of a text field. */
+    public static void box(GuiGraphics graphics, Rect area) {
+        graphics.fill(area.x(), area.y(), area.right(), area.bottom(), PANEL);
+        graphics.fill(area.x(), area.bottom() - 1, area.right(), area.bottom(), EDGE_DIM);
     }
 
     private static void chamfered(GuiGraphics graphics, int left, int top, int right, int bottom, int cut, int color) {

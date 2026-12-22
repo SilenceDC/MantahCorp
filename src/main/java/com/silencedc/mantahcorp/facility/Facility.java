@@ -58,6 +58,7 @@ public final class Facility {
     private final Devices devices;
     private final Elevators elevators;
     private final Doors doors;
+    private final Domes domes;
     private final Map<UUID, Long> strayReports = new HashMap<>();
     private final TabletHub tablets = new TabletHub(this);
 
@@ -71,6 +72,7 @@ public final class Facility {
         this.devices = new Devices(this);
         this.elevators = new Elevators(this);
         this.doors = new Doors(this);
+        this.domes = new Domes(this);
         this.security = new SecurityNetwork(new Recorder(), data.automaticResponse(), data.incidents());
     }
 
@@ -81,6 +83,7 @@ public final class Facility {
         mindControl.tick(now);
         elevators.tick(now);
         doors.tick(now);
+        domes.tick(now);
         devices.tick(now);
         if (now % UNIT_SAMPLE_INTERVAL == 0) {
             sampleUnits();
@@ -118,6 +121,10 @@ public final class Facility {
 
     public Doors doors() {
         return doors;
+    }
+
+    public Domes domes() {
+        return domes;
     }
 
     public Elevators elevators() {
