@@ -7,7 +7,9 @@ import com.silencedc.mantahcorp.client.dome.PlannerScreen;
 import com.silencedc.mantahcorp.client.tablet.TabletButton;
 import com.silencedc.mantahcorp.dome.Climate;
 import com.silencedc.mantahcorp.dome.ClimatePreset;
+import com.silencedc.mantahcorp.dome.DomeEntrances;
 import com.silencedc.mantahcorp.dome.DomeRecord;
+import com.silencedc.mantahcorp.dome.DomeShape;
 import com.silencedc.mantahcorp.dome.DomeWeather;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.Blocks;
@@ -156,6 +158,7 @@ public final class ScreenshotTour {
         photographInfrastructure();
         photographTransporter();
         photographDomes();
+        photographUndergroundDome();
         returnHome();
         add("use tablet", () -> minecraft().player.getMainHandItem().is(ModItems.COMMAND_TABLET.get()),
                 () -> minecraft().gameMode.useItem(minecraft().player, InteractionHand.MAIN_HAND));
@@ -861,6 +864,26 @@ public final class ScreenshotTour {
             photograph("dome_dry_inside");
             onServer(player -> player.serverLevel().setWeatherParameters(6000, 0, false, false));
         });
+    }
+
+    /** Under a hill of solid stone, where no sunlight has ever been. */
+    private static void photographUndergroundDome() {
+        add("pile up a hill", () -> true, () -> {
+            onServer(player -> {
+                studio = studio.offset(140, 0, 0);
+                ServerLevel level = player.serverLevel();
+                BlockPos.betweenClosed(studio.offset(-18, 0, -18), studio.offset(18, 16, 26)).forEach(pos -> level.setBlock(pos, Blocks.STONE.defaultBlockState(), 2));
+                Facility facility = FacilityEvents.facility();
+                facility.domes().build(level, studio, "Deep", new DomeShape(12, 9), Direction.SOUTH, DomeEntrances.PEOPLE, true);
+            });
+            stand(0, 30, 0, 0, 40);
+            wait = 60;
+        });
+        add("wait for it", () -> ClientDomes.all().size() == 2 && ClientDomes.all().stream().allMatch(dome -> dome.stage() == DomeRecord.Stage.READY), () -> {
+            stand(3, 0.2, 7, 155, -6);
+            wait = 200;
+        });
+        add("photograph it", () -> true, () -> photograph("dome_underground"));
     }
 
     private static void climate(String name, UnaryOperator<Climate> change, int ticks) {

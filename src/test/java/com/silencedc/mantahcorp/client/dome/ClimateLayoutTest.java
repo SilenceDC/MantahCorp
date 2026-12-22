@@ -23,6 +23,7 @@ class ClimateLayoutTest {
                         assertFalse(parts.get(i).overlaps(parts.get(j)), size + " parts " + i + " and " + j);
                     }
                 }
+                assertTrue(layout.row() >= 16, size + ": buttons too small");
                 assertTrue(layout.status().height() >= 10, size + ": no room for the status");
                 assertTrue(layout.controls().encloses(layout.control(ClimateLayout.ROWS - 1, 2, 3)), size);
                 assertTrue(layout.pictures().encloses(layout.picture(3, 4)) && layout.picture(3, 4).height() >= 24, size);

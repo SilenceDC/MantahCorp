@@ -99,7 +99,8 @@ public record DomeShape(int radius, int height) {
         double step = Math.PI * 2 / ribs;
         double angle = Math.atan2(z, x);
         double beside = Math.abs(angle - Math.round(angle / step) * step) * out;
-        return beside < 0.6;
+        // A slanting line needs a little more width, or it falls apart into single blocks.
+        return beside <= 0.5 * (Math.abs(Math.cos(angle)) + Math.abs(Math.sin(angle))) + 0.04;
     }
 
     private boolean isRing(int y) {

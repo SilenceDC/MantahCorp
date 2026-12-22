@@ -154,6 +154,11 @@ public final class ClientDomes {
         float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
             DomePreview.render(minecraft, event);
+            for (DomeView view : VIEWS.values()) {
+                if (view != inside && view.dome().stage() == DomeRecord.Stage.READY && view.dome().isIn(minecraft.level)) {
+                    DomeSky.renderGlass(view.dome(), minecraft.level, event, partialTick);
+                }
+            }
         }
         DomeView view = inside();
         if (view == null) {

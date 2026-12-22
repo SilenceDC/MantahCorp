@@ -37,8 +37,8 @@ final class DomeWeatherEffects {
     private static final ResourceLocation SNOW = ResourceLocation.withDefaultNamespace("textures/environment/snow.png");
     private static final ResourceLocation DUST = MantahCorp.id("textures/environment/dust.png");
     private static final int REACH = 10;
-    private static final int GUSTS = 420;
-    private static final double GUST_ROOM = 26;
+    private static final int GUSTS = 1500;
+    private static final double GUST_ROOM = 22;
     /** The wind blows the same way in every dome. */
     private static final double WIND_X = 0.86;
     private static final double WIND_Z = 0.51;
@@ -119,7 +119,7 @@ final class DomeWeatherEffects {
         }
         float blown = Math.max(look.sand(), look.snow() * Mth.clamp((look.wind() - 0.4F) / 0.6F, 0, 1)) * power;
         if (blown > 0.02F) {
-            Vector3f color = new Vector3f(0.95F, 0.97F, 1).lerp(new Vector3f(0.93F, 0.74F, 0.48F), look.sand() / Math.max(0.01F, look.sand() + look.snow()));
+            Vector3f color = new Vector3f(0.95F, 0.97F, 1).lerp(new Vector3f(1, 0.84F, 0.60F), look.sand() / Math.max(0.01F, look.sand() + look.snow()));
             gusts(level, view.dome(), camera, time, blown, color);
         }
         RenderSystem.depthMask(true);
@@ -186,9 +186,9 @@ final class DomeWeatherEffects {
             double x = around(random.nextDouble() * GUST_ROOM + WIND_X * speed * time - camera.x);
             double z = around(random.nextDouble() * GUST_ROOM + WIND_Z * speed * time - camera.z);
             double y = around(random.nextDouble() * GUST_ROOM - time * 0.04 + Math.sin(time * 0.07 + i) * 0.5 - camera.y) * 0.55;
-            float length = 0.8F + random.nextFloat() * 1.8F;
-            float thick = 0.05F + random.nextFloat() * 0.16F;
-            float shade = 0.8F + random.nextFloat() * 0.2F;
+            float length = 0.5F + random.nextFloat() * 1.3F;
+            float thick = 0.025F + random.nextFloat() * 0.07F;
+            float shade = 0.72F + random.nextFloat() * 0.38F;
             int bx = Mth.floor(x + camera.x);
             int by = Mth.floor(y + camera.y);
             int bz = Mth.floor(z + camera.z);
@@ -212,7 +212,7 @@ final class DomeWeatherEffects {
     }
 
     private static void dust(BufferBuilder builder, double x, double y, double z, float u, float v, Vector3f color, float shade, float alpha, int light) {
-        builder.addVertex((float) x, (float) y, (float) z).setUv(u, v).setColor(color.x * shade, color.y * shade, color.z * shade, alpha).setLight(light);
+        builder.addVertex((float) x, (float) y, (float) z).setUv(u, v).setColor(Math.min(1, color.x * shade), Math.min(1, color.y * shade), Math.min(1, color.z * shade), alpha).setLight(light);
     }
 
     /** Leaves the box on one side and comes back on the other. */

@@ -13,6 +13,8 @@ import com.silencedc.mantahcorp.dome.DomeRecord;
 import com.silencedc.mantahcorp.dome.DomeShape;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RegisterShadersEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
@@ -34,11 +36,14 @@ public final class DomeSky {
     private static final int UPWARD = 24;
     private static final float[] CLOUD_LAYERS = {0.60F, 0.63F, 0.66F, 0.69F};
     private static final int LOWEST_CLOUDS = 14;
+    private static final double GLASS_SEEN_FROM = 160;
 
     @Nullable
     private static ShaderInstance skyShader;
     @Nullable
     private static ShaderInstance cloudShader;
+    @Nullable
+    private static ShaderInstance glassShader;
     @Nullable
     private static VertexBuffer shell;
     @Nullable
@@ -47,16 +52,14 @@ public final class DomeSky {
     public static void registerShaders(RegisterShadersEvent event) throws IOException {
         event.registerShader(new ShaderInstance(event.getResourceProvider(), MantahCorp.id("dome_sky"), DefaultVertexFormat.POSITION), loaded -> skyShader = loaded);
         event.registerShader(new ShaderInstance(event.getResourceProvider(), MantahCorp.id("dome_clouds"), DefaultVertexFormat.POSITION), loaded -> cloudShader = loaded);
+        event.registerShader(new ShaderInstance(event.getResourceProvider(), MantahCorp.id("dome_glass"), DefaultVertexFormat.POSITION), loaded -> glassShader = loaded);
     }
 
     static void renderSky(DomeView view, ClientLevel level, RenderLevelStageEvent event, float partialTick) {
         if (skyShader == null) {
             return;
         }
-        if (shell == null) {
-            shell = buildShell();
-            disc = buildDisc();
-        }
+        buildMeshes();
         DomeRecord dome = view.dome();
         Vec3 camera = event.getCamera().getPosition();
         Vector3f size = new Vector3f(dome.shape().radius() + 0.5F + BEHIND, dome.shape().height() + 0.5F + BEHIND, dome.shape().radius() + 0.5F + BEHIND);
@@ -71,6 +74,54 @@ public final class DomeSky {
         shader.safeGetUniform("Flash").set(flash);
         shader.safeGetUniform("Strike").set((float) view.strike());
         shader.safeGetUniform("Scenery").set((float) scenery(view.climateBefore().preset()), (float) scenery(dome.climate().preset()));
+        entrances(shader, dome);
+
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthMask(true);
+        RenderSystem.disableBlend();
+        RenderSystem.disableCull();
+        draw(shell, shader, dome, camera, 0, size, event);
+        RenderSystem.enableCull();
+    }
+
+    /** The reflections on the glass, for somebody outside. */
+    static void renderGlass(DomeRecord dome, ClientLevel level, RenderLevelStageEvent event, float partialTick) {
+        Vec3 camera = event.getCamera().getPosition();
+        Vec3 center = dome.center().getBottomCenter();
+        int radius = dome.shape().radius();
+        if (glassShader == null || camera.distanceToSqr(center) > Mth.square(radius + GLASS_SEEN_FROM)
+                || !event.getFrustum().isVisible(new AABB(center.x - radius, center.y, center.z - radius, center.x + radius, center.y + dome.shape().height(), center.z + radius))) {
+            return;
+        }
+        buildMeshes();
+        ShaderInstance shader = glassShader;
+        Vector3f size = new Vector3f(radius + 1.4F, dome.shape().height() + 1.4F, radius + 1.4F);
+        set(shader, "Size", size);
+        Vec3 in = dome.inward(camera);
+        shader.safeGetUniform("CameraSpot").set((float) in.x, (float) in.y, (float) in.z);
+        Vec3 sky = level.getSkyColor(camera, partialTick);
+        shader.safeGetUniform("Shine").set((float) sky.x, (float) sky.y, (float) sky.z);
+        entrances(shader, dome);
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthMask(false);
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.disableCull();
+        draw(shell, shader, dome, camera, 0, size, event);
+        RenderSystem.enableCull();
+        RenderSystem.disableBlend();
+        RenderSystem.depthMask(true);
+    }
+
+    private static void buildMeshes() {
+        if (shell == null) {
+            shell = buildShell();
+            disc = buildDisc();
+        }
+    }
+
+    /** Where the tunnels pass through. */
+    private static void entrances(ShaderInstance shader, DomeRecord dome) {
         List<DomeShape.Entrance> tunnels = dome.tunnels();
         for (int i = 0; i < 2; i++) {
             if (i < tunnels.size()) {
@@ -80,13 +131,6 @@ public final class DomeSky {
                 shader.safeGetUniform("Entrance" + i).set(0F, 0F, 0F, 0F);
             }
         }
-
-        RenderSystem.enableDepthTest();
-        RenderSystem.depthMask(true);
-        RenderSystem.disableBlend();
-        RenderSystem.disableCull();
-        draw(shell, shader, dome, camera, 0, size, event);
-        RenderSystem.enableCull();
     }
 
     /** Real layers of cloud under the ceiling, so they move against the sky as one walks. */

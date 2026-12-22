@@ -194,7 +194,8 @@ void main() {
     float light = dot(color, vec3(0.3, 0.6, 0.1));
     float width = 0.028 / panel + 0.8 * fwidth(edge);
     float seam = 1.0 - smoothstep(width * 0.6, width * 1.4, edge);
-    color = mix(color, color + vec3(0.10, 0.12, 0.13) * (0.35 + light), seam * 0.5);
+    float thick = mix(AirA.y, AirB.y, turned); // Seams disappear in a storm, like everything else.
+    color = mix(color, color + vec3(0.10, 0.12, 0.13) * (0.35 + light), seam * 0.5 * (1.0 - 0.9 * smoothstep(0.4, 0.85, thick)));
     color *= 0.985 + 0.03 * own;
     color *= 1.0 - 0.022 * step(0.5, fract(gl_FragCoord.y / 3.0));
     float turning = 4.0 * turned * (1.0 - turned);

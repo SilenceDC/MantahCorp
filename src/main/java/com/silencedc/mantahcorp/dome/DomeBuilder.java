@@ -37,7 +37,7 @@ public final class DomeBuilder {
     /** Clients see it, but plants and water beside it do not react yet. */
     private static final int QUIETLY = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
 
-    private enum Work { DIG, SHELL, FOUNDATION, ENTRANCES, DONE }
+    private enum Work { DIG, DRY, SHELL, FOUNDATION, ENTRANCES, DONE }
 
     private final ServerLevel level;
     private final DomeRecord dome;
@@ -64,7 +64,7 @@ public final class DomeBuilder {
     }
 
     public static int steps(DomeRecord dome) {
-        return (dome.dig() && dome.stage() != DomeRecord.Stage.REMOVING ? dome.shape().height() + DomeShape.GAP + 2 : 0) + dome.shape().height() + 3;
+        return (dome.dig() && dome.stage() != DomeRecord.Stage.REMOVING ? 2 * layersToDig(dome.shape()) : 0) + dome.shape().height() + 3;
     }
 
     /** False while a part of the dome is not loaded. Chunks are never loaded for it. */
@@ -103,13 +103,17 @@ public final class DomeBuilder {
     }
 
     private int digging() {
-        return dome.dig() && !removing ? shape.height() + DomeShape.GAP + 2 : 0;
+        return dome.dig() && !removing ? 2 * layersToDig(shape) : 0;
+    }
+
+    private static int layersToDig(DomeShape shape) {
+        return shape.height() + DomeShape.GAP + 2;
     }
 
     private Work workAt(int step) {
         int after = step - digging();
         if (after < 0) {
-            return Work.DIG;
+            return step < layersToDig(shape) ? Work.DIG : Work.DRY;
         }
         // Taken down in the opposite order, so the entrances go first.
         if (removing) {
@@ -122,8 +126,8 @@ public final class DomeBuilder {
     private void collect() {
         int after = step - digging();
         switch (workAt(step)) {
-            case DIG -> {
-                int y = digging() - 1 - step; // From the top, so nothing falls on what is already empty.
+            case DIG, DRY -> {
+                int y = layersToDig(shape) - 1 - step % layersToDig(shape); // From the top, so nothing falls on what is already empty.
                 int reach = shape.radius() + DomeShape.GAP + 2;
                 for (int x = -reach; x <= reach; x++) {
                     for (int z = -reach; z <= reach; z++) {
@@ -165,6 +169,12 @@ public final class DomeBuilder {
     private void work(BlockPos pos, BlockPos in) {
         switch (workAt(step)) {
             case DIG -> dig(pos, in);
+            case DRY -> {
+                // Water that was flowing when its source disappeared.
+                if (!level.getFluidState(pos).isEmpty()) {
+                    set(pos, (isRoom(in.getX(), in.getY(), in.getZ()) ? Blocks.AIR : Blocks.STONE).defaultBlockState());
+                }
+            }
             case SHELL -> {
                 if (removing) {
                     takeAway(pos);

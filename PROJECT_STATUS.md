@@ -1,6 +1,6 @@
 # Project status
 
-Version 0.8.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (mind control), 5 (containment drones), 6 (facility infrastructure) and 7 (autonomous security network) are complete. Phases 8 to 12 have not been started.**
+Version 0.9.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (mind control), 5 (containment drones), 6 (facility infrastructure), 7 (autonomous security network) and 8 (artificial biome domes) are complete. Phases 9 to 12 have not been started.**
 
 "Verified" below means CI checked it in a running game or server, not just that it compiled.
 
@@ -76,6 +76,20 @@ Version 0.8.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (
 | A dinosaur near an open edge upstairs, which may jump down at any moment, is brought home either way | In-game test with a velociraptor and four drones, repeated 120 times |
 | Units that are no longer needed are sent home early, and called again if the dinosaur wakes up | Unit test |
 | Every containment area can have its own response: automatic, ask first, or like the rest of the facility | In-game test |
+| Dome planner: outline in the world, radius, height, entrances, direction, build | Used by the game client the way a player does |
+| Domes build themselves, a limited number of blocks per tick, and are closed all around | In-game test walks through every free block inside; unit test for many sizes; 0.6 ms per tick on average for a radius of 17 (CI machine) |
+| Trees in the way of a dome are removed whole; anything people built stays | In-game test |
+| Underground domes dig their own room and hold back water and sand | In-game test in solid stone; light and sky inspected in game |
+| Airlocks of a dome, up to a transporter bringing a sleeping dinosaur in | In-game test with a velociraptor |
+| Taking a dome down again | In-game test, dedicated server test |
+| A dome is also a containment area with the same name | In-game test |
+| Artificial sky with sun, moon, stars, clouds, and a landscape for each climate; panels light up and change one by one | Inspected in game in every climate |
+| Rain, thunderstorm, snow, blizzard and sandstorm in a dome, with their own light and fog | Inspected in game |
+| Real rain outside while it is dry and clear in the dome, and the other way around | Inspected in game |
+| Climate screen: landscape, weather, temperature, humidity, light, time | Inspected at three window sizes; layout tested at all sizes; the weather button checked against the server |
+| Domes page on the tablet | Inspected at three window sizes |
+| Several domes with their own climates, saved and loaded | In-game test, dedicated server test |
+| No monsters appear in domes at night | In-game test |
 
 ## Works, but not verified in game
 
@@ -89,6 +103,11 @@ Version 0.8.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (
 - Drones taking an elevator. They use the same code as the B.R.A.D.s.
 - The transporter with other large dinosaurs, on slopes, and in narrow buildings.
 - A B.R.A.D.-X putting a dinosaur to sleep for transport. The test used drones.
+- Domes larger than a radius of 24, and domes on hills and in forests. The rules are tested with one tree and on flat ground.
+- Weather sounds. CI has no sound.
+- The climate panel block, the sliders and the temperature bar. They send the same message as the buttons.
+- Several players in one dome. Everything needed is the same for all, and thunder follows the world's clock.
+- Shader packs. They replace how the game draws light and sky, so domes may look wrong with them.
 - Turning on the spot, and looking at players.
 - The crafting recipes load, but nobody has crafted them in game.
 - Access levels with several players online. The rules are in place, but only an administrator has been tested.
@@ -101,7 +120,7 @@ Version 0.8.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (
 - Robot sounds are stand-ins from the base game.
 - Areas are managed with `/mantah` commands. The boundary tool comes in a later phase.
 - The tablet shows only pages with real content. The other planned pages arrive with their features.
-- No original sounds, domes, map or holograms.
+- No original sounds, map or holograms. The dinosaur panels in dome skies come in phase 9.
 - From the infrastructure list: security barriers, robot storage bays, laboratory and research equipment. The medical bay from the reference pictures does not exist either; the transporter does the treating.
 - Doors are not yet tied to containment areas; that comes with paddock management in phase 9.
 
@@ -125,7 +144,12 @@ Version 0.8.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (
 - The remote cannot order an attack on a chipped dinosaur, because using it on one selects it.
 - Chips need a dinosaur that is asleep: naturally, or from a tranquilizer or an EMP blast. In creative mode they always work.
 - One facility per world.
-- Containment areas are boxes.
+- Containment areas are boxes, also those of domes, so the corners outside the glass count as inside.
+- A climate changes what one sees and hears, not the blocks: grass stays grass in a desert, and nothing freezes or catches fire. Dinosaurs sleep by the clock of the world, not that of the dome.
+- Domes have a radius of 8 to 128 blocks and a height of 6 to 128, underground up to 48. Large entrances need a radius of 16 and a height of 12.
+- A dome is built only while its chunks are loaded. Large ones need a player near the middle and enough view distance.
+- Where the wall of a dome meets a hill, the hill becomes part of the wall and can be seen through the glass.
+- Building a dome costs no materials.
 - The B.R.A.D.-X is 2.4 blocks tall and needs passages three blocks high.
 - Jurassic Reborn 1.4.2 needs JEI on the client. Its metadata marks JEI optional in a way NeoForge ignores.
 - CI renders in software, so its screenshots say nothing about FPS. That needs a real graphics card.
