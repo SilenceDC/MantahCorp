@@ -105,14 +105,14 @@ public final class MedicalGameTests {
         helper.startSequence()
                 .thenIdle(5)
                 .thenExecute(() -> {
-                    PlayerGameTests.use(staff, raptor, injector);
+                    ModItems.MEDICINE_INJECTOR.get().useOnEntity(staff, injector, raptor);
                     helper.assertTrue(count(staff) == 3, "wasted a dose on a healthy dinosaur");
                     raptor.setHealth(raptor.getMaxHealth() * 0.6F);
                     raptor.addEffect(new MobEffectInstance(MobEffects.POISON, 4000));
                     before[0] = raptor.getHealth();
-                    PlayerGameTests.use(stranger, raptor, injector);
+                    ModItems.MEDICINE_INJECTOR.get().useOnEntity(stranger, injector, raptor);
                     helper.assertTrue(!raptor.hasEffect(ModEffects.MENDING) && count(stranger) == 3, "a stranger used it");
-                    PlayerGameTests.use(staff, raptor, injector);
+                    ModItems.MEDICINE_INJECTOR.get().useOnEntity(staff, injector, raptor);
                     helper.assertTrue(raptor.hasEffect(ModEffects.MENDING) && count(staff) == 2, "no dose given, left " + count(staff));
                     helper.assertTrue(!raptor.hasEffect(MobEffects.POISON), "still poisoned");
                     helper.assertTrue(raptor.getHealth() == before[0], "healed at once");
