@@ -3,6 +3,7 @@ package com.silencedc.mantahcorp.registry;
 import com.silencedc.mantahcorp.MantahCorp;
 import com.silencedc.mantahcorp.access.AccessLevel;
 import com.silencedc.mantahcorp.access.KeycardItem;
+import com.silencedc.mantahcorp.containment.BoundaryToolItem;
 import com.silencedc.mantahcorp.control.ControlChipItem;
 import com.silencedc.mantahcorp.control.ControlRemoteItem;
 import com.silencedc.mantahcorp.dome.DomePlannerItem;
@@ -11,6 +12,7 @@ import com.silencedc.mantahcorp.robot.PatrolPlannerItem;
 import com.silencedc.mantahcorp.robot.PatrolRoute;
 import com.silencedc.mantahcorp.robot.RobotItem;
 import com.silencedc.mantahcorp.tablet.CommandTabletItem;
+import com.silencedc.mantahcorp.tracking.TrackingImplantItem;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.component.DataComponentType;
@@ -96,6 +98,11 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> CONTROL_PANEL = ITEMS.registerSimpleBlockItem(ModBlocks.CONTROL_PANEL);
     public static final DeferredItem<BlockItem> WARNING_LIGHT = ITEMS.registerSimpleBlockItem(ModBlocks.WARNING_LIGHT);
     public static final DeferredItem<BlockItem> EMERGENCY_BUTTON = ITEMS.registerSimpleBlockItem(ModBlocks.EMERGENCY_BUTTON);
+
+    public static final DeferredItem<TrackingImplantItem> TRACKING_IMPLANT = ITEMS.registerItem("tracking_implant",
+            TrackingImplantItem::new, new Item.Properties().stacksTo(16));
+    public static final DeferredItem<BoundaryToolItem> BOUNDARY_TOOL = ITEMS.registerItem("boundary_tool",
+            BoundaryToolItem::new, new Item.Properties().stacksTo(1));
 
     public static final DeferredItem<DomePlannerItem> DOME_PLANNER = ITEMS.registerItem("dome_planner", DomePlannerItem::new, new Item.Properties().stacksTo(1));
     public static final DeferredItem<BlockItem> CLIMATE_PANEL = ITEMS.registerSimpleBlockItem(ModBlocks.CLIMATE_PANEL);

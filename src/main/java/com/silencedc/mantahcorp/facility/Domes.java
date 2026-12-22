@@ -34,7 +34,7 @@ public final class Domes {
     public enum Plan { STARTED, TOO_SMALL, TOO_LARGE, OUT_OF_WORLD, OVERLAPS, NAME_TAKEN }
 
     /** How far under the floor the containment area reaches, for ground that is not level. */
-    private static final int AREA_BELOW = 4;
+    static final int AREA_BELOW = 4;
     private static final int WAITING_CHECK = 40;
     /** Watchers see a dome grow this often. */
     private static final int SHOW_WORK_INTERVAL = 4;
@@ -112,7 +112,7 @@ public final class Domes {
         if (plan == Plan.STARTED) {
             Direction front = facing.getAxis().isHorizontal() ? facing : Direction.SOUTH;
             data.put(new DomeRecord(UUID.randomUUID(), name.trim(), level.dimension().location().toString(), center.immutable(), shape, front, entrances, dig, supports,
-                    Stage.BUILDING, 0, true, Climate.of(ClimatePreset.TROPICAL), Optional.empty(), List.of()));
+                    Stage.BUILDING, 0, true, Climate.of(ClimatePreset.TROPICAL), Optional.empty(), List.of(), true));
             facility.log(Severity.INFO, "dome_started", name.trim());
             tellClients();
         }
@@ -218,6 +218,7 @@ public final class Domes {
                 center.getX() - reach, center.getY() - AREA_BELOW, center.getZ() - reach,
                 center.getX() + reach, center.getY() + dome.shape().height(), center.getZ() + reach);
         boolean added = facility.addArea(area);
+        doors.forEach(door -> facility.areas().link(area.id(), door, true));
         data.put(dome.withDoors(doors).withArea(added ? Optional.of(area.id()) : Optional.empty()).at(Stage.READY, 0));
         facility.log(Severity.INFO, "dome_ready", dome.name());
     }
@@ -283,6 +284,21 @@ public final class Domes {
             data.put(dome.withSky(on));
             tellClients();
         }
+    }
+
+    public void setHolograms(UUID id, boolean on) {
+        DomeRecord dome = data.dome(id);
+        if (dome != null && dome.holograms() != on) {
+            data.put(dome.withHolograms(on));
+            tellClients();
+        }
+    }
+
+    void rename(UUID id, String name) {
+        dome(id).ifPresent(dome -> {
+            data.put(dome.named(name));
+            tellClients();
+        });
     }
 
     /** Clients know every dome, because only they draw the skies. */

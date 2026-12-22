@@ -12,10 +12,10 @@ import net.minecraft.network.chat.FormattedText;
 public final class TabletStyle {
     static final int FRAME = 0xFF232A33;
     static final int FRAME_LIGHT = 0xFF8D99A3;
-    static final int SCREEN = 0xFF0C2350;
+    public static final int SCREEN = 0xFF0C2350;
     static final int GRID = 0xFF13316A;
     public static final int PANEL = 0xFF0F2C63;
-    static final int PANEL_LIT = 0xFF1B4A94;
+    public static final int PANEL_LIT = 0xFF1B4A94;
     public static final int BUTTON = 0xFF143874;
     public static final int BUTTON_LIT = 0xFF2160B4;
     static final int ALARM = 0xFF7A2430;
@@ -30,7 +30,7 @@ public final class TabletStyle {
 
     private static final int CORNER = 7;
 
-    static int color(Tone tone) {
+    public static int color(Tone tone) {
         return switch (tone) {
             case NORMAL -> TEXT;
             case GOOD -> 0xFF6CF0A0;

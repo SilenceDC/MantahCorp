@@ -21,6 +21,7 @@ import com.silencedc.mantahcorp.dome.DomeWeather;
 import com.silencedc.mantahcorp.facility.Domes;
 import com.silencedc.mantahcorp.facility.Facility;
 import com.silencedc.mantahcorp.facility.FacilityEvents;
+import com.silencedc.mantahcorp.facility.Tracking;
 import com.silencedc.mantahcorp.infrastructure.BuilderToolItem;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.SharedSuggestionProvider;
@@ -49,6 +50,8 @@ public final class MantahCommand {
     private static final SimpleCommandExceptionType NOT_REGISTERED = error("not_registered");
     private static final SimpleCommandExceptionType ALREADY_CHIPPED = error("already_chipped");
     private static final SimpleCommandExceptionType NOT_CHIPPED = error("not_chipped");
+    private static final SimpleCommandExceptionType ALREADY_TRACKED = error("already_tracked");
+    private static final SimpleCommandExceptionType NOT_TRACKED = error("not_tracked");
     private static final SimpleCommandExceptionType UNKNOWN_AREA = error("unknown_area");
     private static final SimpleCommandExceptionType DOME_BUSY = error("dome_busy");
     private static final SimpleCommandExceptionType UNKNOWN_DOME = error("unknown_dome");
@@ -74,14 +77,24 @@ public final class MantahCommand {
                                 .executes(MantahCommand::unregisterDinosaur)))
                         .then(literal("assign").then(argument("dinosaur", EntityArgument.entity())
                                 .then(argument("area", StringArgumentType.string()).suggests(AREAS)
-                                        .executes(MantahCommand::assign)))))
+                                        .executes(MantahCommand::assign))))
+                        .then(literal("transfer").then(argument("dinosaur", EntityArgument.entity())
+                                .then(argument("area", StringArgumentType.string()).suggests(AREAS)
+                                        .executes(MantahCommand::transfer)))))
                 .then(literal("area")
                         .then(literal("add").then(argument("name", StringArgumentType.string())
                                 .then(argument("from", BlockPosArgument.blockPos())
                                         .then(argument("to", BlockPosArgument.blockPos())
                                                 .executes(MantahCommand::addArea)))))
                         .then(literal("remove").then(argument("area", StringArgumentType.string()).suggests(AREAS)
-                                .executes(MantahCommand::removeArea))))
+                                .executes(MantahCommand::removeArea)))
+                        .then(literal("seal").then(argument("area", StringArgumentType.string()).suggests(AREAS)
+                                .executes(c -> seal(c, true))))
+                        .then(literal("unseal").then(argument("area", StringArgumentType.string()).suggests(AREAS)
+                                .executes(c -> seal(c, false)))))
+                .then(literal("tracker")
+                        .then(literal("implant").then(argument("dinosaur", EntityArgument.entity()).executes(MantahCommand::implantTracker)))
+                        .then(literal("remove").then(argument("dinosaur", EntityArgument.entity()).executes(MantahCommand::removeTracker))))
                 .then(literal("chip")
                         .then(literal("implant").then(argument("dinosaur", EntityArgument.entity()).executes(MantahCommand::implant)))
                         .then(literal("remove").then(argument("dinosaur", EntityArgument.entity()).executes(MantahCommand::removeChip)))
@@ -216,6 +229,32 @@ public final class MantahCommand {
         return 1;
     }
 
+    private static int implantTracker(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        Entity entity = EntityArgument.getEntity(context, "dinosaur");
+        switch (FacilityEvents.facility().tracking().implant(entity, true)) {
+            case NOT_A_DINOSAUR -> throw NOT_A_DINOSAUR.create();
+            case ALREADY_TRACKED -> throw ALREADY_TRACKED.create();
+            default -> reply(context, "tracker_implanted", entity.getDisplayName());
+        }
+        return 1;
+    }
+
+    private static int removeTracker(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        Entity entity = EntityArgument.getEntity(context, "dinosaur");
+        if (FacilityEvents.facility().tracking().remove(entity, true) != Tracking.Result.REMOVED) {
+            throw NOT_TRACKED.create();
+        }
+        reply(context, "tracker_removed", entity.getDisplayName());
+        return 1;
+    }
+
+    private static int seal(CommandContext<CommandSourceStack> context, boolean sealed) throws CommandSyntaxException {
+        ContainmentArea area = area(context);
+        FacilityEvents.facility().areas().seal(area.id(), sealed, context.getSource().getTextName());
+        reply(context, sealed ? "area_sealed" : "area_unsealed", area.name());
+        return 1;
+    }
+
     private static int emergency(CommandContext<CommandSourceStack> context) {
         int stopped = FacilityEvents.facility().mindControl().emergencyStop(context.getSource().getTextName());
         reply(context, "emergency", stopped);
@@ -248,6 +287,16 @@ public final class MantahCommand {
             throw NOT_REGISTERED.create();
         }
         reply(context, "assigned", entity.getDisplayName(), area.name());
+        return 1;
+    }
+
+    private static int transfer(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        Entity entity = EntityArgument.getEntity(context, "dinosaur");
+        ContainmentArea area = area(context);
+        if (!FacilityEvents.facility().transfer(entity.getUUID(), area.id())) {
+            throw NOT_REGISTERED.create();
+        }
+        reply(context, "transferred", entity.getDisplayName(), area.name());
         return 1;
     }
 

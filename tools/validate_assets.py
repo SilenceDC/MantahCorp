@@ -100,11 +100,11 @@ for path, text in sources.items():
         check((ASSETS / name).is_file(), f"{path.name}: missing {name}")
 
 # Literal translation keys exist.
-prefixes = ("tablet.mantahcorp.", "command.mantahcorp.", "log.mantahcorp.", "item.mantahcorp.", "itemGroup.mantahcorp", "message.mantahcorp.")
+prefixes = ("tablet.mantahcorp.", "command.mantahcorp.", "log.mantahcorp.", "item.mantahcorp.", "itemGroup.mantahcorp", "message.mantahcorp.", "hologram.mantahcorp.")
 for path, text in sources.items():
     for key in re.findall(r'translatable\("([\w.]+)"\s*[,)]', text):
         check(key in lang or not key.startswith(prefixes), f"{path.name}: missing translation {key}")
-    if path.name in ("Facility.java", "MindControl.java", "Doors.java", "Elevators.java"):
+    if path.name in ("Facility.java", "MindControl.java", "Doors.java", "Elevators.java", "Tracking.java", "Areas.java", "DinosaurTracker.java", "Domes.java"):
         for key in re.findall(r'[^\w]log\(Severity\.\w+,\s*"(\w+)"\s*,', text):
             check(f"log.mantahcorp.{key}" in lang, f"{path.name}: missing translation log.mantahcorp.{key}")
 

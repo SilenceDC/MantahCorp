@@ -85,6 +85,15 @@ public final class SecurityNetwork {
 
     /** A quiet escape is a dinosaur found asleep in the wrong place. */
     public Incident reportEscape(UUID dinosaurId, FacilityPos position, ResponsePlan plan, long now, boolean automatic, boolean quiet) {
+        return report(dinosaurId, position, plan, now, automatic, quiet, false);
+    }
+
+    /** The dinosaur is where it was, but belongs somewhere else now. The same units bring it there, without an alarm. */
+    public Incident requestTransfer(UUID dinosaurId, FacilityPos position, ResponsePlan plan, long now, boolean asleep) {
+        return report(dinosaurId, position, plan, now, true, asleep, true);
+    }
+
+    private Incident report(UUID dinosaurId, FacilityPos position, ResponsePlan plan, long now, boolean automatic, boolean quiet, boolean transfer) {
         Incident existing = incidents.get(dinosaurId);
         if (existing != null) {
             existing.setPosition(position);
@@ -93,6 +102,9 @@ public final class SecurityNetwork {
         Incident.State state = automatic ? Incident.State.RESPONDING : Incident.State.AWAITING_AUTHORIZATION;
         Incident incident = new Incident(dinosaurId, now, plan, state, position);
         incident.setTransport(quiet, quiet);
+        if (transfer) {
+            incident.setTransfer();
+        }
         incidents.put(dinosaurId, incident);
         listener.incidentOpened(incident);
         return incident;

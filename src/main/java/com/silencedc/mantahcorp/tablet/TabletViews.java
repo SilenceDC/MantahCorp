@@ -18,29 +18,43 @@ import com.silencedc.mantahcorp.security.Incident;
 import com.silencedc.mantahcorp.security.SecurityUnit;
 import com.silencedc.mantahcorp.security.UnitRecord;
 import com.silencedc.mantahcorp.tablet.TabletRow.Tone;
+import com.silencedc.mantahcorp.tracking.AreaProfile;
+import com.silencedc.mantahcorp.tracking.Boundary;
+import com.silencedc.mantahcorp.tracking.DinosaurProfile;
+import com.silencedc.mantahcorp.tracking.MapData;
+import com.silencedc.mantahcorp.tracking.TrackerRecord;
 import net.minecraft.network.chat.Component;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.UUID;
 
 /** Turns facility state into tablet pages. Runs on the server. */
-final class TabletViews {
+public final class TabletViews {
     private static final int DASHBOARD_LOG_ROWS = 20;
     /** Bounds the packet size on very large facilities. */
     private static final int MAX_ROWS = 500;
+    private static final int MAX_DOORS = 60;
+    private static final int DOORS_NEARBY = 100;
 
-    static TabletView build(Facility facility, TabletSection section, AccessLevel access) {
+    /** The state of a dinosaur in one word, which is the last part of a translation key. */
+    private record Status(String key, Tone tone) {}
+
+    static TabletView build(Facility facility, TabletSection section, AccessLevel access, String dimension) {
         FacilityData data = facility.data();
         List<TabletRow> rows = switch (section) {
             case DASHBOARD -> dashboard(facility);
             case DINOSAURS -> data.dinosaurs().stream().map(d -> dinosaur(facility, d)).toList();
+            case MAP -> List.of();
             case CONTROL -> data.chips().stream().map(c -> chip(facility, c)).toList();
             case UNITS -> data.units().stream().map(u -> unit(facility, u)).toList();
             case INFRASTRUCTURE -> infrastructure(facility);
             case DOMES -> data.domes().stream().map(d -> dome(facility, d)).toList();
-            case ALERTS -> facility.security().incidents().stream().map(i -> incident(facility, i)).toList();
+            case ALERTS -> alerts(facility);
             case PADDOCKS -> data.areas().stream().map(a -> area(facility, a)).toList();
             case ACTIVITY -> log(facility, MAX_ROWS);
         };
@@ -48,27 +62,48 @@ final class TabletViews {
             rows = rows.subList(0, MAX_ROWS);
         }
         return new TabletView(section, access, facility.security().automaticResponse(), data.lockdown(), data.dinosaurs().size(),
-                data.units().size(), data.areas().size(), facility.security().incidents().size(), rows);
+                data.units().size(), data.areas().size(), (int) facility.security().incidents().stream().filter(i -> !i.transfer()).count(), rows,
+                section == TabletSection.MAP ? Optional.of(map(facility, dimension)) : Optional.empty());
     }
 
     private static List<TabletRow> dashboard(Facility facility) {
         List<TabletRow> rows = new ArrayList<>();
-        facility.security().incidents().forEach(i -> rows.add(incident(facility, i)));
+        rows.addAll(alerts(facility));
         rows.addAll(log(facility, DASHBOARD_LOG_ROWS));
         return rows;
     }
 
-    private static TabletRow dinosaur(Facility facility, DinosaurRecord d) {
+    private static List<TabletRow> alerts(Facility facility) {
+        List<TabletRow> rows = new ArrayList<>();
+        facility.security().incidents().forEach(i -> rows.add(incident(facility, i)));
+        for (TrackerRecord tracker : facility.data().trackers()) {
+            DinosaurRecord d = facility.data().dinosaur(tracker.dinosaurId());
+            if (!tracker.signal() && d != null && d.alive()) {
+                rows.add(new TabletRow(Optional.empty(), text("signal.title", d.name()), text("signal.detail", position(d.lastPosition())),
+                        text("status.signal_lost"), Tone.ALERT));
+            }
+        }
+        return rows;
+    }
+
+    private static Status status(Facility facility, DinosaurRecord d) {
+        Incident incident = facility.security().incident(d.id()).orElse(null);
         String status;
         Tone tone;
         if (!d.alive()) {
             status = "deceased";
             tone = Tone.MUTED;
-        } else if (facility.security().incident(d.id()).filter(Incident::quiet).isPresent()) {
+        } else if (incident != null && incident.transfer()) {
+            status = "transfer";
+            tone = Tone.WARNING;
+        } else if (incident != null && incident.quiet()) {
             status = "transport";
             tone = Tone.WARNING;
-        } else if (facility.security().incident(d.id()).isPresent()) {
+        } else if (incident != null) {
             status = "escaped";
+            tone = Tone.ALERT;
+        } else if (facility.tracking().tracker(d.id()).filter(tracker -> !tracker.signal()).isPresent()) {
+            status = "signal_lost";
             tone = Tone.ALERT;
         } else if (facility.liveDinosaurs().find(d.id()).isEmpty()) {
             status = "out_of_range";
@@ -86,12 +121,17 @@ final class TabletViews {
             status = "contained";
             tone = Tone.GOOD;
         }
+        return new Status(status, tone);
+    }
+
+    private static TabletRow dinosaur(Facility facility, DinosaurRecord d) {
+        Status status = status(facility, d);
         String area = d.areaId().map(facility.data()::area).map(ContainmentArea::name).orElse("-");
         return new TabletRow(Optional.of(d.id()),
                 Component.literal(d.name() + "  " + d.tag()),
                 text("dinosaur.detail", d.speciesName(), position(d.lastPosition()), Math.round(d.health()),
                         Math.round(d.maxHealth()), area, d.growthPercent()),
-                text("status." + status), tone);
+                text("status." + status.key()), status.tone());
     }
 
     private static TabletRow chip(Facility facility, ChipRecord c) {
@@ -150,11 +190,25 @@ final class TabletViews {
     }
 
     private static TabletRow unit(Facility facility, UnitRecord u) {
-        SecurityUnit live = facility.security().units().stream()
-                .filter(unit -> unit.unitId().equals(u.id())).findFirst().orElse(null);
-        String activity = live == null ? "out_of_range"
-                : facility.security().assignmentOf(u.id()).isPresent() ? "responding" : live.activity();
-        Tone tone = switch (activity) {
+        SecurityUnit live = live(facility, u);
+        String activity = activity(facility, live);
+        // Orders only reach loaded units, so the others cannot be selected.
+        return new TabletRow(Optional.ofNullable(live).map(SecurityUnit::unitId), Component.literal(u.name()),
+                text("unit.detail", Math.round(u.battery() * 100), position(u.lastPosition())),
+                text("status." + activity), tone(activity));
+    }
+
+    @Nullable
+    private static SecurityUnit live(Facility facility, UnitRecord u) {
+        return facility.security().units().stream().filter(unit -> unit.unitId().equals(u.id())).findFirst().orElse(null);
+    }
+
+    private static String activity(Facility facility, @Nullable SecurityUnit live) {
+        return live == null ? "out_of_range" : facility.security().assignmentOf(live.unitId()).isPresent() ? "responding" : live.activity();
+    }
+
+    private static Tone tone(String activity) {
+        return switch (activity) {
             case "out_of_range", "standby" -> Tone.MUTED;
             case "responding", "low_battery" -> Tone.WARNING;
             case "no_power" -> Tone.ALERT;
@@ -162,31 +216,99 @@ final class TabletViews {
             case "charging", "returning", "following", "driven", "driving", "transporting" -> Tone.NORMAL;
             default -> Tone.GOOD;
         };
-        // Orders only reach loaded units, so the others cannot be selected.
-        return new TabletRow(Optional.ofNullable(live).map(SecurityUnit::unitId), Component.literal(u.name()),
-                text("unit.detail", Math.round(u.battery() * 100), position(u.lastPosition())),
-                text("status." + activity), tone);
     }
 
     private static TabletRow incident(Facility facility, Incident i) {
         DinosaurRecord d = facility.data().dinosaur(i.dinosaurId());
         String name = d == null ? "?" : d.name();
         Tone tone = i.state() == Incident.State.RESPONDING ? Tone.WARNING : Tone.ALERT;
-        return new TabletRow(Optional.of(i.dinosaurId()), text("incident.title", name),
+        return new TabletRow(Optional.of(i.dinosaurId()), text(i.transfer() ? "incident.transfer" : "incident.title", name),
                 text("incident.detail", i.crew().size(), i.totalRequired(), position(i.position())),
                 text("incident." + (i.state() == Incident.State.RESPONDING && i.transportWanted() ? "transport" : i.state().name().toLowerCase(Locale.ROOT))), tone);
     }
 
     private static TabletRow area(Facility facility, ContainmentArea a) {
-        List<DinosaurRecord> assigned = facility.data().dinosaurs().stream()
-                .filter(d -> d.alive() && d.areaId().filter(a.id()::equals).isPresent()).toList();
-        long loose = assigned.stream().filter(d -> facility.security().incident(d.id()).isPresent()).count();
+        List<DinosaurRecord> assigned = facility.areas().residents(a.id());
+        long loose = loose(facility, assigned);
         return new TabletRow(Optional.of(a.id()), Component.literal(a.name()),
                 text("area.detail", assigned.size(), a.maxX() - a.minX() + 1, a.maxZ() - a.minZ() + 1,
                         a.minX() + ", " + a.minY() + ", " + a.minZ(),
                         text("response.area_" + a.response().name().toLowerCase(Locale.ROOT))),
-                loose > 0 ? text("area.breach", loose) : text("status.secure"),
-                loose > 0 ? Tone.ALERT : Tone.GOOD);
+                loose > 0 ? text("area.breach", loose) : text(a.sealed() ? "status.sealed" : "status.secure"), tone(a, loose));
+    }
+
+    private static long loose(Facility facility, List<DinosaurRecord> residents) {
+        return residents.stream().filter(d -> facility.security().incident(d.id()).filter(i -> !i.transfer()).isPresent()).count();
+    }
+
+    private static Tone tone(ContainmentArea area, long loose) {
+        return loose > 0 ? Tone.ALERT : area.sealed() ? Tone.WARNING : Tone.GOOD;
+    }
+
+    public static Boundary boundary(Facility facility, ContainmentArea a) {
+        return Boundary.of(a, facility.areas().domeOf(a.id()).isPresent(), tone(a, loose(facility, facility.areas().residents(a.id()))));
+    }
+
+    /** Dinosaurs with a transmitter, and all units. */
+    private static MapData map(Facility facility, String dimension) {
+        List<MapData.Marker> markers = new ArrayList<>();
+        for (UnitRecord u : facility.data().units()) {
+            if (u.lastPosition().dimension().equals(dimension)) {
+                SecurityUnit live = live(facility, u);
+                String activity = activity(facility, live);
+                markers.add(marker(u.id(), MapData.Kind.UNIT, u.name(), Math.round(u.battery() * 100) + "%", activity, u.lastPosition(), tone(activity), live != null));
+            }
+        }
+        for (TrackerRecord tracker : facility.data().trackers()) {
+            DinosaurRecord d = facility.data().dinosaur(tracker.dinosaurId());
+            if (d != null && d.alive() && d.lastPosition().dimension().equals(dimension)) {
+                Status status = status(facility, d);
+                markers.add(marker(d.id(), MapData.Kind.DINOSAUR, d.name(), d.speciesName(), status.key(), d.lastPosition(), status.tone(),
+                        facility.liveDinosaurs().find(d.id()).isPresent()));
+            }
+        }
+        // The last ones are drawn on top, and those are the dinosaurs.
+        List<MapData.Marker> shown = markers.size() > MAX_ROWS ? markers.subList(markers.size() - MAX_ROWS, markers.size()) : markers;
+        return new MapData(dimension, List.copyOf(shown), facility.data().areas().stream().filter(a -> a.dimension().equals(dimension))
+                .limit(MAX_ROWS).map(a -> boundary(facility, a)).toList());
+    }
+
+    private static MapData.Marker marker(UUID id, MapData.Kind kind, String name, String detail, String status, FacilityPos p, Tone tone, boolean live) {
+        return new MapData.Marker(id, kind, name, detail, status, (int) Math.floor(p.x()), (int) Math.floor(p.y()), (int) Math.floor(p.z()), tone, live);
+    }
+
+    static Optional<DinosaurProfile> profile(Facility facility, UUID id, AccessLevel access) {
+        DinosaurRecord d = facility.data().dinosaur(id);
+        if (d == null) {
+            return Optional.empty();
+        }
+        String stage = facility.liveDinosaurs().find(id).map(entity -> facility.gateway().read(entity).growthStage()).orElse("");
+        TrackerRecord tracker = facility.data().tracker(id);
+        List<DinosaurProfile.AreaChoice> areas = facility.data().areas().stream().limit(MAX_ROWS)
+                .map(a -> new DinosaurProfile.AreaChoice(a.id(), a.name(), facility.areas().residents(a.id()).size())).toList();
+        return Optional.of(new DinosaurProfile(id, d.name(), d.tag(), d.speciesId(), d.speciesName(),
+                new DinosaurProfile.Body(d.health(), d.maxHealth(), d.growthPercent(), d.asleep(), d.alive(), stage), status(facility, d).key(),
+                tracker != null, facility.displays().chip(id), d.areaId(), d.lastPosition(), d.lastSeen(),
+                tracker == null ? List.of() : tracker.trail(), areas, access));
+    }
+
+    static Optional<AreaProfile> areaProfile(Facility facility, UUID id, AccessLevel access) {
+        ContainmentArea a = facility.data().area(id);
+        if (a == null) {
+            return Optional.empty();
+        }
+        List<AreaProfile.Resident> residents = facility.areas().residents(id).stream().limit(MAX_ROWS).map(d -> {
+            Status status = status(facility, d);
+            return new AreaProfile.Resident(d.id(), d.name(), d.speciesName(), status.key(), status.tone());
+        }).toList();
+        List<AreaProfile.DoorChoice> doors = facility.data().doors().stream().filter(door -> door.area().dimension().equals(a.dimension()))
+                .map(door -> new AreaProfile.DoorChoice(door.id(), door.name(),
+                        (int) Math.sqrt(a.box().distanceToSqr(door.area().box().getCenter())), a.doors().contains(door.id())))
+                .filter(door -> door.linked() || door.distance() <= DOORS_NEARBY)
+                .sorted(Comparator.comparing((AreaProfile.DoorChoice door) -> !door.linked()).thenComparing(AreaProfile.DoorChoice::distance)
+                        .thenComparing(AreaProfile.DoorChoice::name))
+                .limit(MAX_DOORS).toList();
+        return Optional.of(new AreaProfile(id, boundary(facility, a), a.response(), a.sealed(), residents, doors, access));
     }
 
     private static List<TabletRow> log(Facility facility, int limit) {

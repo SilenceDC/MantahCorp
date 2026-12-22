@@ -15,6 +15,7 @@ import com.silencedc.mantahcorp.infrastructure.InfrastructureRecord;
 import com.silencedc.mantahcorp.log.LogEntry;
 import com.silencedc.mantahcorp.security.Incident;
 import com.silencedc.mantahcorp.security.UnitRecord;
+import com.silencedc.mantahcorp.tracking.TrackerRecord;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
@@ -50,7 +51,7 @@ public final class FacilityData extends SavedData {
                          List<DinosaurRecord> dinosaurs, List<UnitRecord> units, List<ContainmentArea> areas,
                          List<Incident> incidents, List<PersonnelRecord> personnel, List<LogEntry> log,
                          List<StationRecord> stations, List<ChipRecord> chips, InfrastructureRecord infrastructure,
-                         List<DomeRecord> domes) {
+                         List<DomeRecord> domes, List<TrackerRecord> trackers) {
         static final Codec<State> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.INT.fieldOf("format").forGetter(State::format),
                 Codec.INT.fieldOf("last_dinosaur_number").forGetter(State::lastDinosaurNumber),
@@ -69,7 +70,9 @@ public final class FacilityData extends SavedData {
                 // Added in 0.7.0.
                 InfrastructureRecord.CODEC.optionalFieldOf("infrastructure", InfrastructureRecord.EMPTY).forGetter(State::infrastructure),
                 // Added in 0.9.0.
-                DomeRecord.CODEC.listOf().optionalFieldOf("domes", List.of()).forGetter(State::domes)
+                DomeRecord.CODEC.listOf().optionalFieldOf("domes", List.of()).forGetter(State::domes),
+                // Added in 0.10.0. A codec takes 16 fields, so whatever comes next goes into a group.
+                TrackerRecord.CODEC.listOf().optionalFieldOf("trackers", List.of()).forGetter(State::trackers)
         ).apply(i, State::new));
     }
 
@@ -80,6 +83,7 @@ public final class FacilityData extends SavedData {
     private final Map<UUID, DoorRecord> doors = new LinkedHashMap<>();
     private final Map<UUID, ElevatorRecord> elevators = new LinkedHashMap<>();
     private final Map<UUID, DomeRecord> domes = new LinkedHashMap<>();
+    private final Map<UUID, TrackerRecord> trackers = new LinkedHashMap<>();
     private final List<DeviceRecord> devices = new ArrayList<>();
     private final Map<UUID, PersonnelRecord> personnel = new LinkedHashMap<>();
     private final List<StationRecord> stations = new ArrayList<>();
@@ -129,6 +133,7 @@ public final class FacilityData extends SavedData {
         state.infrastructure().elevators().forEach(e -> elevators.put(e.id(), e));
         devices.addAll(state.infrastructure().devices());
         state.domes().forEach(d -> domes.put(d.id(), d));
+        state.trackers().forEach(t -> trackers.put(t.dinosaurId(), t));
         log.addAll(state.log());
         incidents = state.incidents();
     }
@@ -139,7 +144,7 @@ public final class FacilityData extends SavedData {
                 List.copyOf(dinosaurs.values()), List.copyOf(units.values()), List.copyOf(areas.values()),
                 incidents, List.copyOf(personnel.values()), List.copyOf(log), List.copyOf(stations), List.copyOf(chips.values()),
                 new InfrastructureRecord(lockdown, List.copyOf(doors.values()), List.copyOf(elevators.values()), List.copyOf(devices)),
-                List.copyOf(domes.values()));
+                List.copyOf(domes.values()), List.copyOf(trackers.values()));
         Tag encoded = State.CODEC.encodeStart(NbtOps.INSTANCE, state).getOrThrow();
         tag.put(STATE_KEY, encoded);
         if (unreadable != null) {
@@ -223,6 +228,24 @@ public final class FacilityData extends SavedData {
     void removeChip(UUID dinosaurId) {
         chips.remove(dinosaurId);
         changed(Topic.CONTROL);
+    }
+
+    public Collection<TrackerRecord> trackers() {
+        return trackers.values();
+    }
+
+    public TrackerRecord tracker(UUID dinosaurId) {
+        return trackers.get(dinosaurId);
+    }
+
+    void put(TrackerRecord tracker) {
+        trackers.put(tracker.dinosaurId(), tracker);
+        changed(Topic.DINOSAURS);
+    }
+
+    void removeTracker(UUID dinosaurId) {
+        trackers.remove(dinosaurId);
+        changed(Topic.DINOSAURS);
     }
 
     public Collection<DoorRecord> doors() {

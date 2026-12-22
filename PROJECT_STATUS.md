@@ -1,6 +1,6 @@
 # Project status
 
-Version 0.9.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (mind control), 5 (containment drones), 6 (facility infrastructure), 7 (autonomous security network) and 8 (artificial biome domes) are complete. Phases 9 to 12 have not been started.**
+Version 0.10.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (mind control), 5 (containment drones), 6 (facility infrastructure), 7 (autonomous security network), 8 (artificial biome domes) and 9 (tracking and paddocks) are complete. Phases 10 to 12 have not been started.**
 
 "Verified" below means CI checked it in a running game or server, not just that it compiled.
 
@@ -93,6 +93,19 @@ Version 0.9.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (
 | Domes page on the tablet | Inspected at three window sizes |
 | Several domes with their own climates, saved and loaded | In-game test, dedicated server test |
 | No monsters appear in domes at night | In-game test |
+| Tracking implant: goes only into a sleeping dinosaur, needs staff access, comes out again; a control chip sends as well | In-game test with a simulated player |
+| Trail of where a dinosaur has been, up to 120 points six blocks apart, saved | Unit test, in-game test; drawn in the profile |
+| Alarm when a transmitter falls silent although everything around its last place is loaded, and a note when it sends again | In-game test: a dinosaur removed without a trace, then put back |
+| Map on the tablet: the ground as far as the client has seen it, borders, domes, units, tracked dinosaurs, search, drag and zoom | Inspected in game at three window sizes; the arithmetic in a unit test |
+| Dinosaur profile: turning figure, health, growth, area, sleep, tracker, chip, trail, rename, move to another area | Inspected at two window sizes; layout tested at all sizes; rights checked in game |
+| Boundary Tool: mark two corners, choose name and height, see all borders nearby | Used by the game client the way a player does; rights, sizes and names in an in-game test |
+| Paddock screen: residents, doors that belong to it, response, lockdown, rename, remove | Inspected at two window sizes; in-game test |
+| Doors in the border of an area belong to it by themselves | In-game test |
+| Lockdown of one area shuts only its own doors; security and robots still get through | In-game test with simulated players |
+| Transfer to another area: a transporter fetches the dinosaur, without an alarm | In-game test with a sleeping velociraptor |
+| The area of a dome ends at its glass | In-game test |
+| Holograms in domes: one panel for each dinosaur that lives there or is there, blue when present, grey with a red sign when not; they unfold one by one and can be switched off | Inspected in game, also in a thunderstorm; what they show in an in-game test |
+| Trackers, area lockdowns and linked doors survive a restart | In-game test, dedicated server test |
 
 ## Works, but not verified in game
 
@@ -106,6 +119,9 @@ Version 0.9.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (
 - Drones taking an elevator. They use the same code as the B.R.A.D.s.
 - The transporter with other large dinosaurs, on slopes, and in narrow buildings.
 - A B.R.A.D.-X putting a dinosaur to sleep for transport. The test used drones.
+- Transferring a dinosaur that is awake. It uses the same units and rules as an escape.
+- Holograms of most species. The three in the pictures work; one that cannot be drawn leaves its panel without a figure.
+- The map in mountains, in the Nether and with hundreds of dinosaurs.
 - Domes larger than a radius of 24, and domes on hills and in forests. The rules are tested with one tree and on flat ground.
 - Weather sounds. CI has no sound.
 - The climate panel block, the sliders and the temperature bar. They send the same message as the buttons.
@@ -121,11 +137,9 @@ Version 0.9.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (
 
 - Swimming and flying dinosaurs cannot be driven. Drones put them to sleep inside the ring, and a transporter can then fetch them. Transporting them has not been tested.
 - Robot sounds are stand-ins from the base game.
-- Areas are managed with `/mantah` commands. The boundary tool comes in a later phase.
 - The tablet shows only pages with real content. The other planned pages arrive with their features.
-- No original sounds, map or holograms. The dinosaur panels in dome skies come in phase 9.
+- No original sounds.
 - From the infrastructure list: security barriers, robot storage bays, laboratory and research equipment. The medical bay from the reference pictures does not exist either; the transporter does the treating.
-- Doors are not yet tied to containment areas; that comes with paddock management in phase 9.
 
 ## Known limits
 
@@ -147,7 +161,13 @@ Version 0.9.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (
 - The remote cannot order an attack on a chipped dinosaur, because using it on one selects it.
 - Chips need a dinosaur that is asleep: naturally, or from a tranquilizer or an EMP blast. In creative mode they always work.
 - One facility per world.
-- Containment areas are boxes, also those of domes, so the corners outside the glass count as inside.
+- Robots often do not find their way into large domes, because their path search gives up before it reaches the airlock. Reported by a player and being fixed next.
+- A transporter works by itself only with a B.R.A.D. at the controls. It is going to drive itself.
+- Containment areas are boxes, except those of domes. The size of an area cannot be changed later; make a new one instead.
+- Registered dinosaurs without an implant or a chip are watched in their area, but not on the map.
+- The map shows the surface. Underground rooms are not drawn, only what is in them.
+- A dome shows at most eight holograms. They belong to the screens, so they go dark with the sky.
+- The figures in holograms stand still while they turn, and always show an adult.
 - A climate changes what one sees and hears, not the blocks: grass stays grass in a desert, and nothing freezes or catches fire. Dinosaurs sleep by the clock of the world, not that of the dome.
 - Domes have a radius of 8 to 128 blocks and a height of 8 to 128, underground up to 48. Large entrances need a radius of 16 and a height of 16.
 - A dome is built only while its chunks are loaded. Large ones need a player near the middle and enough view distance.

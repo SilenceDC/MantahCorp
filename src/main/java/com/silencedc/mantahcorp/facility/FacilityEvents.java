@@ -47,10 +47,11 @@ public final class FacilityEvents {
     static void onStarted(ServerStartedEvent event) {
         MinecraftServer server = event.getServer();
         facility = new Facility(server, GATEWAY, DinosaurEvents.LIVE);
-        MantahCorp.LOGGER.info("Facility online: {} dinosaurs, {} units, {} areas, {} open incidents, {} stations, {} chips, {} doors, {} elevators, {} domes",
+        MantahCorp.LOGGER.info("Facility online: {} dinosaurs, {} units, {} areas, {} open incidents, {} stations, {} chips, {} doors, {} elevators, {} domes, {} trackers",
                 facility.data().dinosaurs().size(), facility.data().units().size(),
                 facility.data().areas().size(), facility.security().incidents().size(), facility.stations().all().size(),
-                facility.mindControl().chips().size(), facility.doors().all().size(), facility.elevators().all().size(), facility.domes().all().size());
+                facility.mindControl().chips().size(), facility.doors().all().size(), facility.elevators().all().size(), facility.domes().all().size(),
+                facility.data().trackers().size());
     }
 
     @SubscribeEvent
@@ -90,7 +91,10 @@ public final class FacilityEvents {
 
     @SubscribeEvent
     static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        running().ifPresent(f -> f.tablets().close(event.getEntity().getUUID()));
+        running().ifPresent(f -> {
+            f.tablets().close(event.getEntity().getUUID());
+            f.displays().forget(event.getEntity().getUUID());
+        });
     }
 
     @SubscribeEvent

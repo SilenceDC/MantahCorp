@@ -39,8 +39,19 @@ Sneak and use the tool to take something apart.
 The support bars can be switched on and off in the planner and on the climate screen. Doors are hidden from inside:
 come close to see their outline, and right-click to open them. From the tunnel, use the blue panel on the wall. Robots just walk through.
 
-Each dome is also a containment area with the same name: `/mantah dinosaur assign <dinosaur> "Dome 1"`.
+Each dome is also a containment area with the same name. Dinosaurs that live in it, or are in it, get a panel in
+the sky: blue when they are there, grey with a red sign when they are not. The **Holograms** button on the Domes
+page or the climate screen switches the panels on and off.
 Operators can use `/mantah dome build|climate|supports|remove`.
+
+## Tracking and paddocks
+
+1. Mark two opposite corners with the **Boundary Tool**, then choose a name and a height. While you hold it, all borders nearby are visible.
+2. Use a **Tracking Implant** on a sleeping dinosaur. It is then on the **Map** page of the tablet and leaves a trail. Control chips do the same.
+3. On the Dinosaurs page choose one and open its **Profile**: rename it there, or press **Move to...** to give it an area. The units bring it there.
+4. On the Paddocks page press **Manage**, or sneak and use the Boundary Tool inside an area: link doors, set the response, or start a lockdown of that area alone.
+
+Commands for operators: `/mantah tracker implant|remove`, `/mantah dinosaur transfer`, `/mantah area seal|unseal`.
 
 ## Building
 

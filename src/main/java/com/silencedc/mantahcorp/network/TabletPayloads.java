@@ -22,13 +22,14 @@ import java.util.UUID;
 @EventBusSubscriber(modid = MantahCorp.MOD_ID)
 public final class TabletPayloads {
     /** Raise when any payload changes, so mismatched clients are refused instead of crashing. */
-    private static final String PROTOCOL = "5";
+    private static final String PROTOCOL = "6";
 
     @SubscribeEvent
     static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar(PROTOCOL);
         ElevatorPayloads.register(registrar);
         DomePayloads.register(registrar);
+        TrackingPayloads.register(registrar);
         // The lambdas keep TabletClient from loading on a dedicated server.
         registrar.playToClient(OpenTablet.TYPE, OpenTablet.STREAM_CODEC, (p, context) -> TabletClient.open());
         registrar.playToClient(CloseTablet.TYPE, CloseTablet.STREAM_CODEC, (p, context) -> TabletClient.close());
@@ -36,7 +37,7 @@ public final class TabletPayloads {
         registrar.playToServer(ViewSection.TYPE, ViewSection.STREAM_CODEC, (p, context) -> {
             if (context.player() instanceof ServerPlayer player) {
                 FacilityEvents.running().ifPresent(facility -> p.section().ifPresentOrElse(
-                        section -> facility.tablets().view(player, section),
+                        section -> facility.tablets().view(player, section, p.subject().orElse(null)),
                         () -> facility.tablets().close(player.getUUID())));
             }
         });
@@ -84,12 +85,22 @@ public final class TabletPayloads {
         }
     }
 
-    /** The page the player is looking at, or empty when the tablet was closed. */
-    public record ViewSection(Optional<TabletSection> section) implements CustomPacketPayload {
+    /**
+     * The page the player is looking at, or empty when the tablet was closed. With a subject it is the
+     * profile of that dinosaur or area.
+     */
+    public record ViewSection(Optional<TabletSection> section, Optional<UUID> subject) implements CustomPacketPayload {
         public static final Type<ViewSection> TYPE = TabletPayloads.type("view_section");
         static final StreamCodec<RegistryFriendlyByteBuf, ViewSection> STREAM_CODEC = StreamCodec.of(
-                (buf, p) -> buf.writeOptional(p.section, (b, s) -> b.writeEnum(s)),
-                buf -> new ViewSection(buf.readOptional(b -> b.readEnum(TabletSection.class))));
+                (buf, p) -> {
+                    buf.writeOptional(p.section, (b, s) -> b.writeEnum(s));
+                    buf.writeOptional(p.subject, (b, id) -> b.writeUUID(id));
+                },
+                buf -> new ViewSection(buf.readOptional(b -> b.readEnum(TabletSection.class)), buf.readOptional(b -> b.readUUID())));
+
+        public ViewSection(Optional<TabletSection> section) {
+            this(section, Optional.empty());
+        }
 
         @Override
         public Type<ViewSection> type() {
