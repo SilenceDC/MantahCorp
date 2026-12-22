@@ -176,7 +176,7 @@ bool gone(vec4 entrance, float opened) {
 float outline(vec4 entrance, float opened, float noticed) {
     float along = dot(spot.xz, entrance.xy);
     float across = abs(dot(spot.xz, vec2(-entrance.y, entrance.x)));
-    if (entrance.z <= 0.0 || along <= 0.0 || across > entrance.z + 0.1 || spot.y > entrance.w + 0.1 || spot.y < -0.1) {
+    if (entrance.z <= 0.0 || along <= 0.0 || across > entrance.z + 0.04 || spot.y > entrance.w + 0.04 || spot.y < -0.1) {
         return 0.0;
     }
     float frame = min(abs(across - entrance.z), abs(spot.y - entrance.w));
