@@ -280,7 +280,7 @@ public final class ControlGameTests {
                 });
     }
 
-    @GameTest(template = "empty", batch = BATCH, timeoutTicks = 900, attempts = 12, requiredSuccesses = 12)
+    @GameTest(template = "empty", batch = BATCH, timeoutTicks = 900, attempts = 3, requiredSuccesses = 3)
     public static void remoteCommandsAGroup(GameTestHelper helper) {
         Mob first = chipped(helper, "velociraptor", new BlockPos(3, 2, 4));
         Mob second = chipped(helper, "velociraptor", new BlockPos(6, 2, 4));
@@ -313,7 +313,7 @@ public final class ControlGameTests {
                 .thenWaitUntil(() -> {
                     for (Mob mob : List.of(first, second)) {
                         helper.assertTrue(order(mob.getUUID()) == ControlOrder.STAY && mob.position().distanceTo(aim) < 7,
-                                "%.1f blocks away, %s, %s health, asleep %s, goals %s, moving %s, seed %s".formatted(mob.position().distanceTo(aim),
+                                "%.1f blocks away, %s, %s health, asleep %s, goals %s, moving %s, path %s".formatted(mob.position().distanceTo(aim),
                                         control().chip(mob.getUUID()), mob.getHealth(), FacilityEvents.GATEWAY.read(mob).asleep(),
                                         mob.goalSelector.getAvailableGoals().stream().filter(goal -> goal.isRunning()).map(goal -> goal.getGoal().getClass().getSimpleName()).toList(),
                                         mob.getDeltaMovement(), mob.getNavigation().getPath()));

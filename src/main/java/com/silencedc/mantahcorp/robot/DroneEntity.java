@@ -37,7 +37,8 @@ public class DroneEntity extends SecurityRobot {
 
     private static final double HOVER_HEIGHT = 2;
     private static final double WORKING_HEIGHT = 3;
-    private static final float SEARCH_EFFORT = 5;
+    /** Minecraft gives up on detours well before this distance, and flying around a building is a long one. */
+    private static final double SEARCH_RANGE = 128;
     private static final double SINK_SPEED = 0.12;
 
     private static final RawAnimation HOVER = RawAnimation.begin().thenLoop("hover");
@@ -63,7 +64,7 @@ public class DroneEntity extends SecurityRobot {
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return createRobotAttributes(CRUISE).add(Attributes.MAX_HEALTH, 24).add(Attributes.ARMOR, 6);
+        return createRobotAttributes(CRUISE).add(Attributes.FOLLOW_RANGE, SEARCH_RANGE).add(Attributes.MAX_HEALTH, 24).add(Attributes.ARMOR, 6);
     }
 
     @Override
@@ -97,8 +98,6 @@ public class DroneEntity extends SecurityRobot {
     protected PathNavigation createNavigation(Level level) {
         FlyingPathNavigation navigation = new FlyingPathNavigation(this, level);
         navigation.setCanOpenDoors(false);
-        // Searching in three dimensions takes more steps than on the ground.
-        navigation.setMaxVisitedNodesMultiplier(SEARCH_EFFORT);
         return navigation;
     }
 
