@@ -1,4 +1,4 @@
-"""The B.R.A.D.-X: an original two-legged guard shaped after the notes in docs/DESIGN.md.
+"""The B.R.A.D.-X: an original guard that walks upright and runs on all fours, shaped after the notes in docs/DESIGN.md.
 
     python3 tools/models/brad_x.py            writes the model, texture and animations
     python3 tools/models/brad_x.py <folder>   also draws previews there
@@ -12,10 +12,10 @@ import numpy as np
 import kit
 from brad import bolt
 from kit import Model, armor, flat, metal, rubber
-from motion import WAVE, animation, disc, ground_speed, pod, pose_at, smooth, solve_hocked, step_path
+from motion import WAVE, animation, disc, ground_speed, pod, pose_at, smooth, solve_limb, step_path
 
-PLATE = (90, 94, 104)
-RIM = (62, 65, 73)
+PLATE = (76, 79, 88)
+RIM = (55, 58, 65)
 BLACK = (33, 34, 39)
 STEEL = (88, 92, 100)
 DARK = (17, 18, 21)
@@ -26,6 +26,8 @@ LEG = {"hip": (20.5, .4), "knee": (13.4, -2.8), "hock": (7.0, 3.6), "ankle": (2.
 LEG_X = 3.6
 SHOULDER, ELBOW, WRIST = (31.0, -2.2), (23.6, -.4), (17.0, -3.0)
 ARM_X = 6.3
+ARM = {"hip": SHOULDER, "knee": ELBOW, "ankle": WRIST}
+WAIST = np.array([0, 23.5, .4])
 PIVOT = np.array([0, 20.5, .4])
 
 
@@ -33,6 +35,13 @@ def lamp(art, face, w, h):
     """A small red status light."""
     if face == "north" and w > 8 and h > 5:
         art[2:4, 2:7, :3] = RED
+
+
+def status(art, face, w, h):
+    """A small light at the back of each cheek."""
+    if face in ("east", "west") and w > 12 and h > 7:
+        at = slice(w - 7, w - 4) if face == "east" else slice(4, 7)
+        art[3:5, at, :3] = RED
 
 
 def ribs(art, face, w, h):
@@ -82,31 +91,54 @@ def build():
     m.pair("chest", (2.2, 27.0, 3.6), (2.9, 30.8, 4.4), bronze, (4, 0, 0))
     m.box("chest", (-2.6, 31.4, -1.8), (2.6, 33.0, 2.6), rim, (8, 0, 0))
 
-    # Neck: hunched, three black segments under short plates.
-    for y, z, half, tall in ((31.6, -3.0, 2.2, 2.9), (33.3, -4.6, 1.95, 2.8), (34.9, -6.2, 1.7, 2.6)):
-        m.box("neck_look", (-half, y - tall / 2, z - 1.7), (half, y + tall / 2, z + 1.7), ribbed, (38, 0, 0))
-        m.box("neck_look", (-half * .62, y + tall / 2 - .5, z - 1.0), (half * .62, y + tall / 2 + .45, z + 1.2), plate, (38, 0, 0), (0, y, z))
-        m.pair("neck_look", (half - .3, y - .8, z - 1.2), (half + .35, y + .4, z + 1.2), steel, (38, 0, 0), (half, y, z))
+    # Neck: as wide as the head, rising out of a collar.
+    for y, z, half, tall in ((31.8, -2.4, 3.0, 4.6), (33.4, -4.0, 2.9, 4.6), (35.0, -5.6, 2.75, 4.2)):
+        m.box("neck_look", (-half, y - tall / 2, z - 1.6), (half, y + tall / 2, z + 1.6), ribbed, (42, 0, 0))
+        m.box("neck_look", (-half + .9, y - tall / 2 - .5, z - 1.5), (half - .9, y + tall / 2 + .5, z + 1.5), black, (42, 0, 0), (0, y, z))
+    for y, z in ((34.6, -2.2), (36.4, -3.9)):
+        m.box("neck_look", (-1.0, y - .5, z - 1.0), (1.0, y + .5, z + 1.0), plate, (42, 0, 0))
+    m.pair("chest", (3.0, 31.4, -4.0), (4.3, 33.4, 1.6), plate, (6, 0, -14))
+    m.box("chest", (-3.0, 31.8, 1.2), (3.0, 34.0, 2.6), plate, (-10, 0, 0))
 
-    # Head: a long narrow wedge in three steps, over a toothed jaw.
-    m.box("head_look", (-2.0, 36.0, -10.4), (2.0, 38.5, -6.2), plate, (3, 0, 0))
-    m.box("head_look", (-1.85, 35.95, -13.6), (1.85, 37.9, -10.2), plate, (6, 0, 0))
-    m.box("head_look", (-1.6, 35.9, -16.6), (1.6, 37.2, -13.4), plate, (7, 0, 0))
-    m.box("head_look", (-1.1, 38.1, -10.0), (1.1, 39.0, -5.6), rim, (5, 0, 0))
-    m.pair("head_look", (1.1, 37.6, -10.8), (2.3, 38.4, -7.4), rim, (6, 4, 0))
-    m.box("head_look", (-1.5, 35.1, -8.2), (1.5, 36.6, -5.8), joint)
-    m.box("head_look", (-1.2, 35.6, -16.2), (1.2, 36.1, -7.8), flat(DARK))
-    m.pair("eyes", (1.5, 36.95, -10.1), (2.15, 37.55, -9.3), flat((255, 255, 255)))
-    m.pair("head_look", (1.4, 36.7, -10.4), (2.08, 37.8, -9.0), flat(DARK))
-    m.box("jaw", (-1.7, 34.2, -10.6), (1.7, 35.4, -7.0), rim, (-3, 0, 0))
-    m.box("jaw", (-1.35, 34.4, -15.9), (1.35, 35.4, -10.4), rim, (-3, 0, 0))
-    m.box("jaw", (-1.1, 35.2, -15.6), (1.1, 35.5, -8.0), flat(DARK))
-    tooth = flat((196, 198, 200))
-    for i in range(5):
-        z = -15.7 + i * 1.25
-        x = 1.05 + i * .09
-        m.pair("head_look", (x, 35.35, z), (x + .28, 36.0, z + .45), tooth)
-        m.pair("jaw", (x - .1, 35.2, z + .6), (x + .18, 35.8, z + 1.05), tooth)
+    # Head: a broad, heavy wedge. The upper half overhangs a deep jaw.
+    side = armor(PLATE, detail=status)
+    m.box("head_look", (-3.1, 35.8, -10.2), (3.1, 38.4, -5.0), side, (2, 0, 0))
+    m.box("head_look", (-2.4, 37.9, -9.9), (2.4, 39.3, -4.8), plate, (5, 0, 0))
+    m.box("head_look", (-2.95, 35.75, -13.0), (2.95, 37.9, -9.8), plate, (9, 0, 0))
+    m.box("head_look", (-2.3, 37.0, -13.2), (2.3, 38.5, -9.4), plate, (17, 0, 0))
+    m.box("head_look", (-2.45, 35.7, -15.0), (2.45, 37.1, -12.6), plate, (13, 0, 0))
+    m.pair("head_look", (1.9, 35.8, -14.3), (3.0, 37.05, -11.4), plate, (9, 14, 0))
+    m.box("head_look", (-.35, 38.9, -8.6), (.35, 40.1, -5.2), rim, (8, 0, 0))
+    m.pair("head_look", (.9, 39.0, -8.2), (1.5, 39.5, -5.2), bronze, (5, 0, 0))
+    # Eyes sit high at the outer corners, in round housings that look ahead and sideways.
+    for turn in (0, 45):
+        m.pair("head_look", (2.35, 37.75, -10.3), (3.65, 39.05, -8.2), metal(RIM), (0, 0, turn))
+        m.pair("eyes", (2.6, 38.0, -10.55), (3.4, 38.8, -9.9), flat((255, 255, 255)), (0, 0, turn))
+    m.pair("eyes", (3.6, 38.05, -10.1), (4.05, 38.75, -9.4), flat((255, 255, 255)))
+    m.box("head_look", (-2.5, 35.2, -14.4), (2.5, 35.9, -6.0), flat(DARK))
+    m.box("jaw", (-2.95, 33.3, -10.6), (2.95, 35.0, -5.6), rim, (-2, 0, 0))
+    m.box("jaw", (-2.6, 33.5, -13.0), (2.6, 35.0, -10.2), rim, (-5, 0, 0))
+    m.box("jaw", (-2.3, 33.8, -14.6), (2.3, 35.0, -12.4), rim, (-8, 0, 0))
+    m.box("jaw", (-1.9, 32.7, -11.4), (1.9, 33.7, -6.6), rim, (-6, 0, 0))
+    m.box("jaw", (-2.4, 34.8, -14.0), (2.4, 35.15, -6.4), flat(DARK))
+    tooth = flat((122, 126, 134))
+    for i in range(6):
+        z = -13.6 + i * 1.2
+        x = 2.4 + min(i, 3) * .14
+        m.pair("head_look", (x, 34.95, z), (x + .3, 35.75, z + .5), tooth)
+        m.pair("jaw", (x - .1, 34.9, z + .6), (x + .2, 35.6, z + 1.1), tooth)
+    for x in (.15, .85, 1.55):
+        m.pair("head_look", (x, 34.95, -14.7), (x + .4, 35.75, -14.4), tooth)
+
+    # A short tail that balances it when it runs. Upright, it hangs behind the legs.
+    parent, point, slope = "body", np.array([0, 19.4, 2.2]), 58
+    for i, (length, half, thick) in enumerate(((3.6, 1.9, 2.4), (3.2, 1.45, 1.9), (2.8, .95, 1.3))):
+        name = m.bone(f"tail{i + 1}", parent, point)
+        end = point + np.array([0, -math.sin(math.radians(slope)), math.cos(math.radians(slope))]) * length
+        middle = (point + end) / 2
+        m.box(name, middle - (half, -.1, length / 2 + .3), middle + (half, thick / 2, length / 2), plate, (-slope, 0, 0), middle)
+        m.box(name, middle - (half * .75, thick / 2, length / 2 + .4), middle + (half * .75, 0, length / 2 - .1), ribbed, (-slope, 0, 0), middle)
+        parent, point, slope = name, end, slope - 6
 
     # Arms.
     for s, x in (("l", ARM_X), ("r", -ARM_X)):
@@ -137,7 +169,7 @@ def build():
         m.bone(f"leg_{s}_foot", f"leg_{s}_hock", (x, *LEG["ankle"]))
     m.pair("leg_#_upper", (2.3, 19.2, -1.1), (4.0, 21.8, 1.9), joint)
     m.beam("leg_#_upper", LEG["hip"], LEG["knee"], (2.7, 4.5), 2.2, steel)
-    pod(m, "leg_#_upper", (18.9, -.2), 3.0, (14.4, -2.2), 3.7, edge, shell)
+    pod(m, "leg_#_upper", (18.7, -.1), 3.4, (13.8, -2.3), 3.7, edge, shell)
     m.pair("leg_#_upper", (5.2, 17.0, -1.3), (5.5, 19.8, .9), metal(RIM, bolt))
     m.pair("leg_#_lower", (2.6, 12.3, -3.9), (4.6, 14.5, -1.7), joint)
     m.beam("leg_#_lower", LEG["knee"], LEG["hock"], (2.9, 4.3), 1.8, steel)
@@ -166,18 +198,38 @@ def foot(m, steel, joint, claw):
 
 # Ground covered per loop, in model pixels. BradXEntity's speeds are set to match.
 WALK = {"length": .95, "stance": .60, "travel": 13.5}
-RUN = {"length": .60, "stance": .38, "travel": 18.0}
+RUN = {"length": .50, "stance": .36, "travel": 14.0}
 
 
 def legs(rise, pitch, left, right):
     """Leg rotations for two feet given as (up, back, swing) over the ground."""
     pose = {}
     for side, (up, back, swing) in (("l", left), ("r", right)):
-        point = np.array([0, LEG["ankle"][0] + up - rise, LEG["ankle"][1] + back])
-        local = kit.rotation((pitch, 0, 0)).T @ (point - PIVOT) + PIVOT
-        for part, turn in solve_hocked(LEG, local[1] - LEG["ankle"][0], local[2] - LEG["ankle"][1], swing * 32 - pitch, swing).items():
+        target = (LEG["ankle"][0] + up, LEG["ankle"][1] + back)
+        for part, turn in solve_limb(LEG, (LEG["hip"][0] + rise, LEG["hip"][1]), target, swing * 32, swing, pitch).items():
             pose[f"leg_{side}_{part}"] = {"rotation": turn}
     return pose
+
+
+HAND_HEIGHT, HAND_PITCH = 3.6, -48
+
+
+def forelegs(rise, pitch, bend, reach, left, right):
+    """Arm rotations that use the hands as front feet. bend is the pitch of the chest on the body."""
+    turn = kit.rotation((pitch, 0, 0))
+    shoulder = kit.rotation((bend, 0, 0)) @ (np.array([0, *SHOULDER]) - WAIST) + WAIST
+    shoulder = turn @ (shoulder - PIVOT) + PIVOT + (0, rise, 0)
+    pose = {}
+    for side, (up, back, swing) in (("l", left), ("r", right)):
+        target = (HAND_HEIGHT + up, shoulder[2] - reach + back)
+        limb = solve_limb(ARM, (shoulder[1], shoulder[2]), target, HAND_PITCH + swing * 55, 0, pitch + bend)
+        for part, bone in (("upper", "upper"), ("lower", "lower"), ("foot", "hand")):
+            pose[f"arm_{side}_{bone}"] = {"rotation": limb[part]}
+    return pose
+
+
+def tail(p, sway, lift=0.0):
+    return {f"tail{i}": {"rotation": (-lift, sway * WAVE(p, -.1 * i), 0)} for i in (1, 2, 3)}
 
 
 def arms(swing_l, swing_r, bend=16, out=3):
@@ -209,16 +261,25 @@ def still(rise, pitch, length, depth, extra, spread=0.0, samples=32):
 def animations():
     walk = gait(WALK, 3.2, lambda p: (-1.0 + .35 * WAVE(2 * p, .05), 3, 2.2 * WAVE(p, .2)), lambda p, roll: {
         "chest": {"rotation": (2, 5 * WAVE(p, .25), roll)}, "neck": {"rotation": (-3 + 1.2 * WAVE(2 * p), -3 * WAVE(p, .25), -roll * .6)},
-        "head": {"rotation": (-2, -2 * WAVE(p, .25), -roll * .4)}, **arms(-17 * WAVE(p, .25), 17 * WAVE(p, .25), 18)})
-    run = gait(RUN, 5.2, lambda p: (-1.6 + 1.0 * WAVE(2 * p, .1), 14, 2 * WAVE(p, .2)), lambda p, roll: {
-        "chest": {"rotation": (8, 8 * WAVE(p, .25), roll)}, "neck": {"rotation": (-14, -5 * WAVE(p, .25), -roll * .5)},
-        "head": {"rotation": (-8, -3 * WAVE(p, .25), -roll * .5)}, **arms(-34 * WAVE(p, .25), 34 * WAVE(p, .25), 52, 6)})
+        "head": {"rotation": (-2, -2 * WAVE(p, .25), -roll * .4)}, **arms(-17 * WAVE(p, .25), 17 * WAVE(p, .25), 18), **tail(p, 5)})
+    # A gallop: the hind legs push off nearly together, then the hands catch the ground.
+    frames = []
+    for i in range(24):
+        p = i / 24
+        rise, pitch, bend = -6.0 + 1.0 * WAVE(p, .12), 62 + 4 * WAVE(p, .35), 5 + 6 * WAVE(p, .6)
+        step = lambda offset, height: step_path(p + offset, RUN["stance"], RUN["travel"], height)
+        frames.append({"body": {"position": (0, rise, 0), "rotation": (pitch, 0, 0)}, "chest": {"rotation": (bend, 0, 0)},
+                       **legs(rise, pitch, step(0, 5.0), step(.12, 5.0)),
+                       **forelegs(rise, pitch, bend, -.5, step(.50, 4.2), step(.62, 4.2)),
+                       "neck": {"rotation": (-34 - bend * .6, 0, 0)}, "head": {"rotation": (-(pitch + bend) + 34 + bend * .6 + 4, 0, 0)},
+                       **tail(p, 3, 4 + 4 * WAVE(p, .2))})
+    run = animation(frames, RUN["length"])
     turn = gait({"length": .7, "stance": .6, "travel": 1.5}, 2.4, lambda p: (-.7 + .2 * WAVE(2 * p), 1, 0), lambda p, roll: arms(0, 0, 20, 4))
 
     scan = lambda p: 16 * smooth(p * 8 - .8) - 32 * smooth(p * 8 - 3.2) + 16 * smooth(p * 8 - 6)
     idle = still(-.7, 1, 6.4, .12, lambda p: {
         "chest": {"rotation": (1.0 * WAVE(p * 2, .1), scan(p) * .15, 0)}, "neck": {"rotation": (0, scan(p) * .4, 0)},
-        "head": {"rotation": (-1.2 * WAVE(p * 2), scan(p) * .5, 0)}, **arms(1.5 * WAVE(p * 2), -1.5 * WAVE(p * 2), 18, 4)}, 1.2)
+        "head": {"rotation": (-1.2 * WAVE(p * 2), scan(p) * .5, 0)}, **arms(1.5 * WAVE(p * 2), -1.5 * WAVE(p * 2), 18, 4), **tail(p, 4)}, 1.2)
     # Standby: folded into a low crouch, hands almost on the ground.
     sit = still(-8.2, 16, 4.0, .08, lambda p: {
         "chest": {"rotation": (12, 0, 0)}, "neck": {"rotation": (-6, 0, 0)}, "head": {"rotation": (4 + WAVE(p), 0, 0)}, **arms(8, 8, 30, 8)}, 1.0)
@@ -236,17 +297,20 @@ def animations():
 
 
 def check_feet(model, clips):
-    """The lowest point of each planted foot must stay on the ground and move back evenly."""
-    for name, clip in (("walk", WALK), ("run", RUN)):
-        heights = []
-        for i in range(24):
-            p = i / 24
-            if p < clip["stance"]:
-                turn, offset = model.matrices(pose_at(clips[name], p * clip["length"]))["leg_l_foot"]
-                ankle = turn @ np.array([LEG_X, *LEG["ankle"]]) + offset
-                expected = (LEG["ankle"][0], LEG["ankle"][1] - clip["travel"] / 2 + clip["travel"] * p / clip["stance"])
-                heights.append(math.hypot(ankle[1] - expected[0], ankle[2] - expected[1]))
-        print(f"{name}: planted foot is off by at most {max(heights):.2f} px")
+    """Every planted foot must stay at its height and move back evenly, or the script fails."""
+    ankle, hand = np.array([LEG_X, *LEG["ankle"]]), np.array([ARM_X, *WRIST])
+    for name, clip, limbs in (("walk", WALK, [("leg_l_foot", ankle, 0)]), ("run", RUN, [("leg_l_foot", ankle, 0), ("arm_l_hand", hand, .5)])):
+        for bone, point, offset in limbs:
+            places = []
+            for i in range(24):
+                phase = (i / 24 + offset) % 1
+                if phase < clip["stance"]:
+                    turn, move = model.matrices(pose_at(clips[name], i / 24 * clip["length"]))[bone]
+                    place = turn @ point + move
+                    places.append((place[1], place[2] - clip["travel"] * phase / clip["stance"]))
+            drift = max(np.ptp([p[0] for p in places]), np.ptp([p[1] for p in places]))
+            print(f"{name}: planted {bone} drifts {drift:.2f} px")
+            assert drift < (.3 if bone.startswith("leg") else 2.0), "a planted foot slides"
 
 
 if __name__ == "__main__":
@@ -265,7 +329,9 @@ if __name__ == "__main__":
             model.preview(out / f"{name}.png", clips and pose_at(clips["idle"], 0), yaw=yaw, pitch=pitch, **view)
         for clip in ("walk", "run"):
             for i in range(4):
-                model.preview(out / f"{clip}{i}.png", pose_at(clips[clip], clips[clip]["animation_length"] * i / 8), 90, 0, **view)
+                part = 8 if clip == "walk" else 4
+                model.preview(out / f"{clip}{i}.png", pose_at(clips[clip], clips[clip]["animation_length"] * i / part), 90, 0, **view)
+        model.preview(out / "face.png", pose_at(clips["idle"], 0), 25, 8, **{**view, "scale": 40, "center": (0, 36, -9)})
         for clip, time in (("sit", .3), ("charge", .3), ("alert", .3), ("strike", .3)):
             pose = {**pose_at(clips["idle"], 0), **pose_at(clips[clip], time)}
             model.preview(out / f"{clip}.png", pose, 65, 8, **view)

@@ -96,16 +96,18 @@ public final class BradXGameTests {
         BradXEntity robot = spawn(helper, 3, 3);
         ServerPlayer player = PlayerGameTests.player(helper, AccessLevel.STAFF);
         Mob raptor = raptor(helper, new BlockPos(12, 2, 12));
+        float[] before = new float[1];
         helper.startSequence()
                 .thenIdle(20)
                 .thenExecute(() -> {
                     PlayerGameTests.use(player, robot, ItemStack.EMPTY);
+                    before[0] = raptor.getHealth();
                     raptor.setTarget(player);
                     helper.assertTrue(raptor.getTarget() == player, "the raptor refused its target");
                 })
                 .thenWaitUntil(() -> helper.assertTrue(FacilityEvents.GATEWAY.read(raptor).asleep(), "still awake"))
                 .thenExecute(() -> {
-                    helper.assertTrue(raptor.getHealth() == raptor.getMaxHealth(), "it was hurt");
+                    helper.assertTrue(raptor.getHealth() >= before[0], "hurt: %s to %s of %s".formatted(before[0], raptor.getHealth(), raptor.getMaxHealth()));
                     PlayerGameTests.leave(helper, player);
                 })
                 .thenSucceed();

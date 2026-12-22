@@ -56,24 +56,30 @@ def solve_straight(joints, dy, dz, foot_pitch, lift):
 
     foot_pitch is the foot's angle to the ground. All positions are as the body sees them.
     """
-    target = (joints["ankle"][0] + dy, joints["ankle"][1] + dz)
-    middle = two_bones(joints["hip"], target, distance(joints["hip"], joints["knee"]), distance(joints["knee"], joints["ankle"]), 1)
-    return _turns(joints, [("upper", "hip", "knee", joints["hip"], middle), ("lower", "knee", "ankle", middle, target)], foot_pitch)
+    return solve_limb(joints, joints["hip"], (joints["ankle"][0] + dy, joints["ankle"][1] + dz), foot_pitch)
 
 
 def solve_hocked(joints, dy, dz, foot_pitch, lift):
     """The same for a leg with a hock, which follows the foot back and folds when lifted (0 to 1)."""
-    target = (joints["ankle"][0] + dy, joints["ankle"][1] + dz)
-    angle = math.radians(heading(joints["hock"], joints["ankle"]) + dz * 2.2 - lift * 30)
-    size = distance(joints["hock"], joints["ankle"])
-    hock = (target[0] + size * math.cos(angle), target[1] - size * math.sin(angle))
-    middle = two_bones(joints["hip"], hock, distance(joints["hip"], joints["knee"]), distance(joints["knee"], joints["hock"]), -1)
-    return _turns(joints, [("upper", "hip", "knee", joints["hip"], middle), ("lower", "knee", "hock", middle, hock),
-                           ("hock", "hock", "ankle", hock, target)], foot_pitch)
+    return solve_limb(joints, joints["hip"], (joints["ankle"][0] + dy, joints["ankle"][1] + dz), foot_pitch, lift)
 
 
-def _turns(joints, chain, foot_pitch):
-    result, before = {}, 0.0
+def solve_limb(joints, start, target, foot_pitch, lift=0.0, parent=0.0):
+    """Rotations that take a limb from start to target, both as (y, z) in the same space.
+
+    parent is how far the bone that carries the limb is already pitched in that space.
+    """
+    if "hock" not in joints:
+        middle = two_bones(start, target, distance(joints["hip"], joints["knee"]), distance(joints["knee"], joints["ankle"]), 1)
+        chain = [("upper", "hip", "knee", start, middle), ("lower", "knee", "ankle", middle, target)]
+    else:
+        behind = target[1] - start[1] - (joints["ankle"][1] - joints["hip"][1])
+        angle = math.radians(heading(joints["hock"], joints["ankle"]) + behind * 2.2 - lift * 30)
+        size = distance(joints["hock"], joints["ankle"])
+        hock = (target[0] + size * math.cos(angle), target[1] - size * math.sin(angle))
+        middle = two_bones(start, hock, distance(joints["hip"], joints["knee"]), distance(joints["knee"], joints["hock"]), -1)
+        chain = [("upper", "hip", "knee", start, middle), ("lower", "knee", "hock", middle, hock), ("hock", "hock", "ankle", hock, target)]
+    result, before = {}, parent
     for name, a, b, now_a, now_b in chain:
         turn = heading(now_a, now_b) - heading(joints[a], joints[b])
         turn = (turn + 180) % 360 - 180

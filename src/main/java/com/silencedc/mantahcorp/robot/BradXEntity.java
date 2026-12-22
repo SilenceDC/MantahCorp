@@ -16,11 +16,11 @@ import software.bernie.geckolib.animation.AnimationController;
 import software.bernie.geckolib.animation.PlayState;
 import software.bernie.geckolib.animation.RawAnimation;
 
-/** The B.R.A.D.-X: a tall guard that protects people and drives escaped dinosaurs home. */
+/** The B.R.A.D.-X: a tall guard that protects people and drives escaped dinosaurs home. Runs on all fours. */
 public class BradXEntity extends SecurityRobot {
     /** Printed by tools/models/brad_x.py; see {@link SecurityRobot#walkPace}. */
     public static final double WALK_PACE = 0.0740;
-    public static final double RUN_PACE = 0.2467;
+    public static final double RUN_PACE = 0.2431;
 
     private static final String ARMS = "arms";
     private static final String STRIKE = "strike";

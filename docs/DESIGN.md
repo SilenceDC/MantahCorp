@@ -8,7 +8,7 @@ from the show is copied, and the references themselves are not stored in this re
 | B.R.A.D. | Low quadruped. Cream shell plates over a black ribbed body: a long back plate, rounded shoulder and thigh shells, a plated tail. Flat wedge head with a split jaw. Thin jointed black legs with clawed feet. |
 | B.R.A.D. eyes | Rectangular, one per side. White idle, cyan working or unlocking, red hostile, green scanning, dark when off. |
 | B.R.A.D. tools | Extend from the open jaw: probe, laser, syringe. |
-| B.R.A.D.-X | Tall biped, near black. Long reptilian head with a toothed jaw and small round eyes (white, red, blue). Hunched neck, armored chest, thin arms, heavy thigh pods, digitigrade legs. |
+| B.R.A.D.-X | Tall guard, near black with a few bronze parts. Broad wedge head on a neck as wide as itself, deep jaw with dark metal teeth, round eyes at the upper corners. Armored chest, long arms, heavy thighs, digitigrade legs, short tail. Walks upright and gallops on all fours. |
 | Drone | Dark quadcopter with four curved rotor guards, glowing amber strips on the arms, and a camera underneath. |
 | Interior | Pale grey-white wall panels with two darker horizontal bands, raised lockers and vents, ribbed columns, dark ceiling with pipes and bright light grids, blue-grey floor with hazard tape. |
 | Security door | Thick octagonal frame. X-shaped braces meet at a round central lock that retracts as the door slides. Ring lights: red locked, green open. |
