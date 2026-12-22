@@ -50,6 +50,8 @@ Operators can use `/mantah dome build|climate|supports|remove`.
 2. Use a **Tracking Implant** on a sleeping dinosaur. It is then on the **Map** page of the tablet and leaves a trail. Control chips do the same.
 3. On the Dinosaurs page choose one and open its **Profile**: rename it there, or press **Move to...** to give it an area. The units bring it there.
 4. On the Paddocks page press **Manage**, or sneak and use the Boundary Tool inside an area: link doors, set the response, or start a lockdown of that area alone.
+5. **Bring to me**, or **Bring here...** on the map followed by a click, has a dinosaur brought anywhere: drones lead it, and a transporter carries it if it sleeps. **Put to sleep** sends a B.R.A.D.-X or a drone.
+6. Use the tablet on a dinosaur in front of you to open its profile right away.
 
 Commands for operators: `/mantah tracker implant|remove`, `/mantah dinosaur transfer`, `/mantah area seal|unseal`.
 

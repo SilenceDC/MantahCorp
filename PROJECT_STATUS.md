@@ -71,6 +71,8 @@ Version 0.10.1. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 
 | Robots go to the airlock of a dome from any side, in and out, and around domes that are in the way: B.R.A.D., B.R.A.D.-X and drone through the small one, transporter through the large one | In-game tests that start on the side without an entrance; unit test with thousands of ways around domes of six sizes |
 | Dinosaurs that are driven or controlled find the large airlock too | In-game tests with a velociraptor from the side without an entrance |
 | The transporter drives itself and takes jobs from the security network without a driver; a person can take the wheel at any time, and where they park it becomes its place | In-game tests; out of a dome, around it, and back with a sleeping velociraptor |
+| Order by hand: bring a dinosaur to a place on the map or to oneself. Drones surround and lead it, a B.R.A.D.-X alone does it if there are not enough drones, and a transporter carries it if it sleeps. It does not count as escaped there | In-game tests with a velociraptor: four drones (repeated 5 times) and a transporter |
+| Order by hand: put a dinosaur to sleep, with the EMP of a B.R.A.D.-X or the gas of one drone | In-game tests with a velociraptor, also for the access rights |
 | A B.R.A.D. can be assigned as driver, climbs on, drives patrols, and leaves with its next order | In-game test |
 | A person can drive the transporter | Driven with real key presses in the game client |
 | Loading and unloading with the winch, without teleporting; the patient stays asleep and heals on the truck | In-game test with a triceratops |
@@ -122,6 +124,8 @@ Version 0.10.1. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 
 - Drones taking an elevator. They use the same code as the B.R.A.D.s.
 - The transporter with other large dinosaurs, on slopes, and in narrow buildings.
 - A B.R.A.D.-X putting a dinosaur to sleep for transport. The test used drones.
+- Bringing a dinosaur with a B.R.A.D.-X alone, into another dome, or very far. It uses the same way as bringing one home.
+- Using the tablet on a dinosaur in the world. The profile it opens is tested.
 - Transferring a dinosaur that is awake. It uses the same units and rules as an escape.
 - Holograms of most species. The three in the pictures work; one that cannot be drawn leaves its panel without a figure.
 - The map in mountains, in the Nether and with hundreds of dinosaurs.
@@ -167,6 +171,8 @@ Version 0.10.1. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 
 - A transporter fits only through the large entrance of a dome. A dome with the small one alone is out of reach for it, and for dinosaurs that are driven or controlled.
 - Robots plan around domes, but not around other very large buildings.
 - Containment areas are boxes, except those of domes. The size of an area cannot be changed later; make a new one instead.
+- A dinosaur that was brought out of its area is not watched until it has been back in it. "Move to..." sends it home. Nothing keeps it at the new place, unless it sleeps or has a chip.
+- Only the B.R.A.D.-X and the drones can put a dinosaur to sleep. The normal B.R.A.D. has nothing to do it with.
 - Registered dinosaurs without an implant or a chip are watched in their area, but not on the map.
 - The map shows the surface. Underground rooms are not drawn, only what is in them.
 - A dome shows at most eight holograms. They belong to the screens, so they go dark with the sky.

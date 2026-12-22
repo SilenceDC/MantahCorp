@@ -219,6 +219,10 @@ of a dimension: one for the light, one to hide natural rain from people inside.
 registered dinosaur once a second anyway. Silence alone means nothing, because dinosaurs unload with their
 chunks. It is an alarm only if the entities of all chunks around the last position are loaded.
 
+`Errands` turns an order by hand into an `Incident` with `errand()` set, and a destination unless it is about
+putting the dinosaur to sleep. `Facility.homeOf` and `isAtHome` answer with that destination, so drones, robots
+and transporters do what they always do. Afterwards `DinosaurRecord.away` says that being outside is fine.
+
 `Areas` owns names, doors and lockdowns. `Areas.contains` is the only right question for "is it inside":
 it knows the shape of domes. A transfer is an `Incident` like any other, so all units and rules apply, but
 `alarming()` is false.
