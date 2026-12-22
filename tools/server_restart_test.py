@@ -8,6 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 RUN = ROOT / "run"
+TRIKE = "@e[type=jurassicreborn:triceratops,limit=1]"
 RAPTOR = "@e[type=jurassicreborn:velociraptor,limit=1]"
 
 
@@ -75,6 +76,9 @@ first.command("summon jurassicreborn:velociraptor 4 -60 4 {NoAI:1b}", "Summoned"
 first.command(f"mantah dinosaur register {RAPTOR} Blue", "Registered Blue as D-001")
 first.command('mantah area add "North Paddock" 0 -62 0 10 -50 10', "Created containment area")
 first.command(f'mantah dinosaur assign {RAPTOR} "North Paddock"', "Assigned")
+first.command("summon jurassicreborn:triceratops 20 -60 20", "Summoned")
+first.command(f"mantah chip implant {TRIKE}", "Implanted a control chip")
+first.command("mantah chip emergency", "Stopped 1 dinosaurs")
 first.command("setblock 6 -60 -6 mantahcorp:brad_station", "Changed the block")
 first.command("summon mantahcorp:brad 2 -60 -6 {Order:\"CHARGE\"}", "Summoned")
 first.until_status(r"Units: 1")
@@ -85,10 +89,13 @@ first.command("execute if block 6 -60 -6 mantahcorp:brad_station[charging=true]"
 first.stop()
 
 second = Server()
-second.expect(r"Facility online: 1 dinosaurs, 1 units, 1 areas, 1 open incidents, 1 stations", timeout=600)
-second.until_status(r"1 registered, 1 loaded.*Escapes: 1.*ask first")
+second.expect(r"Facility online: 2 dinosaurs, 1 units, 1 areas, 1 open incidents, 1 stations, 1 chips", timeout=600)
+second.until_status(r"2 registered, 2 loaded.*Escapes: 1.*Chips: 1.*ask first")
 second.command(f"tp {RAPTOR} 4 -60 4", "Teleported")
 second.until_status(r"Escapes: 0")
 second.command("execute if block 6 -60 -6 mantahcorp:brad_station[charging=true]", "Test passed")
+time.sleep(5)  # Longer than the drug lasts, so only a remembered order keeps it asleep.
+second.command(f"execute unless data entity {TRIKE} {{TranquilizerTicks:0}}", "Test passed")
+second.command(f"mantah chip remove {TRIKE}", "Removed the control chip")
 second.stop()
 print("Server restart test passed.")

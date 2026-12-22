@@ -49,6 +49,7 @@ public final class Facility {
     private final SecurityNetwork security;
     private final DinosaurTracker tracker = new DinosaurTracker(this);
     private final Stations stations;
+    private final MindControl mindControl;
     private final Map<UUID, Long> strayReports = new HashMap<>();
     private final TabletHub tablets = new TabletHub(this);
 
@@ -58,6 +59,7 @@ public final class Facility {
         this.liveDinosaurs = liveDinosaurs;
         this.data = FacilityData.get(server);
         this.stations = new Stations(data);
+        this.mindControl = new MindControl(this);
         this.security = new SecurityNetwork(new Recorder(), data.automaticResponse(), data.incidents());
     }
 
@@ -65,6 +67,7 @@ public final class Facility {
         long now = now();
         tracker.tick(now);
         security.tick(now);
+        mindControl.tick(now);
         if (now % UNIT_SAMPLE_INTERVAL == 0) {
             sampleUnits();
         }
@@ -93,6 +96,10 @@ public final class Facility {
 
     public SecurityNetwork security() {
         return security;
+    }
+
+    public MindControl mindControl() {
+        return mindControl;
     }
 
     public Stations stations() {
@@ -128,6 +135,7 @@ public final class Facility {
         if (record == null) {
             return false;
         }
+        mindControl.remove(dinosaurId);
         security.close(dinosaurId);
         tracker.reset(dinosaurId);
         data.removeDinosaur(dinosaurId);
@@ -161,8 +169,18 @@ public final class Facility {
         return true;
     }
 
+    /** Someone took control of the dinosaur by its chip. That ends an escape. */
+    void takenOver(UUID dinosaurId) {
+        tracker.reset(dinosaurId);
+        DinosaurRecord record = data.dinosaur(dinosaurId);
+        if (security.close(dinosaurId) && record != null) {
+            log(Severity.INFO, "control_recovered", record.name());
+        }
+    }
+
     void dinosaurDied(DinosaurRecord record) {
         data.put(record.deceased());
+        mindControl.remove(record.id());
         tracker.reset(record.id());
         security.close(record.id());
         log(Severity.WARNING, "deceased", record.name(), record.tag());

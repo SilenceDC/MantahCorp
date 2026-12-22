@@ -11,7 +11,8 @@ import java.util.Set;
  */
 public enum TabletSection {
     DASHBOARD(Topic.DINOSAURS, Topic.UNITS, Topic.INCIDENTS, Topic.AREAS, Topic.LOG, Topic.SETTINGS),
-    DINOSAURS(Topic.DINOSAURS, Topic.INCIDENTS, Topic.AREAS, Topic.SETTINGS),
+    DINOSAURS(Topic.DINOSAURS, Topic.INCIDENTS, Topic.AREAS, Topic.CONTROL, Topic.SETTINGS),
+    CONTROL(Topic.CONTROL, Topic.DINOSAURS, Topic.SETTINGS),
     UNITS(Topic.UNITS, Topic.SETTINGS),
     ALERTS(Topic.INCIDENTS, Topic.DINOSAURS, Topic.SETTINGS),
     PADDOCKS(Topic.AREAS, Topic.DINOSAURS, Topic.INCIDENTS, Topic.SETTINGS),

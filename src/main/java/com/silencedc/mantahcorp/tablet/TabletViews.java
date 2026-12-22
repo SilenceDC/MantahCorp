@@ -2,6 +2,7 @@ package com.silencedc.mantahcorp.tablet;
 
 import com.silencedc.mantahcorp.access.AccessLevel;
 import com.silencedc.mantahcorp.containment.ContainmentArea;
+import com.silencedc.mantahcorp.control.ChipRecord;
 import com.silencedc.mantahcorp.core.FacilityPos;
 import com.silencedc.mantahcorp.dinosaur.DinosaurRecord;
 import com.silencedc.mantahcorp.facility.Facility;
@@ -29,6 +30,7 @@ final class TabletViews {
         List<TabletRow> rows = switch (section) {
             case DASHBOARD -> dashboard(facility);
             case DINOSAURS -> data.dinosaurs().stream().map(d -> dinosaur(facility, d)).toList();
+            case CONTROL -> data.chips().stream().map(c -> chip(facility, c)).toList();
             case UNITS -> data.units().stream().map(u -> unit(facility, u)).toList();
             case ALERTS -> facility.security().incidents().stream().map(i -> incident(facility, i)).toList();
             case PADDOCKS -> data.areas().stream().map(a -> area(facility, a)).toList();
@@ -60,6 +62,9 @@ final class TabletViews {
         } else if (facility.liveDinosaurs().find(d.id()).isEmpty()) {
             status = "out_of_range";
             tone = Tone.MUTED;
+        } else if (facility.mindControl().isCommanded(d.id())) {
+            status = "controlled";
+            tone = Tone.NORMAL;
         } else if (d.asleep()) {
             status = "asleep";
             tone = Tone.NORMAL;
@@ -75,6 +80,21 @@ final class TabletViews {
                 Component.literal(d.name() + "  " + d.tag()),
                 text("dinosaur.detail", d.speciesName(), position(d.lastPosition()), Math.round(d.health()),
                         Math.round(d.maxHealth()), area, d.growthPercent()),
+                text("status." + status), tone);
+    }
+
+    private static TabletRow chip(Facility facility, ChipRecord c) {
+        DinosaurRecord d = facility.data().dinosaur(c.dinosaurId());
+        boolean loaded = facility.liveDinosaurs().find(c.dinosaurId()).isPresent();
+        String status = !c.active() ? "chip_off" : !loaded ? "out_of_range" : "control_" + c.order().name().toLowerCase(Locale.ROOT);
+        Tone tone = !c.active() || !loaded ? Tone.MUTED : switch (c.order()) {
+            case NONE -> Tone.NORMAL;
+            case ATTACK -> Tone.ALERT;
+            default -> Tone.GOOD;
+        };
+        return new TabletRow(Optional.of(c.dinosaurId()), Component.literal(d == null ? "?" : d.name() + "  " + d.tag()),
+                d == null ? Component.empty() : text("control.detail", d.speciesName(), position(d.lastPosition()),
+                        Math.round(d.health()), Math.round(d.maxHealth())),
                 text("status." + status), tone);
     }
 

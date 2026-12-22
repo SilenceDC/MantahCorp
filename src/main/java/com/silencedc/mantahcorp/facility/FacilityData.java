@@ -5,6 +5,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.silencedc.mantahcorp.MantahCorp;
 import com.silencedc.mantahcorp.access.PersonnelRecord;
 import com.silencedc.mantahcorp.containment.ContainmentArea;
+import com.silencedc.mantahcorp.control.ChipRecord;
 import com.silencedc.mantahcorp.dinosaur.DinosaurRecord;
 import com.silencedc.mantahcorp.log.LogEntry;
 import com.silencedc.mantahcorp.security.Incident;
@@ -43,7 +44,7 @@ public final class FacilityData extends SavedData {
     private record State(int format, int lastDinosaurNumber, int lastUnitNumber, boolean automaticResponse,
                          List<DinosaurRecord> dinosaurs, List<UnitRecord> units, List<ContainmentArea> areas,
                          List<Incident> incidents, List<PersonnelRecord> personnel, List<LogEntry> log,
-                         List<StationRecord> stations) {
+                         List<StationRecord> stations, List<ChipRecord> chips) {
         static final Codec<State> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.INT.fieldOf("format").forGetter(State::format),
                 Codec.INT.fieldOf("last_dinosaur_number").forGetter(State::lastDinosaurNumber),
@@ -56,13 +57,16 @@ public final class FacilityData extends SavedData {
                 PersonnelRecord.CODEC.listOf().fieldOf("personnel").forGetter(State::personnel),
                 LogEntry.CODEC.listOf().fieldOf("log").forGetter(State::log),
                 // Added in 0.3.0; older facilities simply have none.
-                StationRecord.CODEC.listOf().optionalFieldOf("stations", List.of()).forGetter(State::stations)
+                StationRecord.CODEC.listOf().optionalFieldOf("stations", List.of()).forGetter(State::stations),
+                // Added in 0.5.0.
+                ChipRecord.CODEC.listOf().optionalFieldOf("chips", List.of()).forGetter(State::chips)
         ).apply(i, State::new));
     }
 
     private final Map<UUID, DinosaurRecord> dinosaurs = new LinkedHashMap<>();
     private final Map<UUID, UnitRecord> units = new LinkedHashMap<>();
     private final Map<UUID, ContainmentArea> areas = new LinkedHashMap<>();
+    private final Map<UUID, ChipRecord> chips = new LinkedHashMap<>();
     private final Map<UUID, PersonnelRecord> personnel = new LinkedHashMap<>();
     private final List<StationRecord> stations = new ArrayList<>();
     private final Deque<LogEntry> log = new ArrayDeque<>();
@@ -104,6 +108,7 @@ public final class FacilityData extends SavedData {
         state.areas().forEach(a -> areas.put(a.id(), a));
         state.personnel().forEach(p -> personnel.put(p.playerId(), p));
         stations.addAll(state.stations());
+        state.chips().forEach(c -> chips.put(c.dinosaurId(), c));
         log.addAll(state.log());
         incidents = state.incidents();
     }
@@ -112,7 +117,7 @@ public final class FacilityData extends SavedData {
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         State state = new State(FORMAT, lastDinosaurNumber, lastUnitNumber, automaticResponse,
                 List.copyOf(dinosaurs.values()), List.copyOf(units.values()), List.copyOf(areas.values()),
-                incidents, List.copyOf(personnel.values()), List.copyOf(log), List.copyOf(stations));
+                incidents, List.copyOf(personnel.values()), List.copyOf(log), List.copyOf(stations), List.copyOf(chips.values()));
         Tag encoded = State.CODEC.encodeStart(NbtOps.INSTANCE, state).getOrThrow();
         tag.put(STATE_KEY, encoded);
         if (unreadable != null) {
@@ -178,6 +183,24 @@ public final class FacilityData extends SavedData {
     /** Changed only by {@link Stations}. */
     List<StationRecord> stations() {
         return stations;
+    }
+
+    public Collection<ChipRecord> chips() {
+        return chips.values();
+    }
+
+    public ChipRecord chip(UUID dinosaurId) {
+        return chips.get(dinosaurId);
+    }
+
+    void put(ChipRecord chip) {
+        chips.put(chip.dinosaurId(), chip);
+        changed(Topic.CONTROL);
+    }
+
+    void removeChip(UUID dinosaurId) {
+        chips.remove(dinosaurId);
+        changed(Topic.CONTROL);
     }
 
     public Collection<ContainmentArea> areas() {

@@ -40,11 +40,78 @@ public final class JurassicRebornGateway implements DinosaurGateway {
     @Override
     public boolean drive(Entity entity, Vec3 destination) {
         DinosaurEntity dinosaur = (DinosaurEntity) entity;
-        if (dinosaur.isMovementBlocked() || dinosaur.isMarineCreature() || dinosaur instanceof FlyingDinosaurEntity) {
+        if (ControlledGoal.controls(dinosaur) || dinosaur.isMovementBlocked() || dinosaur.isMarineCreature() || dinosaur instanceof FlyingDinosaurEntity) {
             return false;
         }
         DrivenGoal.drive(dinosaur, destination);
         return true;
+    }
+
+    @Override
+    public boolean control(Entity entity, ControlCommand command) {
+        DinosaurEntity dinosaur = (DinosaurEntity) entity;
+        if (dinosaur.isCarcass()) {
+            return false;
+        }
+        if (dinosaur.getOrder() == DinosaurEntity.Order.SIT) {
+            // Its owner told it to sit, which would hold it in place.
+            dinosaur.setFieldOrder(DinosaurEntity.Order.WANDER);
+        }
+        ControlledGoal.command(dinosaur, dinosaur instanceof FlyingDinosaurEntity flyer ? new Wings(flyer) : new Legs(dinosaur), command);
+        return true;
+    }
+
+    @Override
+    public void wake(Entity entity, boolean force) {
+        DinosaurEntity dinosaur = (DinosaurEntity) entity;
+        if (dinosaur.isSleeping() && !dinosaur.isCarcass() && (force || !dinosaur.tranqed)) {
+            dinosaur.tranqed = false;
+            dinosaur.setSleeping(false);
+        }
+    }
+
+    /** Walkers and swimmers: Jurassic Reborn gives each the right path finder. */
+    private record Legs(DinosaurEntity dinosaur) implements Steering {
+        @Override
+        public void go(Vec3 to, double speed) {
+            dinosaur.getNavigation().moveTo(to.x, to.y, to.z, speed);
+        }
+
+        @Override
+        public void stop() {
+            dinosaur.getNavigation().stop();
+        }
+    }
+
+    /** Flyers walk short distances and fly long ones, above most obstacles. */
+    private record Wings(FlyingDinosaurEntity flyer) implements Steering {
+        private static final double WALK = 6;
+        private static final double DESCEND = 3;
+        private static final double ALTITUDE = 6;
+
+        @Override
+        public void go(Vec3 to, double speed) {
+            double distance = flyer.position().subtract(to).horizontalDistance();
+            if (!flyer.isTouchingGround()) {
+                flyer.shouldLand = false;
+                flyer.getMoveControl().setWantedPosition(to.x, distance > DESCEND ? to.y + ALTITUDE : to.y, to.z, speed);
+            } else if (distance > WALK) {
+                flyer.getNavigation().stop();
+                flyer.startTakeOff();
+            } else {
+                flyer.getNavigation().moveTo(to.x, to.y, to.z, speed);
+            }
+        }
+
+        @Override
+        public void stop() {
+            flyer.getNavigation().stop();
+            if (!flyer.isTouchingGround()) {
+                // With nowhere to go it glides down by itself.
+                flyer.getMoveControl().setWantedPosition(flyer.getX(), flyer.getY(), flyer.getZ(), 0);
+                flyer.shouldLand = true;
+            }
+        }
     }
 
     @Override

@@ -1,13 +1,17 @@
 package com.silencedc.mantahcorp.registry;
 
 import com.silencedc.mantahcorp.MantahCorp;
+import com.silencedc.mantahcorp.control.ControlChipItem;
+import com.silencedc.mantahcorp.control.ControlRemoteItem;
 import com.silencedc.mantahcorp.robot.PatrolPlannerItem;
 import com.silencedc.mantahcorp.robot.PatrolRoute;
 import com.silencedc.mantahcorp.robot.RobotItem;
 import com.silencedc.mantahcorp.tablet.CommandTabletItem;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
@@ -15,6 +19,9 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
+
+import java.util.List;
+import java.util.UUID;
 
 public final class ModItems {
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MantahCorp.MOD_ID);
@@ -41,6 +48,17 @@ public final class ModItems {
 
     public static final DeferredItem<PatrolPlannerItem> PATROL_PLANNER = ITEMS.registerItem("patrol_planner",
             PatrolPlannerItem::new, new Item.Properties().stacksTo(1));
+
+    public static final DeferredItem<ControlChipItem> CONTROL_CHIP = ITEMS.registerItem("control_chip",
+            ControlChipItem::new, new Item.Properties().stacksTo(16));
+
+    /** The dinosaurs a control remote commands. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<List<UUID>>> CONTROL_SELECTION =
+            COMPONENTS.registerComponentType("control_selection", builder -> builder.persistent(UUIDUtil.CODEC.listOf())
+                    .networkSynchronized(UUIDUtil.STREAM_CODEC.apply(ByteBufCodecs.list())));
+
+    public static final DeferredItem<ControlRemoteItem> CONTROL_REMOTE = ITEMS.registerItem("control_remote",
+            ControlRemoteItem::new, new Item.Properties().stacksTo(1));
 
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("main",
             () -> CreativeModeTab.builder()

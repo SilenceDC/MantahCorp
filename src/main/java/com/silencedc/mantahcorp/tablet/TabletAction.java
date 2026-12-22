@@ -12,7 +12,15 @@ public enum TabletAction {
     ORDER_STAY(UnitOrder.STAY),
     ORDER_PATROL(UnitOrder.PATROL),
     ORDER_CHARGE(UnitOrder.CHARGE),
-    ORDER_STANDBY(UnitOrder.STANDBY);
+    ORDER_STANDBY(UnitOrder.STANDBY),
+    CONTROL_FOLLOW(AccessLevel.SECURITY),
+    CONTROL_STAY(AccessLevel.SECURITY),
+    CONTROL_HOME(AccessLevel.SECURITY),
+    CONTROL_SLEEP(AccessLevel.SECURITY),
+    CONTROL_RELEASE(AccessLevel.SECURITY),
+    CONTROL_POWER(AccessLevel.SECURITY),
+    /** Open to all staff, because anyone may have to stop an accident. */
+    CONTROL_EMERGENCY(AccessLevel.STAFF);
 
     private final AccessLevel required;
     @Nullable

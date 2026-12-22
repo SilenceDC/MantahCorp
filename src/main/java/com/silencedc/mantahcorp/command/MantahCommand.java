@@ -36,6 +36,8 @@ import static net.minecraft.commands.Commands.literal;
 public final class MantahCommand {
     private static final SimpleCommandExceptionType NOT_A_DINOSAUR = error("not_a_dinosaur");
     private static final SimpleCommandExceptionType NOT_REGISTERED = error("not_registered");
+    private static final SimpleCommandExceptionType ALREADY_CHIPPED = error("already_chipped");
+    private static final SimpleCommandExceptionType NOT_CHIPPED = error("not_chipped");
     private static final SimpleCommandExceptionType UNKNOWN_AREA = error("unknown_area");
     private static final SimpleCommandExceptionType AREA_EXISTS = error("area_exists");
 
@@ -63,6 +65,10 @@ public final class MantahCommand {
                                                 .executes(MantahCommand::addArea)))))
                         .then(literal("remove").then(argument("area", StringArgumentType.string()).suggests(AREAS)
                                 .executes(MantahCommand::removeArea))))
+                .then(literal("chip")
+                        .then(literal("implant").then(argument("dinosaur", EntityArgument.entity()).executes(MantahCommand::implant)))
+                        .then(literal("remove").then(argument("dinosaur", EntityArgument.entity()).executes(MantahCommand::removeChip)))
+                        .then(literal("emergency").executes(MantahCommand::emergency)))
                 .then(literal("response")
                         .then(literal("automatic").executes(c -> setResponse(c, true)))
                         .then(literal("manual").executes(c -> setResponse(c, false))))
@@ -80,7 +86,7 @@ public final class MantahCommand {
     private static int status(CommandContext<CommandSourceStack> context) {
         Facility f = FacilityEvents.facility();
         reply(context, "status", f.data().dinosaurs().size(), f.liveDinosaurs().all().size(), f.data().units().size(),
-                f.data().areas().size(), f.security().incidents().size(),
+                f.data().areas().size(), f.security().incidents().size(), f.mindControl().chips().size(),
                 Component.translatable("command.mantahcorp.response." + (f.security().automaticResponse() ? "automatic" : "manual")));
         return 1;
     }
@@ -99,6 +105,31 @@ public final class MantahCommand {
         }
         reply(context, "unregistered", entity.getDisplayName());
         return 1;
+    }
+
+    private static int implant(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        Entity entity = EntityArgument.getEntity(context, "dinosaur");
+        switch (FacilityEvents.facility().mindControl().implant(entity, true)) {
+            case NOT_A_DINOSAUR -> throw NOT_A_DINOSAUR.create();
+            case ALREADY_CHIPPED -> throw ALREADY_CHIPPED.create();
+            default -> reply(context, "chip_implanted", entity.getDisplayName());
+        }
+        return 1;
+    }
+
+    private static int removeChip(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        Entity entity = EntityArgument.getEntity(context, "dinosaur");
+        if (!FacilityEvents.facility().mindControl().remove(entity.getUUID())) {
+            throw NOT_CHIPPED.create();
+        }
+        reply(context, "chip_removed", entity.getDisplayName());
+        return 1;
+    }
+
+    private static int emergency(CommandContext<CommandSourceStack> context) {
+        int stopped = FacilityEvents.facility().mindControl().emergencyStop(context.getSource().getTextName());
+        reply(context, "emergency", stopped);
+        return stopped;
     }
 
     private static int assign(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
