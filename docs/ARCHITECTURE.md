@@ -166,6 +166,15 @@ Stops are not stored with the elevator: every floor marker within three blocks o
 `ElevatorTravel` wraps the way a robot travels. When no path leads to another floor it walks to the
 marker, calls the car, rides, and carries on, and no goal has to know.
 
+## Finding the way into domes
+
+Minecraft searches for a path block by block and gives up after a few hundred. Around a large dome that is
+not enough to find an airlock on the far side, and the robot runs into the glass. `DomeRoute` knows where the
+airlocks are and says only where to go next: along a circle around the dome, to the place in front of a door,
+or through. It is plain arithmetic, and a unit test walks thousands of ways with it. `DomeRoutes` picks a
+door that is not locked and wide enough. `DomeTravel` wraps the robot's way of moving, like `ElevatorTravel`,
+so no goal knows about it. Driven and controlled dinosaurs get the same directions.
+
 ## Transport
 
 `Incident.required` answers how many units of a kind are needed right now. It is not the plan alone:
@@ -173,7 +182,7 @@ marker, calls the car, rides, and carries on, and no goal has to know.
 one transporter is needed, and once it is on the truck, nobody else is. The network fills and empties the
 crew to match. A dinosaur that is found asleep starts with a quiet incident, which has no alarm.
 
-`TransporterEntity` is a `SecurityRobot` that `ParkedGoal` holds still without a driver. Driver and
+`TransporterEntity` is a `SecurityRobot` and drives itself. `ParkedGoal` holds it still only while a person is at the wheel. Driver and
 dinosaur are ordinary Minecraft passengers, so they are saved and moved with it. A `BradEntity` that
 drives is not operational for anything else. `TransportGoal` does the job itself.
 

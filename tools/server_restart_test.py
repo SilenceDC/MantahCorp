@@ -59,6 +59,17 @@ class Server:
             time.sleep(1)
         self.fail(f"Status never matched: {pattern}")
 
+    def until_passed(self, test, timeout=20):
+        """For things that take a moment, such as a robot walking to its station."""
+        end = time.time() + timeout
+        while time.time() < end:
+            since = len(self.lines)
+            self.command(test, "Test (passed|failed)")
+            if any("Test passed" in line for line in self.lines[since:]):
+                return
+            time.sleep(1)
+        self.fail(f"Never passed: {test}")
+
     def stop(self):
         self.command("stop")
         self.process.wait(timeout=120)
@@ -95,7 +106,7 @@ first.until_status(r"Units: 1")
 first.command("mantah response manual", "ask first")
 first.command(f"tp {RAPTOR} 14 -60 14", "Teleported")
 first.until_status(r"Escapes: 1")
-first.command("execute if block 6 -60 -6 mantahcorp:brad_station[charging=true]", "Test passed")
+first.until_passed("execute if block 6 -60 -6 mantahcorp:brad_station[charging=true]")
 first.stop()
 
 second = Server()

@@ -25,9 +25,9 @@ Sneak and use the tool to take something apart.
 
 ## Moving a sleeping dinosaur
 
-1. Place a Transporter. Tell a B.R.A.D. to follow you, then use the truck: the B.R.A.D. becomes its driver.
-2. Assign the dinosaur to a containment area with `/mantah dinosaur assign`. If it sleeps outside that area, the truck fetches it by itself.
-3. To do it by hand, use the truck to drive it, and sneak and use it to load the nearest sleeping dinosaur or to put it down.
+1. Place a Transporter. It drives itself. To put a B.R.A.D. at the controls, tell one to follow you and use the truck.
+2. Assign the dinosaur to a containment area in its profile on the tablet. If it sleeps outside that area, the truck fetches it by itself.
+3. To do it by hand, use the truck to drive it, and it stays where you leave it. Sneak and use it to load the nearest sleeping dinosaur or to put it down.
 
 ## Biome domes
 

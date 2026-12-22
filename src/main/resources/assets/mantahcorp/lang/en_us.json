@@ -161,7 +161,7 @@
   "log.mantahcorp.transfer_done": "%s arrived in %s",
   "log.mantahcorp.transfer_started": "%s is being moved to its new area",
   "log.mantahcorp.transport_stuck": "%s cannot get to the containment area. It keeps trying",
-  "log.mantahcorp.transporter_missing": "%s sleeps outside its area, and no transporter with a driver is free",
+  "log.mantahcorp.transporter_missing": "%s sleeps outside its area, and no transporter is free",
   "log.mantahcorp.unit_assigned": "%s is responding to %s",
   "log.mantahcorp.unit_blocked": "%s cannot find a way to its destination",
   "log.mantahcorp.unit_commissioned": "%s is in service",

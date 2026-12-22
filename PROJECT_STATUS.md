@@ -1,6 +1,6 @@
 # Project status
 
-Version 0.10.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (mind control), 5 (containment drones), 6 (facility infrastructure), 7 (autonomous security network), 8 (artificial biome domes) and 9 (tracking and paddocks) are complete. Phases 10 to 12 have not been started.**
+Version 0.10.1. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (mind control), 5 (containment drones), 6 (facility infrastructure), 7 (autonomous security network), 8 (artificial biome domes) and 9 (tracking and paddocks) are complete. Phases 10 to 12 have not been started.**
 
 "Verified" below means CI checked it in a running game or server, not just that it compiled.
 
@@ -68,6 +68,9 @@ Version 0.10.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 
 | Facility page on the tablet and the floor selection | Inspected in game |
 | All units on one escape: B.R.A.D.s, a B.R.A.D.-X, four drones and a manned transporter bring an awake raptor home through a gate, then return to their posts | In-game test in a hall of forty by forty blocks |
 | Transporter: model, turning wheels, lights, transport bay | Inspected in game |
+| Robots go to the airlock of a dome from any side, in and out, and around domes that are in the way: B.R.A.D., B.R.A.D.-X and drone through the small one, transporter through the large one | In-game tests that start on the side without an entrance; unit test with thousands of ways around domes of six sizes |
+| Dinosaurs that are driven or controlled find the large airlock too | In-game tests with a velociraptor from the side without an entrance |
+| The transporter drives itself and takes jobs from the security network without a driver; a person can take the wheel at any time, and where they park it becomes its place | In-game tests; out of a dome, around it, and back with a sleeping velociraptor |
 | A B.R.A.D. can be assigned as driver, climbs on, drives patrols, and leaves with its next order | In-game test |
 | A person can drive the transporter | Driven with real key presses in the game client |
 | Loading and unloading with the winch, without teleporting; the patient stays asleep and heals on the truck | In-game test with a triceratops |
@@ -161,8 +164,8 @@ Version 0.10.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 
 - The remote cannot order an attack on a chipped dinosaur, because using it on one selects it.
 - Chips need a dinosaur that is asleep: naturally, or from a tranquilizer or an EMP blast. In creative mode they always work.
 - One facility per world.
-- Robots often do not find their way into large domes, because their path search gives up before it reaches the airlock. Reported by a player and being fixed next.
-- A transporter works by itself only with a B.R.A.D. at the controls. It is going to drive itself.
+- A transporter fits only through the large entrance of a dome. A dome with the small one alone is out of reach for it, and for dinosaurs that are driven or controlled.
+- Robots plan around domes, but not around other very large buildings.
 - Containment areas are boxes, except those of domes. The size of an area cannot be changed later; make a new one instead.
 - Registered dinosaurs without an implant or a chip are watched in their area, but not on the map.
 - The map shows the surface. Underground rooms are not drawn, only what is in them.
