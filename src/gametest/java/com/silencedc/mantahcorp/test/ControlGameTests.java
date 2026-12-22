@@ -280,7 +280,7 @@ public final class ControlGameTests {
                 });
     }
 
-    @GameTest(template = "empty", batch = BATCH, timeoutTicks = 900, attempts = 3, requiredSuccesses = 3)
+    @GameTest(template = "empty", batch = BATCH, timeoutTicks = 900)
     public static void remoteCommandsAGroup(GameTestHelper helper) {
         Mob first = chipped(helper, "velociraptor", new BlockPos(3, 2, 4));
         Mob second = chipped(helper, "velociraptor", new BlockPos(6, 2, 4));

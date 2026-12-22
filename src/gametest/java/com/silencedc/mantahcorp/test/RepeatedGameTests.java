@@ -1,0 +1,43 @@
+package com.silencedc.mantahcorp.test;
+
+import net.minecraft.gametest.framework.GameTestGenerator;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.TestFunction;
+import net.minecraft.world.level.block.Rotation;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.function.Consumer;
+
+/**
+ * Animals do something else every time, so the tests that let them walk freely run several times.
+ * Each run is a test of its own in a batch of its own, and counts in the total. The attempts of
+ * {@code @GameTest} are not used, because nothing in the log shows whether they were made.
+ */
+@GameTestHolder(MantahCorpTests.MOD_ID)
+public final class RepeatedGameTests {
+    private RepeatedGameTests() {}
+
+    @GameTestGenerator
+    public static Collection<TestFunction> repeated() {
+        List<TestFunction> tests = new ArrayList<>();
+        repeat(tests, "fetch", "hall", 3000, 10, NetworkGameTests::sleepingDinosaurIsFetchedThroughAGate);
+        repeat(tests, "everyone", "hall", 4000, 20, NetworkGameTests::everyoneWorksTogetherOnOneEscape);
+        repeat(tests, "underground", "hall", 6000, 40, NetworkGameTests::escapedDinosaurIsTakenUnderground);
+        repeat(tests, "large_elevator", "empty", 900, 80, InfrastructureGameTests::industrialElevatorLiftsATriceratops);
+        repeat(tests, "remote", "empty", 900, 20, ControlGameTests::remoteCommandsAGroup);
+        return tests;
+    }
+
+    private static void repeat(List<TestFunction> tests, String name, String template, int maxTicks, int times, Consumer<GameTestHelper> test) {
+        for (int i = 1; i <= times; i++) {
+            String run = "repeated_" + name + "_" + i;
+            tests.add(new TestFunction(run, run, MantahCorpTests.MOD_ID + ":" + template, Rotation.NONE, maxTicks, 0, true, false, 1, 1, true, helper -> {
+                BatchCleanup.reset(helper.getLevel());
+                test.accept(helper);
+            }));
+        }
+    }
+}

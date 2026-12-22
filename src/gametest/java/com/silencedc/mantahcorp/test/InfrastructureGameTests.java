@@ -377,9 +377,8 @@ public final class InfrastructureGameTests {
                 .thenSucceed();
     }
 
-    @GameTest(template = "empty", batch = "large_elevator", skyAccess = true, timeoutTicks = 900, attempts = 3, requiredSuccesses = 3)
+    @GameTest(template = "empty", batch = "large_elevator", skyAccess = true, timeoutTicks = 900)
     public static void industrialElevatorLiftsATriceratops(GameTestHelper helper) {
-        BatchCleanup.reset(helper.getLevel());
         fill(helper, new BlockPos(2, LOW, 2), new BlockPos(10, LOW, 10), ModBlocks.ELEVATOR_PLATFORM.get());
         helper.setBlock(new BlockPos(12, LOW, 6), ModBlocks.FLOOR_MARKER.get());
         helper.setBlock(new BlockPos(12, HIGH, 6), ModBlocks.FLOOR_MARKER.get());
@@ -403,6 +402,7 @@ public final class InfrastructureGameTests {
                     helper.assertTrue(Math.abs(trike.getY() - up - 1) < 0.2, "%.1f wide, x/above the floor/z:%s".formatted(trike.getBbWidth(), path));
                     trike.discard();
                 })
+                .thenExecute(() -> BatchCleanup.reset(helper.getLevel()))
                 .thenSucceed();
     }
 
