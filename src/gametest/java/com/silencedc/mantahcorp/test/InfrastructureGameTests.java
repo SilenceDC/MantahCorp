@@ -377,7 +377,7 @@ public final class InfrastructureGameTests {
                 .thenSucceed();
     }
 
-    @GameTest(template = "empty", batch = "large_elevator", skyAccess = true, timeoutTicks = 900, attempts = 12, requiredSuccesses = 12)
+    @GameTest(template = "empty", batch = "large_elevator", skyAccess = true, timeoutTicks = 900, attempts = 150, requiredSuccesses = 150)
     public static void industrialElevatorLiftsATriceratops(GameTestHelper helper) {
         BatchCleanup.reset(helper.getLevel());
         fill(helper, new BlockPos(2, LOW, 2), new BlockPos(10, LOW, 10), ModBlocks.ELEVATOR_PLATFORM.get());
