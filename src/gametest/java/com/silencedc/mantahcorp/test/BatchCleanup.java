@@ -97,6 +97,36 @@ public final class BatchCleanup {
         reset(level);
     }
 
+    @AfterBatch(batch = "truck_crew")
+    public static void truckCrew(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "truck_hand")
+    public static void truckHand(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "truck_fetch")
+    public static void truckFetch(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "everyone")
+    public static void everyone(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "underground")
+    public static void underground(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "zones")
+    public static void zones(ServerLevel level) {
+        reset(level);
+    }
+
     private static void reset(ServerLevel level) {
         Facility facility = FacilityEvents.facility();
         List.copyOf(facility.data().dinosaurs()).forEach(dinosaur -> facility.unregister(dinosaur.id()));
