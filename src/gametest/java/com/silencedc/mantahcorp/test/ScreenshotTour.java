@@ -368,6 +368,21 @@ public final class ScreenshotTour {
         add("wait for the drone", () -> minecraft().level.getBlockState(studio.offset(80, 0, 0)).getOptionalValue(ChargingStationBlock.CHARGING).orElse(false),
                 () -> wait = 30);
         add("photograph the docked drone", () -> true, () -> photograph("drone_station_docked"));
+        add("send a drone past", () -> true, () -> {
+            onServer(player -> {
+                DroneEntity drone = ModEntities.DRONE.get().create(player.serverLevel());
+                drone.moveTo(studio.getX() + 100.5, studio.getY() + 1, studio.getZ() + 0.5, -90, 0);
+                player.serverLevel().addFreshEntity(drone);
+                drone.patrol(List.of(studio.offset(125, -2, 0), studio.offset(100, -2, 0)));
+            });
+            camera(110, 6);
+            wait = 20;
+        });
+        add("photograph the flyby", () -> minecraft().level.getEntitiesOfClass(DroneEntity.class, new AABB(studio).move(110, 0, 0).inflate(1.5, 5, 2)).stream()
+                .anyMatch(drone -> drone.shownVelocity().length() > 0.15), () -> {
+            photograph("drone_flying_right");
+            onServer(player -> player.serverLevel().getEntitiesOfClass(DroneEntity.class, player.getBoundingBox().inflate(20)).forEach(DroneEntity::discard));
+        });
         add("stage the containment", () -> true, () -> {
             minecraft().options.fov().set(55);
             onServer(player -> {
