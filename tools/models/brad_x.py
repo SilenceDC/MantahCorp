@@ -128,7 +128,12 @@ def build():
     for turn in (0, 45):
         m.box("mouth", np.array(MOUTH) - (1.15, 1.15, .5), np.array(MOUTH) + (1.15, 1.15, .5), glow, (0, 0, turn))
         m.box("mouth", np.array(MOUTH) - (.5, 1.15, 1.15), np.array(MOUTH) + (.5, 1.15, 1.15), glow, (turn, 0, 0))
-    m.box("mouth", (-2.3, 35.05, -13.4), (2.3, 35.17, -7.0), glow)
+    m.bone("mouth_lining", "head_look", MOUTH)
+    m.bone("jaw_lining", "jaw", (0, 35.2, -10))
+    lining = flat((92, 150, 190))
+    m.box("mouth_lining", (-2.55, 35.1, -14.2), (2.55, 35.4, -6.3), lining)
+    m.box("mouth_lining", (-2.5, 32.2, -7.6), (2.5, 35.3, -7.0), lining)
+    m.box("jaw_lining", (-2.5, 35.0, -14.0), (2.5, 35.25, -6.6), lining)
     tooth = flat((122, 126, 134))
     for i in range(6):
         z = -13.6 + i * 1.2
@@ -296,18 +301,30 @@ def animations():
         "chest": {"rotation": (-1, 0, 0)}, "neck": {"rotation": (16, 0, 0)}, "head": {"rotation": (22 + 1.2 * WAVE(p), 0, 0)}, **arms(2, 2, 6, 2)})
     alert = {"loop": True, "animation_length": .9, "bones": {
         "jaw": {"rotation": {"0.0": [16, 0, 0], "0.45": [21, 0, 0], "0.9": [16, 0, 0]}}}}
-    # EMP: brace, rear the head back with the jaw wide open while the charge grows, then snap forward.
+    # EMP: down on all fours, rear back with the jaw wide open while the charge grows, then snap forward.
     # The pulse leaves at 0.8 seconds, BradXEntity.CHARGE_TICKS.
-    keys = lambda **k: {t[1:].replace("_", "."): v for t, v in k.items()}
-    blast = {"loop": False, "animation_length": 1.3, "bones": {
-        "chest": {"rotation": keys(t0_0=[0, 0, 0], t0_4=[-9, 0, 0], t0_75=[-11, 0, 0], t0_85=[13, 0, 0], t1_3=[0, 0, 0])},
-        "neck": {"rotation": keys(t0_0=[0, 0, 0], t0_4=[-14, 0, 0], t0_75=[-17, 0, 0], t0_85=[12, 0, 0], t1_3=[0, 0, 0])},
-        "head": {"rotation": keys(t0_0=[0, 0, 0], t0_4=[10, 0, 0], t0_75=[12, 0, 0], t0_85=[-16, 0, 0], t1_3=[0, 0, 0])},
-        "jaw": {"rotation": keys(t0_0=[8, 0, 0], t0_3=[34, 0, 0], t0_75=[38, 0, 0], t0_85=[46, 0, 0], t1_3=[8, 0, 0])},
-        "mouth": {"scale": keys(t0_0=[.1, .1, .1], t0_4=[.6, .6, .6], t0_55=[.5, .5, .5], t0_7=[1.1, 1.1, 1.1], t0_8=[1.4, 1.4, 1.4], t1_3=[.1, .1, .1])},
-        **{f"arm_{side}_upper": {"rotation": keys(t0_0=[0, 0, 0], t0_4=[24, 0, sign * 16], t0_75=[27, 0, sign * 18], t0_85=[34, 0, sign * 20], t1_3=[0, 0, 0])}
-           for side, sign in (("l", -1), ("r", 1))},
-        **{f"arm_{side}_lower": {"rotation": keys(t0_0=[-16, 0, 0], t0_4=[-50, 0, 0], t0_85=[-40, 0, 0], t1_3=[-16, 0, 0])} for side in "lr"}}}
+    #        time  rise pitch bend neck head  jaw  charge
+    moves = ((0.00, -6.0, 62,  5, -37, -28, 14,  .2),
+             (0.35, -7.4, 55, -4, -44, -16, 48,  .7),
+             (0.55, -7.5, 54, -5, -45, -14, 52,  .6),
+             (0.75, -7.7, 53, -6, -46, -12, 54, 1.2),
+             (0.85, -5.6, 67,  9, -30, -44, 60, 1.6),
+             (1.05, -5.9, 64,  7, -34, -36, 34,  .4),
+             (1.40, -6.0, 62,  5, -37, -28, 14,  .2))
+    frames, times = {}, [m_[0] for m_ in moves]
+    for i in range(29):
+        t = i * .05
+        k = max(0, min(len(moves) - 2, sum(t >= x for x in times) - 1))
+        u = smooth((t - times[k]) / (times[k + 1] - times[k]))
+        _, rise, pitch, bend, neck, head, jaw, power = (x + (y - x) * u for x, y in zip(moves[k], moves[k + 1]))
+        pose = {"body": {"position": (0, rise, 0), "rotation": (pitch, 0, 0)}, "chest": {"rotation": (bend, 0, 0)},
+                **legs(rise, pitch, (0, 1.5, 0), (0, -2.5, 0)), **forelegs(rise, pitch, bend, 1.5, (0, -1.0, 0), (0, 2.0, 0)),
+                "neck": {"rotation": (neck, 0, 0)}, "head": {"rotation": (head, 0, 0)}, "jaw": {"rotation": (jaw, 0, 0)},
+                **tail(0, 0, 8), "mouth": {"scale": (power,) * 3}}
+        for bone, change in pose.items():
+            for channel, value in change.items():
+                frames.setdefault(bone, {}).setdefault(channel, {})[f"{t:.2f}"] = [round(float(v), 3) for v in value]
+    blast = {"loop": False, "animation_length": 1.4, "bones": frames}
     return {"walk": walk, "run": run, "turn": turn, "idle": idle, "sit": sit, "charge": charge, "alert": alert, "blast": blast}
 
 
@@ -331,7 +348,12 @@ def check_feet(model, clips):
 if __name__ == "__main__":
     model, clips = build(), animations()
     model.write(clips)
-    hidden, model.bones["mouth"].cubes = model.bones["mouth"].cubes, []  # Off in portraits.
+    lit = ("mouth", "mouth_lining", "jaw_lining")
+    hidden = {name: model.bones[name].cubes for name in lit}
+    turn, move = model.matrices(pose_at(clips["blast"], .8))["mouth"]
+    print(f"pulse leaves at (up, ahead) {((turn @ np.array(MOUTH) + move)[1:] * (1, -1) / 16).round(2).tolist()} blocks")
+    for name in lit:
+        model.bones[name].cubes = []  # Off in portraits.
     cyan = {"eyes": (90, 225, 255)}
     model.icon("brad_x", cyan, 14, (0, 19.5, -4), 1.6)
     print(f"brad_x: {model.cube_count()} cubes, texture {model.texture.shape[1]}x{model.texture.shape[0]}, bounds {[a.round(1).tolist() for a in model.bounds()]}")
@@ -348,8 +370,9 @@ if __name__ == "__main__":
                 part = 8 if clip == "walk" else 4
                 model.preview(out / f"{clip}{i}.png", pose_at(clips[clip], clips[clip]["animation_length"] * i / part), 90, 0, **view)
         model.preview(out / "face.png", pose_at(clips["idle"], 0), 25, 8, **{**view, "scale": 40, "center": (0, 36, -9)})
-        for clip, time in (("sit", .3), ("charge", .3), ("alert", .3), ("blast", .75)):
-            model.bones["mouth"].cubes = hidden if clip == "blast" else []
-            view["tint"] = {**cyan, "mouth": (130, 210, 255)}
+        for clip, time in (("sit", .3), ("charge", .3), ("alert", .3), ("blast", .8)):
+            for name in lit:
+                model.bones[name].cubes = hidden[name] if clip == "blast" else []
+            view["tint"] = {"eyes": (255, 50, 40), "mouth": (190, 245, 255), "mouth_lining": (40, 130, 190), "jaw_lining": (40, 130, 190)}
             pose = {**pose_at(clips["idle"], 0), **pose_at(clips[clip], time)}
             model.preview(out / f"{clip}.png", pose, 65, 8, **view)

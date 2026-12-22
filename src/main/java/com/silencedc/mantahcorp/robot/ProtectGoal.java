@@ -20,7 +20,7 @@ final class ProtectGoal extends Goal {
     private static final double LEASH = 24;
     private static final int REMEMBER = 100;
     private static final double FIRE_RANGE = 10;
-    private static final int COOLDOWN = 25;
+    private static final int COOLDOWN = 12;
 
     private final BradXEntity robot;
     private final Travel travel;
@@ -116,7 +116,7 @@ final class ProtectGoal extends Goal {
             }
             return;
         }
-        boolean clearShot = robot.distanceTo(threat) < FIRE_RANGE && robot.hasLineOfSight(threat);
+        boolean clearShot = robot.distanceTo(threat) < FIRE_RANGE && robot.hasClearShot(threat);
         if (!clearShot) {
             if (travel.tick(threat.position(), 1.5, true) == Travel.Status.BLOCKED) {
                 searchAt = robot.tickCount + REMEMBER;

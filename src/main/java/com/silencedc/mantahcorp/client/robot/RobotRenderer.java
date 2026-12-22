@@ -20,12 +20,15 @@ import software.bernie.geckolib.model.DefaultedEntityGeoModel;
 import software.bernie.geckolib.model.data.EntityModelData;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
+import java.util.Set;
+
 /** Draws any robot whose model has the bones neck_look, head_look and eyes. */
 public final class RobotRenderer<T extends SecurityRobot> extends GeoEntityRenderer<T> {
     private static final int EYES_IDLE = 0xFFF4FBFF;
     private static final int EYES_WORKING = 0xFF4FE3FF;
     private static final int EYES_ALERT = 0xFFFF2A1E;
-    private static final int MOUTH = 0xFF6FCBFF;
+    private static final int MOUTH = 0xFF8DF0FF;
+    private static final Set<String> MOUTH_BONES = Set.of("mouth", "mouth_lining", "jaw_lining");
     private static final int EYES_OFF = 0xFF23282C;
     private static final int EYES_CHARGING = 0xFF5CFF7A;
 
@@ -43,7 +46,7 @@ public final class RobotRenderer<T extends SecurityRobot> extends GeoEntityRende
     @Override
     public void renderRecursively(PoseStack poseStack, T robot, GeoBone bone, RenderType renderType, MultiBufferSource bufferSource,
                                   VertexConsumer buffer, boolean isReRender, float partialTick, int packedLight, int packedOverlay, int colour) {
-        boolean mouth = bone.getName().equals("mouth");
+        boolean mouth = MOUTH_BONES.contains(bone.getName());
         if (mouth && !robot.isMouthLit()) {
             return;
         }

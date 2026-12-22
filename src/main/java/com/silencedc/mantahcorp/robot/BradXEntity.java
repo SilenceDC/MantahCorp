@@ -21,6 +21,8 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import software.bernie.geckolib.animation.AnimatableManager;
 import software.bernie.geckolib.animation.AnimationController;
@@ -38,6 +40,8 @@ public class BradXEntity extends SecurityRobot {
 
     private static final EntityDataAccessor<Boolean> CHARGING_PULSE = SynchedEntityData.defineId(BradXEntity.class, EntityDataSerializers.BOOLEAN);
     private static final String BLAST = "blast";
+    private static final double MOUTH_AHEAD = 1.29;
+    private static final double MOUTH_HEIGHT = 1.1;
     private static final int SEDATION = 1200;
     private static final int ELECTRIFIED_TICKS = 80;
 
@@ -112,13 +116,29 @@ public class BradXEntity extends SecurityRobot {
         if (pulse == null) {
             return;
         }
-        Vec3 mouth = getEyePosition().add(getViewVector(1).scale(0.9)).subtract(0, 0.15 + pulse.getBbHeight() / 2, 0);
-        Vec3 aim = target.position().add(0, target.getBbHeight() * 0.6, 0).subtract(mouth);
+        Vec3 mouth = mouth(target);
+        Vec3 aim = middle(target).subtract(mouth);
         pulse.setOwner(this);
-        pulse.setPos(mouth);
+        pulse.setPos(mouth.subtract(0, pulse.getBbHeight() / 2, 0));
         pulse.shoot(aim.x, aim.y, aim.z, EmpPulseEntity.SPEED, 0);
         level().addFreshEntity(pulse);
         playSound(SoundEvents.FIREWORK_ROCKET_BLAST, 1, 0.6F);
+    }
+
+    /** Where the mouth is while it fires at the target, crouched on all fours. Printed by brad_x.py. */
+    private Vec3 mouth(LivingEntity target) {
+        Vec3 ahead = target.position().subtract(position()).multiply(1, 0, 1).normalize();
+        return position().add(ahead.scale(MOUTH_AHEAD)).add(0, MOUTH_HEIGHT, 0);
+    }
+
+    private static Vec3 middle(LivingEntity target) {
+        return target.position().add(0, target.getBbHeight() * 0.6, 0);
+    }
+
+    /** True if no block is in the way of a pulse. */
+    boolean hasClearShot(LivingEntity target) {
+        return level().clip(new ClipContext(mouth(target), middle(target), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this))
+                .getType() == HitResult.Type.MISS;
     }
 
     /** A pulse has struck. Everything is electrified; dinosaurs pass out, anything else is hurt. */

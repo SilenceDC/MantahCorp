@@ -13,11 +13,12 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 
-/** A glowing core with two rings of lightning turning against each other, always facing the viewer. */
+/** A glowing core inside a jagged bolt that points along its flight and flickers. */
 public final class EmpPulseRenderer extends EntityRenderer<EmpPulseEntity> {
     private static final ResourceLocation CORE = MantahCorp.id("textures/entity/emp_core.png");
-    private static final ResourceLocation ARCS = MantahCorp.id("textures/entity/emp_arcs.png");
+    private static final ResourceLocation BOLT = MantahCorp.id("textures/entity/emp_bolt.png");
 
     public EmpPulseRenderer(EntityRendererProvider.Context context) {
         super(context);
@@ -28,24 +29,37 @@ public final class EmpPulseRenderer extends EntityRenderer<EmpPulseEntity> {
         float age = pulse.tickCount + partialTick;
         pose.pushPose();
         pose.translate(0, pulse.getBbHeight() / 2, 0);
+        int flicker = (int) age;
+
+        pose.pushPose();
         pose.mulPose(entityRenderDispatcher.cameraOrientation());
-        float beat = 1 + 0.12F * Mth.sin(age * 2.1F);
-        quad(pose, buffers, CORE, 0.75F * beat, 0);
-        quad(pose, buffers, ARCS, 1.0F * beat, age * 47);
-        quad(pose, buffers, ARCS, 0.75F, -age * 71);
+        quad(pose, buffers, CORE, 0.7F, 0.7F + 0.1F * Mth.sin(age * 2.1F), 0, 1);
+        pose.popPose();
+
+        // Two crossed sheets, so the bolt is visible from every side.
+        Vec3 motion = pulse.getDeltaMovement();
+        pose.mulPose(Axis.YP.rotation((float) Math.atan2(-motion.z, motion.x)));
+        pose.mulPose(Axis.ZP.rotation((float) Math.atan2(motion.y, motion.horizontalDistance())));
+        for (int sheet = 0; sheet < 2; sheet++) {
+            float top = (flicker + sheet * 2) % 4 / 4F;
+            pose.mulPose(Axis.XP.rotationDegrees(90 * sheet + 25 * (flicker % 3)));
+            quad(pose, buffers, BOLT, 1.3F, 0.65F, top, top + 0.25F);
+        }
         pose.popPose();
         super.render(pulse, yaw, partialTick, pose, buffers, light);
     }
 
-    private static void quad(PoseStack pose, MultiBufferSource buffers, ResourceLocation texture, float half, float degrees) {
-        pose.pushPose();
-        pose.mulPose(Axis.ZP.rotationDegrees(degrees));
+    /** Drawn from both sides. */
+    private static void quad(PoseStack pose, MultiBufferSource buffers, ResourceLocation texture, float halfWidth, float halfHeight, float top, float bottom) {
         VertexConsumer buffer = buffers.getBuffer(RenderType.eyes(texture));
-        corner(buffer, pose.last(), -half, -half, 0, 1);
-        corner(buffer, pose.last(), half, -half, 1, 1);
-        corner(buffer, pose.last(), half, half, 1, 0);
-        corner(buffer, pose.last(), -half, half, 0, 0);
-        pose.popPose();
+        corner(buffer, pose.last(), -halfWidth, -halfHeight, 0, bottom);
+        corner(buffer, pose.last(), halfWidth, -halfHeight, 1, bottom);
+        corner(buffer, pose.last(), halfWidth, halfHeight, 1, top);
+        corner(buffer, pose.last(), -halfWidth, halfHeight, 0, top);
+        corner(buffer, pose.last(), -halfWidth, halfHeight, 0, top);
+        corner(buffer, pose.last(), halfWidth, halfHeight, 1, top);
+        corner(buffer, pose.last(), halfWidth, -halfHeight, 1, bottom);
+        corner(buffer, pose.last(), -halfWidth, -halfHeight, 0, bottom);
     }
 
     private static void corner(VertexConsumer buffer, PoseStack.Pose pose, float x, float y, float u, float v) {
