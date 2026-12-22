@@ -29,11 +29,11 @@ public final class DomeRoute {
      * @param width  how wide a door has to be
      * @param along  its length, so all of it stands clear of a door before it turns
      * @param height how high a door has to be
+     * @param close  how close to a place in front of a door counts as being there
      */
-    public record Traveller(double width, double along, double height) {
-        /** How close to a place in front of a door counts as being there. */
-        double close() {
-            return Math.max(2, width);
+    public record Traveller(double width, double along, double height, double close) {
+        public Traveller(double width, double along, double height) {
+            this(width, along, height, Math.max(2, width));
         }
 
         /** How far from a door it lines up. */

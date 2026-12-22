@@ -35,6 +35,16 @@ class DomeRouteTest {
         }
     }
 
+    /** Dinosaurs stop a little short of where they are sent. That has to do, or they wait in front of an open gate forever. */
+    @Test
+    void imprecisePlaceInFrontOfTheGateIsGoodEnough() {
+        DomeShape shape = new DomeShape(16, 16);
+        DomeRoute route = new DomeRoute(shape, shape.entrances(DomeEntrances.LARGE, Direction.EAST), 4, false);
+        Traveller raptor = new Traveller(0.9, 0.9, 1.7, 3.2);
+        Step step = route.next(new Vec3(33.2, 0, 2.1), Vec3.ZERO, raptor, tunnel -> true);
+        assertTrue(step.kind() == Kind.VIA && step.place().x < 16, "sent to " + step);
+    }
+
     private static Vec3 somewhere(Random random, DomeRoute route, int radius) {
         double angle = random.nextDouble() * Math.PI * 2;
         // Not right at the wall, where nobody fits.

@@ -23,6 +23,9 @@ public final class DomeRoutes {
     /** Ground that differs more than this from where one stands is probably a roof or a ravine. */
     private static final int LEVEL_GROUND = 12;
 
+    /** Dinosaurs stop up to two and a half blocks short of where they are sent. Waiting for more would be forever. */
+    private static final double IMPRECISE = 3.2;
+
     private final Facility facility;
 
     DomeRoutes(Facility facility) {
@@ -36,7 +39,7 @@ public final class DomeRoutes {
 
     /** Where to lead a dinosaur next. They use only gates, because doors do not open for them. */
     public Vec3 lead(Entity dinosaur, Vec3 to) {
-        Step step = next(dinosaur, to, new Traveller(dinosaur.getBbWidth(), dinosaur.getBbWidth(), dinosaur.getBbHeight()), true);
+        Step step = next(dinosaur, to, new Traveller(dinosaur.getBbWidth(), dinosaur.getBbWidth(), dinosaur.getBbHeight(), Math.max(IMPRECISE, dinosaur.getBbWidth())), true);
         return step.kind() == Kind.VIA ? step.place() : to;
     }
 

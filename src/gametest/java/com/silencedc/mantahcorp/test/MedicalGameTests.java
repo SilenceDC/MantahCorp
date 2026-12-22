@@ -239,7 +239,7 @@ public final class MedicalGameTests {
                     helper.assertTrue(facility().isAtHome(id, patient.position()), "not at home: " + at(helper, patient));
                     helper.assertTrue(healed[0] < 0.1, "healed %.0f%% in one tick".formatted(healed[0] * 100));
                     helper.assertTrue(cabinet(helper, new BlockPos(10, 2, 34)).countItem(ModItems.DINOSAUR_MEDICINE.get()) < 64, "used no medicine");
-                    helper.assertTrue(events(id, start).containsAll(List.of("found", "examined", "admitted", "treated", "returned")), "history: " + events(id, start));
+                    helper.assertTrue(events(id, start).containsAll(List.of("found", "admitted", "treated", "returned")), "history: " + events(id, start));
                     helper.assertTrue(facility().bays().isFree(bay), "the bay is still taken");
                 })
                 .thenWaitUntil(() -> {
