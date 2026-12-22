@@ -28,6 +28,7 @@ Jurassic Reborn dinosaurs
 | `security` | `SecurityNetwork`: units, incidents, assignments. Plain Java, no Minecraft classes except codecs. |
 | `robot` | Robot and drone entities, their behavior, and the items that place them. |
 | `control` | Control chips, the remote, and what a chip saves. `facility.MindControl` gives and carries out the orders. |
+| `infrastructure` | Doors, elevators, panels and the builder's tool. The rules are in `facility.Doors`, `facility.Elevators` and `facility.Devices`. |
 | `containment` | Areas, and the rule for when a dinosaur counts as escaped. |
 | `access` | Who may do what. |
 | `tablet`, `network` | Pages built on the server, and the packets that carry them. |
@@ -131,6 +132,36 @@ in the air, so they climb above the target and glide down, without planning arou
 
 Items used on dinosaurs implement `ControlTool`. `ControlEvents` asks them before the dinosaur, which
 would otherwise answer the click itself.
+
+## Doors
+
+People place `DoorBlock`s and connect two marked corners. `Doors.connect` checks the shape and saves a
+`DoorRecord`. The blocks stay real blocks with a phase, and the lowest corner holds a
+`DoorBlockEntity` from which `DoorRenderer` draws the whole door, cut off where a leaf enters the wall.
+
+`Doors` looks at each loaded door five times a second and asks one question: is it wanted open? It checks
+people on the player list, robots on the unit list and dinosaurs in `LiveDinosaurs`, so it never searches
+the world. A loose dinosaur nearby always wins, and the answer is no. The other half of an airlock, a
+car that is not there, and a lockdown can say no as well.
+
+A closed door tells path finding that it is an `UNPASSABLE_RAIL`, which every animal avoids and which
+`SecurityRobot` is told to accept. A locked door is plainly solid. So robots plan through doors that will
+open for them, and dinosaurs never try.
+
+## Elevators
+
+At a floor the car is ordinary blocks, so everything can walk in and out. To move, `Elevators.depart`
+hands the blocks to an `ElevatorCarEntity`, which puts them back at the other end. Entity and blocks
+overlap for three ticks at both ends, so nobody ever stands on nothing.
+
+`Trip` calculates the height from the time, on the server and on every client alike. Minecraft lets
+each client move its own player, so the car on a client carries that player and is solid for them,
+while the car on the server carries everything else and is not solid at all. An access transformer
+resets the counter that would kick passengers for flying.
+
+Stops are not stored with the elevator: every floor marker within three blocks of the shaft is one.
+`ElevatorTravel` wraps the way a robot travels. When no path leads to another floor it walks to the
+marker, calls the car, rides, and carries on, and no goal has to know.
 
 ## Models and animations
 

@@ -12,6 +12,7 @@ from the show is copied, and the references themselves are not stored in this re
 | Drone | Dark quadcopter with four curved rotor guards, glowing amber strips on the arms, and a camera underneath. Orange when working, with orange energy barriers between drones, and a haze of amber gas. |
 | Interior | Pale grey-white wall panels with two darker horizontal bands, raised lockers and vents, ribbed columns, dark ceiling with pipes and bright light grids, blue-grey floor with hazard tape. |
 | Security door | Thick octagonal frame. X-shaped braces meet at a round central lock that retracts as the door slides. Ring lights: red locked, green open. |
+| Doors as built | An octagonal lock with a round lamp in the middle, braces from it to the corners of a pale frame, dark ribbed recesses. The lock sinks in, then two leaves slide apart. Gates have upright ribs, steel bolts and hazard edges. Lamps: green ready, amber moving, red locked. |
 | Lock panel | Tall chamfered wall screen. Blue with a closed padlock when locked, green with an open padlock when unlocked. |
 | Tablet and screens | Deep blue with a fine grid, thin cyan outlines, cut corners. |
 | Climate control | A temperature bar beside a column of biome pictures. |

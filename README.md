@@ -14,6 +14,15 @@ An unofficial fan project inspired by Mantah Corp from *Jurassic World: Camp Cre
 Minecraft 1.21.1, NeoForge 21.1.267, Java 21, GeckoLib 4.9.5, Jurassic Reborn 1.4.2 and Citadel 2.7.1.
 Clients also need JEI (tested with 19.25.0.323), because Jurassic Reborn 1.4.2 will not start without it.
 
+## Building doors and elevators in the game
+
+1. Fill an opening with Security Door or Containment Gate blocks, then use the Builder's Tool on two opposite corners.
+2. For an airlock, use the tool on one finished door and then on the other.
+3. For an elevator, build a floor of Elevator Platforms with any walls and roof you like, and use the tool on two opposite corners. Put Elevator Floor Markers into the floor beside the shaft, one for each stop.
+4. A Control Panel connects itself to the nearest door or elevator. Use the tool to give it another one.
+
+Sneak and use the tool to take something apart.
+
 ## Building
 
 | Command | What it does |

@@ -1,6 +1,6 @@
 # Project status
 
-Version 0.6.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (mind control) and 5 (containment drones) are complete. Phases 6 to 12 have not been started.**
+Version 0.7.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (mind control), 5 (containment drones) and 6 (facility infrastructure) are complete. Phases 7 to 12 have not been started.**
 
 "Verified" below means CI checked it in a running game or server, not just that it compiled.
 
@@ -52,6 +52,19 @@ Version 0.6.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (
 | A ring closes the gap by itself when a drone is lost | In-game test, going from four drones to three |
 | Tranquilizer gas on a dinosaur that hunts a person or a robot | In-game test with a velociraptor and a simulated player; the gas on a tyrannosaur inspected in game |
 | Blinking orange barriers, and rings that fit the size of the dinosaur | Inspected in game around a tyrannosaur |
+| Doors and gates built by placing blocks and marking two corners; wrong shapes are refused with a reason; breaking one block takes the door apart | In-game tests with a simulated player |
+| Doors open for people with access and for passing robots, never close on anyone, and stay shut while a loose dinosaur is within about five blocks | In-game tests |
+| Robots plan their way through doors but not through locked ones | In-game test |
+| Gates open for a dinosaur that is under control or being driven, and close behind it | In-game test with a controlled velociraptor |
+| Airlocks never have both doors open | In-game test, checked every tick |
+| Keycards, access levels, control panels, lockdown, warning lights and the emergency button | In-game tests with simulated players |
+| Elevators built from any blocks: the car takes its blocks and passengers along and puts everything back; it turns around if a block is in the way | In-game tests with a cow |
+| The ride itself: no teleporting, feet stay on the floor | Measured every tick in the game client, on a ride of twelve blocks |
+| Industrial elevator | In-game test with a triceratops on nine by nine blocks |
+| B.R.A.D. and B.R.A.D.-X call an elevator, ride it to another floor and come back without being told to | In-game tests |
+| Doors beside a shaft open only while the car is there | In-game test |
+| Doors, elevators and a running lockdown survive a restart | In-game test, dedicated server test |
+| Facility page on the tablet and the floor selection | Inspected in game |
 
 ## Works, but not verified in game
 
@@ -61,6 +74,10 @@ Version 0.6.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (
 - Mind control attacks by flying and swimming dinosaurs.
 - Drone rings among trees and buildings, and around species other than those three.
 - Drones, B.R.A.D.s and B.R.A.D.-Xs together on one real escape. Each kind was tested alone.
+- Riding an elevator on a dedicated server with real network delay. The ride was measured in single player.
+- Several people in one elevator.
+- Drones taking an elevator. They use the same code as the B.R.A.D.s.
+- Robots driving an escaped dinosaur home through a gate. Gates open for it, but the test used mind control.
 - Turning on the spot, and looking at players.
 - The crafting recipes load, but nobody has crafted them in game.
 - Access levels with several players online. The rules are in place, but only an administrator has been tested.
@@ -69,16 +86,21 @@ Version 0.6.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (
 
 ## Not built yet
 
-- Escaped dinosaurs are driven home only if there is an open way in. Automatic gates come in phases 6 and 7; until then the log says when a robot is stuck.
+- Dinosaurs are not taken into elevators by robots. That belongs to the coordinated recovery of phase 7.
 - Swimming, flying and sleeping dinosaurs cannot be driven. Robots stay with them, and drones put fliers and swimmers to sleep inside the ring.
-- Robots do not open doors yet; doors come in phase 6.
 - Robot sounds are stand-ins from the base game.
 - Areas are managed with `/mantah` commands. The boundary tool comes in a later phase.
 - The tablet shows only pages with real content. The other planned pages arrive with their features.
-- No original sounds, building blocks, doors, domes, map or holograms.
+- No original sounds, domes, map or holograms.
+- From the infrastructure list: security barriers, robot storage bays, laboratory and research equipment. The transport truck from the reference pictures does not exist either.
+- Doors are not yet tied to containment areas; that comes with paddock management in phase 9.
 
 ## Known limits
 
+- Doors are at most 8 by 6 blocks, gates 24 by 16, and elevator cars 16 by 16 by 12.
+- A door slides into the blocks beside it, so it needs a wall there to look right.
+- Blocks with contents, such as chests, cannot ride in an elevator. Neither can connected doors.
+- An elevator car keeps its passengers inside its outline, and does not know inner walls.
 - Sending a group with the control remote failed once in CI: one raptor stopped short of its place. About twenty repeats passed, and the cause is not known.
 - The barrier works on the dinosaur's mind, not as a wall: the dinosaur inside goes where the drones drive it. People and other animals can walk through it.
 - Drones are two blocks wide with their rotors and need openings of that size.

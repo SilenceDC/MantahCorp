@@ -2,6 +2,8 @@ package com.silencedc.mantahcorp.test;
 
 import com.silencedc.mantahcorp.facility.Facility;
 import com.silencedc.mantahcorp.facility.FacilityEvents;
+import com.silencedc.mantahcorp.infrastructure.DoorRecord;
+import com.silencedc.mantahcorp.infrastructure.ElevatorRecord;
 import com.silencedc.mantahcorp.robot.SecurityRobot;
 import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.server.level.ServerLevel;
@@ -79,6 +81,16 @@ public final class BatchCleanup {
         reset(level);
     }
 
+    @AfterBatch(batch = "elevator_brad")
+    public static void elevatorBrad(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "elevator_brad_x")
+    public static void elevatorBradX(ServerLevel level) {
+        reset(level);
+    }
+
     @AfterBatch(batch = "lockdown")
     public static void lockdown(ServerLevel level) {
         FacilityEvents.facility().setLockdown(false, "Test");
@@ -89,6 +101,8 @@ public final class BatchCleanup {
         Facility facility = FacilityEvents.facility();
         List.copyOf(facility.data().dinosaurs()).forEach(dinosaur -> facility.unregister(dinosaur.id()));
         List.copyOf(facility.data().areas()).forEach(area -> facility.removeArea(area.id()));
+        facility.elevators().all().stream().map(ElevatorRecord::id).toList().forEach(facility.elevators()::disconnect);
+        facility.doors().all().stream().map(DoorRecord::id).toList().forEach(facility.doors()::disconnect);
         List<Entity> robots = new ArrayList<>();
         level.getAllEntities().forEach(entity -> {
             if (entity instanceof SecurityRobot) {

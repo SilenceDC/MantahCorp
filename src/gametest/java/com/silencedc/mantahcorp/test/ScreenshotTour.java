@@ -96,6 +96,7 @@ public final class ScreenshotTour {
 
     @SubscribeEvent
     static void onTick(ClientTickEvent.Post event) {
+        measureRide();
         Step step = STEPS.peek();
         if (step == null || wait-- > 0) {
             return;
@@ -554,12 +555,39 @@ public final class ScreenshotTour {
         }
         add("check the ride", () -> FacilityEvents.facility().elevators().all().stream().allMatch(e -> e.moving().isEmpty() && e.y() == studio.getY()), () -> wait = 20);
         add("still standing in the car", () -> Math.abs(minecraft().player.getY() - studio.getY() - 1) < 0.01, () -> {
-            MantahCorp.LOGGER.info("Screenshot tour: rode down, health {}", minecraft().player.getHealth());
+            String ride = "player %.3f off the floor, %.3f blocks in one tick, animal %.3f off the floor".formatted(worstGap, worstStep, worstCowGap);
+            MantahCorp.LOGGER.info("Elevator ride: {}", ride);
+            if (worstGap > 0.05 || worstStep > 0.22 || worstCowGap > 0.25) {
+                throw new IllegalStateException("The ride was not smooth: " + ride);
+            }
             if (minecraft().player.getHealth() < minecraft().player.getMaxHealth()) {
                 throw new IllegalStateException("The elevator hurt its passenger");
             }
             onServer(player -> player.setGameMode(GameType.CREATIVE));
         });
+    }
+
+    /** How far feet and floor drift apart, and the largest step in one tick, as the client shows them. */
+    private static double worstGap;
+    private static double worstStep;
+    private static double worstCowGap;
+
+    private static void measureRide() {
+        if (minecraft().level == null || minecraft().player == null) {
+            return;
+        }
+        for (Entity entity : minecraft().level.entitiesForRendering()) {
+            if (entity instanceof ElevatorCarEntity car) {
+                double floor = car.getY() + 1;
+                if (car.cabin().inflate(0, 0.5, 0).contains(minecraft().player.position())) {
+                    worstGap = Math.max(worstGap, Math.abs(minecraft().player.getY() - floor));
+                    worstStep = Math.max(worstStep, Math.abs(minecraft().player.getY() - minecraft().player.yo));
+                }
+                for (Mob mob : minecraft().level.getEntitiesOfClass(Mob.class, car.cabin().inflate(0, 1, 0))) {
+                    worstCowGap = Math.max(worstCowGap, Math.abs(mob.getY() - floor));
+                }
+            }
+        }
     }
 
     private static double studioHeight(int frame) {

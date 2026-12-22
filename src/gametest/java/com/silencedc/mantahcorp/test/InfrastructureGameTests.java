@@ -329,19 +329,19 @@ public final class InfrastructureGameTests {
     }
 
     /** The upper floor can only be reached by elevator, and nobody tells the robot to use it. */
-    @GameTest(template = "empty", batch = ELEVATORS, timeoutTicks = 2400)
+    @GameTest(template = "empty", batch = "elevator_brad", timeoutTicks = 2400)
     public static void bradTakesTheElevatorByItself(GameTestHelper helper) {
         rides(helper, ModEntities.BRAD.get());
     }
 
-    @GameTest(template = "empty", batch = ELEVATORS, timeoutTicks = 2400)
+    @GameTest(template = "empty", batch = "elevator_brad_x", timeoutTicks = 2400)
     public static void bradXTakesTheElevatorByItself(GameTestHelper helper) {
         rides(helper, ModEntities.BRAD_X.get());
     }
 
     private static void rides(GameTestHelper helper, EntityType<? extends SecurityRobot> type) {
         buildElevator(helper, false);
-        fill(helper, new BlockPos(9, HIGH, 3), new BlockPos(14, HIGH, 9), Blocks.STONE);
+        fill(helper, new BlockPos(8, HIGH, 3), new BlockPos(14, HIGH, 9), Blocks.STONE);
         helper.setBlock(new BlockPos(9, HIGH, 6), ModBlocks.FLOOR_MARKER.get());
         SecurityRobot robot = helper.spawn(type, new BlockPos(12, 2, 13));
         BlockPos upstairs = new BlockPos(12, HIGH + 1, 5);
@@ -358,11 +358,9 @@ public final class InfrastructureGameTests {
     @GameTest(template = "empty", batch = ELEVATORS, timeoutTicks = 1200)
     public static void landingDoorOnlyOpensForTheCar(GameTestHelper helper) {
         UUID id = buildElevator(helper, false);
-        BlockPos door = new BlockPos(9, 2, 5);
+        BlockPos door = new BlockPos(8, 2, 5);
         fill(helper, door, door.offset(0, 2, 2), ModBlocks.SECURITY_DOOR.get());
         assertConnect(helper, door, door.offset(0, 2, 2), "connected_door");
-        helper.setBlock(new BlockPos(9, LOW, 6), Blocks.STONE);
-        helper.setBlock(new BlockPos(10, LOW, 6), ModBlocks.FLOOR_MARKER.get());
         int up = helper.absolutePos(new BlockPos(0, HIGH, 0)).getY();
         int down = helper.absolutePos(new BlockPos(0, LOW, 0)).getY();
         ServerPlayer staff = PlayerGameTests.player(helper, AccessLevel.STAFF);

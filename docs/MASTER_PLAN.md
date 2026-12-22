@@ -240,6 +240,23 @@ Doors must work reliably in multiplayer and should not allow dinosaurs to escape
 
 Airlocks must prevent both connected doors from opening simultaneously during normal operation.
 
+### Elevators
+
+Added by the owner in December 2026.
+
+- Underground elevators for dinosaurs, and normal elevators for people.
+- Personnel elevators with selectable floors.
+- Large industrial elevators for transporting dinosaurs and robots.
+- Animated elevator doors.
+- Floor selection panels.
+- Configurable elevator sizes.
+- Keycard access permissions.
+- Emergency lockdown integration.
+- Smooth vertical movement without teleportation.
+- Doors, airlocks and elevators are built by hand: place the blocks, mark them, and they connect.
+- Blocks mark the floors of an elevator.
+- B.R.A.D.s can use elevators too.
+
 ## 11. Autonomous Security Network
 
 This is one of the most important parts of the mod.

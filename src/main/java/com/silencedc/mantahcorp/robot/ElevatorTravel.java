@@ -18,7 +18,10 @@ final class ElevatorTravel implements Travel {
     /** Heights that differ less than this are the same floor. */
     private static final double OTHER_FLOOR = 3;
     private static final int LOOK_INTERVAL = 40;
-    private static final int PATIENCE = 1800;
+    private static final int PATIENCE = 1200;
+    /** A robot that cannot get in must not keep the car from everybody else. */
+    private static final int BOARDING_PATIENCE = 200;
+    private static final int RETRY_AFTER_FAILURE = 600;
 
     private final SecurityRobot robot;
     private final Travel feet;
@@ -36,7 +39,6 @@ final class ElevatorTravel implements Travel {
     public void reset() {
         feet.reset();
         ride = null;
-        lookAt = 0;
     }
 
     @Override
@@ -60,7 +62,7 @@ final class ElevatorTravel implements Travel {
         }
         Status status = feet.tick(target, within, run);
         boolean elsewhere = Math.abs(target.y - robot.getY()) > OTHER_FLOOR;
-        if (status != Status.ARRIVED && elsewhere && (status == Status.BLOCKED || robot.tickCount >= lookAt)) {
+        if (status != Status.ARRIVED && elsewhere && robot.tickCount >= lookAt) {
             lookAt = robot.tickCount + LOOK_INTERVAL;
             Path path = robot.getNavigation().getPath();
             if (status == Status.BLOCKED || path == null || !path.canReach()) {
@@ -83,9 +85,9 @@ final class ElevatorTravel implements Travel {
     private Status ride(Facility facility, Vec3 target, boolean run) {
         Elevators elevators = facility.elevators();
         ElevatorRecord elevator = elevators.elevator(ride.elevator()).orElse(null);
-        if (elevator == null || robot.tickCount - stageSince > PATIENCE) {
-            stop();
-            return Status.BLOCKED;
+        int patience = stage == Stage.BOARDING || stage == Stage.LEAVING ? BOARDING_PATIENCE : PATIENCE;
+        if (elevator == null || robot.tickCount - stageSince > patience) {
+            return giveUp();
         }
         boolean outside = stage == Stage.TO_LANDING || stage == Stage.WAITING;
         if (outside && Math.abs(target.y - robot.getY()) < OTHER_FLOOR - 0.5) {
@@ -97,8 +99,7 @@ final class ElevatorTravel implements Travel {
                 switch (feet.tick(ride.board(), 1.2, run)) {
                     case ARRIVED -> enter(Stage.WAITING);
                     case BLOCKED -> {
-                        stop();
-                        return Status.BLOCKED;
+                        return giveUp();
                     }
                     case MOVING -> { }
                 }
@@ -141,6 +142,12 @@ final class ElevatorTravel implements Travel {
             }
         }
         return Status.MOVING;
+    }
+
+    private Status giveUp() {
+        stop();
+        lookAt = robot.tickCount + RETRY_AFTER_FAILURE;
+        return Status.BLOCKED;
     }
 
     /** Robots spread out in the car, each always in the same place. */
