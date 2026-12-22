@@ -242,9 +242,9 @@ public final class Doors {
         return data.lockdown() && !door.access().allows(AccessLevel.SECURITY) ? AccessLevel.SECURITY : door.access();
     }
 
-    /** A person puts a hand on a hidden door. Empty if the door is not hidden from them. */
+    /** A person puts a hand on a door. Empty if it is not one that waits for that. */
     public Optional<String> touch(ServerPlayer player, UUID id) {
-        if (!facility.domes().isHidden(id, player)) {
+        if (door(id).filter(facility.domes()::waitsForHand).isEmpty()) {
             return Optional.empty();
         }
         return Optional.of(isOpen(id) ? "opening" : press(player, id));
@@ -409,8 +409,8 @@ public final class Doors {
             return true;
         }
         AccessLevel required = required(door);
-        for (ServerPlayer player : level.players()) {
-            if (!player.isSpectator() && player.isAlive() && isNear(door, zone, player) && !facility.domes().isHidden(door.id(), player) && facility.clearanceOf(player).allows(required)) {
+        for (ServerPlayer player : facility.domes().waitsForHand(door) ? List.<ServerPlayer>of() : level.players()) {
+            if (!player.isSpectator() && player.isAlive() && isNear(door, zone, player) && facility.clearanceOf(player).allows(required)) {
                 return true;
             }
         }

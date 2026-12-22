@@ -826,6 +826,11 @@ public final class ScreenshotTour {
         });
         add("photograph the opening door", () -> slid() > 0.3, () -> photograph("door_opening"));
         add("photograph the open door", () -> slid() >= 1, () -> photograph("door_found"));
+        add("look around in the tunnel", () -> true, () -> {
+            stand(-0.6, 0.2, -28.2, -28, 4);
+            wait = 80;
+        });
+        add("photograph the panel", () -> true, () -> photograph("door_panel"));
         add("walk to the large door", () -> true, () -> {
             stand(-3, 0.2, 16, -25, 0);
             wait = 60;

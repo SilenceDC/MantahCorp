@@ -151,7 +151,12 @@ public final class DomeGameTests {
                 .thenExecute(() -> staff.moveTo(helper.absoluteVec(new Vec3(26.5, 2, 20.5))))
                 .thenWaitUntil(() -> helper.assertTrue(!facility().doors().isOpen(dome(id).doors().getFirst()), "stays open"))
                 .thenExecute(() -> staff.moveTo(helper.absoluteVec(new Vec3(32.5, 2, 20.5))))
-                .thenWaitUntil(() -> helper.assertTrue(facility().doors().isOpen(dome(id).doors().getFirst()), "does not open from the tunnel"))
+                .thenIdle(50)
+                .thenExecute(() -> {
+                    helper.assertTrue(!facility().doors().isOpen(dome(id).doors().getFirst()), "opened by itself from the tunnel");
+                    facility().devices().press(staff, helper.absolutePos(MIDDLE.offset(12, 1, 1)));
+                })
+                .thenWaitUntil(() -> helper.assertTrue(facility().doors().isOpen(dome(id).doors().getFirst()), "the panel does nothing"))
                 .thenExecute(() -> PlayerGameTests.leave(helper, staff))
                 .thenExecute(() -> BatchCleanup.reset(helper.getLevel()))
                 .thenSucceed();

@@ -12,11 +12,12 @@ import com.silencedc.mantahcorp.infrastructure.Connection;
 import com.silencedc.mantahcorp.infrastructure.DoorRecord;
 import com.silencedc.mantahcorp.log.LogEntry.Severity;
 import com.silencedc.mantahcorp.network.DomePayloads;
+import com.silencedc.mantahcorp.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -204,6 +205,12 @@ public final class Domes {
             }
             inner.ifPresent(doors::add);
             outer.ifPresent(doors::add);
+            Direction side = entrance.direction().getClockWise();
+            inner.ifPresent(id -> panel(level, dome, entrance.at(entrance.from() + 2, entrance.half(), 1), side.getOpposite(), id));
+            outer.ifPresent(id -> {
+                panel(level, dome, entrance.at(entrance.to() - 2, entrance.half(), 1), side.getOpposite(), id);
+                panel(level, dome, entrance.at(entrance.to() + 1, entrance.half() + 1, 1), entrance.direction(), id);
+            });
         }
         BlockPos center = dome.center();
         int reach = dome.shape().radius();
@@ -213,6 +220,15 @@ public final class Domes {
         boolean added = facility.addArea(area);
         data.put(dome.withDoors(doors).withArea(added ? Optional.of(area.id()) : Optional.empty()).at(Stage.READY, 0));
         facility.log(Severity.INFO, "dome_ready", dome.name());
+    }
+
+    /** Hangs a panel on a wall of the tunnel. */
+    private void panel(ServerLevel level, DomeRecord dome, BlockPos in, Direction facing, UUID door) {
+        BlockPos pos = dome.center().offset(in);
+        if (level.getBlockState(pos).canBeReplaced()) {
+            level.setBlockAndUpdate(pos, ModBlocks.CONTROL_PANEL.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, facing));
+            facility.devices().control(level, pos, door);
+        }
     }
 
     private Optional<UUID> door(ServerLevel level, DomeRecord dome, DomeShape.Entrance entrance, int along, String place) {
@@ -226,10 +242,13 @@ public final class Domes {
         return door.map(DoorRecord::id);
     }
 
-    /** True if this door looks like a piece of sky from where somebody stands. Then it waits to be touched. */
-    public boolean isHidden(UUID door, Entity viewer) {
-        return data.domes().stream().anyMatch(dome -> dome.doors().contains(door) && dome.sky() && !dome.supports()
-                && dome.isIn(viewer.level()) && dome.contains(viewer.position(), DomeShape.MAX_HEIGHT));
+    /**
+     * True for the inner doors of domes. From the dome they look like a piece of sky, so they wait for a
+     * hand on them, or on the panel in the tunnel. All other doors notice people by themselves.
+     */
+    public boolean waitsForHand(DoorRecord door) {
+        return data.domes().stream().anyMatch(dome -> dome.doors().contains(door.id())
+                && dome.inward(door.area().box().getCenter()).horizontalDistance() < dome.shape().radius() + 1);
     }
 
     // --- Climate ---

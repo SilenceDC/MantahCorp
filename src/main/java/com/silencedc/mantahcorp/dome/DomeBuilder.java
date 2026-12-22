@@ -421,12 +421,12 @@ public final class DomeBuilder {
     }
 
     private void removeTunnel(Entrance e) {
-        for (int along = e.mouth(); along <= e.to(); along++) {
+        for (int along = e.mouth(); along <= e.to() + 1; along++) {
             for (int across = -e.half() - 1; across <= e.half() + 1; across++) {
                 for (int up = -1; up <= e.height(); up++) {
                     BlockPos pos = center.offset(e.at(along, across, up));
                     BlockState state = level.getBlockState(pos);
-                    if (state.is(ModBlocks.SECURITY_DOOR.get()) || state.is(ModBlocks.CONTAINMENT_GATE.get())
+                    if (state.is(ModBlocks.SECURITY_DOOR.get()) || state.is(ModBlocks.CONTAINMENT_GATE.get()) || state.is(ModBlocks.CONTROL_PANEL.get())
                             || ModBlocks.BUILDING_BLOCKS.stream().anyMatch(block -> state.is(block.get()))) {
                         level.setBlock(pos, (up < 0 ? Blocks.DIRT : Blocks.AIR).defaultBlockState(), Block.UPDATE_ALL);
                     }

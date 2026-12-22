@@ -37,7 +37,7 @@ Sneak and use the tool to take something apart.
 4. Change the climate with the planner inside the dome, a **Climate Panel** on a wall, or the Domes page on the tablet.
 
 The support bars can be switched on and off in the planner and on the climate screen. Doors are hidden from inside:
-come close to see their outline, and right-click to open them. Robots just walk through.
+come close to see their outline, and right-click to open them. From the tunnel, use the blue panel on the wall. Robots just walk through.
 
 Each dome is also a containment area with the same name: `/mantah dinosaur assign <dinosaur> "Dome 1"`.
 Operators can use `/mantah dome build|climate|supports|remove`.
