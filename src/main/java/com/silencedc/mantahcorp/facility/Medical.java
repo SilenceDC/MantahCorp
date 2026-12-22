@@ -178,13 +178,14 @@ public final class Medical {
 
     // --- Orders ---
 
-    /** Sends help, also to a dinosaur nobody would have noticed, and approves a case that waits. */
+    /** Sends help, also to a dinosaur nobody would have noticed, and approves a case that waits. It counts for more than orders to a chip. */
     public boolean dispatch(UUID dinosaurId, String by) {
         DinosaurRecord dinosaur = data.dinosaur(dinosaurId);
         if (dinosaur == null || !dinosaur.alive()) {
             return false;
         }
-        if (facility.mindControl().isCommanded(dinosaurId)) {
+        boolean commanded = facility.mindControl().isCommanded(dinosaurId);
+        if (commanded) {
             facility.mindControl().release(dinosaurId);
         }
         MedicalCase known = data.medicalCase(dinosaurId);
@@ -194,7 +195,7 @@ public final class Medical {
             open(dinosaur, triage, false);
         } else if (known.stage() == Stage.WAITING) {
             data.put(known.at(Stage.EXAMINING, facility.now()));
-        } else {
+        } else if (!commanded) {
             return false;
         }
         facility.log(Severity.INFO, "medical_approved", dinosaur.name(), by);

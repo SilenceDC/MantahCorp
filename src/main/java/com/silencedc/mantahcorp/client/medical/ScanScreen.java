@@ -42,7 +42,7 @@ public final class ScanScreen extends Screen {
             PacketDistributor.sendToServer(new Perform(TabletAction.MEDICAL_DISPATCH, report.id()));
             onClose();
         }));
-        help.active = report.registered() && (report.care().isEmpty() || report.care().equals("waiting") || report.care().equals("dismissed"));
+        help.active = report.registered();
         TabletButton profile = addRenderableWidget(new TabletButton(layout.button(1, 3), Component.translatable("tablet.mantahcorp.action.dinosaur_profile"), () -> {
             onClose();
             TrackingClient.openDinosaur(report.id());

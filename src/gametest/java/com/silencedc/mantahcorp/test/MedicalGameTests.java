@@ -412,7 +412,7 @@ public final class MedicalGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(hold(id).equals("controlled"), "holds for " + hold(id)))
                 .thenExecute(() -> {
                     helper.assertTrue(facility().security().assignmentOf(brad.unitId()).isEmpty(), "disturbs a dinosaur under orders");
-                    facility().mindControl().release(id);
+                    helper.assertTrue(facility().medical().dispatch(id, "Test") && !facility().mindControl().isCommanded(id), "help was refused");
                     raptor.moveTo(helper.absoluteVec(new BlockPos(12, 2, 34).getCenter()));
                 })
                 .thenWaitUntil(() -> helper.assertTrue(facility().security().incident(id).filter(i -> i.care().isEmpty() && !i.quiet()).isPresent(), "no alarm"))

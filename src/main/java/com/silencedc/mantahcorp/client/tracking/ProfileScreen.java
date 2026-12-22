@@ -167,7 +167,7 @@ public final class ProfileScreen extends Screen {
         move.active = profile != null && profile.body().alive() && profile.access().allows(AccessLevel.SECURITY);
         bring.active = move.active;
         sedate.active = move.active && !profile.body().asleep();
-        medical.active = move.active && !profile.status().startsWith("care_");
+        medical.active = move.active;
         quarantine.active = move.active;
         quarantine.setMessage(Component.translatable("tablet.mantahcorp.action." + (isStaying() ? "medical_return" : "medical_quarantine")));
         move.selected = choosing;

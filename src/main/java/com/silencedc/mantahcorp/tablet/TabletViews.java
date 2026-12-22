@@ -114,7 +114,7 @@ public final class TabletViews {
             status = incident.sedate() ? "sedating" : "transfer";
             tone = Tone.WARNING;
         } else if (care != null && (incident == null || incident.care().isPresent())) {
-            status = "care_" + care.stage().name().toLowerCase(Locale.ROOT);
+            status = careStatus(care);
             tone = tone(care);
         } else if (incident != null && incident.quiet()) {
             status = "transport";
@@ -292,7 +292,12 @@ public final class TabletViews {
         }
         return new TabletRow(Optional.of(d.id()), Component.literal(d.name() + "  " + d.tag()),
                 text("care.detail", Math.round(d.health()), Math.round(d.maxHealth()), place, doing),
-                text("status.care_" + c.stage().name().toLowerCase(Locale.ROOT)), tone(c));
+                text("status." + careStatus(c)), tone(c));
+    }
+
+    /** Nobody examines it while it still waits for something. */
+    private static String careStatus(MedicalCase c) {
+        return c.stage() == Stage.EXAMINING && !c.hold().isEmpty() ? "care_needed" : "care_" + c.stage().name().toLowerCase(Locale.ROOT);
     }
 
     private static Tone tone(MedicalCase c) {
