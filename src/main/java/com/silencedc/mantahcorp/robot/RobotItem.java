@@ -5,7 +5,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.context.UseOnContext;
 
@@ -35,7 +34,6 @@ public class RobotItem extends Item {
             if (!level.noCollision(robot)) {
                 return InteractionResult.FAIL;
             }
-            robot.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.SPAWN_EGG, null);
             level.addFreshEntity(robot);
             context.getItemInHand().consume(1, context.getPlayer());
         }

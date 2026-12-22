@@ -27,6 +27,7 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.GameRules;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
@@ -134,6 +135,8 @@ public final class ScreenshotTour {
     /** Portraits against the sky, each a still robot in one state, then one walking and running past. */
     private static void photographBrads() {
         add("line up B.R.A.D.s", () -> true, () -> {
+            minecraft().getWindow().setWindowed(1280, 720);
+            minecraft().options.fov().set(42);
             onServer(player -> {
                 ServerLevel level = player.serverLevel();
                 BlockPos at = player.blockPosition().offset(0, 0, -200);
@@ -153,7 +156,7 @@ public final class ScreenshotTour {
             int x = i * 20;
             String name = names[i];
             add("walk to " + name, () -> true, () -> {
-                camera(x, 3.4);
+                camera(x, 4);
                 minecraft().options.hideGui = true;
                 wait = 60; // Chunks and models load, and animations blend in.
             });
@@ -168,22 +171,35 @@ public final class ScreenshotTour {
                     player.serverLevel().addFreshEntity(brad);
                     brad.getNavigation().moveTo(studio.getX() + 175, studio.getY(), studio.getZ(), run ? BradEntity.RUN_FACTOR : 1);
                 });
-                camera(run ? 159 : 153, 3.4);
-                wait = run ? 28 : 26;
+                camera(156, 4.2);
             });
             for (int i = 0; i < 4; i++) {
+                double from = trackPosition(i);
                 String frame = "brad_" + name + "_" + i;
-                add("photograph " + frame, () -> true, () -> {
-                    photograph(frame);
-                    wait = 2;
-                });
+                add("photograph " + frame, () -> passing(from), () -> photograph(frame));
             }
+            add("clear the track", () -> true, () -> {
+                onServer(player -> player.serverLevel().getEntitiesOfClass(BradEntity.class, player.getBoundingBox().inflate(24)).forEach(BradEntity::discard));
+                wait = 20;
+            });
         }
         add("return", () -> true, () -> {
             minecraft().options.hideGui = false;
+            minecraft().options.fov().set(70);
             onServer(player -> player.teleportTo(player.serverLevel(), studio.getX() + 0.5, studio.getY(), studio.getZ() + 200.5, 0, 0));
             wait = 60;
         });
+    }
+
+    /** Blocks along the track, counted from where the walker starts. */
+    private static double trackPosition(int frame) {
+        return 4.6 + frame * 0.8;
+    }
+
+    private static boolean passing(double from) {
+        var area = new AABB(studio).move(150, 0, 0).inflate(0.5, 2, 2).expandTowards(20, 0, 0);
+        return minecraft().level.getEntitiesOfClass(BradEntity.class, area).stream()
+                .anyMatch(brad -> brad.getX() - (studio.getX() + 150.5) >= from);
     }
 
     private static BradEntity brad(ServerLevel level, BlockPos at, float yaw) {

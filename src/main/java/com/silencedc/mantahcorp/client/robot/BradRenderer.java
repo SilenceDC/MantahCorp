@@ -10,8 +10,11 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.util.Mth;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
 import software.bernie.geckolib.animation.AnimationState;
 import software.bernie.geckolib.cache.object.GeoBone;
+import software.bernie.geckolib.cache.object.GeoQuad;
 import software.bernie.geckolib.constant.DataTickets;
 import software.bernie.geckolib.model.DefaultedEntityGeoModel;
 import software.bernie.geckolib.model.data.EntityModelData;
@@ -22,6 +25,8 @@ public final class BradRenderer extends GeoEntityRenderer<BradEntity> {
     private static final int EYES_WORKING = 0xFF4FE3FF;
     private static final int EYES_ALERT = 0xFFFF2A1E;
     private static final int EYES_CHARGING = 0xFF5CFF7A;
+
+    private boolean drawingEyes;
 
     public BradRenderer(EntityRendererProvider.Context context) {
         super(context, new Model());
@@ -36,10 +41,23 @@ public final class BradRenderer extends GeoEntityRenderer<BradEntity> {
     public void renderRecursively(PoseStack poseStack, BradEntity brad, GeoBone bone, RenderType renderType, MultiBufferSource bufferSource,
                                   VertexConsumer buffer, boolean isReRender, float partialTick, int packedLight, int packedOverlay, int colour) {
         if (bone.getName().equals("eyes")) {
-            packedLight = LightTexture.FULL_BRIGHT;
-            colour = eyeColor(brad);
+            drawingEyes = true;
+            super.renderRecursively(poseStack, brad, bone, renderType, bufferSource, buffer, isReRender, partialTick,
+                    LightTexture.FULL_BRIGHT, packedOverlay, eyeColor(brad));
+            drawingEyes = false;
+        } else {
+            super.renderRecursively(poseStack, brad, bone, renderType, bufferSource, buffer, isReRender, partialTick, packedLight, packedOverlay, colour);
         }
-        super.renderRecursively(poseStack, brad, bone, renderType, bufferSource, buffer, isReRender, partialTick, packedLight, packedOverlay, colour);
+    }
+
+    /** Surfaces facing up get full light in Minecraft, so glowing parts claim to face up. */
+    @Override
+    public void createVerticesOfQuad(GeoQuad quad, Matrix4f poseState, Vector3f normal, VertexConsumer buffer,
+                                     int packedLight, int packedOverlay, int colour) {
+        if (drawingEyes) {
+            normal.set(0, 1, 0);
+        }
+        super.createVerticesOfQuad(quad, poseState, normal, buffer, packedLight, packedOverlay, colour);
     }
 
     private static int eyeColor(BradEntity brad) {

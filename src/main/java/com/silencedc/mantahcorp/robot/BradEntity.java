@@ -158,7 +158,7 @@ public class BradEntity extends PathfinderMob implements GeoEntity, SecurityUnit
         if (level().isClientSide) {
             shownPace = Mth.lerp(0.4, shownPace, Math.hypot(getX() - xo, getZ() - zo));
             shownTurn = Mth.lerp(0.4F, shownTurn, Math.abs(Mth.wrapDegrees(yBodyRot - yBodyRotO)));
-        } else if (!connected) {
+        } else if (!connected && !isRemoved()) {
             // Robots can load before the facility has started, so this is retried until it works.
             FacilityEvents.running().ifPresent(facility -> {
                 connected = true;

@@ -16,7 +16,9 @@ if level == "error":
     for i, line in enumerate(lines):
         if INTERESTING.search(line):
             keep.update(range(i, min(len(lines), i + 3)))
-    lines = [lines[i] for i in sorted(keep)]
+    # Failed in-game tests go first, so a long log never hides them.
+    failed = [line for line in lines if "LogTestReporter" in line]
+    lines = failed + [lines[i] for i in sorted(keep)]
 text = "\n".join(line[:400] for line in lines)
 chunks = [text[i:i + CHUNK] for i in range(0, len(text), CHUNK)]
 for chunk in chunks[:CHUNKS - 2] + chunks[max(CHUNKS - 2, len(chunks) - 2):]:
