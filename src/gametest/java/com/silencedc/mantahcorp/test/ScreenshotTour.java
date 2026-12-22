@@ -169,10 +169,13 @@ public final class ScreenshotTour {
                     BradEntity brad = brad(player.serverLevel(), studio.offset(150, 0, 0), -90);
                     brad.goalSelector.removeAllGoals(goal -> true);
                     player.serverLevel().addFreshEntity(brad);
-                    brad.getNavigation().moveTo(studio.getX() + 175, studio.getY(), studio.getZ(), run ? BradEntity.RUN_FACTOR : 1);
                 });
                 camera(156, 4.2);
+                wait = 40; // Paths are refused until it stands on the ground.
             });
+            add("go", () -> true, () -> onServer(player -> player.serverLevel()
+                    .getEntitiesOfClass(BradEntity.class, player.getBoundingBox().inflate(24))
+                    .forEach(brad -> brad.getNavigation().moveTo(studio.getX() + 175, studio.getY(), studio.getZ(), run ? BradEntity.RUN_FACTOR : 1))));
             for (int i = 0; i < 4; i++) {
                 double from = trackPosition(i);
                 String frame = "brad_" + name + "_" + i;
