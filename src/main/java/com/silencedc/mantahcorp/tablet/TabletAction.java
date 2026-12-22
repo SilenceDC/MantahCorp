@@ -34,6 +34,10 @@ public enum TabletAction {
     AREA_DETAILS(AccessLevel.STAFF),
     DINOSAUR_PROFILE(AccessLevel.STAFF),
     DINOSAUR_MAP(AccessLevel.STAFF),
+    /** The next click on the map says where. */
+    DINOSAUR_BRING(AccessLevel.SECURITY),
+    DINOSAUR_BRING_ME(AccessLevel.SECURITY),
+    DINOSAUR_SEDATE(AccessLevel.SECURITY),
     DOME_TROPICAL(AccessLevel.STAFF),
     DOME_RAINFOREST(AccessLevel.STAFF),
     DOME_DESERT(AccessLevel.STAFF),
@@ -71,6 +75,6 @@ public enum TabletAction {
 
     /** Whether it only changes what the client shows. */
     public boolean isScreen() {
-        return this == DOME_PANEL || this == AREA_DETAILS || this == DINOSAUR_PROFILE || this == DINOSAUR_MAP;
+        return this == DOME_PANEL || this == AREA_DETAILS || this == DINOSAUR_PROFILE || this == DINOSAUR_MAP || this == DINOSAUR_BRING;
     }
 }

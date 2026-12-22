@@ -6,9 +6,11 @@ import com.silencedc.mantahcorp.client.tablet.TabletLayout.Rect;
 import com.silencedc.mantahcorp.client.tablet.TabletStyle;
 import com.silencedc.mantahcorp.core.FacilityPos;
 import com.silencedc.mantahcorp.facility.Areas;
+import com.silencedc.mantahcorp.network.TabletPayloads.Perform;
 import com.silencedc.mantahcorp.network.TabletPayloads.ViewSection;
 import com.silencedc.mantahcorp.network.TrackingPayloads.Rename;
 import com.silencedc.mantahcorp.network.TrackingPayloads.Transfer;
+import com.silencedc.mantahcorp.tablet.TabletAction;
 import com.silencedc.mantahcorp.tablet.TabletSection;
 import com.silencedc.mantahcorp.tracking.DinosaurProfile;
 import net.minecraft.client.Minecraft;
@@ -45,6 +47,8 @@ public final class ProfileScreen extends Screen {
     private String typed = "";
     private TabletButton save;
     private TabletButton move;
+    private TabletButton bring;
+    private TabletButton sedate;
     private boolean subscribed;
 
     ProfileScreen(UUID dinosaur, @Nullable Screen parent) {
@@ -59,7 +63,7 @@ public final class ProfileScreen extends Screen {
 
     @Override
     protected void init() {
-        layout = ProfileLayout.compute(width, height, 1);
+        layout = ProfileLayout.compute(width, height, 2);
         name = nameBox(layout.name(), typed, text -> {
             typed = text;
             refresh();
@@ -70,7 +74,11 @@ public final class ProfileScreen extends Screen {
             choosing = !choosing;
             refresh();
         }));
-        addRenderableWidget(new TabletButton(layout.button(0, 1, 2), text("done"), this::onClose));
+        addRenderableWidget(new TabletButton(layout.button(1, 1, 2), text("done"), this::onClose));
+        bring = addRenderableWidget(new TabletButton(layout.button(0, 1, 2), Component.translatable("tablet.mantahcorp.action.dinosaur_bring_me"),
+                () -> PacketDistributor.sendToServer(new Perform(TabletAction.DINOSAUR_BRING_ME, dinosaur))));
+        sedate = addRenderableWidget(new TabletButton(layout.button(1, 0, 2), Component.translatable("tablet.mantahcorp.action.dinosaur_sedate"),
+                () -> PacketDistributor.sendToServer(new Perform(TabletAction.DINOSAUR_SEDATE, dinosaur))));
         if (map == null) {
             map = new MapView(layout.right());
             aim();
@@ -146,11 +154,13 @@ public final class ProfileScreen extends Screen {
     }
 
     private void refresh() {
-        if (save == null) {
+        if (sedate == null) {
             return;
         }
         save.active = profile != null && !typed.isBlank() && !typed.equals(profile.name()) && profile.access().allows(AccessLevel.STAFF);
         move.active = profile != null && profile.body().alive() && profile.access().allows(AccessLevel.SECURITY);
+        bring.active = move.active;
+        sedate.active = move.active && !profile.body().asleep();
         move.selected = choosing;
         move.setMessage(text(choosing ? "back_to_map" : "move"));
     }

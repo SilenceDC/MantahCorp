@@ -80,7 +80,7 @@ public final class Displays {
             boolean present = d.lastPosition().dimension().equals(dome.dimension()) && facility.liveDinosaurs().find(d.id()).isPresent()
                     && dome.contains(new Vec3(d.lastPosition().x(), d.lastPosition().y(), d.lastPosition().z()), Domes.AREA_BELOW);
             if (d.alive() && (lives || present)) {
-                boolean escaped = facility.security().incident(d.id()).filter(incident -> !incident.transfer()).isPresent();
+                boolean escaped = facility.security().incident(d.id()).filter(incident -> !incident.ordered()).isPresent();
                 all.add(new Hologram(d.id(), d.name(), d.tag(), d.speciesId(), d.health(), d.maxHealth(), d.growthPercent(), d.asleep(),
                         present, escaped, facility.tracking().isTracked(d.id()), chip(d.id())));
                 numbers.put(d.id(), d.number());

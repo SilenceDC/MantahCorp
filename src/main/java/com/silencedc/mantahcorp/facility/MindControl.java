@@ -198,7 +198,7 @@ public final class MindControl {
                     facility.gateway().control(dinosaur, ControlCommand.HOLD);
                 } else {
                     double gap = 3 + dinosaur.getBbWidth() / 2;
-                    facility.gateway().control(dinosaur, ControlCommand.go(leader.position(), gap, dinosaur.distanceTo(leader) > gap + 8));
+                    facility.gateway().control(dinosaur, go(dinosaur, leader.position(), gap, dinosaur.distanceTo(leader) > gap + 8));
                 }
             }
             case MOVE -> move(chip, dinosaur);
@@ -237,7 +237,13 @@ public final class MindControl {
             finish(chip, dinosaur);
             return;
         }
-        facility.gateway().control(dinosaur, ControlCommand.go(place, within * 0.8, false));
+        facility.gateway().control(dinosaur, go(dinosaur, place, within * 0.8, false));
+    }
+
+    /** Through the gates of a dome, if one is in the way. */
+    private ControlCommand go(Entity dinosaur, Vec3 to, double within, boolean hurry) {
+        Vec3 next = facility.routes().lead(dinosaur, to);
+        return ControlCommand.go(next, next == to ? within : 1, hurry);
     }
 
     /** The order is done. It waits for the next one. */

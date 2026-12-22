@@ -35,6 +35,7 @@ public final class TrackingPayloads {
         registrar.playToClient(ShowHolograms.TYPE, ShowHolograms.STREAM_CODEC, (p, context) -> TrackingClient.holograms(p.dome(), p.holograms()));
         registrar.playToClient(ShowBoundaries.TYPE, ShowBoundaries.STREAM_CODEC, (p, context) -> TrackingClient.boundaries(p.boundaries()));
         registrar.playToClient(OpenArea.TYPE, OpenArea.STREAM_CODEC, (p, context) -> TrackingClient.openArea(p.area()));
+        registrar.playToClient(OpenDinosaur.TYPE, OpenDinosaur.STREAM_CODEC, (p, context) -> TrackingClient.openDinosaur(p.dinosaur()));
         registrar.playToClient(PlanArea.TYPE, PlanArea.STREAM_CODEC, (p, context) -> TrackingClient.plan(p.from(), p.to(), p.name()));
         registrar.playToServer(CreateArea.TYPE, CreateArea.STREAM_CODEC, (p, context) -> {
             if (context.player() instanceof ServerPlayer player) {
@@ -49,6 +50,11 @@ public final class TrackingPayloads {
         registrar.playToServer(Transfer.TYPE, Transfer.STREAM_CODEC, (p, context) -> {
             if (context.player() instanceof ServerPlayer player) {
                 FacilityEvents.running().ifPresent(facility -> transfer(facility, player, p));
+            }
+        });
+        registrar.playToServer(Bring.TYPE, Bring.STREAM_CODEC, (p, context) -> {
+            if (context.player() instanceof ServerPlayer player) {
+                FacilityEvents.running().ifPresent(facility -> facility.tablets().bring(player, p.dinosaur(), p.x(), p.z()));
             }
         });
         registrar.playToServer(LinkDoor.TYPE, LinkDoor.STREAM_CODEC, (p, context) -> {
@@ -162,6 +168,34 @@ public final class TrackingPayloads {
 
         @Override
         public Type<OpenArea> type() {
+            return TYPE;
+        }
+    }
+
+    public record OpenDinosaur(UUID dinosaur) implements CustomPacketPayload {
+        public static final Type<OpenDinosaur> TYPE = TrackingPayloads.type("open_dinosaur");
+        static final StreamCodec<RegistryFriendlyByteBuf, OpenDinosaur> STREAM_CODEC =
+                StreamCodec.of((buf, p) -> buf.writeUUID(p.dinosaur), buf -> new OpenDinosaur(buf.readUUID()));
+
+        @Override
+        public Type<OpenDinosaur> type() {
+            return TYPE;
+        }
+    }
+
+    /** To a place somebody clicked on the map. */
+    public record Bring(UUID dinosaur, int x, int z) implements CustomPacketPayload {
+        public static final Type<Bring> TYPE = TrackingPayloads.type("bring");
+        static final StreamCodec<RegistryFriendlyByteBuf, Bring> STREAM_CODEC = StreamCodec.of(
+                (buf, p) -> {
+                    buf.writeUUID(p.dinosaur);
+                    buf.writeInt(p.x);
+                    buf.writeInt(p.z);
+                },
+                buf -> new Bring(buf.readUUID(), buf.readInt(), buf.readInt()));
+
+        @Override
+        public Type<Bring> type() {
             return TYPE;
         }
     }

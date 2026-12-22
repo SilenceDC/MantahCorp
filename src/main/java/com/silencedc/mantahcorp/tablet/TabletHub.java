@@ -4,9 +4,11 @@ import com.silencedc.mantahcorp.access.AccessLevel;
 import com.silencedc.mantahcorp.containment.AreaResponse;
 import com.silencedc.mantahcorp.containment.ContainmentArea;
 import com.silencedc.mantahcorp.core.FacilityPos;
+import com.silencedc.mantahcorp.dinosaur.DinosaurRecord;
 import com.silencedc.mantahcorp.dome.Climate;
 import com.silencedc.mantahcorp.dome.ClimatePreset;
 import com.silencedc.mantahcorp.dome.DomeWeather;
+import com.silencedc.mantahcorp.facility.Errands;
 import com.silencedc.mantahcorp.facility.Facility;
 import com.silencedc.mantahcorp.facility.Topic;
 import com.silencedc.mantahcorp.infrastructure.DoorMode;
@@ -14,11 +16,13 @@ import com.silencedc.mantahcorp.network.TabletPayloads;
 import com.silencedc.mantahcorp.network.TrackingPayloads;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.UnaryOperator;
@@ -147,10 +151,31 @@ public final class TabletHub {
             case DOME_WEATHER -> climate(player, target, TabletHub::nextWeather);
             case DOME_SKY -> facility.domes().dome(target).ifPresent(dome -> facility.domes().setSky(target, !dome.sky()));
             case DOME_HOLOGRAMS -> facility.domes().dome(target).ifPresent(dome -> facility.domes().setHolograms(target, !dome.holograms()));
-            case DOME_PANEL, AREA_DETAILS, DINOSAUR_PROFILE, DINOSAUR_MAP -> { }
+            case DOME_PANEL, AREA_DETAILS, DINOSAUR_PROFILE, DINOSAUR_MAP, DINOSAUR_BRING -> { }
+            case DINOSAUR_BRING_ME -> bring(player, target, player.position());
+            case DINOSAUR_SEDATE -> answer(player, "sedate", target, facility.errands().sedate(target));
             case LOCKDOWN -> facility.requestLockdown(player, !facility.data().lockdown());
             default -> facility.order(target, action.order(), player.getUUID());
         }
+    }
+
+    /** Has a dinosaur brought to a place on the map. */
+    public void bring(ServerPlayer player, UUID dinosaur, int x, int z) {
+        if (facility.accessOf(player).allows(TabletAction.DINOSAUR_BRING.required())) {
+            facility.errands().ground(player.serverLevel(), x, z).ifPresentOrElse(place -> bring(player, dinosaur, place),
+                    () -> answer(player, "bring", dinosaur, Errands.Result.NO_GROUND));
+        }
+    }
+
+    private void bring(ServerPlayer player, UUID dinosaur, Vec3 to) {
+        answer(player, "bring", dinosaur, facility.errands().bring(dinosaur,
+                new FacilityPos(player.level().dimension().location().toString(), to.x, to.y, to.z)));
+    }
+
+    private void answer(ServerPlayer player, String order, UUID dinosaur, Errands.Result result) {
+        DinosaurRecord record = facility.data().dinosaur(dinosaur);
+        String key = result == Errands.Result.ORDERED ? order : result.name().toLowerCase(Locale.ROOT);
+        player.sendSystemMessage(Component.translatable("message.mantahcorp.errand." + key, record == null ? "?" : record.name()));
     }
 
     private void climate(ServerPlayer player, UUID dome, UnaryOperator<Climate> change) {

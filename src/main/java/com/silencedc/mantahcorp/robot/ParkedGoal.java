@@ -4,7 +4,7 @@ import net.minecraft.world.entity.ai.goal.Goal;
 
 import java.util.EnumSet;
 
-/** The truck does nothing by itself while it has no driver, or a person at the wheel. */
+/** The truck does nothing by itself while a person is at the wheel. */
 final class ParkedGoal extends Goal {
     private final TransporterEntity transporter;
 
@@ -15,7 +15,7 @@ final class ParkedGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        return transporter.driver().isEmpty() || transporter.getControllingPassenger() != null;
+        return transporter.getControllingPassenger() != null;
     }
 
     @Override

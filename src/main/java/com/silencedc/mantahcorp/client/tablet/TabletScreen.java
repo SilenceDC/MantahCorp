@@ -7,6 +7,7 @@ import com.silencedc.mantahcorp.client.tracking.MapView;
 import com.silencedc.mantahcorp.client.tracking.TrackingClient;
 import com.silencedc.mantahcorp.network.TabletPayloads.Perform;
 import com.silencedc.mantahcorp.network.TabletPayloads.ViewSection;
+import com.silencedc.mantahcorp.network.TrackingPayloads.Bring;
 import com.silencedc.mantahcorp.tablet.TabletAction;
 import com.silencedc.mantahcorp.tablet.TabletRow;
 import com.silencedc.mantahcorp.tablet.TabletSection;
@@ -59,6 +60,9 @@ public final class TabletScreen extends Screen {
     /** A dinosaur to show on the map as soon as it is loaded. */
     @Nullable
     private UUID wanted;
+    /** A dinosaur that waits for a click on the map, which says where to bring it. */
+    @Nullable
+    private UUID bringing;
 
     public TabletScreen() {
         super(Component.translatable("item.mantahcorp.command_tablet"));
@@ -112,7 +116,7 @@ public final class TabletScreen extends Screen {
     private int footerRows() {
         return switch (section) {
             case CONTROL -> 3;
-            case UNITS, INFRASTRUCTURE, DOMES, PADDOCKS -> 2;
+            case UNITS, INFRASTRUCTURE, DOMES, PADDOCKS, DINOSAURS, MAP -> 2;
             default -> 1;
         };
     }
@@ -133,13 +137,17 @@ public final class TabletScreen extends Screen {
             case DINOSAURS -> {
                 addAction(0, 0, 2, TabletAction.DINOSAUR_PROFILE);
                 addAction(1, 0, 2, TabletAction.DINOSAUR_MAP);
+                addAction(0, 1, 2, TabletAction.DINOSAUR_BRING_ME);
+                addAction(1, 1, 2, TabletAction.DINOSAUR_SEDATE);
             }
             case MAP -> {
-                addAction(0, 0, 4, TabletAction.DINOSAUR_PROFILE);
-                addRenderableWidget(new TabletButton(layout.footerCell(1, 0, 4), Component.translatable("tablet.mantahcorp.map.me"),
+                addAction(0, 0, 3, TabletAction.DINOSAUR_PROFILE);
+                addAction(1, 0, 3, TabletAction.DINOSAUR_BRING);
+                addAction(2, 0, 3, TabletAction.DINOSAUR_SEDATE);
+                addRenderableWidget(new TabletButton(layout.footerCell(0, 1, 3), Component.translatable("tablet.mantahcorp.map.me"),
                         () -> map.center(minecraft.player.getX(), minecraft.player.getZ())));
-                addRenderableWidget(new TabletButton(layout.footerCell(2, 0, 4), Component.translatable("tablet.mantahcorp.map.closer"), () -> map.zoom(1)));
-                addRenderableWidget(new TabletButton(layout.footerCell(3, 0, 4), Component.translatable("tablet.mantahcorp.map.farther"), () -> map.zoom(-1)));
+                addRenderableWidget(new TabletButton(layout.footerCell(1, 1, 3), Component.translatable("tablet.mantahcorp.map.closer"), () -> map.zoom(1)));
+                addRenderableWidget(new TabletButton(layout.footerCell(2, 1, 3), Component.translatable("tablet.mantahcorp.map.farther"), () -> map.zoom(-1)));
             }
             case CONTROL -> {
                 addSelectAll();
@@ -210,6 +218,10 @@ public final class TabletScreen extends Screen {
                 open(TabletSection.MAP);
                 wanted = target;
             }
+            case DINOSAUR_BRING -> {
+                bringing = target.equals(bringing) ? null : target;
+                refreshControls();
+            }
             default -> { }
         }
     }
@@ -272,6 +284,7 @@ public final class TabletScreen extends Screen {
         scroll = 0;
         query = "";
         wanted = null;
+        bringing = null;
         PacketDistributor.sendToServer(new ViewSection(Optional.of(section)));
         rebuildWidgets(); // Each page has its own buttons.
     }
@@ -337,6 +350,7 @@ public final class TabletScreen extends Screen {
         search.active = !dashboard;
         actionButtons.forEach((button, action) -> button.active = !selected.isEmpty() && permits(action)
                 && (section != TabletSection.MAP || selectedMarker().filter(marker -> marker.kind() == MapData.Kind.DINOSAUR).isPresent()));
+        actionButtons.forEach((button, action) -> button.selected = action == TabletAction.DINOSAUR_BRING && bringing != null);
         if (selectAll != null) {
             selectAll.active = visibleRows.stream().anyMatch(row -> row.id().isPresent());
             selectAll.selected = allSelected();
@@ -400,7 +414,10 @@ public final class TabletScreen extends Screen {
         Rect info = layout.mapInfo();
         MapData.Marker marker = selectedMarker().or(() -> map.markerAt(mouseX, mouseY)).orElse(null);
         Component text;
-        if (marker != null) {
+        if (bringing != null) {
+            text = Component.translatable("tablet.mantahcorp.map.where");
+            marker = null;
+        } else if (marker != null) {
             text = Component.translatable(marker.live() ? "tablet.mantahcorp.map.selected" : "tablet.mantahcorp.map.last_seen", marker.name(), marker.detail(),
                     Component.translatable("tablet.mantahcorp.status." + marker.status()), marker.x() + ", " + marker.y() + ", " + marker.z());
         } else if (wanted != null && view != null) {
@@ -491,6 +508,12 @@ public final class TabletScreen extends Screen {
         if (section == TabletSection.MAP) {
             if (button == 0 && map != null && map.area().contains(mouseX, mouseY)) {
                 wanted = null;
+                if (bringing != null) {
+                    PacketDistributor.sendToServer(new Bring(bringing, (int) Math.floor(map.worldX(mouseX)), (int) Math.floor(map.worldZ(mouseY))));
+                    bringing = null;
+                    refreshControls();
+                    return true;
+                }
                 selected.clear();
                 map.markerAt(mouseX, mouseY).ifPresent(marker -> selected.add(marker.id()));
                 refreshControls();

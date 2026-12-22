@@ -9,6 +9,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -37,11 +38,16 @@ public final class Incident {
             // Added in 0.8.0.
             Codec.BOOL.optionalFieldOf("quiet", false).forGetter(Incident::quiet),
             // Added in 0.10.0.
-            Codec.BOOL.optionalFieldOf("transfer", false).forGetter(Incident::transfer)
-    ).apply(i, (dinosaur, openedAt, plan, state, position, quiet, transfer) -> {
+            Codec.BOOL.optionalFieldOf("transfer", false).forGetter(Incident::transfer),
+            // Added in 0.10.1.
+            Codec.BOOL.optionalFieldOf("errand", false).forGetter(Incident::errand),
+            FacilityPos.CODEC.optionalFieldOf("destination").forGetter(Incident::destination)
+    ).apply(i, (dinosaur, openedAt, plan, state, position, quiet, transfer, errand, destination) -> {
         Incident incident = new Incident(dinosaur, openedAt, plan, state, position);
         incident.quiet = quiet;
         incident.transfer = transfer;
+        incident.errand = errand;
+        incident.destination = destination;
         return incident;
     }));
 
@@ -57,6 +63,9 @@ public final class Incident {
     private boolean quiet;
     /** Somebody ordered it to be moved to another area. */
     private boolean transfer;
+    /** Somebody ordered it to be brought to the destination, or, without one, to be put to sleep. */
+    private boolean errand;
+    private Optional<FacilityPos> destination = Optional.empty();
     private State state;
     private FacilityPos position;
     boolean backupRequested;
@@ -123,9 +132,32 @@ public final class Incident {
         transfer = true;
     }
 
+    public boolean errand() {
+        return errand;
+    }
+
+    public Optional<FacilityPos> destination() {
+        return destination;
+    }
+
+    /** Whether the order is to put it to sleep. */
+    public boolean sedate() {
+        return errand && destination.isEmpty();
+    }
+
+    void setErrand(Optional<FacilityPos> destination) {
+        errand = true;
+        this.destination = destination;
+    }
+
+    /** Whether it did not escape but is dealt with because somebody said so. */
+    public boolean ordered() {
+        return transfer || errand;
+    }
+
     /** Whether there is a reason for lights and sirens. */
     public boolean alarming() {
-        return !quiet && !transfer;
+        return !quiet && !ordered();
     }
 
     void setTransport(boolean wanted, boolean quiet) {

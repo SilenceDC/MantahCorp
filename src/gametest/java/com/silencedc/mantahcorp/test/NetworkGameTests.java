@@ -3,7 +3,9 @@ package com.silencedc.mantahcorp.test;
 import com.silencedc.mantahcorp.access.AccessLevel;
 import com.silencedc.mantahcorp.containment.AreaResponse;
 import com.silencedc.mantahcorp.containment.ContainmentArea;
+import com.silencedc.mantahcorp.core.FacilityPos;
 import com.silencedc.mantahcorp.facility.Areas;
+import com.silencedc.mantahcorp.facility.Errands;
 import com.silencedc.mantahcorp.facility.Facility;
 import com.silencedc.mantahcorp.facility.FacilityEvents;
 import com.silencedc.mantahcorp.infrastructure.BuilderToolItem;
@@ -14,6 +16,7 @@ import com.silencedc.mantahcorp.robot.SecurityRobot;
 import com.silencedc.mantahcorp.robot.TransporterEntity;
 import com.silencedc.mantahcorp.security.Incident;
 import com.silencedc.mantahcorp.security.UnitOrder;
+import com.silencedc.mantahcorp.tablet.TabletAction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
@@ -48,7 +51,7 @@ public final class NetworkGameTests {
         helper.startSequence()
                 .thenIdle(20)
                 .thenExecute(() -> {
-                    helper.assertTrue(!truck.isOperational() && truck.activity().equals("no_driver"), "works without a driver");
+                    helper.assertTrue(truck.isOperational(), "needs a driver");
                     brad.order(UnitOrder.FOLLOW, staff.getUUID());
                     PlayerGameTests.use(staff, truck, ItemStack.EMPTY);
                 })
@@ -135,12 +138,12 @@ public final class NetworkGameTests {
                 .thenSucceed();
     }
 
-    /** Moved to another paddock by order: the same truck comes, but nothing is an escape. */
+    /** Moved to another paddock by order: a truck comes, all by itself, and nothing is an escape. */
     @GameTest(template = "hall", batch = "transfer", timeoutTicks = 3000, skyAccess = true)
     public static void dinosaurIsTransferredWithoutAnAlarm(GameTestHelper helper) {
         long start = facility().now(); // The log is shared with all other tests.
         paddock(helper);
-        TransporterEntity truck = mannedTruck(helper, new BlockPos(8, 2, 30));
+        TransporterEntity truck = helper.spawn(ModEntities.TRANSPORTER.get(), new BlockPos(8, 2, 30));
         Mob raptor = dinosaur(helper, "velociraptor", new BlockPos(10, 2, 8));
         UUID id = assign(helper, raptor, new BlockPos(24, 0, 12), new BlockPos(39, 17, 28));
         BlockPos from = helper.absolutePos(new BlockPos(2, 0, 2));
@@ -166,6 +169,107 @@ public final class NetworkGameTests {
                     helper.assertTrue(facility().data().log().stream().anyMatch(entry -> entry.gameTime() >= start && entry.key().endsWith(".transfer_done")), "arrival not logged");
                 })
                 .thenExecute(() -> BatchCleanup.reset(helper.getLevel()))
+                .thenSucceed();
+    }
+
+    /** Four drones take an awake raptor to a place somebody chose. It is no escape, neither then nor afterwards. */
+    @GameTest(template = "hall", batch = "errand_bring", timeoutTicks = 4000, skyAccess = true)
+    public static void dronesBringADinosaurWhereItIsWanted(GameTestHelper helper) {
+        BatchCleanup.reset(helper.getLevel());
+        for (int i = 0; i < 4; i++) {
+            helper.spawn(ModEntities.DRONE.get(), new BlockPos(3 + i * 4, 2, 3));
+        }
+        Mob raptor = dinosaur(helper, "velociraptor", new BlockPos(10, 2, 14));
+        UUID id = assign(helper, raptor, new BlockPos(2, 0, 6), new BlockPos(18, 17, 22));
+        Vec3 to = helper.absoluteVec(Vec3.atBottomCenterOf(new BlockPos(31, 2, 31)));
+        helper.setDayTime(4000);
+        helper.startSequence()
+                .thenIdle(40)
+                .thenExecute(() -> helper.assertTrue(facility().errands().bring(id, new FacilityPos(helper.getLevel().dimension().location().toString(), to.x, to.y, to.z)) == Errands.Result.ORDERED, "refused"))
+                .thenWaitUntil(() -> helper.assertTrue(facility().security().incident(id).isEmpty(), "not there: " + at(helper, raptor)))
+                .thenExecute(() -> {
+                    helper.assertTrue(raptor.position().distanceTo(to) < 6, "left at " + at(helper, raptor));
+                    helper.assertTrue(facility().data().dinosaur(id).away(), "not known to be out on purpose");
+                    raptor.setNoAi(true);
+                })
+                .thenIdle(100)
+                .thenExecute(() -> {
+                    helper.assertTrue(facility().security().incident(id).isEmpty(), "counts as escaped after it was brought there");
+                    facility().transfer(id, id);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(facility().security().incident(id).filter(Incident::transfer).isPresent(), "cannot be sent home"))
+                .thenExecute(() -> BatchCleanup.reset(helper.getLevel()))
+                .thenSucceed();
+    }
+
+    /** The B.R.A.D.-X does it alone, and only because it was told to. */
+    @GameTest(template = "hall", batch = "errand_emp", timeoutTicks = 1500, skyAccess = true)
+    public static void bradXPutsADinosaurToSleepByOrder(GameTestHelper helper) {
+        sedate(helper, helper.spawn(ModEntities.BRAD_X.get(), new BlockPos(5, 2, 5)));
+    }
+
+    @GameTest(template = "hall", batch = "errand_gas", timeoutTicks = 1500, skyAccess = true)
+    public static void oneDronePutsADinosaurToSleepByOrder(GameTestHelper helper) {
+        sedate(helper, helper.spawn(ModEntities.DRONE.get(), new BlockPos(5, 2, 5)));
+    }
+
+    private static void sedate(GameTestHelper helper, SecurityRobot unit) {
+        Mob raptor = dinosaur(helper, "velociraptor", new BlockPos(30, 2, 30));
+        UUID id = raptor.getUUID();
+        facility().register(raptor, "").orElseThrow();
+        ServerPlayer guard = PlayerGameTests.player(helper, AccessLevel.SECURITY);
+        ServerPlayer staff = PlayerGameTests.player(helper, AccessLevel.STAFF);
+        PlayerGameTests.stand(helper, guard, 38, 2);
+        PlayerGameTests.stand(helper, staff, 38, 2);
+        helper.setDayTime(4000);
+        helper.startSequence()
+                .thenIdle(40)
+                .thenExecute(() -> {
+                    facility().tablets().perform(staff, TabletAction.DINOSAUR_SEDATE, id);
+                    helper.assertTrue(facility().security().incident(id).isEmpty(), "ordered without permission");
+                    facility().tablets().perform(guard, TabletAction.DINOSAUR_SEDATE, id);
+                    helper.assertTrue(facility().security().incident(id).filter(Incident::sedate).isPresent(), "not ordered");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(FacilityEvents.GATEWAY.read(raptor).asleep(), "awake, unit " + at(helper, unit) + " " + unit.activity()))
+                .thenWaitUntil(() -> helper.assertTrue(facility().security().incident(id).isEmpty() && !unit.isAlert(), "not finished"))
+                .thenExecute(() -> {
+                    helper.assertTrue(raptor.getHealth() == raptor.getMaxHealth(), "hurt it");
+                    helper.assertTrue(facility().errands().sedate(id) == Errands.Result.ALREADY_ASLEEP, "wakes it up to put it to sleep");
+                    PlayerGameTests.leave(helper, guard);
+                    PlayerGameTests.leave(helper, staff);
+                    BatchCleanup.reset(helper.getLevel());
+                })
+                .thenSucceed();
+    }
+
+    /** Asleep it is carried, to a place chosen on the map, which has no height. */
+    @GameTest(template = "hall", batch = "errand_truck", timeoutTicks = 3000, skyAccess = true)
+    public static void truckBringsASleepingDinosaurWhereItIsWanted(GameTestHelper helper) {
+        Mob raptor = dinosaur(helper, "velociraptor", new BlockPos(8, 2, 8));
+        UUID id = raptor.getUUID();
+        facility().register(raptor, "").orElseThrow();
+        FacilityEvents.GATEWAY.tranquilize(raptor, 1200);
+        ServerPlayer guard = PlayerGameTests.player(helper, AccessLevel.SECURITY);
+        PlayerGameTests.stand(helper, guard, 38, 2);
+        BlockPos to = helper.absolutePos(new BlockPos(30, 2, 30));
+        helper.startSequence()
+                .thenIdle(30)
+                .thenExecute(() -> {
+                    facility().tablets().bring(guard, id, to.getX(), to.getZ());
+                    helper.assertTrue(facility().security().incident(id).isEmpty(), "ordered without a truck");
+                    helper.spawn(ModEntities.TRANSPORTER.get(), new BlockPos(20, 2, 8));
+                })
+                .thenIdle(20)
+                .thenExecute(() -> {
+                    facility().tablets().bring(guard, id, to.getX(), to.getZ());
+                    helper.assertTrue(facility().security().incident(id).isPresent(), "not ordered");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(facility().security().incident(id).isEmpty(), "not there: " + at(helper, raptor)))
+                .thenExecute(() -> {
+                    helper.assertTrue(raptor.getVehicle() == null && raptor.position().distanceTo(Vec3.atBottomCenterOf(to)) < 12, "left at " + at(helper, raptor));
+                    PlayerGameTests.leave(helper, guard);
+                    BatchCleanup.reset(helper.getLevel());
+                })
                 .thenSucceed();
     }
 

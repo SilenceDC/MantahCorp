@@ -62,7 +62,7 @@ public final class TabletViews {
             rows = rows.subList(0, MAX_ROWS);
         }
         return new TabletView(section, access, facility.security().automaticResponse(), data.lockdown(), data.dinosaurs().size(),
-                data.units().size(), data.areas().size(), (int) facility.security().incidents().stream().filter(i -> !i.transfer()).count(), rows,
+                data.units().size(), data.areas().size(), (int) facility.security().incidents().stream().filter(i -> !i.ordered()).count(), rows,
                 section == TabletSection.MAP ? Optional.of(map(facility, dimension)) : Optional.empty());
     }
 
@@ -93,8 +93,8 @@ public final class TabletViews {
         if (!d.alive()) {
             status = "deceased";
             tone = Tone.MUTED;
-        } else if (incident != null && incident.transfer()) {
-            status = "transfer";
+        } else if (incident != null && incident.ordered()) {
+            status = incident.sedate() ? "sedating" : "transfer";
             tone = Tone.WARNING;
         } else if (incident != null && incident.quiet()) {
             status = "transport";
@@ -108,6 +108,9 @@ public final class TabletViews {
         } else if (facility.liveDinosaurs().find(d.id()).isEmpty()) {
             status = "out_of_range";
             tone = Tone.MUTED;
+        } else if (d.away()) {
+            status = "away";
+            tone = Tone.WARNING;
         } else if (facility.mindControl().isCommanded(d.id())) {
             status = "controlled";
             tone = Tone.NORMAL;
@@ -212,7 +215,6 @@ public final class TabletViews {
             case "out_of_range", "standby" -> Tone.MUTED;
             case "responding", "low_battery" -> Tone.WARNING;
             case "no_power" -> Tone.ALERT;
-            case "no_driver" -> Tone.MUTED;
             case "charging", "returning", "following", "driven", "driving", "transporting" -> Tone.NORMAL;
             default -> Tone.GOOD;
         };
@@ -222,7 +224,7 @@ public final class TabletViews {
         DinosaurRecord d = facility.data().dinosaur(i.dinosaurId());
         String name = d == null ? "?" : d.name();
         Tone tone = i.state() == Incident.State.RESPONDING ? Tone.WARNING : Tone.ALERT;
-        return new TabletRow(Optional.of(i.dinosaurId()), text(i.transfer() ? "incident.transfer" : "incident.title", name),
+        return new TabletRow(Optional.of(i.dinosaurId()), text(i.sedate() ? "incident.sedate" : i.ordered() ? "incident.transfer" : "incident.title", name),
                 text("incident.detail", i.crew().size(), i.totalRequired(), position(i.position())),
                 text("incident." + (i.state() == Incident.State.RESPONDING && i.transportWanted() ? "transport" : i.state().name().toLowerCase(Locale.ROOT))), tone);
     }
@@ -238,7 +240,7 @@ public final class TabletViews {
     }
 
     private static long loose(Facility facility, List<DinosaurRecord> residents) {
-        return residents.stream().filter(d -> facility.security().incident(d.id()).filter(i -> !i.transfer()).isPresent()).count();
+        return residents.stream().filter(d -> facility.security().incident(d.id()).filter(i -> !i.ordered()).isPresent()).count();
     }
 
     private static Tone tone(ContainmentArea area, long loose) {

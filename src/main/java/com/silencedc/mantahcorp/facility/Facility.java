@@ -46,6 +46,8 @@ import java.util.stream.Stream;
 public final class Facility {
     private static final int UNIT_SAMPLE_INTERVAL = 40;
     private static final int STRAY_REPORT_INTERVAL = 24000;
+    /** How far from the wanted place a transporter may put a dinosaur down. */
+    static final double PUT_DOWN_WITHIN = 11;
 
     private final MinecraftServer server;
     private final DinosaurGateway gateway;
@@ -61,6 +63,8 @@ public final class Facility {
     private final Domes domes;
     private final Areas areas;
     private final Tracking tracking;
+    private final DomeRoutes routes = new DomeRoutes(this);
+    private final Errands errands = new Errands(this);
     private final Displays displays;
     private final Map<UUID, Long> strayReports = new HashMap<>();
     private final TabletHub tablets = new TabletHub(this);
@@ -141,6 +145,14 @@ public final class Facility {
 
     public Tracking tracking() {
         return tracking;
+    }
+
+    public Errands errands() {
+        return errands;
+    }
+
+    public DomeRoutes routes() {
+        return routes;
     }
 
     public Displays displays() {
@@ -358,8 +370,26 @@ public final class Facility {
         }
     }
 
-    /** True if this place is inside the dinosaur's containment area. */
+    static boolean isNear(FacilityPos a, FacilityPos b, double within) {
+        return a.dimension().equals(b.dimension()) && Math.hypot(a.x() - b.x(), a.z() - b.z()) <= within && Math.abs(a.y() - b.y()) <= 5;
+    }
+
+    /** Where a dinosaur has to be brought by order, which counts for more than its area. */
+    private Optional<FacilityPos> ordered(UUID dinosaurId) {
+        return security.incident(dinosaurId).flatMap(Incident::destination);
+    }
+
+    void forgetBoundary(UUID dinosaurId) {
+        tracker.reset(dinosaurId);
+        tracker.transfer(dinosaurId, false);
+    }
+
+    /** True if this place is inside the dinosaur's containment area, or where it was ordered to be. */
     public boolean isAtHome(UUID dinosaurId, Vec3 place) {
+        FacilityPos wanted = ordered(dinosaurId).orElse(null);
+        if (wanted != null) {
+            return isNear(wanted, new FacilityPos(wanted.dimension(), place.x, place.y, place.z), PUT_DOWN_WITHIN - 0.5);
+        }
         DinosaurRecord record = data.dinosaur(dinosaurId);
         ContainmentArea area = record == null ? null : record.areaId().map(data::area).orElse(null);
         return area != null && areas.contains(area, new FacilityPos(area.dimension(), place.x, place.y, place.z));
@@ -373,10 +403,15 @@ public final class Facility {
     }
 
     /**
-     * A place to stand in the middle of a dinosaur's containment area, or empty if it has none or that
+     * Where a dinosaur was ordered to be, or a place in the middle of its containment area. Empty if it has none or that
      * chunk is not loaded.
      */
     public Optional<Vec3> homeOf(UUID dinosaurId) {
+        FacilityPos wanted = ordered(dinosaurId).orElse(null);
+        if (wanted != null) {
+            return liveDinosaurs.find(dinosaurId).filter(d -> d.level().dimension().location().toString().equals(wanted.dimension())
+                    && d.level().isLoaded(BlockPos.containing(wanted.x(), wanted.y(), wanted.z()))).map(d -> new Vec3(wanted.x(), wanted.y(), wanted.z()));
+        }
         ContainmentArea area = Optional.ofNullable(data.dinosaur(dinosaurId))
                 .flatMap(DinosaurRecord::areaId).map(data::area).orElse(null);
         Entity dinosaur = liveDinosaurs.find(dinosaurId).orElse(null);
@@ -512,7 +547,13 @@ public final class Facility {
         @Override
         public void incidentOpened(Incident incident) {
             data.setIncidents(security.incidents());
-            if (incident.transfer()) {
+            if (incident.errand()) {
+                if (incident.sedate()) {
+                    log(Severity.INFO, "sedate_started", dinosaurName(incident));
+                } else {
+                    log(Severity.INFO, "bring_started", dinosaurName(incident));
+                }
+            } else if (incident.transfer()) {
                 log(Severity.INFO, "transfer_started", dinosaurName(incident));
             } else if (incident.quiet()) {
                 log(Severity.WARNING, "found_asleep", dinosaurName(incident));
