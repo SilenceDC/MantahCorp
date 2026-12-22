@@ -13,6 +13,7 @@ import com.silencedc.mantahcorp.containment.ContainmentArea;
 import com.silencedc.mantahcorp.dinosaur.DinosaurRecord;
 import com.silencedc.mantahcorp.facility.Facility;
 import com.silencedc.mantahcorp.facility.FacilityEvents;
+import com.silencedc.mantahcorp.infrastructure.BuilderToolItem;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.EntityArgument;
@@ -69,6 +70,11 @@ public final class MantahCommand {
                         .then(literal("implant").then(argument("dinosaur", EntityArgument.entity()).executes(MantahCommand::implant)))
                         .then(literal("remove").then(argument("dinosaur", EntityArgument.entity()).executes(MantahCommand::removeChip)))
                         .then(literal("emergency").executes(MantahCommand::emergency)))
+                .then(literal("connect").then(argument("from", BlockPosArgument.blockPos())
+                        .then(argument("to", BlockPosArgument.blockPos()).executes(MantahCommand::connect))))
+                .then(literal("lockdown")
+                        .then(literal("start").executes(c -> setLockdown(c, true)))
+                        .then(literal("end").executes(c -> setLockdown(c, false))))
                 .then(literal("response")
                         .then(literal("automatic").executes(c -> setResponse(c, true)))
                         .then(literal("manual").executes(c -> setResponse(c, false))))
@@ -130,6 +136,25 @@ public final class MantahCommand {
         int stopped = FacilityEvents.facility().mindControl().emergencyStop(context.getSource().getTextName());
         reply(context, "emergency", stopped);
         return stopped;
+    }
+
+    /** Does what the builder's tool does with two marked blocks. */
+    private static int connect(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        String result = BuilderToolItem.connect(FacilityEvents.facility(), context.getSource().getLevel(),
+                BlockPosArgument.getLoadedBlockPos(context, "from"), BlockPosArgument.getLoadedBlockPos(context, "to"));
+        Component message = Component.translatable("message.mantahcorp.builder." + result);
+        if (!result.startsWith("connected")) {
+            context.getSource().sendFailure(message);
+            return 0;
+        }
+        context.getSource().sendSuccess(() -> message, true);
+        return 1;
+    }
+
+    private static int setLockdown(CommandContext<CommandSourceStack> context, boolean lockdown) {
+        FacilityEvents.facility().setLockdown(lockdown, context.getSource().getTextName());
+        reply(context, lockdown ? "lockdown_on" : "lockdown_off");
+        return 1;
     }
 
     private static int assign(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {

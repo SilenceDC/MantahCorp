@@ -1,0 +1,8 @@
+{
+  "parent": "block/cube_bottom_top",
+  "textures": {
+    "top": "mantahcorp:block/facility_dark",
+    "side": "mantahcorp:block/facility_dark",
+    "bottom": "mantahcorp:block/ceiling_light"
+  }
+}

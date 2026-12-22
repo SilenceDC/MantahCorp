@@ -1,0 +1,26 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "mantahcorp:item/keycard_none"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "mantahcorp:level": 0.1
+      },
+      "model": "mantahcorp:item/keycard_staff"
+    },
+    {
+      "predicate": {
+        "mantahcorp:level": 0.2
+      },
+      "model": "mantahcorp:item/keycard_security"
+    },
+    {
+      "predicate": {
+        "mantahcorp:level": 0.3
+      },
+      "model": "mantahcorp:item/keycard_admin"
+    }
+  ]
+}

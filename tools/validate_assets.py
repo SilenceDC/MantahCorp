@@ -62,7 +62,7 @@ for text in sources.values():
 for text in sources.values():
     for name in re.findall(r'TYPES\.register\("(\w+)"', text):
         check(f"entity.mantahcorp.{name}" in lang, f"entity {name}: missing name")
-        if name == "emp_pulse":
+        if name in ("emp_pulse", "elevator_car"):
             continue  # Drawn by code.
         check((ASSETS / f"textures/entity/{name}.png").is_file(), f"entity {name}: missing texture")
         geometry = documents.get(ASSETS / f"geo/entity/{name}.geo.json")
@@ -103,7 +103,7 @@ prefixes = ("tablet.mantahcorp.", "command.mantahcorp.", "log.mantahcorp.", "ite
 for path, text in sources.items():
     for key in re.findall(r'translatable\("([\w.]+)"\s*[,)]', text):
         check(key in lang or not key.startswith(prefixes), f"{path.name}: missing translation {key}")
-    if path.name in ("Facility.java", "MindControl.java"):
+    if path.name in ("Facility.java", "MindControl.java", "Doors.java", "Elevators.java"):
         for key in re.findall(r'[^\w]log\(Severity\.\w+,\s*"(\w+)"\s*,', text):
             check(f"log.mantahcorp.{key}" in lang, f"{path.name}: missing translation log.mantahcorp.{key}")
 

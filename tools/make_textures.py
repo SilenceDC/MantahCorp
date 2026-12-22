@@ -154,9 +154,204 @@ def drone():
         cloud.save(OUT / f"particle/gas_{frame}.png")
 
 
+def grain(w, h, color, noise=5, seed=1):
+    state, art = random.Random(seed), Image.new("RGB", (w, h))
+    for y in range(h):
+        for x in range(w):
+            shift = state.gauss(0, noise)
+            art.putpixel((x, y), tuple(max(0, min(255, round(c + shift))) for c in color))
+    return art
+
+
+def bevel(d, box, light, dark):
+    x0, y0, x1, y1 = box
+    d.line([(x0, y1), (x0, y0), (x1, y0)], fill=light)
+    d.line([(x1, y0), (x1, y1), (x0, y1)], fill=dark)
+
+
+def padlock(d, x, y, size, color, closed):
+    w, line = size, max(2, size // 6)
+    lift = 0 if closed else size // 4
+    d.arc((x + w * .18, y - lift, x + w * .82, y + w * .7 - lift), 180, 360, fill=color, width=line)
+    d.line([(x + w * .18 + line / 2, y + w * .33 - lift), (x + w * .18 + line / 2, y + w * .55)], fill=color, width=line)
+    if closed:
+        d.line([(x + w * .82 - line / 2, y + w * .33), (x + w * .82 - line / 2, y + w * .55)], fill=color, width=line)
+    d.rounded_rectangle((x, y + w * .5, x + w, y + w * 1.15), radius=2, fill=color)
+
+
+def infrastructure():
+    """Doors, elevators and building blocks. Doors tile once per block, 64 pixels wide."""
+    white, grey, dark, amber = (206, 211, 214), (118, 126, 133), (44, 48, 54), (226, 172, 44)
+    entity, block, item = OUT / "entity", OUT / "block", OUT / "item"
+
+    plate = grain(64, 64, white, 3, 1)
+    d = ImageDraw.Draw(plate)
+    d.line([(0, 31), (63, 31)], fill=(176, 182, 186))
+    d.line([(0, 32), (63, 32)], fill=(222, 226, 228))
+    for x, y in ((8, 8), (56, 8), (8, 40), (56, 40)):
+        d.ellipse((x - 2, y - 2, x + 2, y + 2), fill=(160, 166, 171), outline=(134, 141, 147))
+    plate.convert("RGBA").save(entity / "door_plate.png")
+    recess = grain(64, 64, dark, 3, 2)
+    d = ImageDraw.Draw(recess)
+    for y in range(0, 64, 8):
+        d.line([(0, y), (63, y)], fill=(30, 33, 38))
+        d.line([(0, y + 1), (63, y + 1)], fill=(62, 67, 74))
+    recess.convert("RGBA").save(entity / "door_dark.png")
+    grain(64, 64, (104, 111, 119), 6, 3).convert("RGBA").save(entity / "door_steel.png")
+    stripes = Image.new("RGB", (64, 64))
+    for y in range(64):
+        for x in range(64):
+            stripes.putpixel((x, y), amber if (x + y) // 8 % 2 else (34, 35, 38))
+    stripes.convert("RGBA").save(entity / "door_stripes.png")
+    Image.new("RGBA", (16, 16), "#ffffff").save(entity / "door_lamp.png")
+
+    def save(image, name):
+        image.convert("RGBA").save(block / f"{name}.png")
+
+    wall = grain(32, 32, white, 2, 4)
+    bevel(ImageDraw.Draw(wall), (0, 0, 31, 31), (224, 228, 230), (170, 176, 181))
+    save(wall, "wall_panel")
+    band = wall.copy()
+    d = ImageDraw.Draw(band)
+    d.rectangle((0, 9, 31, 22), fill=(138, 147, 153))
+    d.line([(0, 9), (31, 9)], fill=(108, 116, 122))
+    d.line([(0, 22), (31, 22)], fill=(164, 172, 178))
+    save(band, "banded_wall_panel")
+    vent = wall.copy()
+    d = ImageDraw.Draw(vent)
+    d.rectangle((4, 4, 27, 27), fill=(92, 99, 106), outline=(66, 71, 77))
+    for y in range(7, 26, 4):
+        d.line([(6, y), (25, y)], fill=(40, 43, 48), width=2)
+        d.line([(6, y + 2), (25, y + 2)], fill=(134, 142, 149))
+    save(vent, "wall_vent")
+    floor = grain(32, 32, (112, 122, 132), 3, 5)
+    bevel(ImageDraw.Draw(floor), (0, 0, 31, 31), (124, 134, 144), (96, 105, 114))
+    save(floor, "facility_floor")
+    hazard = floor.copy()
+    for y in range(32):
+        for x in range(32):
+            if min(x, y, 31 - x, 31 - y) in (2, 3, 4, 5):
+                hazard.putpixel((x, y), amber if (x + y) // 4 % 2 else (38, 40, 44))
+    save(hazard, "hazard_floor")
+    lamp = grain(32, 32, (72, 78, 86), 2, 6)
+    d = ImageDraw.Draw(lamp)
+    for x0 in (2, 17):
+        for y0 in (2, 12, 22):
+            d.rectangle((x0, y0, x0 + 12, y0 + 7), fill=(250, 253, 255), outline=(206, 222, 232))
+    save(lamp, "ceiling_light")
+    shell = grain(32, 32, (70, 76, 84), 3, 7)
+    bevel(ImageDraw.Draw(shell), (0, 0, 31, 31), (92, 99, 108), (50, 54, 60))
+    save(shell, "facility_dark")
+
+    deck = grain(32, 32, (92, 100, 108), 3, 8)
+    d = ImageDraw.Draw(deck)
+    for y in range(2, 32, 8):
+        for x in range(2, 32, 8):
+            turn = (x // 8 + y // 8) % 2
+            d.line([(x, y + 4 * turn), (x + 4, y + 4 - 4 * turn)], fill=(134, 143, 151), width=2)
+    bevel(d, (0, 0, 31, 31), (124, 132, 140), (62, 68, 74))
+    save(deck, "elevator_platform")
+    side = shell.copy()
+    ImageDraw.Draw(side).rectangle((0, 3, 31, 8), fill=amber)
+    for x in range(0, 32, 8):
+        ImageDraw.Draw(side).polygon([(x, 3), (x + 4, 3), (x + 1, 8), (x - 3, 8)], fill=(34, 35, 38))
+    save(side, "elevator_platform_side")
+    marker = floor.copy()
+    d = ImageDraw.Draw(marker)
+    d.rounded_rectangle((3, 3, 28, 28), radius=4, outline=(79, 227, 255), width=2)
+    d.polygon([(16, 7), (22, 14), (10, 14)], fill=(150, 240, 255))
+    d.polygon([(16, 25), (22, 18), (10, 18)], fill=(150, 240, 255))
+    save(marker, "floor_marker")
+
+    front = plate.resize((32, 32), Image.BOX)
+    d = ImageDraw.Draw(front)
+    d.rectangle((4, 4, 27, 27), fill=(60, 65, 72))
+    d.line([(4, 4), (27, 27)], fill=white, width=5)
+    d.line([(27, 4), (4, 27)], fill=white, width=5)
+    d.ellipse((10, 10, 21, 21), fill=grey, outline=(66, 71, 77))
+    save(front, "door_block")
+    gate = plate.resize((32, 32), Image.BOX)
+    d = ImageDraw.Draw(gate)
+    for x in (2, 13, 24):
+        d.rectangle((x, 0, x + 5, 31), fill=(156, 163, 168))
+        d.line([(x, 0), (x, 31)], fill=(224, 228, 230))
+    for y in range(26, 32):
+        for x in range(32):
+            gate.putpixel((x, y), amber if (x + y) // 4 % 2 else (34, 35, 38))
+    save(gate, "gate_block")
+
+    for name, back, line, sign in (("blank", "#10151d", "#1c2531", None), ("shut", "#1a4fb0", "#2f6fd6", "#dff3ff"), ("locked", "#8e1f28", "#b5323c", "#ffe3e0"),
+                                   ("open", "#1f9a3c", "#36bd57", "#f2fff4"), ("elevator", "#1a4fb0", "#2f6fd6", "#dff3ff")):
+        screen = Image.new("RGB", (42, 62), back)
+        d = ImageDraw.Draw(screen)
+        for x in range(6, 42, 7):
+            d.line([(x, 0), (x, 61)], fill=line)
+        for y in range(6, 62, 7):
+            d.line([(0, y), (41, y)], fill=line)
+        d.polygon([(4, 1), (37, 1), (40, 4), (40, 57), (37, 60), (4, 60), (1, 57), (1, 4)], outline=sign or "#33404f")
+        if name == "elevator":
+            d.polygon([(21, 11), (32, 26), (10, 26)], fill=sign)
+            d.polygon([(21, 51), (32, 36), (10, 36)], fill=sign)
+        elif sign:
+            padlock(d, 11, 18, 20, sign, name != "open")
+        square = Image.new("RGB", (64, 64))
+        square.paste(screen.resize((64, 64), Image.LANCZOS))
+        save(square, f"screen_{name}")
+
+    for lit in (False, True):
+        ending = "_lit" if lit else ""
+        lens = grain(16, 16, (255, 70, 52) if lit else (120, 34, 32), 6, 9)
+        bevel(ImageDraw.Draw(lens), (0, 0, 15, 15), (255, 170, 150) if lit else (160, 62, 58), (190, 34, 26) if lit else (82, 22, 22))
+        if lit:
+            strip = Image.new("RGB", (16, 32))
+            strip.paste(lens, (0, 0))
+            strip.paste(lens.point(lambda v: v * .45), (0, 16))
+            strip.convert("RGBA").save(block / "alarm_lamp_lit.png")
+            (block / "alarm_lamp_lit.png.mcmeta").write_text('{"animation": {"frametime": 8, "interpolate": true}}\n')
+        else:
+            save(lens, "alarm_lamp")
+        button = grain(32, 32, (238, 62, 46) if lit else (190, 40, 36), 4, 10)
+        d = ImageDraw.Draw(button)
+        bevel(d, (0, 0, 31, 31), (255, 130, 110), (120, 20, 20))
+        d.rectangle((14, 6, 17, 18), fill="#ffffff")
+        d.rectangle((14, 22, 17, 25), fill="#ffffff")
+        save(button, "button" + ending)
+    surround = Image.new("RGB", (32, 40), amber)
+    for y in range(40):
+        for x in range(32):
+            if min(x, y, 31 - x, 39 - y) < 5 and (x + y) // 4 % 2:
+                surround.putpixel((x, y), (34, 35, 38))
+    save(surround.resize((32, 32), Image.NEAREST), "button_plate")
+
+    for name, stripe, dots in (("none", "#8d99a3", 0), ("staff", "#3fb3e6", 1), ("security", "#ffb020", 2), ("admin", "#ff5a50", 3)):
+        card = Image.new("RGBA", (32, 32))
+        d = ImageDraw.Draw(card)
+        d.rounded_rectangle((6, 2, 25, 29), radius=2, fill="#15191f")
+        d.rounded_rectangle((7, 3, 24, 28), radius=1, fill="#e7ebee")
+        d.rectangle((7, 6, 24, 11), fill=stripe)
+        d.rectangle((13, 4, 18, 4), fill="#15191f")
+        d.rectangle((9, 14, 14, 20), fill="#b9c2c9")
+        d.rectangle((17, 14, 22, 15), fill="#8d99a3")
+        d.rectangle((17, 17, 21, 18), fill="#8d99a3")
+        for i in range(dots):
+            d.rectangle((9 + i * 5, 23, 12 + i * 5, 25), fill=stripe)
+        card.save(item / f"keycard_{name}.png")
+    tool = Image.new("RGBA", (32, 32))
+    d = ImageDraw.Draw(tool)
+    d.line([(5, 27), (18, 14)], fill="#15191f", width=8)
+    d.line([(5, 27), (18, 14)], fill="#d99a26", width=5)
+    d.line([(8, 24), (12, 20)], fill="#15191f", width=5)
+    d.polygon([(15, 9), (23, 17), (20, 20), (12, 12)], fill="#5d6a75", outline="#15191f")
+    d.line([(20, 12), (28, 4)], fill="#15191f", width=4)
+    d.line([(20, 12), (28, 4)], fill="#a9b5be", width=2)
+    d.ellipse((25, 1, 31, 7), fill="#ffb020", outline="#15191f")
+    tool.save(item / "builder_tool.png")
+
+
 if __name__ == "__main__":
     command_tablet()
     patrol_planner()
     emp()
     control()
     drone()
+    infrastructure()

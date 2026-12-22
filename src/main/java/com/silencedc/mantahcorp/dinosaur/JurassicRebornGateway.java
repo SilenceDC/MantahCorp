@@ -55,6 +55,11 @@ public final class JurassicRebornGateway implements DinosaurGateway {
     }
 
     @Override
+    public boolean isDriven(Entity entity) {
+        return DrivenGoal.isDriven((DinosaurEntity) entity);
+    }
+
+    @Override
     public boolean control(Entity entity, ControlCommand command) {
         DinosaurEntity dinosaur = (DinosaurEntity) entity;
         if (dinosaur.isCarcass()) {

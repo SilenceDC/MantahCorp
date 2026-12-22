@@ -7,6 +7,9 @@ import com.silencedc.mantahcorp.core.FacilityPos;
 import com.silencedc.mantahcorp.dinosaur.DinosaurRecord;
 import com.silencedc.mantahcorp.facility.Facility;
 import com.silencedc.mantahcorp.facility.FacilityData;
+import com.silencedc.mantahcorp.infrastructure.DoorMode;
+import com.silencedc.mantahcorp.infrastructure.DoorRecord;
+import com.silencedc.mantahcorp.infrastructure.ElevatorRecord;
 import com.silencedc.mantahcorp.log.LogEntry;
 import com.silencedc.mantahcorp.security.Incident;
 import com.silencedc.mantahcorp.security.SecurityUnit;
@@ -32,6 +35,7 @@ final class TabletViews {
             case DINOSAURS -> data.dinosaurs().stream().map(d -> dinosaur(facility, d)).toList();
             case CONTROL -> data.chips().stream().map(c -> chip(facility, c)).toList();
             case UNITS -> data.units().stream().map(u -> unit(facility, u)).toList();
+            case INFRASTRUCTURE -> infrastructure(facility);
             case ALERTS -> facility.security().incidents().stream().map(i -> incident(facility, i)).toList();
             case PADDOCKS -> data.areas().stream().map(a -> area(facility, a)).toList();
             case ACTIVITY -> log(facility, MAX_ROWS);
@@ -39,7 +43,7 @@ final class TabletViews {
         if (rows.size() > MAX_ROWS) {
             rows = rows.subList(0, MAX_ROWS);
         }
-        return new TabletView(section, access, facility.security().automaticResponse(), data.dinosaurs().size(),
+        return new TabletView(section, access, facility.security().automaticResponse(), data.lockdown(), data.dinosaurs().size(),
                 data.units().size(), data.areas().size(), facility.security().incidents().size(), rows);
     }
 
@@ -96,6 +100,31 @@ final class TabletViews {
                 d == null ? Component.empty() : text("control.detail", d.speciesName(), position(d.lastPosition()),
                         Math.round(d.health()), Math.round(d.maxHealth())),
                 text("status." + status), tone);
+    }
+
+    private static List<TabletRow> infrastructure(Facility facility) {
+        List<TabletRow> rows = new ArrayList<>();
+        for (DoorRecord door : facility.data().doors()) {
+            boolean open = facility.doors().isOpen(door.id());
+            String status = door.mode() == DoorMode.LOCKED ? "door_locked" : open ? "door_open" : "door_closed";
+            Tone tone = door.mode() == DoorMode.LOCKED ? Tone.ALERT : open ? Tone.WARNING : Tone.GOOD;
+            Component access = access(door.access());
+            Component details = text("door.detail", access, door.width(), door.area().sizeY(), position(door.area().center()));
+            String partner = door.airlock().map(facility.data()::door).map(DoorRecord::name).orElse(null);
+            rows.add(new TabletRow(Optional.of(door.id()), Component.literal(door.name()),
+                    partner == null ? details : text("door.airlock", details, partner), text("status." + status), tone));
+        }
+        for (ElevatorRecord elevator : facility.data().elevators()) {
+            boolean moving = elevator.moving().isPresent();
+            rows.add(new TabletRow(Optional.of(elevator.id()), Component.literal(elevator.name()),
+                    text("elevator.detail", access(elevator.access()), facility.elevators().floors(elevator).size(), position(elevator.car().center())),
+                    text(moving ? "status.elevator_moving" : "status.elevator_waiting"), moving ? Tone.WARNING : Tone.GOOD));
+        }
+        return rows;
+    }
+
+    private static Component access(AccessLevel level) {
+        return text("pass." + level.name().toLowerCase(Locale.ROOT));
     }
 
     private static TabletRow unit(Facility facility, UnitRecord u) {

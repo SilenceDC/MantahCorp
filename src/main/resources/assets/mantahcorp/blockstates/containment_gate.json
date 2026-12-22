@@ -1,0 +1,11 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "mantahcorp:block/containment_gate"
+    },
+    "axis=z": {
+      "model": "mantahcorp:block/containment_gate",
+      "y": 90
+    }
+  }
+}

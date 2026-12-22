@@ -7,6 +7,10 @@ import com.silencedc.mantahcorp.access.PersonnelRecord;
 import com.silencedc.mantahcorp.containment.ContainmentArea;
 import com.silencedc.mantahcorp.control.ChipRecord;
 import com.silencedc.mantahcorp.dinosaur.DinosaurRecord;
+import com.silencedc.mantahcorp.infrastructure.DeviceRecord;
+import com.silencedc.mantahcorp.infrastructure.DoorRecord;
+import com.silencedc.mantahcorp.infrastructure.ElevatorRecord;
+import com.silencedc.mantahcorp.infrastructure.InfrastructureRecord;
 import com.silencedc.mantahcorp.log.LogEntry;
 import com.silencedc.mantahcorp.security.Incident;
 import com.silencedc.mantahcorp.security.UnitRecord;
@@ -44,7 +48,7 @@ public final class FacilityData extends SavedData {
     private record State(int format, int lastDinosaurNumber, int lastUnitNumber, boolean automaticResponse,
                          List<DinosaurRecord> dinosaurs, List<UnitRecord> units, List<ContainmentArea> areas,
                          List<Incident> incidents, List<PersonnelRecord> personnel, List<LogEntry> log,
-                         List<StationRecord> stations, List<ChipRecord> chips) {
+                         List<StationRecord> stations, List<ChipRecord> chips, InfrastructureRecord infrastructure) {
         static final Codec<State> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.INT.fieldOf("format").forGetter(State::format),
                 Codec.INT.fieldOf("last_dinosaur_number").forGetter(State::lastDinosaurNumber),
@@ -59,7 +63,9 @@ public final class FacilityData extends SavedData {
                 // Added in 0.3.0; older facilities simply have none.
                 StationRecord.CODEC.listOf().optionalFieldOf("stations", List.of()).forGetter(State::stations),
                 // Added in 0.5.0.
-                ChipRecord.CODEC.listOf().optionalFieldOf("chips", List.of()).forGetter(State::chips)
+                ChipRecord.CODEC.listOf().optionalFieldOf("chips", List.of()).forGetter(State::chips),
+                // Added in 0.7.0.
+                InfrastructureRecord.CODEC.optionalFieldOf("infrastructure", InfrastructureRecord.EMPTY).forGetter(State::infrastructure)
         ).apply(i, State::new));
     }
 
@@ -67,6 +73,9 @@ public final class FacilityData extends SavedData {
     private final Map<UUID, UnitRecord> units = new LinkedHashMap<>();
     private final Map<UUID, ContainmentArea> areas = new LinkedHashMap<>();
     private final Map<UUID, ChipRecord> chips = new LinkedHashMap<>();
+    private final Map<UUID, DoorRecord> doors = new LinkedHashMap<>();
+    private final Map<UUID, ElevatorRecord> elevators = new LinkedHashMap<>();
+    private final List<DeviceRecord> devices = new ArrayList<>();
     private final Map<UUID, PersonnelRecord> personnel = new LinkedHashMap<>();
     private final List<StationRecord> stations = new ArrayList<>();
     private final Deque<LogEntry> log = new ArrayDeque<>();
@@ -75,6 +84,7 @@ public final class FacilityData extends SavedData {
     private int lastDinosaurNumber;
     private int lastUnitNumber;
     private boolean automaticResponse = true;
+    private boolean lockdown;
     private CompoundTag unreadable;
 
     public static FacilityData get(MinecraftServer server) {
@@ -109,6 +119,10 @@ public final class FacilityData extends SavedData {
         state.personnel().forEach(p -> personnel.put(p.playerId(), p));
         stations.addAll(state.stations());
         state.chips().forEach(c -> chips.put(c.dinosaurId(), c));
+        lockdown = state.infrastructure().lockdown();
+        state.infrastructure().doors().forEach(d -> doors.put(d.id(), d));
+        state.infrastructure().elevators().forEach(e -> elevators.put(e.id(), e));
+        devices.addAll(state.infrastructure().devices());
         log.addAll(state.log());
         incidents = state.incidents();
     }
@@ -117,7 +131,8 @@ public final class FacilityData extends SavedData {
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         State state = new State(FORMAT, lastDinosaurNumber, lastUnitNumber, automaticResponse,
                 List.copyOf(dinosaurs.values()), List.copyOf(units.values()), List.copyOf(areas.values()),
-                incidents, List.copyOf(personnel.values()), List.copyOf(log), List.copyOf(stations), List.copyOf(chips.values()));
+                incidents, List.copyOf(personnel.values()), List.copyOf(log), List.copyOf(stations), List.copyOf(chips.values()),
+                new InfrastructureRecord(lockdown, List.copyOf(doors.values()), List.copyOf(elevators.values()), List.copyOf(devices)));
         Tag encoded = State.CODEC.encodeStart(NbtOps.INSTANCE, state).getOrThrow();
         tag.put(STATE_KEY, encoded);
         if (unreadable != null) {
@@ -201,6 +216,57 @@ public final class FacilityData extends SavedData {
     void removeChip(UUID dinosaurId) {
         chips.remove(dinosaurId);
         changed(Topic.CONTROL);
+    }
+
+    public Collection<DoorRecord> doors() {
+        return doors.values();
+    }
+
+    public DoorRecord door(UUID id) {
+        return doors.get(id);
+    }
+
+    void put(DoorRecord door) {
+        doors.put(door.id(), door);
+        changed(Topic.INFRASTRUCTURE);
+    }
+
+    void removeDoor(UUID id) {
+        doors.remove(id);
+        changed(Topic.INFRASTRUCTURE);
+    }
+
+    public Collection<ElevatorRecord> elevators() {
+        return elevators.values();
+    }
+
+    public ElevatorRecord elevator(UUID id) {
+        return elevators.get(id);
+    }
+
+    void put(ElevatorRecord elevator) {
+        elevators.put(elevator.id(), elevator);
+        changed(Topic.INFRASTRUCTURE);
+    }
+
+    void removeElevator(UUID id) {
+        elevators.remove(id);
+        changed(Topic.INFRASTRUCTURE);
+    }
+
+    /** Changed only by {@link Devices}. */
+    List<DeviceRecord> devices() {
+        return devices;
+    }
+
+    public boolean lockdown() {
+        return lockdown;
+    }
+
+    void setLockdown(boolean lockdown) {
+        this.lockdown = lockdown;
+        changed(Topic.INFRASTRUCTURE);
+        changed(Topic.SETTINGS);
     }
 
     public Collection<ContainmentArea> areas() {

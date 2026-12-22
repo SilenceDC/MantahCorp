@@ -4,6 +4,7 @@ import com.silencedc.mantahcorp.access.AccessLevel;
 import com.silencedc.mantahcorp.core.FacilityPos;
 import com.silencedc.mantahcorp.facility.Facility;
 import com.silencedc.mantahcorp.facility.Topic;
+import com.silencedc.mantahcorp.infrastructure.DoorMode;
 import com.silencedc.mantahcorp.network.TabletPayloads;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -96,8 +97,22 @@ public final class TabletHub {
                     home -> facility.mindControl().move(target, new FacilityPos(
                             facility.data().dinosaur(target).lastPosition().dimension(), home.x, home.y, home.z)),
                     () -> player.sendSystemMessage(Component.translatable("message.mantahcorp.control.no_home")));
+            case DOOR_OPEN -> facility.doors().door(target).ifPresent(door -> facility.doors().setMode(target,
+                    door.mode() == DoorMode.OPEN ? DoorMode.AUTOMATIC : DoorMode.OPEN));
+            case DOOR_LOCK -> facility.doors().door(target).ifPresent(door -> facility.doors().setMode(target,
+                    door.mode() == DoorMode.LOCKED ? DoorMode.AUTOMATIC : DoorMode.LOCKED));
+            case DOOR_ACCESS -> {
+                facility.doors().door(target).ifPresent(door -> facility.doors().setAccess(target, next(door.access())));
+                facility.elevators().elevator(target).ifPresent(e -> facility.elevators().setAccess(target, next(e.access())));
+            }
+            case LOCKDOWN -> facility.requestLockdown(player, !facility.data().lockdown());
             default -> facility.order(target, action.order(), player.getUUID());
         }
+    }
+
+    private static AccessLevel next(AccessLevel level) {
+        AccessLevel[] all = AccessLevel.values();
+        return all[(level.ordinal() + 1) % all.length];
     }
 
     private void send(ServerPlayer player, Session session, long now) {

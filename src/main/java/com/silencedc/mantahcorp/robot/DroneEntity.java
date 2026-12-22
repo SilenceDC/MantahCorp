@@ -102,7 +102,7 @@ public class DroneEntity extends SecurityRobot {
     }
 
     @Override
-    Travel newTravel() {
+    Travel wayOfMoving() {
         return new FlightTravel(this);
     }
 

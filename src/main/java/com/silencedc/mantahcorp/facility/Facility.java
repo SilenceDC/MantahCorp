@@ -1,6 +1,7 @@
 package com.silencedc.mantahcorp.facility;
 
 import com.silencedc.mantahcorp.access.AccessLevel;
+import com.silencedc.mantahcorp.access.KeycardItem;
 import com.silencedc.mantahcorp.access.PersonnelRecord;
 import com.silencedc.mantahcorp.containment.ContainmentArea;
 import com.silencedc.mantahcorp.core.FacilityPos;
@@ -19,11 +20,14 @@ import com.silencedc.mantahcorp.security.UnitOrder;
 import com.silencedc.mantahcorp.security.UnitRecord;
 import com.silencedc.mantahcorp.tablet.TabletHub;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.List;
@@ -50,6 +54,9 @@ public final class Facility {
     private final DinosaurTracker tracker = new DinosaurTracker(this);
     private final Stations stations;
     private final MindControl mindControl;
+    private final Devices devices;
+    private final Elevators elevators;
+    private final Doors doors;
     private final Map<UUID, Long> strayReports = new HashMap<>();
     private final TabletHub tablets = new TabletHub(this);
 
@@ -60,6 +67,9 @@ public final class Facility {
         this.data = FacilityData.get(server);
         this.stations = new Stations(data);
         this.mindControl = new MindControl(this);
+        this.devices = new Devices(this);
+        this.elevators = new Elevators(this);
+        this.doors = new Doors(this);
         this.security = new SecurityNetwork(new Recorder(), data.automaticResponse(), data.incidents());
     }
 
@@ -68,6 +78,9 @@ public final class Facility {
         tracker.tick(now);
         security.tick(now);
         mindControl.tick(now);
+        elevators.tick(now);
+        doors.tick(now);
+        devices.tick(now);
         if (now % UNIT_SAMPLE_INTERVAL == 0) {
             sampleUnits();
         }
@@ -102,12 +115,35 @@ public final class Facility {
         return mindControl;
     }
 
+    public Doors doors() {
+        return doors;
+    }
+
+    public Elevators elevators() {
+        return elevators;
+    }
+
+    public Devices devices() {
+        return devices;
+    }
+
     public Stations stations() {
         return stations;
     }
 
     public TabletHub tablets() {
         return tablets;
+    }
+
+    /** The loaded dimension with this name, or null. */
+    @Nullable
+    ServerLevel levelOf(String dimension) {
+        for (ServerLevel level : server.getAllLevels()) {
+            if (level.dimension().location().toString().equals(dimension)) {
+                return level;
+            }
+        }
+        return null;
     }
 
     // --- Dinosaurs ---
@@ -355,6 +391,34 @@ public final class Facility {
         }
         PersonnelRecord record = data.person(player.getUUID());
         return record == null ? AccessLevel.NONE : record.level();
+    }
+
+    /** What a player may pass: their own access, or that of the best keycard they carry. */
+    public AccessLevel clearanceOf(ServerPlayer player) {
+        AccessLevel own = accessOf(player);
+        AccessLevel card = KeycardItem.carried(player);
+        return own.allows(card) ? own : card;
+    }
+
+    /** Anyone on the staff may start a lockdown. Ending one takes security access. */
+    public void requestLockdown(ServerPlayer player, boolean lockdown) {
+        if (accessOf(player).allows(lockdown ? AccessLevel.STAFF : AccessLevel.SECURITY)) {
+            setLockdown(lockdown, player.getGameProfile().getName());
+        } else {
+            player.displayClientMessage(Component.translatable("message.mantahcorp.door.denied", ""), true);
+        }
+    }
+
+    /** During a lockdown doors and elevators only serve security staff and robots. */
+    public void setLockdown(boolean lockdown, String by) {
+        if (data.lockdown() != lockdown) {
+            data.setLockdown(lockdown);
+            if (lockdown) {
+                log(Severity.ALERT, "lockdown_on", by);
+            } else {
+                log(Severity.INFO, "lockdown_off", by);
+            }
+        }
     }
 
     public void setAccess(UUID playerId, String name, AccessLevel level) {

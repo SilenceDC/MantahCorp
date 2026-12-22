@@ -1,0 +1,84 @@
+{
+  "variants": {
+    "facing=north,screen=blank": {
+      "model": "mantahcorp:block/control_panel_blank",
+      "y": 0
+    },
+    "facing=north,screen=shut": {
+      "model": "mantahcorp:block/control_panel_shut",
+      "y": 0
+    },
+    "facing=north,screen=locked": {
+      "model": "mantahcorp:block/control_panel_locked",
+      "y": 0
+    },
+    "facing=north,screen=open": {
+      "model": "mantahcorp:block/control_panel_open",
+      "y": 0
+    },
+    "facing=north,screen=elevator": {
+      "model": "mantahcorp:block/control_panel_elevator",
+      "y": 0
+    },
+    "facing=east,screen=blank": {
+      "model": "mantahcorp:block/control_panel_blank",
+      "y": 90
+    },
+    "facing=east,screen=shut": {
+      "model": "mantahcorp:block/control_panel_shut",
+      "y": 90
+    },
+    "facing=east,screen=locked": {
+      "model": "mantahcorp:block/control_panel_locked",
+      "y": 90
+    },
+    "facing=east,screen=open": {
+      "model": "mantahcorp:block/control_panel_open",
+      "y": 90
+    },
+    "facing=east,screen=elevator": {
+      "model": "mantahcorp:block/control_panel_elevator",
+      "y": 90
+    },
+    "facing=south,screen=blank": {
+      "model": "mantahcorp:block/control_panel_blank",
+      "y": 180
+    },
+    "facing=south,screen=shut": {
+      "model": "mantahcorp:block/control_panel_shut",
+      "y": 180
+    },
+    "facing=south,screen=locked": {
+      "model": "mantahcorp:block/control_panel_locked",
+      "y": 180
+    },
+    "facing=south,screen=open": {
+      "model": "mantahcorp:block/control_panel_open",
+      "y": 180
+    },
+    "facing=south,screen=elevator": {
+      "model": "mantahcorp:block/control_panel_elevator",
+      "y": 180
+    },
+    "facing=west,screen=blank": {
+      "model": "mantahcorp:block/control_panel_blank",
+      "y": 270
+    },
+    "facing=west,screen=shut": {
+      "model": "mantahcorp:block/control_panel_shut",
+      "y": 270
+    },
+    "facing=west,screen=locked": {
+      "model": "mantahcorp:block/control_panel_locked",
+      "y": 270
+    },
+    "facing=west,screen=open": {
+      "model": "mantahcorp:block/control_panel_open",
+      "y": 270
+    },
+    "facing=west,screen=elevator": {
+      "model": "mantahcorp:block/control_panel_elevator",
+      "y": 270
+    }
+  }
+}

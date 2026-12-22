@@ -39,6 +39,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -108,6 +109,8 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
 
     protected SecurityRobot(EntityType<? extends SecurityRobot> type, Level level) {
         super(type, level);
+        // What closed facility doors claim to be. They open when a robot comes.
+        setPathfindingMalus(PathType.UNPASSABLE_RAIL, 0);
     }
 
     /**
@@ -124,8 +127,17 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
     }
 
     /** Called while the robot is still being constructed. */
-    Travel newTravel() {
+    final Travel newTravel() {
+        return new ElevatorTravel(this, wayOfMoving());
+    }
+
+    Travel wayOfMoving() {
         return new GroundTravel(this);
+    }
+
+    /** True while it is on its way somewhere. Doors open for it then, but not while it stands beside them. */
+    public boolean isTravelling() {
+        return !getNavigation().isDone() || getDeltaMovement().horizontalDistanceSqr() > 0.0025;
     }
 
     /** Where it goes to be at a place that is given as a spot on the ground. */
