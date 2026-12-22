@@ -16,7 +16,7 @@ out vec4 fragColor;
 bool doorway(vec4 entrance) {
     float along = dot(spot.xz, entrance.xy);
     float across = dot(spot.xz, vec2(-entrance.y, entrance.x));
-    return entrance.z > 0.0 && along > 0.0 && abs(across) < entrance.z && spot.y > -1.6 && spot.y < entrance.w;
+    return entrance.z > 0.0 && along > 0.0 && abs(across) < entrance.z + 0.85 && spot.y > -1.6 && spot.y < entrance.w + 0.75;
 }
 
 void main() {

@@ -142,7 +142,7 @@ public final class DomeSky {
         for (int i = 0; i < 2; i++) {
             if (i < tunnels.size()) {
                 DomeShape.Entrance e = tunnels.get(i);
-                shader.safeGetUniform("Entrance" + i).set((float) e.direction().getStepX(), (float) e.direction().getStepZ(), e.half() + 1.4F, e.height() + 0.9F);
+                shader.safeGetUniform("Entrance" + i).set((float) e.direction().getStepX(), (float) e.direction().getStepZ(), e.half() + 0.65F, e.height() + 0.25F);
             } else {
                 shader.safeGetUniform("Entrance" + i).set(0F, 0F, 0F, 0F);
             }

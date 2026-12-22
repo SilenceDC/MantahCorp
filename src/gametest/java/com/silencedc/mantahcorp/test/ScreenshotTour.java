@@ -820,6 +820,11 @@ public final class ScreenshotTour {
             });
         }
         add("photograph the found door", () -> true, () -> photograph("door_found"));
+        add("walk to the large door", () -> true, () -> {
+            stand(-3, 0.2, 16, -25, 0);
+            wait = 60;
+        });
+        add("photograph the large door", () -> true, () -> photograph("door_large"));
         add("switch the bars on", () -> true, () -> {
             stand(-3, 0.2, 13, 178, -8);
             onServer(player -> FacilityEvents.facility().domes().all().forEach(dome -> FacilityEvents.facility().domes().setSupports(dome.id(), true)));
