@@ -198,6 +198,15 @@ public final class Facility {
         return record;
     }
 
+    public boolean renameUnit(UUID unitId, String name) {
+        UnitRecord record = data.unit(unitId);
+        if (record == null || name.isBlank()) {
+            return false;
+        }
+        data.put(record.named(name));
+        return true;
+    }
+
     /** Called when a unit leaves the world. {@code destroyed} is false when its chunk just unloads. */
     public void disconnect(SecurityUnit unit, boolean destroyed) {
         security.disconnect(unit);

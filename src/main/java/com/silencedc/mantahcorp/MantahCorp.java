@@ -1,6 +1,7 @@
 package com.silencedc.mantahcorp;
 
 import com.mojang.logging.LogUtils;
+import com.silencedc.mantahcorp.registry.ModEntities;
 import com.silencedc.mantahcorp.registry.ModItems;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
@@ -13,6 +14,7 @@ public final class MantahCorp {
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public MantahCorp(IEventBus modBus) {
+        ModEntities.register(modBus);
         ModItems.register(modBus);
     }
 

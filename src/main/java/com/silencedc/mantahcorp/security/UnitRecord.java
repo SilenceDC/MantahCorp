@@ -18,6 +18,10 @@ public record UnitRecord(UUID id, UnitType type, int number, String name, float 
             FacilityPos.CODEC.fieldOf("last_position").forGetter(UnitRecord::lastPosition)
     ).apply(i, UnitRecord::new));
 
+    public UnitRecord named(String name) {
+        return new UnitRecord(id, type, number, name, battery, lastPosition);
+    }
+
     public UnitRecord observed(float battery, FacilityPos position) {
         return new UnitRecord(id, type, number, name, battery, position);
     }

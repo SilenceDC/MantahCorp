@@ -8,6 +8,7 @@ import com.silencedc.mantahcorp.facility.Facility;
 import com.silencedc.mantahcorp.facility.FacilityData;
 import com.silencedc.mantahcorp.log.LogEntry;
 import com.silencedc.mantahcorp.security.Incident;
+import com.silencedc.mantahcorp.security.SecurityUnit;
 import com.silencedc.mantahcorp.security.UnitRecord;
 import com.silencedc.mantahcorp.tablet.TabletRow.Tone;
 import net.minecraft.network.chat.Component;
@@ -78,10 +79,22 @@ final class TabletViews {
     }
 
     private static TabletRow unit(Facility facility, UnitRecord u) {
-        boolean online = facility.security().units().stream().anyMatch(unit -> unit.unitId().equals(u.id()));
-        Optional<Incident> task = facility.security().assignmentOf(u.id());
-        String status = task.isPresent() ? "responding" : online ? "available" : "out_of_range";
-        Tone tone = task.isPresent() ? Tone.WARNING : online ? Tone.GOOD : Tone.MUTED;
+        Optional<SecurityUnit> live = facility.security().units().stream().filter(unit -> unit.unitId().equals(u.id())).findFirst();
+        String status;
+        Tone tone;
+        if (facility.security().assignmentOf(u.id()).isPresent()) {
+            status = "responding";
+            tone = Tone.WARNING;
+        } else if (live.isEmpty()) {
+            status = "out_of_range";
+            tone = Tone.MUTED;
+        } else if (live.get().isOperational()) {
+            status = "available";
+            tone = Tone.GOOD;
+        } else {
+            status = "standby";
+            tone = Tone.NORMAL;
+        }
         return new TabletRow(Optional.of(u.id()), Component.literal(u.name()),
                 text("unit.detail", Math.round(u.battery() * 100), position(u.lastPosition())),
                 text("status." + status), tone);
