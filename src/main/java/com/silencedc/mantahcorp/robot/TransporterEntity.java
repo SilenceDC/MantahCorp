@@ -53,6 +53,9 @@ public class TransporterEntity extends SecurityRobot {
 
     /** How close a dinosaur has to be, measured from its edge. */
     static final double WINCH_REACH = 4;
+    /** Dinosaurs jump onto walls and fall asleep there. */
+    private static final double WINCH_UP = 8;
+    private static final double WINCH_DOWN = 3;
     private static final int WINCH_TICKS = 50;
     private static final int TREATMENT_INTERVAL = 20;
     private static final int KEEP_ASLEEP = 100;
@@ -165,7 +168,9 @@ public class TransporterEntity extends SecurityRobot {
     }
 
     boolean isInReach(Entity dinosaur) {
-        return distanceTo(dinosaur) <= WINCH_REACH + dinosaur.getBbWidth() / 2 && Math.abs(getY() - dinosaur.getY()) < 3;
+        double above = dinosaur.getY() - getY();
+        return position().subtract(dinosaur.position()).horizontalDistance() <= WINCH_REACH + dinosaur.getBbWidth() / 2
+                && above > -WINCH_DOWN && above < WINCH_UP;
     }
 
     /** Puts the load down on free ground beside the truck. False if there is none that is allowed. */

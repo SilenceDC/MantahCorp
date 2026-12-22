@@ -127,7 +127,8 @@ public final class BatchCleanup {
         reset(level);
     }
 
-    private static void reset(ServerLevel level) {
+    /** Also at the start of tests that are repeated, because their batch ends only after the last try. */
+    static void reset(ServerLevel level) {
         Facility facility = FacilityEvents.facility();
         List.copyOf(facility.data().dinosaurs()).forEach(dinosaur -> facility.unregister(dinosaur.id()));
         List.copyOf(facility.data().areas()).forEach(area -> facility.removeArea(area.id()));

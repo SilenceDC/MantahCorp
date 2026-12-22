@@ -71,6 +71,7 @@ public final class NetworkGameTests {
     public static void personLoadsAndUnloadsAndThePatientHeals(GameTestHelper helper) {
         TransporterEntity truck = helper.spawn(ModEntities.TRANSPORTER.get(), new BlockPos(20, 2, 20));
         Mob trike = dinosaur(helper, "triceratops", new BlockPos(25, 2, 20));
+        trike.setNoAi(true);
         ServerPlayer staff = PlayerGameTests.player(helper, AccessLevel.STAFF);
         staff.setShiftKeyDown(true);
         float[] hurt = new float[1];
@@ -110,8 +111,9 @@ public final class NetworkGameTests {
     }
 
     /** Found asleep: only the truck is needed, and nobody raises the alarm. */
-    @GameTest(template = "hall", batch = "truck_fetch", timeoutTicks = 3000, skyAccess = true)
+    @GameTest(template = "hall", batch = "truck_fetch", timeoutTicks = 3000, skyAccess = true, attempts = 4, requiredSuccesses = 4)
     public static void sleepingDinosaurIsFetchedThroughAGate(GameTestHelper helper) {
+        BatchCleanup.reset(helper.getLevel());
         paddock(helper);
         TransporterEntity truck = mannedTruck(helper, new BlockPos(8, 2, 30));
         BradEntity other = helper.spawn(ModEntities.BRAD.get(), new BlockPos(4, 2, 4));
@@ -133,8 +135,9 @@ public final class NetworkGameTests {
     }
 
     /** All kinds of units at once. The raptor walks with its own AI, and the paddock has a gate. */
-    @GameTest(template = "hall", batch = "everyone", timeoutTicks = 4000, skyAccess = true)
+    @GameTest(template = "hall", batch = "everyone", timeoutTicks = 4000, skyAccess = true, attempts = 6, requiredSuccesses = 6)
     public static void everyoneWorksTogetherOnOneEscape(GameTestHelper helper) {
+        BatchCleanup.reset(helper.getLevel());
         paddock(helper);
         List<SecurityRobot> units = crew(helper);
         TransporterEntity truck = mannedTruck(helper, new BlockPos(6, 2, 34));
@@ -161,8 +164,9 @@ public final class NetworkGameTests {
     }
 
     /** Home is a floor below. It cannot walk there, so it is put to sleep and rides the truck down the elevator. */
-    @GameTest(template = "hall", batch = "underground", timeoutTicks = 6000, skyAccess = true)
+    @GameTest(template = "hall", batch = "underground", timeoutTicks = 6000, skyAccess = true, attempts = 4, requiredSuccesses = 4)
     public static void escapedDinosaurIsTakenUnderground(GameTestHelper helper) {
+        BatchCleanup.reset(helper.getLevel());
         int upper = 9;
         fill(helper, new BlockPos(0, upper, 0), new BlockPos(22, upper, 39), Blocks.STONE);
         // The car stands upstairs, nine blocks long, and opens to the hall below on its far side.
