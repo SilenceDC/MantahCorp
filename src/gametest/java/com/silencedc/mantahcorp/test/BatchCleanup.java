@@ -127,6 +127,11 @@ public final class BatchCleanup {
         reset(level);
     }
 
+    @AfterBatch(batch = "open_edge")
+    public static void afterOpenEdge(ServerLevel level) {
+        reset(level);
+    }
+
     @AfterBatch(batch = "large_elevator")
     public static void afterLargeElevator(ServerLevel level) {
         reset(level);

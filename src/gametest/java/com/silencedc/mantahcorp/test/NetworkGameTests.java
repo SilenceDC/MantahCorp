@@ -208,17 +208,27 @@ public final class NetworkGameTests {
     /** It jumped down to the floor of its home, but outside. The units are still upstairs. */
     @GameTest(template = "hall", batch = "jumped_down", timeoutTicks = 6000, skyAccess = true)
     public static void dinosaurThatJumpedDownIsBroughtHome(GameTestHelper helper) {
+        bringHomeFrom(helper, new BlockPos(26, 2, 30));
+    }
+
+    /** No railing: it may jump down at any moment, also while units deal with it. */
+    @GameTest(template = "hall", batch = "open_edge", timeoutTicks = 6000, skyAccess = true)
+    public static void dinosaurAtAnOpenEdgeIsBroughtHome(GameTestHelper helper) {
+        bringHomeFrom(helper, new BlockPos(9, 10, 16));
+    }
+
+    private static void bringHomeFrom(GameTestHelper helper, BlockPos start) {
         int upper = twoFloors(helper);
         TransporterEntity truck = mannedTruck(helper, new BlockPos(6, upper + 1, 32));
         List<SecurityRobot> drones = new ArrayList<>();
         for (int i = 0; i < 4; i++) {
             drones.add(helper.spawn(ModEntities.DRONE.get(), new BlockPos(3 + i * 4, upper + 1, 3)));
         }
-        Mob raptor = dinosaur(helper, "velociraptor", new BlockPos(26, 2, 30));
+        Mob raptor = dinosaur(helper, "velociraptor", start);
         UUID id = assign(helper, raptor, new BlockPos(0, 0, 0), new BlockPos(18, 7, 39));
         StringBuilder way = new StringBuilder();
         helper.onEachTick(() -> {
-            if (raptor.tickCount % 400 == 0) {
+            if (raptor.tickCount % 200 == 0) {
                 way.append(' ').append(at(helper, raptor)).append(FacilityEvents.GATEWAY.read(raptor).asleep() ? "z" : "");
             }
         });
