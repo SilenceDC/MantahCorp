@@ -102,11 +102,11 @@ public final class Domes {
         return Plan.STARTED;
     }
 
-    public Plan build(ServerLevel level, BlockPos center, String name, DomeShape shape, Direction facing, DomeEntrances entrances, boolean dig) {
+    public Plan build(ServerLevel level, BlockPos center, String name, DomeShape shape, Direction facing, DomeEntrances entrances, boolean dig, boolean supports) {
         Plan plan = check(level, center, name, shape, entrances, dig);
         if (plan == Plan.STARTED) {
             Direction front = facing.getAxis().isHorizontal() ? facing : Direction.SOUTH;
-            data.put(new DomeRecord(UUID.randomUUID(), name.trim(), level.dimension().location().toString(), center.immutable(), shape, front, entrances, dig,
+            data.put(new DomeRecord(UUID.randomUUID(), name.trim(), level.dimension().location().toString(), center.immutable(), shape, front, entrances, dig, supports,
                     Stage.BUILDING, 0, true, Climate.of(ClimatePreset.TROPICAL), Optional.empty(), List.of()));
             facility.log(Severity.INFO, "dome_started", name.trim());
             tellClients();
@@ -167,6 +167,8 @@ public final class Domes {
             builders.remove(dome.id());
             if (dome.stage() == Stage.BUILDING) {
                 finish(level, dome);
+            } else if (dome.stage() == Stage.REFITTING) {
+                data.put(dome.at(Stage.READY, 0));
             } else {
                 data.removeDome(dome.id());
                 facility.log(Severity.INFO, "dome_removed", dome.name());
@@ -227,6 +229,17 @@ public final class Domes {
         if (dome.climate().preset() != climate.preset() || dome.climate().weather() != climate.weather()) {
             facility.log(Severity.INFO, "dome_climate", dome.name(), climate.preset().name().toLowerCase(), climate.weather().name().toLowerCase(), by);
         }
+        tellClients();
+        return true;
+    }
+
+    /** Puts metal bars into the glass, or takes them out again. False while other work goes on. */
+    public boolean setSupports(UUID id, boolean supports) {
+        DomeRecord dome = data.dome(id);
+        if (dome == null || dome.supports() == supports || dome.stage() != Stage.READY) {
+            return false;
+        }
+        data.put(dome.withSupports(supports).at(Stage.REFITTING, 0));
         tellClients();
         return true;
     }

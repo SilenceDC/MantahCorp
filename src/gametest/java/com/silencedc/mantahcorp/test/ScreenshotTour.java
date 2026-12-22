@@ -804,13 +804,31 @@ public final class ScreenshotTour {
             wait = 40;
         });
         add("photograph the airlock", () -> true, () -> photograph("dome_airlock"));
+        // The small door is at the back, 21 blocks north of the middle.
         add("go in", () -> true, () -> {
             stand(-3, 0.2, 13, 178, -8);
-            wait = 14;
-        });
-        add("photograph the panels", () -> true, () -> {
-            photograph("dome_panels_start");
             wait = 60;
+        });
+        for (double z : new double[]{-12, -16}) {
+            add("walk to the hidden door", () -> true, () -> {
+                stand(0, 0.2, z, 180, 0);
+                wait = z < -14 ? 11 : 60;
+            });
+            add("photograph the hidden door", () -> true, () -> {
+                photograph(z < -14 ? "door_opening" : "door_hidden");
+                wait = 40;
+            });
+        }
+        add("photograph the found door", () -> true, () -> photograph("door_found"));
+        add("switch the bars on", () -> true, () -> {
+            stand(-3, 0.2, 13, 178, -8);
+            onServer(player -> FacilityEvents.facility().domes().all().forEach(dome -> FacilityEvents.facility().domes().setSupports(dome.id(), true)));
+            wait = 120;
+        });
+        add("photograph the bars", () -> true, () -> {
+            photograph("dome_bars");
+            onServer(player -> FacilityEvents.facility().domes().all().forEach(dome -> FacilityEvents.facility().domes().setSupports(dome.id(), false)));
+            wait = 120;
         });
         climate("tropical", climate -> climate.with(ClimatePreset.TROPICAL).withClock(false, 4000), 190);
         climate("storm_front", climate -> climate.with(DomeWeather.THUNDERSTORM), 85);
@@ -874,7 +892,7 @@ public final class ScreenshotTour {
                 ServerLevel level = player.serverLevel();
                 BlockPos.betweenClosed(studio.offset(-18, 0, -18), studio.offset(18, 16, 26)).forEach(pos -> level.setBlock(pos, Blocks.STONE.defaultBlockState(), 2));
                 Facility facility = FacilityEvents.facility();
-                facility.domes().build(level, studio, "Deep", new DomeShape(12, 9), Direction.SOUTH, DomeEntrances.PEOPLE, true);
+                facility.domes().build(level, studio, "Deep", new DomeShape(12, 9), Direction.SOUTH, DomeEntrances.PEOPLE, true, false);
             });
             stand(0, 30, 0, 0, 40);
             wait = 60;

@@ -81,6 +81,9 @@ Version 0.9.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (
 | Trees in the way of a dome are removed whole; anything people built stays | In-game test |
 | Underground domes dig their own room and hold back water and sand | In-game test in solid stone; light and sky inspected in game |
 | Airlocks of a dome, up to a transporter bringing a sleeping dinosaur in | In-game test with a velociraptor |
+| Support bars of a dome, put in and taken out at any time; off unless asked for | In-game test |
+| Hidden doors: the airlock cannot be told from the landscape until one comes near or it opens, then its panels fold away | Inspected in game |
+| Hexagons show only while the climate changes and around a hidden door | Inspected in game |
 | Taking a dome down again | In-game test, dedicated server test |
 | A dome is also a containment area with the same name | In-game test |
 | Artificial sky with sun, moon, stars, clouds, and a landscape for each climate; panels light up and change one by one | Inspected in game in every climate |

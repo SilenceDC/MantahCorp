@@ -132,11 +132,11 @@ final class TabletViews {
 
     private static TabletRow dome(Facility facility, DomeRecord d) {
         Climate c = d.climate();
-        boolean ready = d.stage() == DomeRecord.Stage.READY;
+        boolean ready = d.stands();
         Component status = switch (d.stage()) {
             case BUILDING -> text("dome.building", facility.domes().progress(d));
             case REMOVING -> text("dome.removing", facility.domes().progress(d));
-            case READY -> d.sky() ? text("dome.weather_" + c.sky().name().toLowerCase(Locale.ROOT)) : text("dome.sky_off");
+            case READY, REFITTING -> d.sky() ? text("dome.weather_" + c.sky().name().toLowerCase(Locale.ROOT)) : text("dome.sky_off");
         };
         boolean rough = c.sky() == DomeWeather.THUNDERSTORM || c.sky() == DomeWeather.BLIZZARD || c.sky() == DomeWeather.SANDSTORM;
         return new TabletRow(Optional.of(d.id()), Component.literal(d.name()),

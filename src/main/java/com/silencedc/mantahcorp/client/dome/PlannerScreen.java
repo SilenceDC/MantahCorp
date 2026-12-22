@@ -21,7 +21,7 @@ import java.util.Locale;
 public final class PlannerScreen extends Screen {
     private static final int WIDTH = 150;
     private static final int ROW = 20;
-    private static final int ROWS = 8;
+    private static final int ROWS = 9;
     private static final int HEADER = 24;
 
     /** Remembered between uses, like the outline, so one can close it to have a look around. */
@@ -29,6 +29,7 @@ public final class PlannerScreen extends Screen {
     private static int domeHeight = 16;
     private static DomeEntrances entrances = DomeEntrances.BOTH;
     private static boolean dig;
+    private static boolean supports;
 
     private final BlockPos center;
     private Direction facing;
@@ -82,14 +83,20 @@ public final class PlannerScreen extends Screen {
         });
         ground.selected = dig;
         addRenderableWidget(ground);
-        build = addRenderableWidget(new TabletButton(row(6), ClimateScreen.text("build"), () -> {
-            PacketDistributor.sendToServer(new BuildDome(center, name, radius, domeHeight, facing, entrances, dig));
+        TabletButton bars = new TabletButton(row(6), ClimateScreen.text(supports ? "supports_on" : "supports_off"), () -> {
+            supports = !supports;
+            rebuildWidgets();
+        });
+        bars.selected = supports;
+        addRenderableWidget(bars);
+        build = addRenderableWidget(new TabletButton(row(7), ClimateScreen.text("build"), () -> {
+            PacketDistributor.sendToServer(new BuildDome(center, name, radius, domeHeight, facing, entrances, dig, supports));
             DomePreview.clear();
             onClose();
         }));
         build.selected = true;
         int half = (WIDTH - 23) / 2;
-        Rect last = row(7);
+        Rect last = row(8);
         addRenderableWidget(new TabletButton(new Rect(last.x(), last.y(), half, last.height()), ClimateScreen.text("look"), this::onClose));
         addRenderableWidget(new TabletButton(new Rect(last.right() - half, last.y(), half, last.height()), ClimateScreen.text("cancel"), () -> {
             DomePreview.clear();

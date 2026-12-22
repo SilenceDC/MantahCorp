@@ -2,12 +2,19 @@ package com.silencedc.mantahcorp.client.dome;
 
 import com.silencedc.mantahcorp.dome.Climate;
 import com.silencedc.mantahcorp.dome.DomeRecord;
+import com.silencedc.mantahcorp.dome.DomeShape;
+import com.silencedc.mantahcorp.infrastructure.DoorBlock;
+import com.silencedc.mantahcorp.infrastructure.DoorPhase;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
+
+import java.util.Arrays;
+import java.util.List;
 
 /** One dome as this client shows it, with everything that moves gradually. */
 final class DomeView {
@@ -19,6 +26,9 @@ final class DomeView {
     private static final int STORM_WINDOW = 50;
     private static final float STRIKE_CHANCE = 0.3F;
     private static final int FLASH = 9;
+    /** Blocks from a hidden door at which it gives itself away. */
+    private static final double DOOR_NOTICED = 6;
+    private static final float REVEAL_TIME = 22;
 
     private DomeRecord dome;
     private Climate before;
@@ -29,6 +39,9 @@ final class DomeView {
     /** Time of day, from 0 to 1. */
     private float clock = -1;
     private float oldClock;
+    /** How far the panels in front of each hidden door have opened. */
+    private final float[] revealed = {1, 1};
+    private final float[] wasRevealed = {1, 1};
     private long strikeWindow;
     private long strikeAt = Long.MIN_VALUE / 2;
     private int strikes;
@@ -55,20 +68,23 @@ final class DomeView {
     }
 
     boolean isOn() {
-        return dome.sky() && dome.stage() == DomeRecord.Stage.READY;
+        return dome.sky() && dome.stands();
     }
 
-    /** Panels go dark at once when nobody looks, and light up again one by one for the next visitor. */
-    void leave() {
+    /** The sky has been there all along, and the door one came through is still open to see. */
+    void enter() {
+        power = isOn() ? 1 : 0;
+        oldPower = power;
         clock = -1;
         change = 1;
         oldChange = 1;
-        power = 0;
-        oldPower = 0;
+        Arrays.fill(revealed, 1);
+        Arrays.fill(wasRevealed, 1);
     }
 
     /** Returns true if a bolt strikes this very tick. */
-    boolean tick(ClientLevel level) {
+    boolean tick(ClientLevel level, Vec3 camera) {
+        revealDoors(level, camera);
         oldPower = power;
         oldChange = change;
         power = Mth.clamp(power + (isOn() ? 1 : -1) / POWER_TIME, 0, 1);
@@ -83,6 +99,24 @@ final class DomeView {
         way -= Math.round(way); // The shorter way around the clock.
         clock += Math.abs(way) < 0.002F ? way : way * CLOCK_SPEED;
         return thunder(level.getGameTime());
+    }
+
+    private void revealDoors(ClientLevel level, Vec3 camera) {
+        List<DomeShape.Entrance> tunnels = dome.tunnels();
+        for (int i = 0; i < tunnels.size(); i++) {
+            DomeShape.Entrance tunnel = tunnels.get(i);
+            BlockPos door = dome.center().offset(tunnel.at(tunnel.from(), 0, 0));
+            double near = door.getBottomCenter().subtract(camera).horizontalDistance() - tunnel.half();
+            BlockState state = level.getBlockState(door);
+            // Also while it opens for somebody else, or a truck would drive out of nothing.
+            boolean moving = state.hasProperty(DoorBlock.PHASE) && state.getValue(DoorBlock.PHASE) == DoorPhase.OPEN;
+            wasRevealed[i] = revealed[i];
+            revealed[i] = Mth.clamp(revealed[i] + (near < DOOR_NOTICED || moving ? 1 : -1) / REVEAL_TIME, 0, 1);
+        }
+    }
+
+    float revealed(int tunnel, float partialTick) {
+        return Mth.lerp(partialTick, wasRevealed[tunnel], revealed[tunnel]);
     }
 
     private boolean thunder(long now) {

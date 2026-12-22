@@ -65,12 +65,12 @@ public final class DomePayloads {
             return;
         }
         String name = p.name.length() > 32 ? p.name.substring(0, 32) : p.name;
-        Domes.Plan plan = facility.domes().build(player.serverLevel(), p.center, name, new DomeShape(p.radius, p.height), p.facing, p.entrances, p.dig);
+        Domes.Plan plan = facility.domes().build(player.serverLevel(), p.center, name, new DomeShape(p.radius, p.height), p.facing, p.entrances, p.dig, p.supports);
         tell(player, plan.name().toLowerCase(Locale.ROOT));
     }
 
     private static void change(Facility facility, ServerPlayer player, ChangeDome p) {
-        AccessLevel needed = p.change == Change.REMOVE ? AccessLevel.ADMIN : AccessLevel.STAFF;
+        AccessLevel needed = p.change == Change.SKY_ON || p.change == Change.SKY_OFF ? AccessLevel.STAFF : AccessLevel.ADMIN;
         if (!facility.accessOf(player).allows(needed)) {
             tell(player, "denied");
             return;
@@ -78,6 +78,8 @@ public final class DomePayloads {
         switch (p.change) {
             case SKY_ON -> facility.domes().setSky(p.dome, true);
             case SKY_OFF -> facility.domes().setSky(p.dome, false);
+            case SUPPORTS_ON -> facility.domes().setSupports(p.dome, true);
+            case SUPPORTS_OFF -> facility.domes().setSupports(p.dome, false);
             case REMOVE -> facility.domes().remove(p.dome);
         }
     }
@@ -138,7 +140,7 @@ public final class DomePayloads {
         }
     }
 
-    public record BuildDome(BlockPos center, String name, int radius, int height, Direction facing, DomeEntrances entrances, boolean dig) implements CustomPacketPayload {
+    public record BuildDome(BlockPos center, String name, int radius, int height, Direction facing, DomeEntrances entrances, boolean dig, boolean supports) implements CustomPacketPayload {
         public static final Type<BuildDome> TYPE = DomePayloads.type("build_dome");
         static final StreamCodec<RegistryFriendlyByteBuf, BuildDome> STREAM_CODEC = StreamCodec.of(
                 (buf, p) -> {
@@ -149,9 +151,10 @@ public final class DomePayloads {
                     buf.writeEnum(p.facing);
                     buf.writeEnum(p.entrances);
                     buf.writeBoolean(p.dig);
+                    buf.writeBoolean(p.supports);
                 },
                 buf -> new BuildDome(buf.readBlockPos(), buf.readUtf(64), buf.readVarInt(), buf.readVarInt(),
-                        buf.readEnum(Direction.class), buf.readEnum(DomeEntrances.class), buf.readBoolean()));
+                        buf.readEnum(Direction.class), buf.readEnum(DomeEntrances.class), buf.readBoolean(), buf.readBoolean()));
 
         @Override
         public Type<BuildDome> type() {
@@ -175,7 +178,7 @@ public final class DomePayloads {
         }
     }
 
-    public enum Change { SKY_ON, SKY_OFF, REMOVE }
+    public enum Change { SKY_ON, SKY_OFF, SUPPORTS_ON, SUPPORTS_OFF, REMOVE }
 
     public record ChangeDome(UUID dome, Change change) implements CustomPacketPayload {
         public static final Type<ChangeDome> TYPE = DomePayloads.type("change_dome");

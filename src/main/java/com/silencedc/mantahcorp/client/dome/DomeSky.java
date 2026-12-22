@@ -32,6 +32,8 @@ import java.util.List;
 public final class DomeSky {
     /** How far behind the glass the panels are. Closer than {@link DomeShape#GAP}, the room dug for them. */
     private static final float BEHIND = 2;
+    /** How far the panels stand off a tunnel. */
+    private static final float COVER = 0.12F;
     private static final int AROUND = 96;
     private static final int UPWARD = 24;
     private static final float[] CLOUD_LAYERS = {0.60F, 0.63F, 0.66F, 0.69F};
@@ -48,6 +50,8 @@ public final class DomeSky {
     private static VertexBuffer shell;
     @Nullable
     private static VertexBuffer disc;
+    @Nullable
+    private static VertexBuffer cover;
 
     public static void registerShaders(RegisterShadersEvent event) throws IOException {
         event.registerShader(new ShaderInstance(event.getResourceProvider(), MantahCorp.id("dome_sky"), DefaultVertexFormat.POSITION), loaded -> skyShader = loaded);
@@ -80,8 +84,41 @@ public final class DomeSky {
         RenderSystem.depthMask(true);
         RenderSystem.disableBlend();
         RenderSystem.disableCull();
-        draw(shell, shader, dome, camera, 0, size, event);
+        shader.safeGetUniform("Cover").set(-1F);
+        shader.safeGetUniform("Offset").set(0F, 0F, 0F);
+        shader.safeGetUniform("Revealed").set(view.revealed(0, partialTick), view.revealed(1, partialTick));
+        draw(shell, shader, dome, camera, new Vector3f(), size, event);
+        hideDoors(view, shader, camera, event, partialTick);
         RenderSystem.enableCull();
+    }
+
+    /**
+     * The part of a tunnel that stands in the dome is covered with the same panels. They show what one
+     * would see without it, so it cannot be told from the landscape until they open.
+     */
+    private static void hideDoors(DomeView view, ShaderInstance shader, Vec3 camera, RenderLevelStageEvent event, float partialTick) {
+        DomeRecord dome = view.dome();
+        List<DomeShape.Entrance> tunnels = dome.tunnels();
+        for (int i = 0; i < tunnels.size(); i++) {
+            float revealed = view.revealed(i, partialTick);
+            if (revealed >= 1 || cover == null) {
+                continue;
+            }
+            DomeShape.Entrance e = tunnels.get(i);
+            float near = e.from() - 0.5F - COVER;
+            float far = dome.shape().radius() + 0.5F + BEHIND;
+            float across = e.half() + 1.5F + COVER;
+            boolean alongX = e.direction().getStepX() != 0;
+            int sign = e.direction().getStepX() + e.direction().getStepZ();
+            float middle = sign * (near + far) / 2;
+            float half = (far - near) / 2;
+            Vector3f size = new Vector3f(alongX ? half : across, e.height() + 1 + COVER, alongX ? across : half);
+            Vector3f offset = new Vector3f(alongX ? middle : 0, 0, alongX ? 0 : middle);
+            shader.safeGetUniform("Cover").set((float) i);
+            set(shader, "Offset", offset);
+            shader.safeGetUniform("Extent").set(size.x, size.y, size.z);
+            draw(cover, shader, dome, camera, offset, size, event);
+        }
     }
 
     /** The reflections on the glass, for somebody outside. */
@@ -107,7 +144,8 @@ public final class DomeSky {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableCull();
-        draw(shell, shader, dome, camera, 0, size, event);
+        shader.safeGetUniform("Offset").set(0F, 0F, 0F);
+        draw(shell, shader, dome, camera, new Vector3f(), size, event);
         RenderSystem.enableCull();
         RenderSystem.disableBlend();
         RenderSystem.depthMask(true);
@@ -117,6 +155,7 @@ public final class DomeSky {
         if (shell == null) {
             shell = buildShell();
             disc = buildDisc();
+            cover = buildCover();
         }
     }
 
@@ -158,7 +197,7 @@ public final class DomeSky {
             Vector3f size = new Vector3f(reach, 1, reach);
             set(shader, "Size", size);
             shader.safeGetUniform("Layer").set(layer / (CLOUD_LAYERS.length - 1F));
-            draw(disc, shader, dome, camera, y, size, event);
+            draw(disc, shader, dome, camera, new Vector3f(0, y, 0), size, event);
         }
         RenderSystem.enableCull();
         RenderSystem.defaultBlendFunc();
@@ -197,9 +236,9 @@ public final class DomeSky {
         shader.safeGetUniform(name).set(value.x, value.y, value.z);
     }
 
-    private static void draw(VertexBuffer mesh, ShaderInstance shader, DomeRecord dome, Vec3 camera, float up, Vector3f size, RenderLevelStageEvent event) {
+    private static void draw(VertexBuffer mesh, ShaderInstance shader, DomeRecord dome, Vec3 camera, Vector3f offset, Vector3f size, RenderLevelStageEvent event) {
         Matrix4f place = new Matrix4f(event.getModelViewMatrix())
-                .translate((float) (dome.center().getX() + 0.5 - camera.x), (float) (dome.center().getY() + up - camera.y), (float) (dome.center().getZ() + 0.5 - camera.z))
+                .translate((float) (dome.center().getX() + 0.5 + offset.x - camera.x), (float) (dome.center().getY() + offset.y - camera.y), (float) (dome.center().getZ() + 0.5 + offset.z - camera.z))
                 .scale(size.x, size.y, size.z);
         RenderSystem.setShaderColor(1, 1, 1, 1);
         mesh.bind();
@@ -240,6 +279,26 @@ public final class DomeSky {
             builder.addVertex(0, 0, 0);
             builder.addVertex((float) Math.cos(a), 0, (float) Math.sin(a));
             builder.addVertex((float) Math.cos(b), 0, (float) Math.sin(b));
+        }
+        return upload(builder);
+    }
+
+    /** Four walls and a roof, two blocks wide and one high. */
+    private static VertexBuffer buildCover() {
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION);
+        float[][] corners = {{-1, -1}, {1, -1}, {1, 1}, {-1, 1}};
+        for (int i = 0; i < 4; i++) {
+            float[] a = corners[i];
+            float[] b = corners[(i + 1) % 4];
+            builder.addVertex(a[0], 0, a[1]);
+            builder.addVertex(b[0], 0, b[1]);
+            builder.addVertex(b[0], 1, b[1]);
+            builder.addVertex(a[0], 0, a[1]);
+            builder.addVertex(b[0], 1, b[1]);
+            builder.addVertex(a[0], 1, a[1]);
+        }
+        for (int corner : new int[]{0, 1, 2, 0, 2, 3}) {
+            builder.addVertex(corners[corner][0], 1, corners[corner][1]);
         }
         return upload(builder);
     }

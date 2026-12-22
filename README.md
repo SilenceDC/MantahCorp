@@ -36,8 +36,11 @@ Sneak and use the tool to take something apart.
 3. **Build**. Stay near until it is ready. For a dome in rock, switch on "Dig out the ground".
 4. Change the climate with the planner inside the dome, a **Climate Panel** on a wall, or the Domes page on the tablet.
 
+The support bars can be switched on and off in the planner and on the climate screen. Doors are hidden from inside:
+come close and the panels open.
+
 Each dome is also a containment area with the same name: `/mantah dinosaur assign <dinosaur> "Dome 1"`.
-Operators can use `/mantah dome build|climate|remove`.
+Operators can use `/mantah dome build|climate|supports|remove`.
 
 ## Building
 

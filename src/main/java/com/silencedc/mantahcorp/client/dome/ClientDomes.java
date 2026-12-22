@@ -71,13 +71,11 @@ public final class ClientDomes {
         if (inside != null && inside.holds(level, camera.getPosition())) {
             return;
         }
-        if (inside != null) {
-            inside.leave();
-        }
         inside = null;
         for (DomeView view : VIEWS.values()) {
             if (view.holds(level, camera.getPosition())) {
                 inside = view;
+                view.enter();
                 return;
             }
         }
@@ -90,7 +88,7 @@ public final class ClientDomes {
         if (level == null || minecraft.isPaused()) {
             return;
         }
-        boolean strike = inside != null && inside.tick(level);
+        boolean strike = inside != null && inside.tick(level, minecraft.gameRenderer.getMainCamera().getPosition());
         DomeView view = inside();
         lit = Mth.clamp(lit + (view != null && view.isOn() ? 0.05F : -0.05F), 0, 1);
         if (view != null) {
@@ -155,7 +153,7 @@ public final class ClientDomes {
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
             DomePreview.render(minecraft, event);
             for (DomeView view : VIEWS.values()) {
-                if (view != inside && view.dome().stage() == DomeRecord.Stage.READY && view.dome().isIn(minecraft.level)) {
+                if (view != inside && view.dome().stands() && view.dome().isIn(minecraft.level)) {
                     DomeSky.renderGlass(view.dome(), minecraft.level, event, partialTick);
                 }
             }

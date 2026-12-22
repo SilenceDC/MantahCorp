@@ -44,6 +44,7 @@ public final class DomeBuilder {
     private final DomeShape shape;
     private final BlockPos center;
     private final boolean removing;
+    private final boolean refitting;
     private final LongArrayList cells = new LongArrayList();
     private int step;
     private int loadedStep = -1;
@@ -56,6 +57,7 @@ public final class DomeBuilder {
         this.shape = dome.shape();
         this.center = dome.center();
         this.removing = dome.stage() == DomeRecord.Stage.REMOVING;
+        this.refitting = dome.stage() == DomeRecord.Stage.REFITTING;
         this.step = dome.step();
     }
 
@@ -64,7 +66,7 @@ public final class DomeBuilder {
     }
 
     public static int steps(DomeRecord dome) {
-        return (dome.dig() && dome.stage() != DomeRecord.Stage.REMOVING ? 2 * layersToDig(dome.shape()) : 0) + dome.shape().height() + 3;
+        return (dome.dig() && dome.stage() == DomeRecord.Stage.BUILDING ? 2 * layersToDig(dome.shape()) : 0) + dome.shape().height() + 3;
     }
 
     /** False while a part of the dome is not loaded. Chunks are never loaded for it. */
@@ -103,7 +105,7 @@ public final class DomeBuilder {
     }
 
     private int digging() {
-        return dome.dig() && !removing ? 2 * layersToDig(shape) : 0;
+        return dome.dig() && !removing && !refitting ? 2 * layersToDig(shape) : 0;
     }
 
     private static int layersToDig(DomeShape shape) {
@@ -114,6 +116,9 @@ public final class DomeBuilder {
         int after = step - digging();
         if (after < 0) {
             return step < layersToDig(shape) ? Work.DIG : Work.DRY;
+        }
+        if (refitting) {
+            return after <= shape.height() ? Work.SHELL : after == shape.height() + 1 ? Work.FOUNDATION : Work.DONE;
         }
         // Taken down in the opposite order, so the entrances go first.
         if (removing) {
@@ -179,20 +184,23 @@ public final class DomeBuilder {
                 if (removing) {
                     takeAway(pos);
                 } else {
-                    BlockState wanted = (shape.isRib(in.getX(), in.getY(), in.getZ()) ? ModBlocks.DOME_FRAME : ModBlocks.DOME_GLASS).get().defaultBlockState();
-                    place(pos, wanted, dome.dig());
+                    place(pos, material(shape.isRib(in.getX(), in.getY(), in.getZ())), dome.dig());
                 }
             }
             case FOUNDATION -> {
                 for (int down = 1; down <= FOUNDATION; down++) {
                     BlockPos below = pos.below(down);
-                    if (removing ? !takeAway(below) : !place(below, ModBlocks.DOME_FRAME.get().defaultBlockState(), false)) {
+                    if (removing ? !takeAway(below) : !place(below, material(true), false)) {
                         break;
                     }
                 }
             }
             default -> { }
         }
+    }
+
+    private BlockState material(boolean rib) {
+        return (rib && dome.supports() ? ModBlocks.DOME_FRAME : ModBlocks.DOME_GLASS).get().defaultBlockState();
     }
 
     private void dig(BlockPos pos, BlockPos in) {
@@ -216,11 +224,14 @@ public final class DomeBuilder {
         if (state.is(wanted.getBlock())) {
             return true;
         }
+        if (refitting && !isOurs(state)) {
+            return false; // The way through a tunnel stays free.
+        }
         if (state.is(BlockTags.LOGS) || state.getBlock() instanceof LeavesBlock leaves && !state.getValue(LeavesBlock.PERSISTENT)) {
             fell(pos);
             state = level.getBlockState(pos);
         }
-        boolean free = state.isAir() || state.canBeReplaced() || state.is(BlockTags.LEAVES) || state.is(BlockTags.LOGS) || isPlant(state);
+        boolean free = state.isAir() || state.canBeReplaced() || state.is(BlockTags.LEAVES) || state.is(BlockTags.LOGS) || isPlant(state) || isOurs(state);
         if (!free && !(inGround && isNatural(state))) {
             return false;
         }

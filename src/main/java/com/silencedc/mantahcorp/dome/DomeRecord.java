@@ -18,14 +18,18 @@ import java.util.UUID;
  * @param center the block above the middle of the floor
  * @param facing where the first entrance points
  * @param dig    whether it made its own room in the ground
+ * @param supports whether metal bars hold the glass
  * @param sky    whether the artificial sky is switched on
  * @param step   how far the current building work has come
  * @param area   the containment area that was made for it
  */
 public record DomeRecord(UUID id, String name, String dimension, BlockPos center, DomeShape shape, Direction facing, DomeEntrances entrances,
-                         boolean dig, Stage stage, int step, boolean sky, Climate climate, Optional<UUID> area, List<UUID> doors) {
+                         boolean dig, boolean supports, Stage stage, int step, boolean sky, Climate climate, Optional<UUID> area, List<UUID> doors) {
     public enum Stage {
-        BUILDING, READY, REMOVING;
+        BUILDING, READY,
+        /** Its support bars are being put in or taken out. Everything else goes on. */
+        REFITTING,
+        REMOVING;
 
         public static final Codec<Stage> CODEC = MoreCodecs.enumByName(Stage.class);
     }
@@ -44,6 +48,7 @@ public record DomeRecord(UUID id, String name, String dimension, BlockPos center
             Direction.CODEC.fieldOf("facing").forGetter(DomeRecord::facing),
             DomeEntrances.CODEC.fieldOf("entrances").forGetter(DomeRecord::entrances),
             Codec.BOOL.fieldOf("dig").forGetter(DomeRecord::dig),
+            Codec.BOOL.fieldOf("supports").forGetter(DomeRecord::supports),
             Stage.CODEC.fieldOf("stage").forGetter(DomeRecord::stage),
             Codec.INT.fieldOf("step").forGetter(DomeRecord::step),
             Codec.BOOL.fieldOf("sky").forGetter(DomeRecord::sky),
@@ -53,23 +58,32 @@ public record DomeRecord(UUID id, String name, String dimension, BlockPos center
     ).apply(i, DomeRecord::new));
 
     public DomeRecord at(Stage stage, int step) {
-        return new DomeRecord(id, name, dimension, center, shape, facing, entrances, dig, stage, step, sky, climate, area, doors);
+        return new DomeRecord(id, name, dimension, center, shape, facing, entrances, dig, supports, stage, step, sky, climate, area, doors);
     }
 
     public DomeRecord with(Climate climate) {
-        return new DomeRecord(id, name, dimension, center, shape, facing, entrances, dig, stage, step, sky, climate, area, doors);
+        return new DomeRecord(id, name, dimension, center, shape, facing, entrances, dig, supports, stage, step, sky, climate, area, doors);
+    }
+
+    public DomeRecord withSupports(boolean supports) {
+        return new DomeRecord(id, name, dimension, center, shape, facing, entrances, dig, supports, stage, step, sky, climate, area, doors);
+    }
+
+    /** True once it is closed and its sky can be shown. */
+    public boolean stands() {
+        return stage == Stage.READY || stage == Stage.REFITTING;
     }
 
     public DomeRecord withSky(boolean sky) {
-        return new DomeRecord(id, name, dimension, center, shape, facing, entrances, dig, stage, step, sky, climate, area, doors);
+        return new DomeRecord(id, name, dimension, center, shape, facing, entrances, dig, supports, stage, step, sky, climate, area, doors);
     }
 
     public DomeRecord withArea(Optional<UUID> area) {
-        return new DomeRecord(id, name, dimension, center, shape, facing, entrances, dig, stage, step, sky, climate, area, doors);
+        return new DomeRecord(id, name, dimension, center, shape, facing, entrances, dig, supports, stage, step, sky, climate, area, doors);
     }
 
     public DomeRecord withDoors(List<UUID> doors) {
-        return new DomeRecord(id, name, dimension, center, shape, facing, entrances, dig, stage, step, sky, climate, area, List.copyOf(doors));
+        return new DomeRecord(id, name, dimension, center, shape, facing, entrances, dig, supports, stage, step, sky, climate, area, List.copyOf(doors));
     }
 
     public boolean isIn(Level level) {

@@ -24,6 +24,9 @@ uniform float Strike;
 uniform vec2 Scenery;
 uniform vec4 Entrance0; // Direction, half width and height.
 uniform vec4 Entrance1;
+uniform float Cover;     // Which hidden door this covers, or less than nothing for the dome itself.
+uniform vec2 Revealed;   // How far the panels in front of each door have opened.
+uniform vec3 Extent;     // Half the size of the cover.
 
 in vec3 spot;
 
@@ -148,6 +151,16 @@ float bolt(vec3 dir) {
     return (main + side) * visible;
 }
 
+// Blocks from the opening of a tunnel.
+float beside(vec4 entrance) {
+    if (entrance.z <= 0.0) {
+        return 99.0;
+    }
+    float along = dot(spot.xz, entrance.xy);
+    float across = max(abs(dot(spot.xz, vec2(-entrance.y, entrance.x))) - entrance.z, 0.0);
+    return along <= 0.0 ? 99.0 : length(vec2(across, max(spot.y - entrance.w, 0.0)));
+}
+
 bool doorway(vec4 entrance) {
     float along = dot(spot.xz, entrance.xy);
     float across = dot(spot.xz, vec2(-entrance.y, entrance.x));
@@ -155,7 +168,7 @@ bool doorway(vec4 entrance) {
 }
 
 void main() {
-    if (doorway(Entrance0) || doorway(Entrance1)) {
+    if (Cover < 0.0 && (doorway(Entrance0) || doorway(Entrance1))) {
         discard;
     }
     // Unrolled from the top of the dome, so the panels keep their size all the way down.
@@ -163,6 +176,15 @@ void main() {
     float reach = (Size.x + Size.y) * 0.5;
     vec2 flat2 = normalize(spot.xz + vec2(1e-5)) * (polar * reach + max(-spot.y, 0.0));
     float panel = max(3.5, reach / 7.0);
+    vec4 entrance = Cover > 0.5 ? Entrance1 : Entrance0;
+    float revealed = Cover > 0.5 ? Revealed.y : Revealed.x;
+    if (Cover >= 0.0) {
+        // Unrolled around the corners of the box, with smaller panels.
+        float along = dot(spot.xz, entrance.xy);
+        float across = dot(spot.xz, vec2(-entrance.y, entrance.x));
+        flat2 = vec2(across + sign(across) * along, spot.y + 0.37 * along * step(entrance.w - 0.01, spot.y));
+        panel = 1.6;
+    }
     vec4 hex = hexagon(flat2 / panel);
     vec2 middle = flat2 / panel - hex.xy;
     float edge = 0.5 - max(dot(abs(hex.xy), vec2(0.5, 0.8660254)), abs(hex.x));
@@ -175,6 +197,15 @@ void main() {
     }
     float side = clamp(0.5 + 0.5 * dot(middle * panel, vec2(0.86, 0.51)) / (reach * 1.5708), 0.0, 1.0);
     float start = side * 0.80 + own * 0.10;
+    if (Cover >= 0.0) {
+        // Opens from the middle of the door.
+        float from = length(vec2(dot(spot.xz, vec2(-entrance.y, entrance.x)), spot.y - entrance.w * 0.4)) / (entrance.z + entrance.w);
+        if (Revealed.x + Revealed.y > 0.0 && clamp(from, 0.0, 1.0) * 0.65 + own * 0.3 < revealed) {
+            discard;
+        }
+        side = 0.5;
+        start = 0.45 + own * 0.1;
+    }
     float turned = Change >= 0.999 ? 1.0 : smoothstep(start, start + 0.10, Change);
 
     vec3 dir = normalize(spot - CameraSpot);
@@ -190,14 +221,23 @@ void main() {
         color = mix(color, vec3(0.95, 0.97, 1.0), clamp(bolt(dir), 0.0, 1.0) * Flash);
     }
 
-    // What gives it away: seams, faint lines, and no two panels quite alike.
+    // What gives it away: seams, faint lines, and no two panels quite alike. They show only while the
+    // panels are at work, or around a hidden door that somebody comes near.
+    float shown = smoothstep(0.0, 0.06, Change) * (1.0 - smoothstep(0.90, 1.0, Change));
+    shown = max(shown, 1.0 - smoothstep(0.7, 1.0, Power));
+    if (Cover >= 0.0) {
+        shown = max(shown, smoothstep(0.0, 0.25, revealed));
+    } else {
+        shown = max(shown, Revealed.x * (1.0 - smoothstep(4.0, 9.0, beside(Entrance0))));
+        shown = max(shown, Revealed.y * (1.0 - smoothstep(4.0, 9.0, beside(Entrance1))));
+    }
     float light = dot(color, vec3(0.3, 0.6, 0.1));
     float width = 0.028 / panel + 0.8 * fwidth(edge);
     float seam = 1.0 - smoothstep(width * 0.6, width * 1.4, edge);
     float thick = mix(AirA.y, AirB.y, turned); // Seams disappear in a storm, like everything else.
-    color = mix(color, color + vec3(0.10, 0.12, 0.13) * (0.35 + light), seam * 0.5 * (1.0 - 0.9 * smoothstep(0.4, 0.85, thick)));
-    color *= 0.985 + 0.03 * own;
-    color *= 1.0 - 0.022 * step(0.5, fract(gl_FragCoord.y / 3.0));
+    color = mix(color, color + vec3(0.10, 0.12, 0.13) * (0.35 + light), shown * seam * 0.5 * (1.0 - 0.9 * smoothstep(0.4, 0.85, thick)));
+    color *= 1.0 + (0.03 * own - 0.015) * shown;
+    color *= 1.0 - 0.022 * shown * step(0.5, fract(gl_FragCoord.y / 3.0));
     float turning = 4.0 * turned * (1.0 - turned);
     color = mix(color, color * 0.35, turning * 0.8);
     color += vec3(0.25, 0.75, 0.85) * turning * (0.12 + 0.6 * seam);

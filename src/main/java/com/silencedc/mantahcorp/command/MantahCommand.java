@@ -50,6 +50,7 @@ public final class MantahCommand {
     private static final SimpleCommandExceptionType ALREADY_CHIPPED = error("already_chipped");
     private static final SimpleCommandExceptionType NOT_CHIPPED = error("not_chipped");
     private static final SimpleCommandExceptionType UNKNOWN_AREA = error("unknown_area");
+    private static final SimpleCommandExceptionType DOME_BUSY = error("dome_busy");
     private static final SimpleCommandExceptionType UNKNOWN_DOME = error("unknown_dome");
     private static final SimpleCommandExceptionType AREA_EXISTS = error("area_exists");
 
@@ -95,6 +96,8 @@ public final class MantahCommand {
                                                         .executes(c -> buildDome(c, DomeEntrances.PEOPLE, false))
                                                         .then(entrances(DomeEntrances.PEOPLE)).then(entrances(DomeEntrances.LARGE)).then(entrances(DomeEntrances.BOTH)))))))
                         .then(literal("remove").then(argument("dome", StringArgumentType.string()).suggests(DOMES).executes(MantahCommand::removeDome)))
+                        .then(literal("supports").then(argument("dome", StringArgumentType.string()).suggests(DOMES)
+                                .then(literal("on").executes(c -> setSupports(c, true))).then(literal("off").executes(c -> setSupports(c, false)))))
                         .then(climateCommand()))
                 .then(literal("lockdown")
                         .then(literal("start").executes(c -> setLockdown(c, true)))
@@ -125,7 +128,7 @@ public final class MantahCommand {
         Domes.Plan plan = FacilityEvents.facility().domes().build(context.getSource().getLevel(), BlockPosArgument.getBlockPos(context, "center"),
                 StringArgumentType.getString(context, "name"),
                 new DomeShape(IntegerArgumentType.getInteger(context, "radius"), IntegerArgumentType.getInteger(context, "height")),
-                Direction.SOUTH, entrances, dig);
+                Direction.SOUTH, entrances, dig, false);
         Component message = Component.translatable("message.mantahcorp.dome." + plan.name().toLowerCase(Locale.ROOT));
         if (plan != Domes.Plan.STARTED) {
             context.getSource().sendFailure(message);
@@ -139,6 +142,15 @@ public final class MantahCommand {
         DomeRecord dome = dome(context);
         FacilityEvents.facility().domes().remove(dome.id());
         reply(context, "dome_removing", dome.name());
+        return 1;
+    }
+
+    private static int setSupports(CommandContext<CommandSourceStack> context, boolean supports) throws CommandSyntaxException {
+        DomeRecord dome = dome(context);
+        if (!FacilityEvents.facility().domes().setSupports(dome.id(), supports)) {
+            throw DOME_BUSY.create();
+        }
+        reply(context, "dome_supports", dome.name());
         return 1;
     }
 

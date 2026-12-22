@@ -105,7 +105,7 @@ second.command("execute if block 6 -60 -6 mantahcorp:brad_station[charging=true]
 time.sleep(5)  # Longer than the drug lasts, so only a remembered order keeps it asleep.
 second.command(f"execute unless data entity {TRIKE} {{TranquilizerTicks:0}}", "Test passed")
 second.command("execute if block 21 -59 -10 mantahcorp:security_door[phase=closed]", "Test passed")
-second.command("execute if block -14 -52 4 mantahcorp:dome_frame", "Test passed")
+second.command("execute if block -14 -52 4 mantahcorp:dome_glass", "Test passed")
 second.command("mantah dome remove Oasis", "Oasis is being taken down")
 time.sleep(8)
 second.command("execute if block -14 -52 4 minecraft:air", "Test passed")

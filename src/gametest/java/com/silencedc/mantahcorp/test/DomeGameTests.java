@@ -57,6 +57,22 @@ public final class DomeGameTests {
         helper.startSequence()
                 .thenWaitUntil(() -> ready(helper, id))
                 .thenExecute(() -> {
+                    helper.assertTrue(bars(helper) == 0, bars(helper) + " bars nobody asked for");
+                    helper.assertTrue(facility().domes().setSupports(id, true), "no bars");
+                })
+                .thenWaitUntil(() -> ready(helper, id))
+                .thenExecute(() -> {
+                    helper.assertTrue(bars(helper) > 80, "only " + bars(helper) + " bars");
+                    helper.assertTrue(leak(helper, dome(id)) == null, "open after the bars came");
+                    DomeShape.Entrance tunnel = dome(id).tunnels().getFirst();
+                    for (int along = tunnel.from() + 1; along < tunnel.to(); along++) {
+                        helper.assertTrue(helper.getBlockState(MIDDLE.offset(tunnel.at(along, 0, 0))).isAir(), "the tunnel is blocked");
+                    }
+                    facility().domes().setSupports(id, false);
+                })
+                .thenWaitUntil(() -> ready(helper, id))
+                .thenExecute(() -> {
+                    helper.assertTrue(bars(helper) == 0, bars(helper) + " bars left");
                     DomeRecord dome = dome(id);
                     helper.assertTrue(dome.doors().size() == 2, dome.doors().size() + " doors");
                     helper.assertTrue(facility().doors().door(dome.doors().getFirst()).orElseThrow().airlock().equals(Optional.of(dome.doors().getLast())), "no airlock");
@@ -192,7 +208,7 @@ public final class DomeGameTests {
     @GameTest(template = "site", batch = "dome_speed", timeoutTicks = 200, skyAccess = true)
     public static void buildingDoesNotSlowTheServer(GameTestHelper helper) {
         DomeRecord plan = new DomeRecord(UUID.randomUUID(), "Speed", helper.getLevel().dimension().location().toString(), helper.absolutePos(MIDDLE), new DomeShape(17, 20),
-                Direction.EAST, DomeEntrances.LARGE, true, DomeRecord.Stage.BUILDING, 0, true, Climate.of(ClimatePreset.TROPICAL), Optional.empty(), List.of());
+                Direction.EAST, DomeEntrances.LARGE, true, true, DomeRecord.Stage.BUILDING, 0, true, Climate.of(ClimatePreset.TROPICAL), Optional.empty(), List.of());
         DomeBuilder builder = new DomeBuilder(helper.getLevel(), plan);
         double total = 0;
         double worst = 0;
@@ -219,13 +235,17 @@ public final class DomeGameTests {
     }
 
     private static UUID build(GameTestHelper helper, String name, BlockPos middle, DomeShape shape, DomeEntrances entrances, boolean dig) {
-        Domes.Plan plan = facility().domes().build(helper.getLevel(), helper.absolutePos(middle), name, shape, Direction.EAST, entrances, dig);
+        Domes.Plan plan = facility().domes().build(helper.getLevel(), helper.absolutePos(middle), name, shape, Direction.EAST, entrances, dig, false);
         helper.assertTrue(plan == Domes.Plan.STARTED, name + ": " + plan);
         return facility().domes().byName(name).orElseThrow().id();
     }
 
     private static void ready(GameTestHelper helper, UUID id) {
         helper.assertTrue(dome(id).stage() == DomeRecord.Stage.READY, "at step " + dome(id).step());
+    }
+
+    private static long bars(GameTestHelper helper) {
+        return BlockPos.betweenClosedStream(new BlockPos(0, 2, 0), new BlockPos(69, 25, 41)).filter(pos -> helper.getBlockState(pos).is(ModBlocks.DOME_FRAME.get())).count();
     }
 
     private static DomeRecord dome(UUID id) {

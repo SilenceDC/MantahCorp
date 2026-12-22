@@ -41,6 +41,7 @@ public final class ClimateScreen extends Screen {
     /** What the server last said, to notice when somebody else changes it. */
     private Climate known;
     private boolean sky;
+    private boolean supports;
     private boolean draggingTemperature;
     private boolean sureToRemove;
 
@@ -51,6 +52,7 @@ public final class ClimateScreen extends Screen {
         this.climate = dome.climate();
         this.known = dome.climate();
         this.sky = dome.sky();
+        this.supports = dome.supports();
     }
 
     public UUID dome() {
@@ -76,14 +78,18 @@ public final class ClimateScreen extends Screen {
         time.active = !climate.worldClock();
         addRenderableWidget(time);
 
-        TabletButton clock = new TabletButton(layout.control(5, 0, 2), text(climate.worldClock() ? "clock_outside" : "clock_own"),
+        TabletButton clock = new TabletButton(layout.control(5, 0, 3), text(climate.worldClock() ? "clock_outside" : "clock_own"),
                 () -> change(climate.withClock(!climate.worldClock(), climate.time())));
         clock.selected = !climate.worldClock();
         addRenderableWidget(clock);
-        TabletButton screens = new TabletButton(layout.control(5, 1, 2), text(sky ? "sky_on" : "sky_off"),
+        TabletButton screens = new TabletButton(layout.control(5, 1, 3), text(sky ? "sky_on" : "sky_off"),
                 () -> PacketDistributor.sendToServer(new ChangeDome(dome, sky ? Change.SKY_OFF : Change.SKY_ON)));
         screens.selected = sky;
         addRenderableWidget(screens);
+        TabletButton bars = new TabletButton(layout.control(5, 2, 3), text(supports ? "supports_on" : "supports_off"),
+                () -> PacketDistributor.sendToServer(new ChangeDome(dome, supports ? Change.SUPPORTS_OFF : Change.SUPPORTS_ON)));
+        bars.selected = supports;
+        addRenderableWidget(bars);
         TabletButton remove = new TabletButton(layout.control(6, 0, 2), text(sureToRemove ? "remove_sure" : "remove"), this::remove);
         remove.alarm = true;
         addRenderableWidget(remove);
@@ -115,10 +121,11 @@ public final class ClimateScreen extends Screen {
         DomeRecord now = ClientDomes.dome(dome).orElse(null);
         if (now == null || now.stage() == DomeRecord.Stage.REMOVING) {
             onClose();
-        } else if ((!now.climate().equals(known) || now.sky() != sky) && !isDragging() && !draggingTemperature) {
+        } else if ((!now.climate().equals(known) || now.sky() != sky || now.supports() != supports) && !isDragging() && !draggingTemperature) {
             known = now.climate();
             climate = known;
             sky = now.sky();
+            supports = now.supports();
             rebuildWidgets();
         }
     }

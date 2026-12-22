@@ -5,7 +5,6 @@ import com.silencedc.mantahcorp.command.MantahCommand;
 import com.silencedc.mantahcorp.dinosaur.DinosaurEvents;
 import com.silencedc.mantahcorp.dinosaur.DinosaurGateway;
 import com.silencedc.mantahcorp.dinosaur.JurassicRebornGateway;
-import com.silencedc.mantahcorp.dome.DomeRecord;
 import com.silencedc.mantahcorp.dome.DomeShape;
 import com.silencedc.mantahcorp.network.DomePayloads;
 import net.minecraft.server.MinecraftServer;
@@ -80,7 +79,7 @@ public final class FacilityEvents {
         if (event.getSpawnType() == MobSpawnType.NATURAL && event.getEntity().getType().getCategory() == MobCategory.MONSTER) {
             Vec3 place = new Vec3(event.getX(), event.getY(), event.getZ());
             running().ifPresent(f -> {
-                if (f.domes().all().stream().anyMatch(dome -> dome.isIn(event.getEntity().level()) && dome.stage() == DomeRecord.Stage.READY
+                if (f.domes().all().stream().anyMatch(dome -> dome.isIn(event.getEntity().level()) && dome.stands()
                         && dome.shape().contains(dome.inward(place).x, Math.max(0, dome.inward(place).y), dome.inward(place).z, DomeShape.GAP)
                         && dome.inward(place).y >= -1)) {
                     event.setResult(MobSpawnEvent.PositionCheck.Result.FAIL);
