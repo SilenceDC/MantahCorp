@@ -404,6 +404,11 @@ public final class Elevators {
         return Optional.empty();
     }
 
+    /** Neither in a car nor in a shaft. */
+    public boolean isClear(Entity who) {
+        return !isCarrying(who) && data.elevators().stream().noneMatch(e -> e.car().isIn(who.level()) && (isInside(e.id(), who) || isInTheWay(e.id(), who)));
+    }
+
     /** Calls the car for somebody who is on the way to it, unless that would only make others wait. */
     public void callFor(Ride ride, Entity who) {
         if (who.position().distanceTo(ride.board()) < CALL_FROM && !isInTheWay(ride.elevator(), who)) {

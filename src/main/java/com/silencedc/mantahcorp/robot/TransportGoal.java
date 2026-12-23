@@ -30,10 +30,14 @@ final class TransportGoal extends Goal {
     private static final double SAME_FLOOR = 2;
     private static final int BACK_OUT_AT_MOST = 200;
     private static final int REVERSE_AT_MOST = 300;
+    private static final double OTHER_FLOOR = 4;
+    private static final double ESCORT_NEAR = 40;
+    private static final int WAIT_FOR_ESCORT = 600;
 
     private final TransporterEntity truck;
     private final Travel travel;
     private int retryAt;
+    private int waitingSince;
     private int treatedSince;
     private int warnAgainAt;
     /** It stands in line with the bay and only has to roll straight in. */
@@ -57,6 +61,7 @@ final class TransportGoal extends Goal {
     public void start() {
         travel.reset();
         retryAt = 0;
+        waitingSince = 0;
         treatedSince = 0;
         linedUp = false;
         reverseSince = 0;
@@ -206,10 +211,32 @@ final class TransportGoal extends Goal {
         }
     }
 
+    /** They do not all fit into one car, so at the other end it waits for those who go along, but not forever. */
+    private boolean waitsForEscort(Facility facility) {
+        Incident incident = truck.mission();
+        boolean behind = incident != null && facility.security().units().stream().anyMatch(unit -> unit != truck && incident.crew().contains(unit.unitId())
+                && unit instanceof SecurityRobot robot && robot.level() == truck.level() && Math.abs(robot.getY() - truck.getY()) > OTHER_FLOOR && robot.distanceTo(truck) < ESCORT_NEAR);
+        if (!behind) {
+            waitingSince = 0;
+            return false;
+        }
+        if (!facility.elevators().isClear(truck)) {
+            return false;
+        }
+        if (waitingSince == 0) {
+            waitingSince = truck.tickCount;
+        }
+        return truck.tickCount - waitingSince < WAIT_FOR_ESCORT;
+    }
+
     private void bringHome(Facility facility, LivingEntity cargo) {
         UUID id = cargo.getUUID();
         Vec3 home = facility.homeOf(id).orElse(null);
         if (home == null || truck.tickCount < retryAt) {
+            return;
+        }
+        if (waitsForEscort(facility)) {
+            travel.stop();
             return;
         }
         boolean arrived = false;

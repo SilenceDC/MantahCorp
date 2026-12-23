@@ -102,7 +102,8 @@ it leaves. The `Incident` passed to `onAssigned` always holds the dinosaur's lat
 the full crew.
 
 `Rounds` knows the places worth a visit from the records of doors, devices, cameras and areas, and gives each unit
-the one nobody has seen for the longest time. `Storage` keeps robots as saved data in a `StorageBayBlockEntity`.
+the one nobody has seen for the longest time. `Inspections` does the same for the
+inside of one area, and keeps the reports of `InspectGoal` from repeating. `Storage` keeps robots as saved data in a `StorageBayBlockEntity`.
 Its `DeviceRecord` lists who is inside, so the tablet knows without loading the chunk. A stored robot is removed as
 unloaded, not as destroyed, which is why the facility keeps its record.
 
@@ -118,7 +119,7 @@ otherwise searches for a path.
 sorted by direction, spaced evenly, sized to the dinosaur, tightened where a wall is in the way. When
 one is lost, the next calculation simply has fewer places. The barrier rises when every drone is in
 place and there are at least three. The first of the crew also drives the dinosaur home, and gasses it
-if it hunts a person or a robot. If that one is lost, the next is first.
+if it hunts a person or a robot and no B.R.A.D.-X takes care of that. If that one is lost, the next is first.
 
 Each drone tells clients only which drone it is linked to. `DroneRenderer` draws the barrier from that.
 
@@ -180,8 +181,14 @@ everybody else with the floor they see, because positions from the server are al
 resets the counter that would kick passengers for flying.
 
 Stops are not stored with the elevator: every floor marker within three blocks of the shaft is one.
-`ElevatorTravel` wraps the way a robot travels. When no path leads to another floor it walks to the
-marker, calls the car, rides, and carries on, and no goal has to know.
+`ElevatorTravel` wraps the way a robot travels. When no path leads to the goal it walks to the
+landing, calls the car, rides, and carries on, and no goal has to know. `ElevatorPlanner` picks the first ride of a
+way that may need several, such as down into a corridor and up again elsewhere. An elevator that led nowhere is not
+used again for the same goal. `Elevators.landing` keeps wide bodies clear of the shaft, because a car waits for
+anybody below it, and `ClearShaftGoal` gets robots out of an empty shaft.
+
+Dinosaurs cannot use elevators by themselves. `Elevators.lead` tells whoever leads one where it should walk next,
+and meanwhile calls the car, holds it, and sends it off with the dinosaur in it.
 
 ## Finding the way into domes
 
@@ -190,21 +197,23 @@ not enough to find an airlock on the far side, and the robot runs into the glass
 airlocks are and says only where to go next: along a circle around the dome, to the place in front of a door,
 or through. It is plain arithmetic, and a unit test walks thousands of ways with it. `DomeRoutes` picks a
 door that is not locked and wide enough. `DomeTravel` wraps the robot's way of moving, like `ElevatorTravel`,
-so no goal knows about it. Driven and controlled dinosaurs get the same directions.
+so no goal knows about it. Under a roof nobody is sent around a dome: that is a corridor or a lobby, and the
+circle would lead away from the airlock. Driven and controlled dinosaurs get the same directions.
 
 ## Transport
 
 `Incident.required` answers how many units of a kind are needed right now. It is not the plan alone:
 `DinosaurTracker` tells the network every second whether the dinosaur sleeps outside its area. If it does,
-one transporter is needed, and once it is on the truck, nobody else is. The network fills and empties the
+one transporter is needed, and once it is on the truck, only free B.R.A.D.s go along. A real escape calls those off. The network fills and empties the
 crew to match. A dinosaur that is found asleep starts with a quiet incident, which has no alarm.
 
 `TransporterEntity` is a `SecurityRobot` and drives itself. `ParkedGoal` holds it still only while a person is at the wheel. Driver and
 dinosaur are ordinary Minecraft passengers, so they are saved and moved with it. A `BradEntity` that
 drives is not operational for anything else. `TransportGoal` does the job itself.
 
-`FormationGoal` and `EscortDinosaurGoal` drive a dinosaur on foot as long as that works. When home is on
-another level, or the dinosaur gets no closer, and a transporter is free, they put it to sleep. Nothing
+`FormationGoal` and `EscortDinosaurGoal` drive a dinosaur on foot as long as that works. When it is too
+weak, no elevator leads home, or it gets no closer, and a transporter is free, it is put to sleep. A B.R.A.D.-X does
+that, and drones only if there is none. Nothing
 else is needed to hand over: a sleeping dinosaur outside its area is what calls the truck.
 
 ## Biome domes
