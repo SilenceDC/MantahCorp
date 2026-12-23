@@ -51,6 +51,7 @@ import java.util.stream.Stream;
  */
 public final class Facility {
     private static final int UNIT_SAMPLE_INTERVAL = 40;
+    private static final float TOO_WEAK = 0.35F;
     private static final int STRAY_REPORT_INTERVAL = 24000;
     /** How far from the wanted place a transporter may put a dinosaur down. */
     static final double PUT_DOWN_WITHIN = 11;
@@ -78,6 +79,7 @@ public final class Facility {
     private final Cameras cameras;
     private final CommandCenter center;
     private final Rounds rounds;
+    private final Inspections inspections;
     private final Storage storage;
     private final Fences fences;
     private final Supplies supplies;
@@ -103,6 +105,7 @@ public final class Facility {
         this.cameras = new Cameras(this);
         this.center = new CommandCenter(this);
         this.rounds = new Rounds(this);
+        this.inspections = new Inspections(this);
         this.storage = new Storage(this);
         this.fences = new Fences(this);
         this.power = new Power(this);
@@ -196,6 +199,10 @@ public final class Facility {
 
     public Cameras cameras() {
         return cameras;
+    }
+
+    public Inspections inspections() {
+        return inspections;
     }
 
     public Rounds rounds() {
@@ -391,6 +398,7 @@ public final class Facility {
                 assign(record.id(), Optional.empty());
             }
         }
+        inspections.forget(areaId);
         data.removeArea(areaId);
         log(Severity.INFO, "area_removed", area.name());
         return true;
@@ -452,6 +460,11 @@ public final class Facility {
         data.changed(Topic.UNITS);
     }
 
+    String nameOf(SecurityUnit unit) {
+        UnitRecord record = data.unit(unit.unitId());
+        return record == null ? "?" : record.name();
+    }
+
     /** A warning about one unit, by its name. */
     public void warnAbout(SecurityUnit unit, String key, String... details) {
         UnitRecord record = data.unit(unit.unitId());
@@ -467,6 +480,17 @@ public final class Facility {
     /** Where a dinosaur has to be brought by order, which counts for more than its area. */
     private Optional<FacilityPos> ordered(UUID dinosaurId) {
         return security.incident(dinosaurId).flatMap(Incident::destination);
+    }
+
+    /** Too badly hurt to walk. Everything else goes on its own feet, with units around it. */
+    public boolean isTooWeakToWalk(Entity dinosaur) {
+        return dinosaur instanceof LivingEntity living && living.getHealth() < living.getMaxHealth() * TOO_WEAK;
+    }
+
+    /** Whether a dinosaur has to be put to sleep and carried, and a transporter could come. */
+    public boolean mustBeCarried(Entity dinosaur, Incident incident, Optional<Vec3> home) {
+        return security.canTransport(incident.dinosaurId()) && (incident.truckRequested() || isTooWeakToWalk(dinosaur)
+                || home.isPresent() && !elevators.canLead(dinosaur, home.get()));
     }
 
     /** Everything known about a dinosaur, registered or not. */

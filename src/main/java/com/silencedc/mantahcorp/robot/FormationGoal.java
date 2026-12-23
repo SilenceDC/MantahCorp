@@ -18,15 +18,16 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
  * Surrounds an escaped dinosaur together with the other drones on the incident, raises barriers
- * between them, and moves the ring home with the dinosaur inside.
+ * between them, and moves the ring home with the dinosaur inside, on elevators too.
  *
  * <p>Nobody hands out places. Every drone works out the same ring from the same crew, so when one is
- * lost the others close the gap by themselves. The first of the crew also drives the dinosaur, and puts
- * it to sleep with gas if it goes for somebody.
+ * lost the others close the gap by themselves. The first of the crew also drives the dinosaur. Putting it
+ * to sleep is up to a B.R.A.D.-X. Only where there is none, a drone does it with gas.
  */
 final class FormationGoal extends Goal {
     /** Fewer cannot surround anything. */
@@ -37,24 +38,28 @@ final class FormationGoal extends Goal {
     private static final int SEDATION = 600;
     /** Enough to reach a dinosaur that runs in circles, which is faster than the drone can follow. */
     private static final double GAS_RANGE = 4.5;
-    private static final double OTHER_LEVEL = 4;
+    /** A B.R.A.D.-X this close to the dinosaur deals with it. */
+    private static final double SHOOTER_NEAR = 40;
+    private static final int SHOOTER_TIME = 300;
+    /** On its way through an elevator the ring cannot stay closed, so whoever is closest leads. */
+    private static final double LEAD_FROM = 24;
     private static final int HOME_INTERVAL = 100;
-    private static final int PROGRESS_CHECK = 400;
-    private static final int WARNING_INTERVAL = 6000;
 
     private final DroneEntity drone;
     private final Travel travel;
     private Vec3 home;
     private int findHomeAt;
-    private boolean stuck;
+    private boolean carry;
+    /** Since when it should be put to sleep, or 0. */
+    private int wantedSince;
+    private int lastWanted;
     private int sprayed;
-    private double homeDistance;
-    private int checkAt;
-    private int warnAgainAt;
+    private final EscortProgress progress;
 
     FormationGoal(DroneEntity drone) {
         this.drone = drone;
         this.travel = drone.newTravel();
+        this.progress = new EscortProgress(drone);
         setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
     }
 
@@ -69,9 +74,9 @@ final class FormationGoal extends Goal {
         home = null;
         findHomeAt = 0;
         sprayed = 0;
-        homeDistance = Double.MAX_VALUE;
-        stuck = false;
-        checkAt = drone.tickCount + PROGRESS_CHECK;
+        carry = false;
+        wantedSince = 0;
+        progress.reset();
         drone.setAlert(true);
     }
 
@@ -112,19 +117,26 @@ final class FormationGoal extends Goal {
         drone.getLookControl().setLookAt(dinosaur, 30, 60);
 
         boolean first = !crew.isEmpty() && crew.getFirst() == drone;
-        if (first && drone.tickCount >= findHomeAt) {
+        // On an elevator any of them may have to lead, so all of them know the way.
+        if (drone.tickCount >= findHomeAt) {
             findHomeAt = drone.tickCount + HOME_INTERVAL;
             home = facility.homeOf(incident.dinosaurId()).orElse(home);
+            carry = facility.mustBeCarried(dinosaur, incident, Optional.ofNullable(home));
         }
         if (first && home != null && crew.size() < MIN_RING && !reading.asleep()) {
             // Too few to lead it themselves. If the others get nowhere either, it has to be carried.
-            watchProgress(facility, dinosaur);
-            drone.spraying |= stuck && facility.security().canTransport(incident.dinosaurId());
+            progress.watch(facility, dinosaur, home);
+            drone.spraying |= progress.isStuck() && facility.security().canTransport(incident.dinosaurId());
         }
         if (!first || reading.asleep()) {
             drone.spraying = false;
-        } else if (incident.sedate() || incident.truckRequested() && facility.security().canTransport(incident.dinosaurId()) || facility.isHunting(dinosaur)) {
+        } else if (incident.sedate() || carry || incident.truckRequested() && facility.security().canTransport(incident.dinosaurId()) || facility.isHunting(dinosaur)) {
             drone.spraying = true;
+        }
+        if (drone.spraying && leaveItToOthers(incident, dinosaur)) {
+            drone.spraying = false;
+        } else if (drone.tickCount - lastWanted > SHOOTER_TIME) {
+            wantedSince = 0;
         }
         if (drone.spraying) {
             open();
@@ -133,9 +145,34 @@ final class FormationGoal extends Goal {
         }
         sprayed = 0;
         boolean closed = takePlace(facility, crew, dinosaur, reading);
-        if (first && closed) {
-            lead(facility, dinosaur, reading);
+        boolean riding = facility.elevators().isUnderWay(dinosaur.getUUID());
+        if (riding ? drone.distanceTo(dinosaur) < LEAD_FROM && crew.stream().allMatch(other -> other.distanceToSqr(dinosaur) >= drone.distanceToSqr(dinosaur))
+                : first && closed) {
+            lead(facility, incident, dinosaur, reading);
         }
+    }
+
+    /** Putting it to sleep is what a B.R.A.D.-X does. A drone only steps in if there is none, or if that takes too long. */
+    private boolean leaveItToOthers(Incident incident, Entity dinosaur) {
+        if (!hasShooter(incident, dinosaur)) {
+            return false;
+        }
+        incident.askForSleep(true);
+        lastWanted = drone.tickCount;
+        if (wantedSince == 0) {
+            wantedSince = drone.tickCount;
+        }
+        return drone.tickCount - wantedSince < SHOOTER_TIME;
+    }
+
+    /** A B.R.A.D.-X of the crew is there, and puts it to sleep if that has to be. */
+    private boolean hasShooter(Incident incident, Entity dinosaur) {
+        for (UUID id : incident.crew()) {
+            if (((ServerLevel) drone.level()).getEntity(id) instanceof BradXEntity brad && brad.distanceTo(dinosaur) < SHOOTER_NEAR) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private List<DroneEntity> crew(Incident incident) {
@@ -210,11 +247,11 @@ final class FormationGoal extends Goal {
     // --- The dinosaur ---
 
     /** Drives the dinosaur home inside the ring, or keeps it where it is if it has no home to go to. */
-    private void lead(Facility facility, Entity dinosaur, DinosaurReading reading) {
+    private void lead(Facility facility, Incident incident, Entity dinosaur, DinosaurReading reading) {
         if (reading.asleep()) {
             return;
         }
-        if (home != null && (stuck || Math.abs(home.y - dinosaur.getY()) > OTHER_LEVEL) && facility.security().canTransport(dinosaur.getUUID())) {
+        if (home != null && progress.isStuck() && facility.security().canTransport(dinosaur.getUUID())) {
             drone.spraying = true; // It cannot walk home, so it has to be carried.
             return;
         }
@@ -223,21 +260,7 @@ final class FormationGoal extends Goal {
             drone.spraying = true;
             return;
         }
-        watchProgress(facility, dinosaur);
-    }
-
-    private void watchProgress(Facility facility, Entity dinosaur) {
-        if (drone.tickCount < checkAt) {
-            return;
-        }
-        checkAt = drone.tickCount + PROGRESS_CHECK;
-        double distance = home == null ? Double.MAX_VALUE : dinosaur.position().distanceTo(home);
-        stuck = home != null && distance > homeDistance - 2;
-        if (distance > homeDistance - 2 && drone.tickCount >= warnAgainAt) {
-            warnAgainAt = drone.tickCount + WARNING_INTERVAL;
-            facility.warnAbout(drone, "escort_stuck");
-        }
-        homeDistance = Math.min(homeDistance, distance);
+        progress.watch(facility, dinosaur, home);
     }
 
     /** Bigger dinosaurs need more gas, so they take longer. */

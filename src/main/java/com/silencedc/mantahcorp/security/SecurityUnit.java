@@ -5,6 +5,7 @@ import com.silencedc.mantahcorp.core.FacilityPos;
 import net.minecraft.core.BlockPos;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -47,6 +48,16 @@ public interface SecurityUnit {
     /** The places of its patrol, or none if it does not patrol. */
     default List<BlockPos> patrolRoute() {
         return List.of();
+    }
+
+    /** Walks around in a containment area from now on. */
+    default boolean inspect(UUID area) {
+        return false;
+    }
+
+    /** The area it walks around in, if that is its order. */
+    default Optional<UUID> inspects() {
+        return Optional.empty();
     }
 
     void onAssigned(Incident incident);

@@ -418,7 +418,7 @@ public final class TabletViews {
                 .sorted(Comparator.comparing((AreaProfile.DoorChoice door) -> !door.linked()).thenComparing(AreaProfile.DoorChoice::distance)
                         .thenComparing(AreaProfile.DoorChoice::name))
                 .limit(MAX_DOORS).toList();
-        return Optional.of(new AreaProfile(id, boundary(facility, a), a.response(), a.sealed(), a.purpose(), residents, doors, access));
+        return Optional.of(new AreaProfile(id, boundary(facility, a), a.response(), a.sealed(), a.purpose(), residents, doors, facility.inspections().inspectors(id).size(), access));
     }
 
     // --- Supplies and settings ---

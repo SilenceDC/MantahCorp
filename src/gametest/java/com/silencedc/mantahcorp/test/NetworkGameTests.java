@@ -16,6 +16,7 @@ import com.silencedc.mantahcorp.robot.SecurityRobot;
 import com.silencedc.mantahcorp.robot.TransporterEntity;
 import com.silencedc.mantahcorp.security.Incident;
 import com.silencedc.mantahcorp.security.UnitOrder;
+import com.silencedc.mantahcorp.security.UnitType;
 import com.silencedc.mantahcorp.tablet.TabletAction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -114,7 +115,7 @@ public final class NetworkGameTests {
                 .thenSucceed();
     }
 
-    /** Found asleep: only the truck is needed, and nobody raises the alarm. */
+    /** Found asleep: the truck fetches it, a B.R.A.D. goes along, and nobody raises the alarm. */
     @GameTest(template = "hall", batch = "truck_fetch", timeoutTicks = 3000, skyAccess = true)
     public static void sleepingDinosaurIsFetchedThroughAGate(GameTestHelper helper) {
         paddock(helper);
@@ -127,7 +128,7 @@ public final class NetworkGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(facility().security().incident(id).isPresent(), "not noticed"))
                 .thenExecute(() -> helper.assertTrue(facility().security().incident(id).orElseThrow().quiet(), "raised the alarm for a sleeping dinosaur"))
                 .thenWaitUntil(() -> helper.assertTrue(truck.cargo().isPresent(), "not loaded, truck " + at(helper, truck)))
-                .thenExecute(() -> helper.assertTrue(facility().security().assignmentOf(other.unitId()).isEmpty(), "sent somebody who is not needed"))
+                .thenExecute(() -> helper.assertTrue(facility().security().assignmentOf(other.unitId()).isPresent(), "nobody goes along with the truck"))
                 .thenWaitUntil(() -> helper.assertTrue(facility().security().incident(id).isEmpty(), "not home, truck " + at(helper, truck) + ", raptor " + at(helper, raptor)))
                 .thenExecute(() -> {
                     helper.assertTrue(truck.cargo().isEmpty() && facility().isAtHome(id, raptor.position()), "not put down at home");
@@ -302,7 +303,7 @@ public final class NetworkGameTests {
                 .thenSucceed();
     }
 
-    /** Home is a floor below. It cannot walk there, so it is put to sleep and rides the truck down the elevator. */
+    /** Home is a floor below. It is put to sleep and rides the truck down the elevator. */
     @GameTest(template = "hall", batch = "underground", timeoutTicks = 6000, skyAccess = true)
     public static void escapedDinosaurIsTakenUnderground(GameTestHelper helper) {
         int upper = twoFloors(helper);
@@ -327,13 +328,14 @@ public final class NetworkGameTests {
         });
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(facility().security().incident(id).isPresent(), "no alarm"))
+                .thenExecute(() -> facility().security().reinforce(id, UnitType.TRANSPORTER)) // It could walk, but somebody wants it carried.
                 .thenWaitUntil(() -> helper.assertTrue(truck.cargo().isPresent(), "not loaded, raptor %s asleep %s home %s incident %s, truck %s %s, raptor's way:%s".formatted(
                         at(helper, raptor), FacilityEvents.GATEWAY.read(raptor).asleep(), facility().isAtHome(id, raptor.position()),
                         facility().security().incident(id).isPresent(), at(helper, truck), truck.activity(), way)))
                 .thenIdle(45)
                 .thenExecute(() -> {
                     Incident incident = facility().security().incident(id).orElseThrow();
-                    helper.assertTrue(incident.crew().size() == 1, "nobody but the truck is needed now, but there are " + incident.crew().size());
+                    helper.assertTrue(incident.crewCount(UnitType.DRONE) == 0, "drones are no longer needed, but there are " + incident.crewCount(UnitType.DRONE));
                 })
                 .thenWaitUntil(() -> helper.assertTrue(facility().security().incident(id).isEmpty(), "not home, truck " + at(helper, truck)))
                 .thenExecute(() -> {

@@ -96,7 +96,7 @@ final class DinosaurTracker {
         }
         if (entity.getVehicle() instanceof TransporterEntity) {
             // On its way. It is judged again once it has been put down.
-            facility.security().setTransport(record.id(), true, true);
+            facility.security().setTransport(record.id(), true, true, !isDocked(entity));
             reset(record.id());
             return;
         }
@@ -141,7 +141,7 @@ final class DinosaurTracker {
 
     private void followErrand(Incident errand, DinosaurRecord record, DinosaurReading reading, Entity entity, ContainmentArea area) {
         if (entity.getVehicle() instanceof TransporterEntity) {
-            facility.security().setTransport(record.id(), true, true);
+            facility.security().setTransport(record.id(), true, true, !isDocked(entity));
             return;
         }
         FacilityPos to = errand.destination().orElse(null);
@@ -173,7 +173,7 @@ final class DinosaurTracker {
                 reset(record.id());
             }
         } else if (entity.getVehicle() instanceof TransporterEntity) {
-            facility.security().setTransport(record.id(), true, true);
+            facility.security().setTransport(record.id(), true, true, !isDocked(entity));
         } else if (facility.medical().caseOf(record.id()).filter(c -> c.stage() == Stage.MOVING).isPresent()
                 && facility.isAtHome(record.id(), entity.position())) {
             facility.security().close(record.id());
@@ -187,6 +187,11 @@ final class DinosaurTracker {
         }
     }
 
+    /** A patient in a treatment bay needs no escort. */
+    private boolean isDocked(Entity entity) {
+        return entity.getVehicle() instanceof TransporterEntity truck && facility.medical().bayFor(entity.getUUID()).filter(truck::isDockedAt).isPresent();
+    }
+
     private boolean isAutomatic(ContainmentArea area) {
         return area.response() == AreaResponse.FACILITY ? facility.security().automaticResponse() : area.response() == AreaResponse.AUTOMATIC;
     }
@@ -197,7 +202,7 @@ final class DinosaurTracker {
         if (incident.quiet() && !incident.ordered() && !reading.asleep() && !inside) {
             facility.log(Severity.ALERT, "woke_up", record.name());
         }
-        facility.security().setTransport(record.id(), wanted, incident.quiet() && reading.asleep());
+        facility.security().setTransport(record.id(), wanted, incident.quiet() && reading.asleep(), wanted);
         if (wanted && incident.crewCount(UnitType.TRANSPORTER) > 0) {
             facility.gateway().tranquilize(entity, KEEP_ASLEEP); // Until the transporter is there.
         }

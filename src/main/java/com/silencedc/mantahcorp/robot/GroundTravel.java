@@ -1,5 +1,6 @@
 package com.silencedc.mantahcorp.robot;
 
+import com.silencedc.mantahcorp.core.WideBody;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
@@ -92,7 +93,9 @@ final class GroundTravel implements Travel {
             }
         }
         if (plannedFor == null || plannedFor.distanceToSqr(target) > 1 || robot.getNavigation().isDone()) {
-            robot.getNavigation().moveTo(target.x, target.y, target.z, speed);
+            // Minecraft plans for the corner of a body, so something as wide as a truck would end up beside the place.
+            Vec3 aim = WideBody.aim(robot.position(), target, robot.getBbWidth());
+            robot.getNavigation().moveTo(aim.x, aim.y, aim.z, speed);
             plannedFor = target;
         } else {
             robot.getNavigation().setSpeedModifier(speed);

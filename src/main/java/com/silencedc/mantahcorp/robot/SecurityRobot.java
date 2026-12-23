@@ -104,6 +104,9 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
     private BlockPos post;
     private List<BlockPos> route = List.of();
     private int routeIndex;
+    /** The area it walks around in when that is its order. */
+    @Nullable
+    private UUID beat;
     @Nullable
     private Incident mission;
     private boolean connected;
@@ -208,12 +211,14 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
     protected void registerGoals() {
         goalSelector.addGoal(0, new PowerOffGoal(this));
         goalSelector.addGoal(1, new FloatGoal(this));
+        goalSelector.addGoal(1, new ClearShaftGoal(this));
         goalSelector.addGoal(2, missionGoal());
         goalSelector.addGoal(3, new ChargeGoal(this));
         goalSelector.addGoal(4, new StandbyGoal(this));
         goalSelector.addGoal(4, new FollowLeaderGoal(this));
         goalSelector.addGoal(4, new PatrolGoal(this));
         goalSelector.addGoal(4, new RoundsGoal(this));
+        goalSelector.addGoal(4, new InspectGoal(this));
         goalSelector.addGoal(4, new KeepPostGoal(this));
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8));
         goalSelector.addGoal(7, new RandomLookAroundGoal(this));
@@ -234,15 +239,33 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
 
     @Override
     public boolean order(UnitOrder order, @Nullable UUID issuedBy) {
-        if (order == UnitOrder.PATROL && route.size() < 2 || order == UnitOrder.FOLLOW && issuedBy == null) {
+        if (order == UnitOrder.PATROL && route.size() < 2 || order == UnitOrder.FOLLOW && issuedBy == null || order == UnitOrder.INSPECT && beat == null) {
             return false;
         }
+        boolean inspected = this.order == UnitOrder.INSPECT;
         this.order = order;
         leader = order == UnitOrder.FOLLOW ? issuedBy : null;
-        if (order == UnitOrder.STAY || order == UnitOrder.ROUNDS) {
+        // From an area it goes back to where it stood before.
+        if (order == UnitOrder.STAY && (!inspected || post == null) || order == UnitOrder.ROUNDS) {
             post = postHere(); // Rounds go around it.
         }
         return true;
+    }
+
+    @Override
+    public boolean inspect(UUID area) {
+        UUID before = beat;
+        beat = area;
+        if (order(UnitOrder.INSPECT, null)) {
+            return true;
+        }
+        beat = before;
+        return false;
+    }
+
+    @Override
+    public Optional<UUID> inspects() {
+        return order == UnitOrder.INSPECT ? Optional.ofNullable(beat) : Optional.empty();
     }
 
     /** Sets the waypoints and starts walking them. Refuses fewer than two. */
@@ -647,6 +670,9 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
         if (leader != null) {
             tag.putUUID("Leader", leader);
         }
+        if (beat != null) {
+            tag.putUUID("Beat", beat);
+        }
         if (post != null) {
             tag.putLong("Post", post.asLong());
         }
@@ -662,6 +688,7 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
         }
         cargo = ItemStack.parseOptional(registryAccess(), tag.getCompound("Cargo"));
         leader = tag.hasUUID("Leader") ? tag.getUUID("Leader") : null;
+        beat = tag.hasUUID("Beat") ? tag.getUUID("Beat") : null;
         post = tag.contains("Post") ? BlockPos.of(tag.getLong("Post")) : null;
         List<BlockPos> points = new ArrayList<>();
         for (long point : tag.getLongArray("Route")) {
@@ -718,6 +745,7 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
             case FOLLOW -> "following";
             case PATROL -> "patrolling";
             case ROUNDS -> "rounds";
+            case INSPECT -> "inspecting";
             case BARRIER -> "barrier";
             case CHARGE -> "returning";
             case STANDBY -> "standby";

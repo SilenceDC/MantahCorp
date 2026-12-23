@@ -74,6 +74,10 @@ public final class Incident {
     final Map<UUID, Long> retryAfter = new HashMap<>();
     /** The dinosaur sleeps and has to be fetched. */
     private boolean transportWanted;
+    /** It is on its way home with the truck, or about to be, and somebody goes along. */
+    private boolean escorted;
+    /** A unit found that it cannot walk home, or cannot be led. */
+    private boolean sleepWanted;
     /** The dinosaur sleeps, or lies on a transporter, and needs nobody else. */
     private boolean quiet;
     /** Somebody ordered it to be moved to another area. */
@@ -166,6 +170,18 @@ public final class Incident {
         return care;
     }
 
+    public boolean sleepWanted() {
+        return sleepWanted;
+    }
+
+    public void askForSleep(boolean wanted) {
+        sleepWanted = wanted;
+    }
+
+    public boolean escorted() {
+        return escorted;
+    }
+
     public boolean isCare(Care kind) {
         return care.isPresent() && care.get() == kind;
     }
@@ -198,8 +214,9 @@ public final class Incident {
         return !quiet && !ordered();
     }
 
-    void setTransport(boolean wanted, boolean quiet) {
+    void setTransport(boolean wanted, boolean quiet, boolean escorted) {
         transportWanted = wanted;
+        this.escorted = escorted;
         this.quiet = quiet;
     }
 
@@ -207,7 +224,10 @@ public final class Incident {
         if (type == UnitType.TRANSPORTER) {
             return transportWanted ? 1 : 0;
         }
-        return quiet ? 0 : Math.max(plan.required(type) + reinforcements.getOrDefault(type, 0), chosenOf(type));
+        if (quiet) {
+            return !escorted ? 0 : type == UnitType.BRAD ? Math.max(1, plan.brads()) : type == UnitType.BRAD_X ? plan.bradXs() : 0;
+        }
+        return Math.max(plan.required(type) + reinforcements.getOrDefault(type, 0), chosenOf(type));
     }
 
     private int chosenOf(UnitType type) {

@@ -60,7 +60,7 @@ public final class SupplyGameTests {
         Mob raptor = resident(helper, "velociraptor", new BlockPos(4, 2, 4));
         starve(raptor);
         helper.startSequence()
-                .thenWaitUntil(() -> helper.assertTrue(energy(raptor) > 60, "still hungry: " + energy(raptor)))
+                .thenWaitUntil(() -> helper.assertTrue(energy(raptor) > 60, hungry(helper, raptor)))
                 .thenWaitUntil(() -> helper.assertTrue(water(raptor) > 60, "still thirsty: " + water(raptor)))
                 .thenExecute(() -> {
                     helper.assertTrue(count(helper, STATION, ModItems.MEAT_FEED.get()) == 7, "meat left: " + count(helper, STATION, ModItems.MEAT_FEED.get()));
@@ -102,7 +102,7 @@ public final class SupplyGameTests {
             }
         });
         helper.startSequence()
-                .thenWaitUntil(() -> helper.assertTrue(energy(raptor) > 60, "still hungry: " + energy(raptor)))
+                .thenWaitUntil(() -> helper.assertTrue(energy(raptor) > 60, hungry(helper, raptor)))
                 .thenIdle(60)
                 .thenExecute(() -> {
                     helper.assertTrue(wentThere[0], "nobody led it to the station");
@@ -293,6 +293,12 @@ public final class SupplyGameTests {
     private static Set<Ration> diet(GameTestHelper helper, String species) {
         Mob dinosaur = (Mob) BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.fromNamespaceAndPath("jurassicreborn", species)).create(helper.getLevel());
         return FacilityEvents.GATEWAY.diet(dinosaur);
+    }
+
+    private static String hungry(GameTestHelper helper, Mob raptor) {
+        return "still hungry: %d, at %s, eating %s, asleep %s, incident %s, %s, path %s, time %d".formatted(energy(raptor), helper.relativeVec(raptor.position()),
+                facility().feeding().isEating(raptor.getUUID()), FacilityEvents.GATEWAY.read(raptor).asleep(), facility().security().incident(raptor.getUUID()).isPresent(),
+                FacilityEvents.GATEWAY.vitals(raptor), raptor.getNavigation().getPath(), helper.getLevel().getDayTime() % 24000);
     }
 
     private static void starve(Mob dinosaur) {

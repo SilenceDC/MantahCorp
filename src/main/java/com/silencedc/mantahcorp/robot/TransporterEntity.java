@@ -132,6 +132,12 @@ public class TransporterEntity extends SecurityRobot {
         return LENGTH;
     }
 
+    /** Far too big to walk around among dinosaurs. */
+    @Override
+    public boolean inspect(UUID area) {
+        return false;
+    }
+
     // --- Crew and load ---
 
     /** The B.R.A.D. at the controls, if there is one. */

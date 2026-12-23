@@ -252,6 +252,8 @@ public final class CommandCenter {
             case BARRIER -> barrier(player, units, order.points());
             case STAY -> stand(player, units, UnitOrder.STAY);
             case ROUNDS -> stand(player, units, UnitOrder.ROUNDS);
+            case INSPECT -> order.subject().filter(area -> data.area(area) != null).ifPresent(area -> answer(player, "patrol",
+                    (int) units.stream().filter(unit -> unit.inspect(area)).count(), units.size()));
             case CHARGE -> stand(player, units, UnitOrder.CHARGE);
             case STANDBY -> stand(player, units, UnitOrder.STANDBY);
             case DISPATCH -> order.subject().ifPresent(dinosaur -> answer(player, "dispatched",

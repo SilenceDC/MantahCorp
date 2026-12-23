@@ -37,13 +37,14 @@ Drones may be up to 16 blocks apart. If one has to charge, the others close the 
 
 ## Robots that work by themselves
 
+- **Area patrol**: open a dome or paddock on the tablet (**Details**) and press **+ Patrol**. The closest free B.R.A.D. walks around in there by itself, without waypoints, and reports dinosaurs that are hurt or do not belong there. Press it again for one more, and **- Patrol** to send one back. In the command center you can choose which robots go, on the **Domes** page.
 - **Rounds** on the tablet or in the command center: the robot looks after doors, cameras, consoles and paddocks within 80 blocks. Several robots share the work.
 - **Robot Storage Bay**: use it to put the nearest robot in, sneak and use it to let all out. An order from the tablet calls a stored robot out. If an incident is short of units, the bay sends help and takes it back afterwards.
 
 ## Moving a sleeping dinosaur
 
 1. Place a Transporter. It drives itself. To put a B.R.A.D. at the controls, tell one to follow you and use the truck.
-2. Assign the dinosaur to a containment area in its profile on the tablet. If it sleeps outside that area, the truck fetches it by itself.
+2. Assign the dinosaur to a containment area in its profile on the tablet. If it can walk, drones lead it there, on elevators too. If it sleeps or is badly hurt, the truck fetches it, and a B.R.A.D. goes along.
 3. To do it by hand, use the truck to drive it, and it stays where you leave it. Sneak and use it to load the nearest sleeping dinosaur or to put it down.
 
 ## Biome domes

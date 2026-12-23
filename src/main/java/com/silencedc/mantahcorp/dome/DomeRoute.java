@@ -14,12 +14,21 @@ public final class DomeRoute {
     /** Nothing in the way, a place to go to first, or no airlock that would do. */
     public enum Kind { DIRECT, VIA, SHUT }
 
-    public record Step(Kind kind, Vec3 place) {
+    /** @param gate whether the place is in front of a gate, and so level with it */
+    public record Step(Kind kind, Vec3 place, boolean gate) {
+        public Step(Kind kind, Vec3 place) {
+            this(kind, place, false);
+        }
+
         static final Step DIRECT = new Step(Kind.DIRECT, Vec3.ZERO);
         static final Step SHUT = new Step(Kind.SHUT, Vec3.ZERO);
 
         static Step via(Vec3 place) {
-            return new Step(Kind.VIA, place);
+            return new Step(Kind.VIA, place, false);
+        }
+
+        static Step gate(Vec3 place) {
+            return new Step(Kind.VIA, place, true);
         }
     }
 
@@ -47,18 +56,19 @@ public final class DomeRoute {
     /** Steps around a dome, in radians. */
     private static final double TURN = 0.5;
     private static final double WALL = 1.5;
+    private static final double OTHER_FLOOR = 4;
 
     private final DomeShape shape;
     private final List<DomeShape.Entrance> tunnels;
     private final double below;
-    /** An underground dome has rock around it, so nobody walks around it. */
-    private final boolean buried;
+    /** Nobody walks around it: it lies underground, or whoever asks is in a corridor or a room. */
+    private final boolean enclosed;
 
-    public DomeRoute(DomeShape shape, List<DomeShape.Entrance> tunnels, double below, boolean buried) {
+    public DomeRoute(DomeShape shape, List<DomeShape.Entrance> tunnels, double below, boolean enclosed) {
         this.shape = shape;
         this.tunnels = tunnels;
         this.below = below;
-        this.buried = buried;
+        this.enclosed = enclosed;
     }
 
     /** @param passable whether the doors of a tunnel can be opened, by its number */
@@ -70,7 +80,7 @@ public final class DomeRoute {
         }
         if (here >= 0) {
             // Already in an airlock: out on the side that leads there.
-            return Step.via(there == OUTSIDE ? front(here, who) : back(here, who));
+            return Step.gate(there == OUTSIDE ? front(here, who) : back(here, who));
         }
         int tunnel = there >= 0 ? there : choose(from, to, who, passable);
         if (tunnel < 0) {
@@ -80,9 +90,9 @@ public final class DomeRoute {
         Vec3 near = out ? back(tunnel, who) : front(tunnel, who);
         if (!linedUp(tunnel, from, out, who) && from.subtract(near).horizontalDistance() > who.close()) {
             Step detour = out ? Step.DIRECT : around(from, near);
-            return detour.kind == Kind.VIA ? detour : Step.via(near);
+            return detour.kind == Kind.VIA ? detour : Step.gate(near);
         }
-        return there >= 0 ? Step.DIRECT : Step.via(out ? front(tunnel, who) : back(tunnel, who));
+        return there >= 0 ? Step.DIRECT : Step.gate(out ? front(tunnel, who) : back(tunnel, who));
     }
 
     /** The number of a tunnel, or inside or outside. */
@@ -137,7 +147,7 @@ public final class DomeRoute {
         double beyond = fromInside ? e.from() - along(e, at) : along(e, at) - e.to();
         // Closer to the door it may be further to the side, or it would turn back halfway.
         double aside = Math.max(0.6, e.half() + 0.5 - who.width / 2) + Math.max(0, who.run() - beyond);
-        return beyond > -1 && beyond < who.run() + 1 && Math.abs(across(e, at)) <= Math.min(aside, e.half() + 1);
+        return Math.abs(at.y) < OTHER_FLOOR && beyond > -1 && beyond < who.run() + 1 && Math.abs(across(e, at)) <= Math.min(aside, e.half() + 1);
     }
 
     // --- Around the outside ---
@@ -145,7 +155,7 @@ public final class DomeRoute {
     private Step around(Vec3 from, Vec3 to) {
         // A place right beside the wall can only be reached by getting close to it.
         double room = crosses(to, to, WALL) ? 0 : WALL;
-        if (buried || from.y > shape.height() + 1 || from.y < -12 || !crosses(from, to, room)) {
+        if (enclosed || from.y > shape.height() + 1 || from.y < -12 || !crosses(from, to, room)) {
             return Step.DIRECT;
         }
         double start = Math.atan2(from.z, from.x);

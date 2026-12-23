@@ -90,28 +90,47 @@ class SecurityNetworkTest {
         assertTrue(network.dispatch(truck.id, dinosaur));
         assertTrue(incident.truckRequested());
         assertEquals(0, incident.crewCount(UnitType.TRANSPORTER)); // It is awake, so the truck has to wait.
-        network.setTransport(dinosaur, true, false);
+        network.setTransport(dinosaur, true, false, true);
         review();
         assertEquals(1, incident.crewCount(UnitType.TRANSPORTER));
     }
 
     @Test
-    void sleepingDinosaurGetsOnlyATransporter() {
+    void bradGoesAlongWithTheTruckAndNobodyElseIsNeeded() {
         Unit brad = unit(UnitType.BRAD, 5);
         Unit truck = unit(UnitType.TRANSPORTER, 60);
         Incident incident = escapeAndReview();
         assertEquals(Set.of(brad.id), incident.crew());
-        network.setTransport(dinosaur, true, false);
+        network.setTransport(dinosaur, true, false, true);
         review();
         assertEquals(Set.of(brad.id, truck.id), incident.crew()); // Asleep, but somebody guards it until the truck is there.
-        network.setTransport(dinosaur, true, true);
+        network.setTransport(dinosaur, true, true, true);
+        review();
+        assertEquals(Set.of(brad.id, truck.id), incident.crew());
+        network.setTransport(dinosaur, true, true, false); // In a treatment bay.
         review();
         assertEquals(Set.of(truck.id), incident.crew());
         assertEquals(List.of(ReleaseReason.NOT_NEEDED), brad.released);
-        network.setTransport(dinosaur, false, false); // It woke up.
+        network.setTransport(dinosaur, false, false, false); // It woke up.
         review();
         assertEquals(Set.of(brad.id), incident.crew());
         assertEquals(List.of(ReleaseReason.NOT_NEEDED), truck.released);
+        assertEquals(0, events.backup);
+    }
+
+    @Test
+    void escortIsCalledOffForARealEscape() {
+        Unit brad = unit(UnitType.BRAD, 5);
+        Unit truck = unit(UnitType.TRANSPORTER, 60);
+        Incident ride = escapeAndReview();
+        network.setTransport(dinosaur, true, true, true);
+        review();
+        assertEquals(Set.of(brad.id, truck.id), ride.crew());
+        UUID second = UUID.randomUUID();
+        network.reportEscape(second, new FacilityPos(WORLD, 0, 0, 0), ONE_BRAD, now, true, false);
+        review();
+        assertEquals(second, network.assignmentOf(brad.id).orElseThrow().dinosaurId());
+        assertEquals(Set.of(truck.id), ride.crew());
         assertEquals(0, events.backup);
     }
 
