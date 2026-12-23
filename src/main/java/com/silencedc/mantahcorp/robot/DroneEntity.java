@@ -159,7 +159,7 @@ public class DroneEntity extends SecurityRobot {
         return wallIndex;
     }
 
-    public boolean isInWall() {
+    public boolean holdsWall() {
         return onWall && wallJoined;
     }
 

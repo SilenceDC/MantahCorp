@@ -123,8 +123,8 @@ public final class Fences {
             for (int i = 0; i < places.size(); i++) {
                 drones.get(i).sendToWall(ground(level, places.get(i)));
             }
-            connect(level, drones.stream().filter(DroneEntity::isInWall).toList(), shape.closed());
-            drones.stream().filter(drone -> !drone.isInWall()).forEach(DroneEntity::unlink);
+            connect(level, drones.stream().filter(DroneEntity::holdsWall).toList(), shape.closed());
+            drones.stream().filter(drone -> !drone.holdsWall()).forEach(DroneEntity::unlink);
         }
     }
 

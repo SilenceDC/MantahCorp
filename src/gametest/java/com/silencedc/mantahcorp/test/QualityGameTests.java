@@ -324,6 +324,7 @@ public final class QualityGameTests {
                     helper.spawn(EntityType.COW, new BlockPos(32, 2, 19));
                 })
                 .thenExecuteFor(300, () -> assertInside(helper, raptor[0]))
+                .thenExecute(() -> helper.assertTrue(drones.stream().allMatch(drone -> drone.getHealth() == drone.getMaxHealth()), "the wall harms its drones"))
                 .thenExecute(() -> drones.getLast().discard())
                 .thenExecuteFor(300, () -> assertInside(helper, raptor[0]))
                 .thenExecute(() -> helper.assertTrue(facility().fences().sides(helper.getLevel()) == 6, "the gap is open: " + facility().fences().sides(helper.getLevel())))
