@@ -139,7 +139,8 @@ public final class QualityGameTests {
         helper.setBlock(at, ModBlocks.STORAGE_BAY.get());
         List<SecurityRobot> robots = new ArrayList<>();
         for (int i = 0; i < 5; i++) {
-            robots.add(helper.spawn(i == 4 ? ModEntities.BRAD_X.get() : ModEntities.DRONE.get(), new BlockPos(2 + 2 * i, 2, 11)));
+            BlockPos place = new BlockPos(2 + 2 * i, 2, 11);
+            robots.add(i == 4 ? helper.spawn(ModEntities.BRAD_X.get(), place) : helper.spawn(ModEntities.DRONE.get(), place));
         }
         TransporterEntity truck = helper.spawn(ModEntities.TRANSPORTER.get(), new BlockPos(7, 2, 3));
         helper.startSequence()

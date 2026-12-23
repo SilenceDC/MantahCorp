@@ -143,7 +143,7 @@ Version 0.13.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 
 | Rounds: robots look after doors, cameras, consoles and paddocks by themselves and share the places | In-game test with two B.R.A.D.s |
 | A sleeping pteranodon is fetched and brought home by truck | In-game test |
 | More detailed robots with light strips, a look around while idle, and leaning into turns | Inspected in game |
-| 41 original sound files made by `tools/make_sounds.py` | Checked by script, not by ear |
+| 39 original sounds in 53 files made by `tools/make_sounds.py` | Checked by script, not by ear |
 
 ## Works, but not verified in game
 
