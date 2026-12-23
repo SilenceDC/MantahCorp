@@ -4,21 +4,28 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import com.silencedc.mantahcorp.infrastructure.WallDeviceBlock;
+import com.silencedc.mantahcorp.medical.MonitorBlock;
 import com.silencedc.mantahcorp.medical.MonitorBlockEntity;
 import com.silencedc.mantahcorp.medical.MonitorBlockEntity.Shown;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.Sheets;
+import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.client.model.data.ModelData;
 
 /**
  * Draws what a medical monitor shows: the patient, its health, and its heartbeat. The page is 184 by 120
- * units, and the screen is 2.875 by 1.875 blocks.
+ * units. At the smallest size the screen is 2.875 by 1.875 blocks, and larger ones are simply scaled.
  */
 public final class MonitorRenderer implements BlockEntityRenderer<MonitorBlockEntity> {
     private static final int WIDE = 184;
@@ -33,9 +40,11 @@ public final class MonitorRenderer implements BlockEntityRenderer<MonitorBlockEn
     private static final int RED = 0xFFFF5148;
 
     private final Font font;
+    private final BlockRenderDispatcher blocks;
 
     public MonitorRenderer(BlockEntityRendererProvider.Context context) {
         font = context.getFont();
+        blocks = context.getBlockRenderDispatcher();
     }
 
     @Override
@@ -45,9 +54,14 @@ public final class MonitorRenderer implements BlockEntityRenderer<MonitorBlockEn
         }
         Shown shown = monitor.shown();
         float time = monitor.getLevel().getGameTime() % 24000 + partialTick;
+        BlockState state = monitor.getBlockState();
+        float size = MonitorBlock.width(state) / 3F;
+        Direction facing = state.getValue(WallDeviceBlock.FACING);
+        frame(state, facing, size, LevelRenderer.getLightColor(monitor.getLevel(), monitor.getBlockPos().relative(facing)), pose, buffers, overlay);
         pose.pushPose();
         pose.translate(0.5, 0.5, 0.5);
-        pose.mulPose(Axis.YP.rotationDegrees(-monitor.getBlockState().getValue(WallDeviceBlock.FACING).toYRot()));
+        pose.mulPose(Axis.YP.rotationDegrees(-facing.toYRot()));
+        pose.scale(size, size, 1);
         // The page has its origin at the upper left and grows downwards.
         pose.translate(-WIDE * UNIT / 2, TALL * UNIT / 2, -0.5 + DEPTH);
         pose.scale(UNIT, -UNIT, UNIT);
@@ -55,14 +69,14 @@ public final class MonitorRenderer implements BlockEntityRenderer<MonitorBlockEn
         boolean treating = shown.state().equals("treating");
         fill(pose, buffers, 0, 0, WIDE, 15, 0xFF123C78, 0);
         write(pose, buffers, shown.bay().isEmpty() ? text("title") : Component.literal(shown.bay()), 6, 4, 1, 80, TEXT);
-        Component state = text("state_" + shown.state());
+        Component doing = text("state_" + shown.state());
         int stateColor = switch (shown.state()) {
             case "treating" -> GREEN;
             case "expected" -> AMBER;
             case "free" -> DIM;
             default -> RED;
         };
-        write(pose, buffers, state, WIDE - 6 - Math.min(90, font.width(state)), 4, 1, 90, stateColor);
+        write(pose, buffers, doing, WIDE - 6 - Math.min(90, font.width(doing)), 4, 1, 90, stateColor);
 
         if (shown.hasPatient()) {
             float full = shown.fraction();
@@ -83,6 +97,18 @@ public final class MonitorRenderer implements BlockEntityRenderer<MonitorBlockEn
             write(pose, buffers, text("idle_" + shown.state()), 6, 26, 1, WIDE - 12, DIM);
             heartbeat(pose, buffers, time, 0, 0xFF2C6CA8);
         }
+        pose.popPose();
+    }
+
+    /** The case around the screen: the block's own model, stretched along the wall. */
+    private void frame(BlockState state, Direction facing, float size, int light, PoseStack pose, MultiBufferSource buffers, int overlay) {
+        boolean alongX = facing.getAxis() == Direction.Axis.Z;
+        pose.pushPose();
+        pose.translate(0.5, 0.5, 0.5);
+        pose.scale(alongX ? size : 1, size, alongX ? 1 : size);
+        pose.translate(-0.5, -0.5, -0.5);
+        blocks.getModelRenderer().renderModel(pose.last(), buffers.getBuffer(Sheets.solidBlockSheet()), state, blocks.getBlockModel(state),
+                1, 1, 1, light, overlay, ModelData.EMPTY, RenderType.solid());
         pose.popPose();
     }
 
@@ -158,11 +184,11 @@ public final class MonitorRenderer implements BlockEntityRenderer<MonitorBlockEn
 
     @Override
     public AABB getRenderBoundingBox(MonitorBlockEntity monitor) {
-        return new AABB(monitor.getBlockPos()).inflate(1.5);
+        return new AABB(monitor.getBlockPos()).inflate(MonitorBlock.width(monitor.getBlockState()) / 2.0);
     }
 
     @Override
     public int getViewDistance() {
-        return 64;
+        return 96;
     }
 }

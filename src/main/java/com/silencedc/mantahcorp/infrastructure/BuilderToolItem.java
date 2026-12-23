@@ -4,6 +4,7 @@ import com.silencedc.mantahcorp.access.AccessLevel;
 import com.silencedc.mantahcorp.facility.Facility;
 import com.silencedc.mantahcorp.facility.FacilityEvents;
 import com.silencedc.mantahcorp.medical.BayRecord;
+import com.silencedc.mantahcorp.medical.MonitorBlock;
 import com.silencedc.mantahcorp.registry.ModBlocks;
 import com.silencedc.mantahcorp.registry.ModItems;
 import net.minecraft.ChatFormatting;
@@ -72,6 +73,12 @@ public class BuilderToolItem extends Item {
     }
 
     private static void mark(ServerPlayer player, Facility facility, ServerLevel level, ItemStack stack, BlockPos pos) {
+        BlockState clicked = level.getBlockState(pos);
+        if (clicked.getBlock() instanceof MonitorBlock) {
+            level.setBlockAndUpdate(pos, clicked.cycle(MonitorBlock.SIZE));
+            tell(player, "monitor_size");
+            return;
+        }
         GlobalPos marked = stack.get(ModItems.MARKED.get());
         if (marked == null || !marked.dimension().equals(level.dimension())) {
             stack.set(ModItems.MARKED.get(), GlobalPos.of(level.dimension(), pos.immutable()));
@@ -187,7 +194,7 @@ public class BuilderToolItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
-        for (int i = 1; i <= 5; i++) {
+        for (int i = 1; i <= 6; i++) {
             lines.add(Component.translatable("item.mantahcorp.builder_tool.help" + i).withStyle(ChatFormatting.GRAY));
         }
     }

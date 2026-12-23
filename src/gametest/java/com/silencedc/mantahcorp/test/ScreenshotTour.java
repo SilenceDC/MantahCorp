@@ -772,7 +772,7 @@ public final class ScreenshotTour {
         });
         add("wait for the treatment", () -> care() == MedicalCase.Stage.TREATMENT, () -> wait = 80);
         for (String[] view : new String[][]{{"treatment", "-7.5", "4.6", "-5", "-50", "20"}, {"treatment_front", "0", "3.8", "-10", "0", "12"},
-                {"treatment_close", "3.4", "3.4", "-2.5", "28", "18"}, {"monitor", "0", "4.4", "3.2", "0", "0"}, {"treatment_above", "7.5", "6.4", "7", "140", "32"}}) {
+                {"treatment_close", "3.4", "3.4", "-2.5", "28", "18"}, {"monitor", "0", "4.4", "3.8", "0", "0"}, {"treatment_above", "7.5", "6.4", "7", "140", "32"}}) {
             add("stand at " + view[0], () -> true, () -> {
                 stand(Double.parseDouble(view[1]), Double.parseDouble(view[2]), Double.parseDouble(view[3]), Float.parseFloat(view[4]), Float.parseFloat(view[5]));
                 wait = 25;
