@@ -1,17 +1,23 @@
 package com.silencedc.mantahcorp.test;
 
 import com.silencedc.mantahcorp.MantahCorp;
+import com.silencedc.mantahcorp.center.CameraBlock;
+import com.silencedc.mantahcorp.center.ScreenBlockEntity;
+import com.silencedc.mantahcorp.center.ScreenState;
+import com.silencedc.mantahcorp.client.center.CenterClient;
+import com.silencedc.mantahcorp.client.center.CenterLayout;
+import com.silencedc.mantahcorp.client.center.CenterScreen;
 import com.silencedc.mantahcorp.client.dome.ClientDomes;
 import com.silencedc.mantahcorp.client.dome.ClimateScreen;
 import com.silencedc.mantahcorp.client.dome.PlannerScreen;
+import com.silencedc.mantahcorp.client.infrastructure.FloorScreen;
 import com.silencedc.mantahcorp.client.medical.ScanScreen;
 import com.silencedc.mantahcorp.client.tablet.TabletButton;
-import com.silencedc.mantahcorp.dome.Climate;
-import com.silencedc.mantahcorp.dome.ClimatePreset;
-import com.silencedc.mantahcorp.dome.DomeEntrances;
-import com.silencedc.mantahcorp.dome.DomeRecord;
-import com.silencedc.mantahcorp.dome.DomeShape;
-import com.silencedc.mantahcorp.dome.DomeWeather;
+import com.silencedc.mantahcorp.client.tablet.TabletLayout.Rect;
+import com.silencedc.mantahcorp.client.tablet.TabletLayout;
+import com.silencedc.mantahcorp.client.tablet.TabletScreen;
+import com.silencedc.mantahcorp.client.tracking.AreaScreen;
+import com.silencedc.mantahcorp.client.tracking.BoundaryScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FenceBlock;
@@ -19,19 +25,20 @@ import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.phys.BlockHitResult;
-import com.silencedc.mantahcorp.client.tablet.TabletLayout;
-import com.silencedc.mantahcorp.client.tablet.TabletScreen;
+import com.silencedc.mantahcorp.client.tracking.HologramPanels;
+import com.silencedc.mantahcorp.client.tracking.ProfileScreen;
 import com.silencedc.mantahcorp.containment.ContainmentArea;
 import com.silencedc.mantahcorp.control.ChipRecord;
 import com.silencedc.mantahcorp.core.FacilityPos;
 import com.silencedc.mantahcorp.dinosaur.DinosaurRecord;
+import com.silencedc.mantahcorp.dome.Climate;
+import com.silencedc.mantahcorp.dome.ClimatePreset;
+import com.silencedc.mantahcorp.dome.DomeEntrances;
+import com.silencedc.mantahcorp.dome.DomeRecord;
+import com.silencedc.mantahcorp.dome.DomeShape;
+import com.silencedc.mantahcorp.dome.DomeWeather;
 import com.silencedc.mantahcorp.facility.Facility;
 import com.silencedc.mantahcorp.facility.FacilityEvents;
-import com.silencedc.mantahcorp.client.infrastructure.FloorScreen;
-import com.silencedc.mantahcorp.client.tracking.AreaScreen;
-import com.silencedc.mantahcorp.client.tracking.BoundaryScreen;
-import com.silencedc.mantahcorp.client.tracking.HologramPanels;
-import com.silencedc.mantahcorp.client.tracking.ProfileScreen;
 import com.silencedc.mantahcorp.infrastructure.BuilderToolItem;
 import com.silencedc.mantahcorp.infrastructure.DoorBlockEntity;
 import com.silencedc.mantahcorp.infrastructure.DoorMode;
@@ -85,6 +92,8 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+
+import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayDeque;
 import java.util.List;
@@ -173,6 +182,7 @@ public final class ScreenshotTour {
         photographHolograms();
         photographUndergroundDome();
         photographBoundaries();
+        photographCommandCenter();
         returnHome();
         add("use tablet", () -> minecraft().player.getMainHandItem().is(ModItems.COMMAND_TABLET.get()),
                 () -> minecraft().gameMode.useItem(minecraft().player, InteractionHand.MAIN_HAND));
@@ -923,6 +933,247 @@ public final class ScreenshotTour {
         if (FacilityEvents.facility().bays().at(level, at).orElseThrow().entry() != Direction.NORTH) {
             throw new IllegalStateException("The entry of the bay is at the wrong end");
         }
+    }
+
+    /** Walls of monitors of several sizes, somebody at a console who uses every page, and leaving with Shift. */
+    private static void photographCommandCenter() {
+        add("go to the command center", () -> true, () -> {
+            minecraft().options.hideGui = true;
+            minecraft().options.fov().set(70);
+            onServer(player -> {
+                studio = home.offset(0, 0, -2200);
+                player.getAbilities().flying = true;
+                player.onUpdateAbilities();
+                player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            });
+            stand(0, 3, 12, 180, 5);
+            wait = 100;
+        });
+        add("build the command center", () -> true, () -> {
+            onServer(ScreenshotTour::commandCenter);
+            wait = 100;
+        });
+        add("wait for the escape", () -> FacilityEvents.facility().security().incidents().stream().anyMatch(incident -> incident.alarming()
+                && FacilityEvents.facility().data().dinosaur(incident.dinosaurId()).name().equals("Ghost")) && CenterClient.isLoaded(), () -> {
+            stand(0, 1.2, 12.4, 180, 2);
+            wait = 60;
+        });
+        add("photograph the room", () -> true, () -> {
+            photograph("center_room");
+            BlockPos console = studio.offset(0, 0, 8);
+            minecraft().options.hideGui = false;
+            stand(0, 0, 10, 180, 10);
+            wait = 20;
+            click = console;
+        });
+        add("use the console", () -> true, () -> minecraft().gameMode.useItemOn(minecraft().player, InteractionHand.MAIN_HAND,
+                new BlockHitResult(click.getCenter(), Direction.SOUTH, click, false)));
+        for (View view : VIEWS) {
+            add("command center at " + view.name, () -> center() != null, () -> {
+                minecraft().options.guiScale().set(view.guiScale);
+                minecraft().getWindow().setWindowed(view.width, view.height);
+                wait = 10;
+            });
+            add("apply scale", () -> true, () -> {
+                minecraft().resizeDisplay();
+                wait = 5;
+            });
+            for (ScreenState.Page page : ScreenState.Page.values()) {
+                add("open " + page, () -> center() != null, () -> {
+                    Rect button = CenterLayout.compute(center().width, center().height).nav(page.ordinal(), ScreenState.Page.values().length);
+                    clickAt(button.x() + 20, button.y() + 5);
+                    center().view().lookAt(studio.getX() + 36, studio.getZ() + 26, 0.5);
+                    if (page == ScreenState.Page.CAMERAS) {
+                        center().view().watch(cameraNear(studio.offset(62, 5, 21)));
+                    }
+                    wait = page == ScreenState.Page.CAMERAS ? 60 : 15;
+                });
+                add("photograph " + page, () -> page != ScreenState.Page.CAMERAS || CenterClient.isWatching(cameraNear(studio.offset(62, 5, 21))),
+                        () -> photograph("center_" + view.name + "_" + page.name().toLowerCase(Locale.ROOT)));
+            }
+        }
+        add("watch the paddock", () -> true, () -> {
+            center().view().watch(cameraNear(studio.offset(42, 6, 16)));
+            wait = 60;
+        });
+        add("photograph the paddock", () -> CenterClient.isWatching(cameraNear(studio.offset(42, 6, 16))), () -> photograph("center_camera_paddock"));
+        add("plan a patrol on the map", () -> true, () -> {
+            Rect body = CenterLayout.compute(center().width, center().height).body();
+            center().view().open(ScreenState.Page.MAP);
+            center().view().lookAt(studio.getX() + 36, studio.getZ() + 26, 0.5);
+            center().view().choose(FacilityEvents.facility().security().units().stream().filter(unit -> unit.unitType() == UnitType.TRANSPORTER
+                    && unit.unitPosition().distanceSquared(new FacilityPos(unit.unitPosition().dimension(), studio.getX(), studio.getY(), studio.getZ())) < 100 * 100).findFirst().orElseThrow().unitId());
+            mapButton = CenterLayout.cell(new Rect(body.x(), body.bottom() - CenterLayout.gridHeight(body, 16), body.width(), 100), 1);
+            wait = 10;
+        });
+        add("press patrol", () -> true, () -> {
+            clickAt(mapButton.x() + 5, mapButton.y() + 5);
+            wait = 5;
+        });
+        for (int i = 0; i < 3; i++) {
+            int point = i;
+            add("click point " + i, () -> true, () -> {
+                Rect body = CenterLayout.compute(center().width, center().height).body();
+                clickAt(body.x() + body.width() / 2.0 - 60 + 50 * point, body.y() + 60 + 40 * (point % 2));
+                wait = 5;
+            });
+        }
+        add("start the patrol", () -> true, () -> {
+            photograph("center_patrol");
+            clickAt(mapButton.x() + 5, mapButton.y() + 5);
+        });
+        add("wait for the order", () -> FacilityEvents.facility().security().units().stream().anyMatch(unit -> unit.unitType() == UnitType.TRANSPORTER && unit.patrolRoute().size() == 3), () -> { });
+        add("rename the truck", () -> true, () -> {
+            center().view().open(ScreenState.Page.FLEET);
+            wait = 5;
+        });
+        add("press rename", () -> true, () -> {
+            Rect body = CenterLayout.compute(center().width, center().height).body();
+            Rect button = CenterLayout.cell(new Rect(body.x(), body.bottom() - CenterLayout.gridHeight(body, 11), body.width(), 100), 10);
+            clickAt(button.x() + 5, button.y() + 5);
+            center().keyPressed(GLFW.GLFW_KEY_LEFT_SHIFT, 0, 0);
+            if (center() == null) {
+                throw new IllegalStateException("Shift closed the command center while typing");
+            }
+            center().charTyped('X', 0);
+            center().charTyped('1', 0);
+            center().keyPressed(GLFW.GLFW_KEY_ENTER, 0, 0);
+        });
+        add("wait for the name", () -> FacilityEvents.facility().data().units().stream().anyMatch(unit -> unit.type() == UnitType.TRANSPORTER && unit.name().endsWith("X1")), () -> {
+            center().keyPressed(GLFW.GLFW_KEY_LEFT_SHIFT, 0, 0);
+            if (minecraft().screen != null) {
+                throw new IllegalStateException("Shift did not close the command center");
+            }
+            minecraft().getWindow().setWindowed(1280, 720);
+            minecraft().options.guiScale().set(2);
+            minecraft().options.hideGui = true;
+            wait = 10;
+        });
+        add("apply scale", () -> FacilityEvents.facility().center().operators() == 0, () -> minecraft().resizeDisplay());
+        for (ScreenState.Page page : ScreenState.Page.values()) {
+            add("wall shows " + page, () -> true, () -> {
+                wallState(new ScreenState(page, studio.getX() + 36, studio.getZ() + 26, 0.5, Optional.of(cameraNear(studio.offset(62, 5, 21)))));
+                stand(0, 1.8, 6.4, 180, -8);
+                wait = 60;
+            });
+            add("photograph the wall", () -> true, () -> photograph("center_wall_" + page.name().toLowerCase(Locale.ROOT)));
+        }
+        add("go to the row of screens", () -> true, () -> {
+            wallState(new ScreenState(ScreenState.Page.OVERVIEW, studio.getX() + 36, studio.getZ() + 26, 0.5, Optional.empty()));
+            stand(-86, 3, 17, 180, 0);
+            wait = 100;
+        });
+        add("photograph the row", () -> true, () -> {
+            photograph("center_sizes");
+            stand(-50.5, 8, 20, 180, 0);
+            wait = 100;
+        });
+        for (ScreenState.Page page : List.of(ScreenState.Page.OVERVIEW, ScreenState.Page.MAP, ScreenState.Page.CAMERAS)) {
+            add("largest screen shows " + page, () -> true, () -> {
+                wallState(new ScreenState(page, studio.getX() + 36, studio.getZ() + 26, 0.5, Optional.of(cameraNear(studio.offset(62, 5, 21)))));
+                wait = 60;
+            });
+            add("photograph the largest", () -> true, () -> {
+                photograph("center_largest_" + page.name().toLowerCase(Locale.ROOT));
+                MantahCorp.LOGGER.info("Screenshot tour: {} fps in front of 20x20 monitors", minecraft().getFps());
+            });
+        }
+        add("look at the camera", () -> true, () -> {
+            stand(60.5, 5.4, 24, -150, 12);
+            wait = 60;
+        });
+        add("photograph the camera", () -> true, () -> {
+            photograph("center_camera_block");
+            onServer(player -> {
+                Facility facility = FacilityEvents.facility();
+                for (String name : List.of("Ghost", "Bruno")) {
+                    facility.data().dinosaurs().stream().filter(record -> record.name().equals(name)).map(DinosaurRecord::id).toList().forEach(id -> {
+                        facility.liveDinosaurs().find(id).ifPresent(Entity::discard);
+                        facility.unregister(id);
+                    });
+                }
+                facility.areaByName("South Valley").ifPresent(area -> facility.removeArea(area.id()));
+                player.serverLevel().getEntitiesOfClass(SecurityRobot.class, player.getBoundingBox().inflate(150)).forEach(Entity::discard);
+            });
+            minecraft().options.hideGui = false;
+        });
+    }
+
+    private static BlockPos click;
+    private static Rect mapButton;
+
+    private static void clickAt(double x, double y) {
+        center().mouseClicked(x, y, 0);
+        center().mouseReleased(x, y, 0);
+    }
+
+    private static CenterScreen center() {
+        return minecraft().screen instanceof CenterScreen screen ? screen : null;
+    }
+
+    private static UUID cameraNear(BlockPos pos) {
+        return FacilityEvents.facility().data().cameras().stream().filter(camera -> camera.pos().closerThan(pos, 3)).findFirst().orElseThrow().id();
+    }
+
+    /** What all screens around show. */
+    private static void wallState(ScreenState state) {
+        onServer(player -> FacilityEvents.facility().center().screens().forEach(device -> {
+            if (player.serverLevel().isLoaded(device.pos()) && player.serverLevel().getBlockEntity(device.pos()) instanceof ScreenBlockEntity screen) {
+                screen.show(state);
+            }
+        }));
+    }
+
+    private static void monitors(ServerLevel level, BlockPos corner, int wide, int high) {
+        fill(level, corner.offset(-1, -1, -1), corner.offset(wide, high, -1), "wall_panel");
+        for (BlockPos pos : BlockPos.betweenClosed(corner, corner.offset(wide - 1, high - 1, 0))) {
+            device(level, pos, "command_screen");
+        }
+    }
+
+    private static void commandCenter(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        BlockPos at = studio;
+        fill(level, at.offset(-9, -1, 0), at.offset(9, -1, 14), "facility_floor");
+        fill(level, at.offset(-9, 0, 0), at.offset(9, 7, 0), "wall_panel");
+        for (int x : new int[]{-9, 9}) {
+            fill(level, at.offset(x, 0, 1), at.offset(x, 7, 14), "wall_panel");
+            fill(level, at.offset(x, 1, 1), at.offset(x, 1, 14), "banded_wall_panel");
+        }
+        fill(level, at.offset(-9, 8, 0), at.offset(9, 8, 14), "facility_floor");
+        fill(level, at.offset(-6, 8, 4), at.offset(6, 8, 4), "ceiling_light");
+        fill(level, at.offset(-6, 8, 10), at.offset(6, 8, 10), "ceiling_light");
+        monitors(level, at.offset(-4, 2, 1), 8, 5);
+        monitors(level, at.offset(-8, 3, 1), 3, 2);
+        monitors(level, at.offset(5, 3, 1), 3, 2);
+        for (int x : new int[]{-3, 0, 3}) {
+            device(level, at.offset(x, 0, 8), "command_console");
+        }
+        device(level, at.offset(-7, 1, 1), "research_terminal");
+        monitors(level, at.offset(-60, 1, 1), 20, 20);
+        monitors(level, at.offset(-104, 2, 1), 1, 1);
+        monitors(level, at.offset(-101, 2, 1), 5, 3);
+        monitors(level, at.offset(-94, 1, 1), 8, 8);
+        monitors(level, at.offset(-84, 1, 1), 10, 6);
+
+        Facility facility = FacilityEvents.facility();
+        ContainmentArea valley = ContainmentArea.between(UUID.randomUUID(), "South Valley", level.dimension().location().toString(),
+                at.getX() + 30, at.getY() - 3, at.getZ() + 18, at.getX() + 54, at.getY() + 20, at.getZ() + 44);
+        facility.addArea(valley);
+        fill(level, at.offset(42, 0, 15), at.offset(42, 7, 15), "wall_panel");
+        level.setBlockAndUpdate(at.offset(42, 6, 16), ModBlocks.SECURITY_CAMERA.get().defaultBlockState().setValue(CameraBlock.FACING, Direction.SOUTH));
+        fill(level, at.offset(62, 0, 20), at.offset(62, 6, 20), "wall_panel");
+        level.setBlockAndUpdate(at.offset(62, 5, 21), ModBlocks.SECURITY_CAMERA.get().defaultBlockState().setValue(CameraBlock.FACING, Direction.SOUTH));
+        level.setBlockAndUpdate(at.offset(0, 7, 12), ModBlocks.SECURITY_CAMERA.get().defaultBlockState().setValue(CameraBlock.FACING, Direction.DOWN));
+        dinosaur(facility, level, "triceratops", "Bruno", at.offset(42, 0, 28), valley);
+        dinosaur(facility, level, "velociraptor", "Ghost", at.offset(62, 0, 30), valley);
+        facility.data().dinosaurs().forEach(record -> facility.liveDinosaurs().find(record.id()).ifPresent(entity -> facility.tracking().implant(entity, true)));
+        level.addFreshEntity(robot(ModEntities.BRAD, level, at.offset(16, 0, 30), 0));
+        level.addFreshEntity(robot(ModEntities.BRAD, level, at.offset(18, 0, 34), 0));
+        level.addFreshEntity(robot(ModEntities.BRAD_X, level, at.offset(22, 0, 26), 0));
+        level.addFreshEntity(robot(ModEntities.DRONE, level, at.offset(20, 3, 38), 0));
+        level.addFreshEntity(robot(ModEntities.DRONE, level, at.offset(24, 3, 38), 0));
+        level.addFreshEntity(robot(ModEntities.TRANSPORTER, level, at.offset(12, 0, 40), 0));
     }
 
     private static List<TransporterEntity> trucks(ServerPlayer player) {

@@ -36,6 +36,7 @@ public final class MapView {
     private record Painted(MapProjection projection, int terrain, @Nullable List<Boundary> areas, List<FacilityPos> trail) {}
 
     private final ResourceLocation id = MantahCorp.id("dynamic/map_" + pictures++);
+    private int tint = TabletStyle.SCREEN;
     @Nullable
     private DynamicTexture picture;
     @Nullable
@@ -45,12 +46,18 @@ public final class MapView {
     private MapData data;
     private List<FacilityPos> trail = List.of();
 
+    /** For other screens than the tablet. */
+    public MapView(Rect area, int tint) {
+        this(area);
+        this.tint = tint;
+    }
+
     public MapView(Rect area) {
         LocalPlayer player = Minecraft.getInstance().player;
         projection = new MapProjection(area, player == null ? 0 : player.getX(), player == null ? 0 : player.getZ(), 0.5);
     }
 
-    MapProjection projection() {
+    public MapProjection projection() {
         return projection;
     }
 
@@ -61,6 +68,19 @@ public final class MapView {
     /** The window has a new size. */
     public void place(Rect area) {
         projection = new MapProjection(area, projection.centerX(), projection.centerZ(), projection.blocksPerPixel());
+    }
+
+    public void look(Rect area, double x, double z, double blocksPerPixel) {
+        projection = new MapProjection(area, x, z, blocksPerPixel);
+    }
+
+    /** Only the ground and the borders. */
+    public void renderGround(GuiGraphics graphics) {
+        Rect a = projection.area();
+        if (a.width() > 0 && a.height() > 0) {
+            paint();
+            graphics.blit(id, a.x(), a.y(), 0, 0, a.width(), a.height(), a.width(), a.height());
+        }
     }
 
     public void show(@Nullable MapData data) {
@@ -280,10 +300,11 @@ public final class MapView {
                 }
                 int color = tile == null ? 0 : tile[(z & 15) * 16 + (x & 15)];
                 if (color == 0) {
-                    image.setPixelRGBA(px, py, swap((px + py) % 12 == 0 ? UNKNOWN_LINE : UNKNOWN));
+                    boolean line = (px + py) % 12 == 0;
+                    image.setPixelRGBA(px, py, swap(tint == TabletStyle.SCREEN ? line ? UNKNOWN_LINE : UNKNOWN : line ? tint + 0x0A0C0E : tint));
                 } else {
                     // A little of the tablet's blue over everything, so markers and words stand out.
-                    image.setPixelRGBA(px, py, mix(color, swap(TabletStyle.SCREEN), 0.42F));
+                    image.setPixelRGBA(px, py, mix(color, swap(tint), 0.42F));
                 }
             }
         }

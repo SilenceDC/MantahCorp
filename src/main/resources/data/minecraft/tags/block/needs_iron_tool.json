@@ -28,6 +28,10 @@
     "mantahcorp:quarantine_panel",
     "mantahcorp:surgical_light",
     "mantahcorp:service_stairs",
-    "mantahcorp:service_railing"
+    "mantahcorp:service_railing",
+    "mantahcorp:command_screen",
+    "mantahcorp:command_console",
+    "mantahcorp:security_camera",
+    "mantahcorp:research_terminal"
   ]
 }

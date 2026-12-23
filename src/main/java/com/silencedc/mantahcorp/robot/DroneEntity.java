@@ -128,6 +128,11 @@ public class DroneEntity extends SecurityRobot {
     }
 
     @Override
+    BlockPos postAt(BlockPos ground) {
+        return ground.above((int) HOVER_HEIGHT);
+    }
+
+    @Override
     BlockPos postHere() {
         Vec3 floor = level().clip(new ClipContext(position().add(0, 0.1, 0), position().subtract(0, HOVER_HEIGHT, 0),
                 ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, this)).getLocation();

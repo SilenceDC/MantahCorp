@@ -1,9 +1,15 @@
 package com.silencedc.mantahcorp.facility;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.silencedc.mantahcorp.MantahCorp;
 import com.silencedc.mantahcorp.access.PersonnelRecord;
+import com.silencedc.mantahcorp.center.CameraRecord;
+import com.silencedc.mantahcorp.center.CenterRecord;
+import com.silencedc.mantahcorp.center.IncidentReport;
+import com.silencedc.mantahcorp.center.ServiceRecord;
+import com.silencedc.mantahcorp.center.SpeciesRecord;
 import com.silencedc.mantahcorp.containment.ContainmentArea;
 import com.silencedc.mantahcorp.control.ChipRecord;
 import com.silencedc.mantahcorp.dinosaur.DinosaurRecord;
@@ -32,6 +38,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Deque;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -56,7 +63,7 @@ public final class FacilityData extends SavedData {
                          List<Incident> incidents, List<PersonnelRecord> personnel, List<LogEntry> log,
                          List<StationRecord> stations, List<ChipRecord> chips, InfrastructureRecord infrastructure,
                          List<DomeRecord> domes, List<TrackerRecord> trackers, MedicalRecord medical) {
-        static final Codec<State> CODEC = RecordCodecBuilder.create(i -> i.group(
+        static final MapCodec<State> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                 Codec.INT.fieldOf("format").forGetter(State::format),
                 Codec.INT.fieldOf("last_dinosaur_number").forGetter(State::lastDinosaurNumber),
                 Codec.INT.fieldOf("last_unit_number").forGetter(State::lastUnitNumber),
@@ -77,9 +84,18 @@ public final class FacilityData extends SavedData {
                 DomeRecord.CODEC.listOf().optionalFieldOf("domes", List.of()).forGetter(State::domes),
                 // Added in 0.10.0.
                 TrackerRecord.CODEC.listOf().optionalFieldOf("trackers", List.of()).forGetter(State::trackers),
-                // Added in 0.11.0. A codec takes 16 fields, so whatever comes next goes into one of the groups.
+                // Added in 0.11.0. A codec takes 16 fields, so whatever came later stands beside it, see Saved.
                 MedicalRecord.CODEC.optionalFieldOf("medical", MedicalRecord.EMPTY).forGetter(State::medical)
         ).apply(i, State::new));
+    }
+
+    /** Both parts are written side by side, so files from before 0.12.0 can still be read. */
+    private record Saved(State state, CenterRecord center) {
+        static final Codec<Saved> CODEC = RecordCodecBuilder.create(i -> i.group(
+                State.CODEC.forGetter(Saved::state),
+                // Added in 0.12.0.
+                CenterRecord.CODEC.optionalFieldOf("center", CenterRecord.EMPTY).forGetter(Saved::center)
+        ).apply(i, Saved::new));
     }
 
     private final Map<UUID, DinosaurRecord> dinosaurs = new LinkedHashMap<>();
@@ -94,6 +110,10 @@ public final class FacilityData extends SavedData {
     private final Map<UUID, BayRecord> bays = new LinkedHashMap<>();
     private final Deque<HistoryEntry> history = new ArrayDeque<>();
     private boolean automaticMedicine = true;
+    private final Map<UUID, CameraRecord> cameras = new LinkedHashMap<>();
+    private final Deque<IncidentReport> reports = new ArrayDeque<>();
+    private final Map<String, SpeciesRecord> species = new LinkedHashMap<>();
+    private final Map<UUID, ServiceRecord> service = new HashMap<>();
     private final List<DeviceRecord> devices = new ArrayList<>();
     private final Map<UUID, PersonnelRecord> personnel = new LinkedHashMap<>();
     private final List<StationRecord> stations = new ArrayList<>();
@@ -116,8 +136,11 @@ public final class FacilityData extends SavedData {
         if (tag.contains(UNREADABLE_KEY)) {
             data.unreadable = tag.getCompound(UNREADABLE_KEY);
         }
-        State.CODEC.parse(NbtOps.INSTANCE, tag.get(STATE_KEY))
-                .ifSuccess(data::restore)
+        Saved.CODEC.parse(NbtOps.INSTANCE, tag.get(STATE_KEY))
+                .ifSuccess(saved -> {
+                    data.restore(saved.state());
+                    data.restore(saved.center());
+                })
                 .ifError(error -> {
                     // Never silently replace a facility: keep the original beside the fresh state.
                     MantahCorp.LOGGER.error("Facility data could not be read and was set aside under '{}': {}",
@@ -152,6 +175,13 @@ public final class FacilityData extends SavedData {
         incidents = state.incidents();
     }
 
+    private void restore(CenterRecord center) {
+        center.cameras().forEach(c -> cameras.put(c.id(), c));
+        reports.addAll(center.reports());
+        center.species().forEach(s -> species.put(s.species(), s));
+        center.service().forEach(s -> service.put(s.unit(), s));
+    }
+
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         State state = new State(FORMAT, lastDinosaurNumber, lastUnitNumber, automaticResponse,
@@ -160,7 +190,8 @@ public final class FacilityData extends SavedData {
                 new InfrastructureRecord(lockdown, List.copyOf(doors.values()), List.copyOf(elevators.values()), List.copyOf(devices)),
                 List.copyOf(domes.values()), List.copyOf(trackers.values()),
                 new MedicalRecord(automaticMedicine, List.copyOf(cases.values()), List.copyOf(bays.values()), List.copyOf(history)));
-        Tag encoded = State.CODEC.encodeStart(NbtOps.INSTANCE, state).getOrThrow();
+        Tag encoded = Saved.CODEC.encodeStart(NbtOps.INSTANCE, new Saved(state,
+                new CenterRecord(List.copyOf(cameras.values()), List.copyOf(reports), List.copyOf(species.values()), List.copyOf(service.values())))).getOrThrow();
         tag.put(STATE_KEY, encoded);
         if (unreadable != null) {
             tag.put(UNREADABLE_KEY, unreadable);
@@ -214,6 +245,7 @@ public final class FacilityData extends SavedData {
     }
 
     void removeUnit(UUID id) {
+        service.remove(id);
         units.remove(id);
         changed(Topic.UNITS);
     }
@@ -320,6 +352,65 @@ public final class FacilityData extends SavedData {
     void setAutomaticMedicine(boolean automaticMedicine) {
         this.automaticMedicine = automaticMedicine;
         changed(Topic.MEDICAL);
+    }
+
+    public Collection<CameraRecord> cameras() {
+        return cameras.values();
+    }
+
+    public CameraRecord camera(UUID id) {
+        return cameras.get(id);
+    }
+
+    void put(CameraRecord camera) {
+        cameras.put(camera.id(), camera);
+        changed(Topic.CAMERAS);
+    }
+
+    void removeCamera(UUID id) {
+        cameras.remove(id);
+        changed(Topic.CAMERAS);
+    }
+
+    /** Oldest first. */
+    public Collection<IncidentReport> reports() {
+        return reports;
+    }
+
+    void append(IncidentReport report, int most) {
+        reports.addLast(report);
+        while (reports.size() > most) {
+            reports.removeFirst();
+        }
+        changed(Topic.ARCHIVE);
+    }
+
+    void setReports(List<IncidentReport> all) {
+        reports.clear();
+        reports.addAll(all);
+        changed(Topic.ARCHIVE);
+    }
+
+    public Collection<SpeciesRecord> species() {
+        return species.values();
+    }
+
+    public SpeciesRecord species(String id) {
+        return species.get(id);
+    }
+
+    void put(SpeciesRecord record) {
+        species.put(record.species(), record);
+        changed(Topic.ARCHIVE);
+    }
+
+    public ServiceRecord service(UUID unit) {
+        return service.get(unit);
+    }
+
+    void put(ServiceRecord record) {
+        service.put(record.unit(), record);
+        changed(Topic.ARCHIVE);
     }
 
     public Collection<DoorRecord> doors() {

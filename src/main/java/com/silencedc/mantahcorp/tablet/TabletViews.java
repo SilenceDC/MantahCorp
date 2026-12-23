@@ -1,6 +1,10 @@
 package com.silencedc.mantahcorp.tablet;
 
 import com.silencedc.mantahcorp.access.AccessLevel;
+import com.silencedc.mantahcorp.access.PersonnelRecord;
+import com.silencedc.mantahcorp.center.IncidentReport;
+import com.silencedc.mantahcorp.center.ServiceRecord;
+import com.silencedc.mantahcorp.center.SpeciesRecord;
 import com.silencedc.mantahcorp.containment.AreaPurpose;
 import com.silencedc.mantahcorp.containment.ContainmentArea;
 import com.silencedc.mantahcorp.control.ChipRecord;
@@ -30,6 +34,7 @@ import com.silencedc.mantahcorp.tracking.DinosaurProfile;
 import com.silencedc.mantahcorp.tracking.MapData;
 import com.silencedc.mantahcorp.tracking.TrackerRecord;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -50,7 +55,7 @@ public final class TabletViews {
     private static final int DOORS_NEARBY = 100;
 
     /** The state of a dinosaur in one word, which is the last part of a translation key. */
-    private record Status(String key, Tone tone) {}
+    record Status(String key, Tone tone) {}
 
     static TabletView build(Facility facility, TabletSection section, AccessLevel access, String dimension) {
         FacilityData data = facility.data();
@@ -65,6 +70,9 @@ public final class TabletViews {
             case ALERTS -> alerts(facility);
             case MEDICAL -> medical(facility);
             case PADDOCKS -> data.areas().stream().map(a -> area(facility, a)).toList();
+            case RESEARCH -> facility.data().species().stream().sorted(Comparator.comparing(SpeciesRecord::name)).map(s -> species(facility, s)).toList();
+            case RECORDS -> records(facility);
+            case PERSONNEL -> personnel(facility);
             case ACTIVITY -> log(facility, MAX_ROWS);
         };
         if (rows.size() > MAX_ROWS) {
@@ -102,7 +110,7 @@ public final class TabletViews {
         return rows;
     }
 
-    private static Status status(Facility facility, DinosaurRecord d) {
+    static Status status(Facility facility, DinosaurRecord d) {
         Incident incident = facility.security().incident(d.id()).orElse(null);
         MedicalCase care = facility.medical().caseOf(d.id()).filter(MedicalCase::isActive).orElse(null);
         String status;
@@ -193,14 +201,18 @@ public final class TabletViews {
         return rows;
     }
 
+    static Component domeState(Facility facility, DomeRecord d) {
+        return switch (d.stage()) {
+            case BUILDING -> text("dome.building", facility.domes().progress(d));
+            case REMOVING -> text("dome.removing", facility.domes().progress(d));
+            case READY, REFITTING -> d.sky() ? text("dome.weather_" + d.climate().sky().name().toLowerCase(Locale.ROOT)) : text("dome.sky_off");
+        };
+    }
+
     private static TabletRow dome(Facility facility, DomeRecord d) {
         Climate c = d.climate();
         boolean ready = d.stands();
-        Component status = switch (d.stage()) {
-            case BUILDING -> text("dome.building", facility.domes().progress(d));
-            case REMOVING -> text("dome.removing", facility.domes().progress(d));
-            case READY, REFITTING -> d.sky() ? text("dome.weather_" + c.sky().name().toLowerCase(Locale.ROOT)) : text("dome.sky_off");
-        };
+        Component status = domeState(facility, d);
         boolean rough = c.sky() == DomeWeather.THUNDERSTORM || c.sky() == DomeWeather.BLIZZARD || c.sky() == DomeWeather.SANDSTORM;
         return new TabletRow(Optional.of(d.id()), Component.literal(d.name()),
                 text("dome.detail", text("dome.preset_" + c.preset().name().toLowerCase(Locale.ROOT)), c.temperature(), c.humidity(),
@@ -226,11 +238,11 @@ public final class TabletViews {
         return facility.security().units().stream().filter(unit -> unit.unitId().equals(u.id())).findFirst().orElse(null);
     }
 
-    private static String activity(Facility facility, @Nullable SecurityUnit live) {
+    static String activity(Facility facility, @Nullable SecurityUnit live) {
         return live == null ? "out_of_range" : facility.security().assignmentOf(live.unitId()).isPresent() ? "responding" : live.activity();
     }
 
-    private static Tone tone(String activity) {
+    static Tone tone(String activity) {
         return switch (activity) {
             case "out_of_range", "standby" -> Tone.MUTED;
             case "responding", "low_battery" -> Tone.WARNING;
@@ -320,7 +332,7 @@ public final class TabletViews {
                 loose > 0 ? text("area.breach", loose) : text(a.sealed() ? "status.sealed" : "status.secure"), tone(a, loose));
     }
 
-    private static long loose(Facility facility, List<DinosaurRecord> residents) {
+    static long loose(Facility facility, List<DinosaurRecord> residents) {
         return residents.stream().filter(d -> facility.security().incident(d.id()).filter(i -> !i.ordered()).isPresent()).count();
     }
 
@@ -392,6 +404,77 @@ public final class TabletViews {
                         .thenComparing(AreaProfile.DoorChoice::name))
                 .limit(MAX_DOORS).toList();
         return Optional.of(new AreaProfile(id, boundary(facility, a), a.response(), a.sealed(), a.purpose(), residents, doors, access));
+    }
+
+    // --- Research and administration ---
+
+    /** What is known about a species, and how those that live here are doing. */
+    private static TabletRow species(Facility facility, SpeciesRecord s) {
+        List<DinosaurRecord> here = facility.data().dinosaurs().stream().filter(d -> d.alive() && d.speciesId().equals(s.species())).toList();
+        double health = here.stream().filter(d -> d.maxHealth() > 0).mapToDouble(d -> d.health() / d.maxHealth()).average().orElse(0);
+        double growth = here.stream().mapToInt(DinosaurRecord::growthPercent).average().orElse(0);
+        Component state = here.isEmpty() ? text("research.none_here") : text("research.here", here.size(), Math.round(health * 100), Math.round(growth));
+        return new TabletRow(Optional.empty(), Component.literal(s.name()),
+                text("research.detail", text("research.habitat_" + s.habitat()), "%.1f".formatted(s.width()), "%.1f".formatted(s.height()), Math.round(s.health()), state),
+                text("research.scans", s.registered(), s.scans()), here.isEmpty() ? Tone.MUTED : health < 0.5 ? Tone.WARNING : Tone.GOOD);
+    }
+
+    private static List<TabletRow> records(Facility facility) {
+        FacilityData data = facility.data();
+        List<TabletRow> rows = new ArrayList<>();
+        List<DinosaurRecord> alive = data.dinosaurs().stream().filter(DinosaurRecord::alive).toList();
+        List<IncidentReport> reports = new ArrayList<>(data.reports());
+        long escapes = reports.stream().filter(r -> r.kind().equals("escape")).count();
+        long secured = reports.stream().filter(r -> r.outcome().equals("secured")).count();
+        double time = reports.stream().filter(r -> r.outcome().equals("secured")).mapToLong(IncidentReport::seconds).average().orElse(0);
+        rows.add(statistic("dinosaurs", alive.size(), data.dinosaurs().size() - alive.size(), Math.round(alive.stream().filter(d -> d.maxHealth() > 0)
+                .mapToDouble(d -> d.health() / d.maxHealth()).average().orElse(0) * 100), Math.round(alive.stream().mapToInt(DinosaurRecord::growthPercent).average().orElse(0))));
+        rows.add(statistic("incidents", escapes, secured, Math.round(time)));
+        rows.add(statistic("buildings", data.areas().size(), data.domes().size(), data.doors().size(), data.elevators().size(), data.cameras().size()));
+        for (int i = reports.size() - 1; i >= 0 && rows.size() < HISTORY_ROWS; i--) {
+            IncidentReport r = reports.get(i);
+            Tone tone = r.outcome().equals("lost") ? Tone.ALERT : r.cleared() ? Tone.MUTED : Tone.WARNING;
+            rows.add(new TabletRow(Optional.empty(), text("report.title", text("report." + r.kind()), r.name()),
+                    text("report.detail", text("log.time", r.openedAt() / 24000 + 1, clock(r.openedAt())), r.seconds(), r.units(), r.x() + ", " + r.y() + ", " + r.z()),
+                    text("report." + r.outcome()), tone));
+        }
+        for (UnitRecord u : data.units()) {
+            ServiceRecord s = facility.archive().service(u.id());
+            String activity = activity(facility, live(facility, u));
+            Component last = s.lastCharge() == 0 ? text("service.never") : text("log.time", s.lastCharge() / 24000 + 1, clock(s.lastCharge()));
+            rows.add(new TabletRow(Optional.empty(), text("service.title", u.name()), text("service.detail", s.missions(), s.charges(), last, Math.round(u.battery() * 100)),
+                    text("status." + activity), tone(activity)));
+        }
+        return rows;
+    }
+
+    private static TabletRow statistic(String key, Object... values) {
+        return new TabletRow(Optional.empty(), text("statistic." + key), text("statistic." + key + "_detail", values), Component.empty(), Tone.NORMAL);
+    }
+
+    /** Everybody with access, and everybody who is here and could get it. */
+    private static List<TabletRow> personnel(Facility facility) {
+        List<TabletRow> rows = new ArrayList<>();
+        for (PersonnelRecord p : facility.data().personnel()) {
+            boolean online = facility.server().getPlayerList().getPlayer(p.playerId()) != null;
+            rows.add(person(p.playerId(), p.name(), p.level(), online ? "online" : "offline"));
+        }
+        for (ServerPlayer player : facility.server().getPlayerList().getPlayers()) {
+            if (facility.data().person(player.getUUID()) == null) {
+                AccessLevel level = facility.accessOf(player);
+                rows.add(person(player.getUUID(), player.getGameProfile().getName(), level, level == AccessLevel.NONE ? "visitor" : "operator"));
+            }
+        }
+        return rows;
+    }
+
+    private static TabletRow person(UUID id, String name, AccessLevel level, String where) {
+        return new TabletRow(Optional.of(id), Component.literal(name), text("person." + where), access(level), switch (level) {
+            case NONE -> Tone.MUTED;
+            case STAFF -> Tone.NORMAL;
+            case SECURITY -> Tone.GOOD;
+            case ADMIN -> Tone.WARNING;
+        });
     }
 
     private static List<TabletRow> log(Facility facility, int limit) {

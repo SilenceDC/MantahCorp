@@ -38,6 +38,64 @@ class SecurityNetworkTest {
     }
 
     @Test
+    void chosenUnitsStayAndCanBeCalledBack() {
+        Unit near = unit(UnitType.BRAD, 5);
+        Unit far = unit(UnitType.BRAD, 50);
+        Unit farther = unit(UnitType.BRAD, 60);
+        Incident incident = escapeAndReview();
+        assertEquals(Set.of(near.id), incident.crew());
+        assertTrue(network.dispatch(far.id, dinosaur));
+        assertTrue(network.dispatch(farther.id, dinosaur));
+        for (int i = 0; i < 5; i++) {
+            review();
+        }
+        assertTrue(incident.crew().containsAll(Set.of(far.id, farther.id)));
+        assertEquals(List.of(), far.released);
+        assertTrue(network.recall(far.id, now));
+        assertFalse(network.recall(far.id, now));
+        review();
+        assertFalse(incident.crew().contains(far.id));
+        assertEquals(List.of(ReleaseReason.STOOD_DOWN), far.released);
+    }
+
+    @Test
+    void dispatchApprovesAndMovesUnitsBetweenIncidents() {
+        Unit brad = unit(UnitType.BRAD, 5);
+        escapeAndReview();
+        UUID second = UUID.randomUUID();
+        network.reportEscape(second, new FacilityPos(WORLD, 0, 0, 0), ONE_BRAD, now, false, false);
+        Incident waiting = network.incident(second).orElseThrow();
+        review();
+        assertEquals(Set.of(), waiting.crew());
+        assertTrue(network.dispatch(brad.id, second));
+        assertEquals(Incident.State.RESPONDING, waiting.state());
+        assertEquals(second, network.assignmentOf(brad.id).orElseThrow().dinosaurId());
+        assertFalse(network.dispatch(UUID.randomUUID(), second));
+        assertFalse(network.dispatch(brad.id, UUID.randomUUID()));
+    }
+
+    @Test
+    void reinforcementsAndTrucksAreRequested() {
+        for (int i = 0; i < 4; i++) {
+            unit(UnitType.BRAD, 5 + i);
+        }
+        Unit truck = unit(UnitType.TRANSPORTER, 60);
+        Incident incident = escapeAndReview();
+        assertEquals(1, incident.crewCount(UnitType.BRAD));
+        network.reinforce(dinosaur, UnitType.BRAD);
+        network.reinforce(dinosaur, UnitType.BRAD);
+        review();
+        assertEquals(3, incident.crewCount(UnitType.BRAD));
+        assertFalse(incident.truckRequested());
+        assertTrue(network.dispatch(truck.id, dinosaur));
+        assertTrue(incident.truckRequested());
+        assertEquals(0, incident.crewCount(UnitType.TRANSPORTER)); // It is awake, so the truck has to wait.
+        network.setTransport(dinosaur, true, false);
+        review();
+        assertEquals(1, incident.crewCount(UnitType.TRANSPORTER));
+    }
+
+    @Test
     void sleepingDinosaurGetsOnlyATransporter() {
         Unit brad = unit(UnitType.BRAD, 5);
         Unit truck = unit(UnitType.TRANSPORTER, 60);

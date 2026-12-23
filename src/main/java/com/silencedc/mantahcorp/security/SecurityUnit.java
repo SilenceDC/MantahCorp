@@ -2,6 +2,9 @@ package com.silencedc.mantahcorp.security;
 
 import com.silencedc.mantahcorp.core.FacilityPos;
 
+import net.minecraft.core.BlockPos;
+
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -29,6 +32,21 @@ public interface SecurityUnit {
     /** Gives a standing order. Returns false if this unit cannot carry it out. */
     default boolean order(UnitOrder order, UUID issuedBy) {
         return false;
+    }
+
+    /** Goes to a place and guards it from now on. */
+    default boolean guard(BlockPos ground) {
+        return false;
+    }
+
+    /** Goes along these places in a loop. */
+    default boolean patrol(List<BlockPos> grounds) {
+        return false;
+    }
+
+    /** The places of its patrol, or none if it does not patrol. */
+    default List<BlockPos> patrolRoute() {
+        return List.of();
     }
 
     void onAssigned(Incident incident);

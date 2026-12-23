@@ -118,9 +118,14 @@ final class FormationGoal extends Goal {
             findHomeAt = drone.tickCount + HOME_INTERVAL;
             home = facility.homeOf(incident.dinosaurId()).orElse(home);
         }
+        if (first && home != null && crew.size() < MIN_RING && !reading.asleep()) {
+            // Too few to lead it themselves. If the others get nowhere either, it has to be carried.
+            watchProgress(facility, dinosaur);
+            drone.spraying |= stuck && facility.security().canTransport(incident.dinosaurId());
+        }
         if (!first || reading.asleep()) {
             drone.spraying = false;
-        } else if (incident.sedate() || threatensSomeone(facility, dinosaur)) {
+        } else if (incident.sedate() || incident.truckRequested() && facility.security().canTransport(incident.dinosaurId()) || threatensSomeone(facility, dinosaur)) {
             drone.spraying = true;
         }
         if (drone.spraying) {
@@ -225,6 +230,10 @@ final class FormationGoal extends Goal {
             drone.spraying = true;
             return;
         }
+        watchProgress(facility, dinosaur);
+    }
+
+    private void watchProgress(Facility facility, Entity dinosaur) {
         if (drone.tickCount < checkAt) {
             return;
         }

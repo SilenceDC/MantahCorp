@@ -1,6 +1,12 @@
 package com.silencedc.mantahcorp.registry;
 
 import com.silencedc.mantahcorp.MantahCorp;
+import com.silencedc.mantahcorp.center.CameraBlock;
+import com.silencedc.mantahcorp.center.CameraBlockEntity;
+import com.silencedc.mantahcorp.center.ConsoleBlock;
+import com.silencedc.mantahcorp.center.ResearchTerminalBlock;
+import com.silencedc.mantahcorp.center.ScreenBlock;
+import com.silencedc.mantahcorp.center.ScreenBlockEntity;
 import com.silencedc.mantahcorp.dome.DomeGlassBlock;
 import com.silencedc.mantahcorp.infrastructure.AlarmBlock;
 import com.silencedc.mantahcorp.infrastructure.ClimatePanelBlock;
@@ -85,6 +91,15 @@ public final class ModBlocks {
             properties -> new StairBlock(Blocks.IRON_BLOCK.defaultBlockState(), properties), solid());
     public static final DeferredBlock<FenceBlock> SERVICE_RAILING = BLOCKS.registerBlock("service_railing", FenceBlock::new, solid().noOcclusion());
 
+    public static final DeferredBlock<ScreenBlock> COMMAND_SCREEN = BLOCKS.registerBlock("command_screen", ScreenBlock::new,
+            solid().noOcclusion().lightLevel(state -> 7));
+    public static final DeferredBlock<ConsoleBlock> COMMAND_CONSOLE = BLOCKS.registerBlock("command_console", ConsoleBlock::new,
+            solid().noOcclusion().lightLevel(state -> 5));
+    public static final DeferredBlock<ResearchTerminalBlock> RESEARCH_TERMINAL = BLOCKS.registerBlock("research_terminal", ResearchTerminalBlock::new,
+            solid().noOcclusion().lightLevel(state -> 4));
+    public static final DeferredBlock<CameraBlock> SECURITY_CAMERA = BLOCKS.registerBlock("security_camera", CameraBlock::new,
+            solid().noOcclusion().noCollission());
+
     public static final List<DeferredBlock<Block>> BUILDING_BLOCKS = List.of(
             BLOCKS.registerSimpleBlock("wall_panel", solid()),
             BLOCKS.registerSimpleBlock("banded_wall_panel", solid()),
@@ -104,6 +119,11 @@ public final class ModBlocks {
             () -> BlockEntityType.Builder.of(MonitorBlockEntity::new, MEDICAL_MONITOR.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MedicalCabinetBlockEntity>> CABINET_ENTITY = BLOCK_ENTITIES.register("medical_cabinet",
             () -> BlockEntityType.Builder.of(MedicalCabinetBlockEntity::new, MEDICAL_CABINET.get()).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ScreenBlockEntity>> SCREEN_ENTITY = BLOCK_ENTITIES.register("command_screen",
+            () -> BlockEntityType.Builder.of(ScreenBlockEntity::new, COMMAND_SCREEN.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CameraBlockEntity>> CAMERA_ENTITY = BLOCK_ENTITIES.register("security_camera",
+            () -> BlockEntityType.Builder.of(CameraBlockEntity::new, SECURITY_CAMERA.get()).build(null));
 
     private static BlockBehaviour.Properties solid() {
         return BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3, 9).sound(SoundType.NETHERITE_BLOCK).requiresCorrectToolForDrops();

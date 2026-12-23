@@ -231,6 +231,7 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
     }
 
     /** Sets the waypoints and starts walking them. Refuses fewer than two. */
+    @Override
     public boolean patrol(List<BlockPos> waypoints) {
         if (waypoints.size() < 2) {
             return false;
@@ -238,6 +239,25 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
         route = List.copyOf(waypoints);
         routeIndex = 0;
         return order(UnitOrder.PATROL, null);
+    }
+
+    @Override
+    public boolean guard(BlockPos ground) {
+        if (!order(UnitOrder.STAY, null)) {
+            return false;
+        }
+        post = postAt(ground);
+        return true;
+    }
+
+    /** The spot to guard above a place on the ground. */
+    BlockPos postAt(BlockPos ground) {
+        return ground;
+    }
+
+    @Override
+    public List<BlockPos> patrolRoute() {
+        return order == UnitOrder.PATROL ? route : List.of();
     }
 
     List<BlockPos> route() {

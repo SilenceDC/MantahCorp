@@ -1,6 +1,7 @@
 package com.silencedc.mantahcorp.tablet;
 
 import com.silencedc.mantahcorp.access.AccessLevel;
+import com.silencedc.mantahcorp.access.PersonnelRecord;
 import com.silencedc.mantahcorp.containment.AreaPurpose;
 import com.silencedc.mantahcorp.containment.AreaResponse;
 import com.silencedc.mantahcorp.containment.ContainmentArea;
@@ -153,6 +154,9 @@ public final class TabletHub {
             case MEDICAL_RETURN -> medical(player, target, "returning", "not_ready", facility.medical().release(target, player.getGameProfile().getName()));
             case MEDICAL_DISMISS -> facility.medical().dismiss(target, player.getGameProfile().getName());
             case TOGGLE_AUTOMATIC_MEDICINE -> facility.medical().setAutomatic(!facility.data().automaticMedicine(), player.getGameProfile().getName());
+            case CLEAR_REPORTS -> facility.archive().clearReports();
+            case PERSON_ACCESS -> access(player, target, next(facility.data().person(target) == null ? AccessLevel.NONE : facility.data().person(target).level()));
+            case PERSON_REVOKE -> access(player, target, AccessLevel.NONE);
             case AREA_REMOVE -> {
                 if (facility.areas().domeOf(target).isEmpty()) { // That one goes with its dome.
                     facility.removeArea(target);
@@ -170,6 +174,17 @@ public final class TabletHub {
             case DINOSAUR_SEDATE -> answer(player, "sedate", target, facility.errands().sedate(target));
             case LOCKDOWN -> facility.requestLockdown(player, !facility.data().lockdown());
             default -> facility.order(target, action.order(), player.getUUID());
+        }
+    }
+
+    /** For people the facility knows, and for those who are here right now. Nobody can lock themselves out. */
+    private void access(ServerPlayer player, UUID person, AccessLevel level) {
+        PersonnelRecord known = facility.data().person(person);
+        ServerPlayer online = facility.server().getPlayerList().getPlayer(person);
+        if (person.equals(player.getUUID())) {
+            player.sendSystemMessage(Component.translatable("message.mantahcorp.center.own_access"));
+        } else if (known != null || online != null) {
+            facility.setAccess(person, online != null ? online.getGameProfile().getName() : known.name(), level);
         }
     }
 

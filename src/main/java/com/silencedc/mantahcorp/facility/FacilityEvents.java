@@ -94,6 +94,7 @@ public final class FacilityEvents {
         running().ifPresent(f -> {
             f.tablets().close(event.getEntity().getUUID());
             f.displays().forget(event.getEntity().getUUID());
+            f.center().leave(event.getEntity().getUUID());
         });
     }
 

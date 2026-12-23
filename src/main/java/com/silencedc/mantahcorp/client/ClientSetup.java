@@ -2,6 +2,8 @@ package com.silencedc.mantahcorp.client;
 
 import com.silencedc.mantahcorp.MantahCorp;
 import com.silencedc.mantahcorp.access.KeycardItem;
+import com.silencedc.mantahcorp.client.center.CameraRenderer;
+import com.silencedc.mantahcorp.client.center.ScreenRenderer;
 import com.silencedc.mantahcorp.client.dome.DomeSky;
 import com.silencedc.mantahcorp.client.infrastructure.DoorRenderer;
 import com.silencedc.mantahcorp.client.infrastructure.ElevatorCarRenderer;
@@ -24,6 +26,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import net.neoforged.neoforge.client.event.RegisterShadersEvent;
 
@@ -41,7 +44,15 @@ public final class ClientSetup {
         event.registerBlockEntityRenderer(ModBlocks.DOOR_ENTITY.get(), DoorRenderer::new);
         event.registerBlockEntityRenderer(ModBlocks.ARM_ENTITY.get(), context -> new TreatmentArmRenderer());
         event.registerBlockEntityRenderer(ModBlocks.MONITOR_ENTITY.get(), MonitorRenderer::new);
+        event.registerBlockEntityRenderer(ModBlocks.SCREEN_ENTITY.get(), context -> new ScreenRenderer());
+        event.registerBlockEntityRenderer(ModBlocks.CAMERA_ENTITY.get(), CameraRenderer::new);
         event.registerEntityRenderer(ModEntities.EMP_PULSE.get(), EmpPulseRenderer::new);
+    }
+
+    /** The heads of cameras belong to no block state. */
+    @SubscribeEvent
+    static void registerModels(ModelEvent.RegisterAdditional event) {
+        event.register(CameraRenderer.HEAD);
     }
 
     /** Keycards of every level have their own picture. */

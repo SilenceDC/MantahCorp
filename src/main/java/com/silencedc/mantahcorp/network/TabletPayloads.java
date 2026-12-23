@@ -22,7 +22,7 @@ import java.util.UUID;
 @EventBusSubscriber(modid = MantahCorp.MOD_ID)
 public final class TabletPayloads {
     /** Raise when any payload changes, so mismatched clients are refused instead of crashing. */
-    private static final String PROTOCOL = "8";
+    private static final String PROTOCOL = "9";
 
     @SubscribeEvent
     static void register(RegisterPayloadHandlersEvent event) {
@@ -31,8 +31,9 @@ public final class TabletPayloads {
         DomePayloads.register(registrar);
         TrackingPayloads.register(registrar);
         MedicalPayloads.register(registrar);
+        CenterPayloads.register(registrar);
         // The lambdas keep TabletClient from loading on a dedicated server.
-        registrar.playToClient(OpenTablet.TYPE, OpenTablet.STREAM_CODEC, (p, context) -> TabletClient.open());
+        registrar.playToClient(OpenTablet.TYPE, OpenTablet.STREAM_CODEC, (p, context) -> TabletClient.open(p.section()));
         registrar.playToClient(CloseTablet.TYPE, CloseTablet.STREAM_CODEC, (p, context) -> TabletClient.close());
         registrar.playToClient(ShowView.TYPE, ShowView.STREAM_CODEC, (p, context) -> TabletClient.show(p.view()));
         registrar.playToServer(ViewSection.TYPE, ViewSection.STREAM_CODEC, (p, context) -> {
@@ -53,10 +54,9 @@ public final class TabletPayloads {
         return new CustomPacketPayload.Type<>(MantahCorp.id(name));
     }
 
-    public record OpenTablet() implements CustomPacketPayload {
-        public static final OpenTablet INSTANCE = new OpenTablet();
+    public record OpenTablet(TabletSection section) implements CustomPacketPayload {
         public static final Type<OpenTablet> TYPE = TabletPayloads.type("open_tablet");
-        static final StreamCodec<RegistryFriendlyByteBuf, OpenTablet> STREAM_CODEC = StreamCodec.unit(INSTANCE);
+        static final StreamCodec<RegistryFriendlyByteBuf, OpenTablet> STREAM_CODEC = StreamCodec.of((buf, p) -> buf.writeEnum(p.section), buf -> new OpenTablet(buf.readEnum(TabletSection.class)));
 
         @Override
         public Type<OpenTablet> type() {

@@ -6,7 +6,9 @@ import com.silencedc.mantahcorp.core.FacilityPos;
 import com.silencedc.mantahcorp.core.MoreCodecs;
 
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -82,6 +84,12 @@ public final class Incident {
     private Optional<Care> care = Optional.empty();
     private State state;
     private FacilityPos position;
+    /** Units somebody sent by hand. They stay, also when others would do. */
+    private final Set<UUID> chosen = new HashSet<>();
+    /** More units than planned, by kind. */
+    private final Map<UnitType, Integer> reinforcements = new EnumMap<>(UnitType.class);
+    /** Somebody wants it carried, even if it could walk. */
+    private boolean truckRequested;
     boolean backupRequested;
     boolean transporterMissing;
 
@@ -199,7 +207,31 @@ public final class Incident {
         if (type == UnitType.TRANSPORTER) {
             return transportWanted ? 1 : 0;
         }
-        return quiet ? 0 : plan.required(type);
+        return quiet ? 0 : Math.max(plan.required(type) + reinforcements.getOrDefault(type, 0), chosenOf(type));
+    }
+
+    private int chosenOf(UnitType type) {
+        return (int) chosen.stream().filter(unit -> crew.get(unit) == type).count();
+    }
+
+    boolean isChosen(UUID unit) {
+        return chosen.contains(unit);
+    }
+
+    void choose(UUID unit) {
+        chosen.add(unit);
+    }
+
+    void reinforce(UnitType type) {
+        reinforcements.merge(type, 1, Integer::sum);
+    }
+
+    public boolean truckRequested() {
+        return truckRequested;
+    }
+
+    void requestTruck() {
+        truckRequested = true;
     }
 
     public int totalRequired() {
@@ -228,5 +260,6 @@ public final class Incident {
 
     void leave(UUID unitId) {
         crew.remove(unitId);
+        chosen.remove(unitId);
     }
 }

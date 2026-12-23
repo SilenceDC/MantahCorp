@@ -30,7 +30,7 @@ class TabletLayoutTest {
                         }
                     }
                 }
-                assertTrue(layout.nav().encloses(layout.navRow(TabletSection.values().length - 1)), size);
+                assertTrue(layout.nav().encloses(layout.navRow(TabletSection.values().length - 1, TabletSection.values().length)), size);
                 for (int column = 0; column < 3; column++) {
                     assertTrue(layout.footer().encloses(layout.footerCell(column, rows - 1, 3)), size);
                     assertFalse(layout.footerCell(column, 0, 3).overlaps(layout.footerCell(column + 1, 0, 3)), size);

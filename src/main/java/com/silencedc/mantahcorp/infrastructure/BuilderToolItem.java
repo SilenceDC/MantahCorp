@@ -1,6 +1,8 @@
 package com.silencedc.mantahcorp.infrastructure;
 
 import com.silencedc.mantahcorp.access.AccessLevel;
+import com.silencedc.mantahcorp.center.ConsoleBlock;
+import com.silencedc.mantahcorp.center.ScreenBlock;
 import com.silencedc.mantahcorp.facility.Facility;
 import com.silencedc.mantahcorp.facility.FacilityEvents;
 import com.silencedc.mantahcorp.medical.BayRecord;
@@ -117,6 +119,11 @@ public class BuilderToolItem extends Item {
             Connection result = facility.doors().connect(level, first, second);
             return result == Connection.CONNECTED ? "connected_door" : result.key();
         }
+        if (a.getBlock() instanceof ConsoleBlock && b.getBlock() instanceof ScreenBlock || a.getBlock() instanceof ScreenBlock && b.getBlock() instanceof ConsoleBlock) {
+            boolean consoleFirst = a.getBlock() instanceof ConsoleBlock;
+            facility.center().connect(level, consoleFirst ? first : second, consoleFirst ? second : first);
+            return "connected_console";
+        }
         if (a.is(ModBlocks.MEDICAL_FLOOR.get()) && b.is(ModBlocks.MEDICAL_FLOOR.get())) {
             BayRecord bay = facility.bays().at(level, first).orElse(null);
             if (bay != null && bay.floor().contains(second)) {
@@ -193,7 +200,7 @@ public class BuilderToolItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
-        for (int i = 1; i <= 6; i++) {
+        for (int i = 1; i <= 7; i++) {
             lines.add(Component.translatable("item.mantahcorp.builder_tool.help" + i).withStyle(ChatFormatting.GRAY));
         }
     }

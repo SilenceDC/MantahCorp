@@ -64,6 +64,11 @@ public final class TabletScreen extends Screen {
     @Nullable
     private UUID bringing;
 
+    public TabletScreen(TabletSection first) {
+        this();
+        section = first;
+    }
+
     public TabletScreen() {
         super(Component.translatable("item.mantahcorp.command_tablet"));
     }
@@ -78,7 +83,7 @@ public final class TabletScreen extends Screen {
         lockdown = null;
         navigation.clear();
         for (TabletSection target : TabletSection.values()) {
-            navigation.add(addRenderableWidget(new TabletButton(layout.navRow(target.ordinal()),
+            navigation.add(addRenderableWidget(new TabletButton(layout.navRow(target.ordinal(), TabletSection.values().length),
                     Component.translatable(target.translationKey()), () -> open(target))));
         }
 
@@ -137,6 +142,13 @@ public final class TabletScreen extends Screen {
                 addAction(1, 1, 3, TabletAction.MEDICAL_DISMISS);
                 responseMode = addRenderableWidget(new TabletButton(layout.footerCell(2, 1, 3), Component.empty(),
                         () -> send(TabletAction.TOGGLE_AUTOMATIC_MEDICINE, Util.NIL_UUID)));
+            }
+            case RECORDS -> {
+                addAction(0, 0, 1, TabletAction.CLEAR_REPORTS);
+            }
+            case PERSONNEL -> {
+                addAction(0, 0, 2, TabletAction.PERSON_ACCESS);
+                addAction(1, 0, 2, TabletAction.PERSON_REVOKE);
             }
             case PADDOCKS -> {
                 addAction(0, 0, 2, TabletAction.AREA_DETAILS);
@@ -210,7 +222,9 @@ public final class TabletScreen extends Screen {
         Component label = Component.translatable("tablet.mantahcorp.action." + action.name().toLowerCase(Locale.ROOT));
         actionButtons.put(addRenderableWidget(new TabletButton(layout.footerCell(column, row, columns), label,
                 () -> {
-                    if (action.isScreen()) {
+                    if (action == TabletAction.CLEAR_REPORTS) {
+                        send(action, Util.NIL_UUID);
+                    } else if (action.isScreen()) {
                         selected.stream().findFirst().ifPresent(target -> openScreen(action, target));
                     } else {
                         selected.forEach(target -> send(action, target));
@@ -357,7 +371,7 @@ public final class TabletScreen extends Screen {
         boolean dashboard = section == TabletSection.DASHBOARD;
         search.visible = !dashboard;
         search.active = !dashboard;
-        actionButtons.forEach((button, action) -> button.active = !selected.isEmpty() && permits(action)
+        actionButtons.forEach((button, action) -> button.active = (!selected.isEmpty() || action == TabletAction.CLEAR_REPORTS) && permits(action)
                 && (section != TabletSection.MAP || selectedMarker().filter(marker -> marker.kind() == MapData.Kind.DINOSAUR).isPresent()));
         actionButtons.forEach((button, action) -> button.selected = action == TabletAction.DINOSAUR_BRING && bringing != null);
         if (selectAll != null) {

@@ -73,6 +73,24 @@ quarantine area only open for security staff and robots. A dinosaur leaves quara
 
 Commands for operators: `/mantah medical help|quarantine|return|automatic|manual`, `/mantah area purpose`.
 
+## Security command center
+
+1. Hang **Command Screens** on a wall, side by side. They join by themselves to one large screen, from 1 by 1 up to 20 by 20 blocks, in any rectangle. Other shapes are divided into the largest rectangles.
+2. Put a **Command Console** within 32 blocks. It works the nearest screen. To choose another one, use the Builder's Tool on the console and then on the screen.
+3. Right-click the console to sit down. **Shift** or Esc ends it, unless you are typing a name. Everybody in the room sees the same page on the wall.
+4. **Live map**: drag to move, scroll to zoom. Click a unit to choose it, hold Ctrl or drag with the right button to choose several. **Move**, **Patrol** and **Dispatch** wait for a click on the map, and a right-click sends whoever is chosen. Units, dinosaurs, cameras and gates can be hidden.
+5. **Fleet**: choose units, send them, call them back, charge or rename them. **Emergency**: approve an incident, send chosen units, ask for one more of a kind or for a truck, start a lockdown, and clear finished incidents.
+
+**Security Cameras** hang on walls or under ceilings. Right-click turns one, sneak and right-click tilts it, and a name tag names it. All of
+that also works on the **Cameras** page, together with range and alerts: for no dinosaur, for those outside their area, or for all.
+The picture is drawn by the server from the real blocks and creatures in front of the lens, about twice a second, and only
+while somebody watches.
+
+A **Research Terminal** in a laboratory opens the research database, which is also a page of the tablet. **Records** lists finished
+incidents and the service of every robot, and on **Personnel** administrators give and take access.
+
+Orders need security access. Everybody with staff access may look.
+
 ## Building
 
 | Command | What it does |

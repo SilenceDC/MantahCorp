@@ -322,6 +322,56 @@ public final class BatchCleanup {
         reset(level);
     }
 
+    @AfterBatch(batch = "center_screens")
+    public static void afterCenterScreens(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "center_console")
+    public static void afterCenterConsole(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "center_camera")
+    public static void afterCenterCamera(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "center_feed")
+    public static void afterCenterFeed(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "center_move")
+    public static void afterCenterMove(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "center_dispatch")
+    public static void afterCenterDispatch(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "center_truck")
+    public static void afterCenterTruck(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "center_truck_x")
+    public static void afterCenterTruckX(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "center_wall")
+    public static void afterCenterWall(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "center_archive")
+    public static void afterCenterArchive(ServerLevel level) {
+        reset(level);
+    }
+
     /** Also at the start of tests that are repeated, because their batch ends only after the last try. */
     static void reset(ServerLevel level) {
         Facility facility = FacilityEvents.facility();
@@ -331,6 +381,7 @@ public final class BatchCleanup {
         List.copyOf(facility.data().bays()).forEach(bay -> facility.bays().disconnect(bay.id()));
         facility.elevators().all().stream().map(ElevatorRecord::id).toList().forEach(facility.elevators()::disconnect);
         facility.doors().all().stream().map(DoorRecord::id).toList().forEach(facility.doors()::disconnect);
+        facility.setAutomaticResponse(true, "Test");
         List<Entity> robots = new ArrayList<>();
         level.getAllEntities().forEach(entity -> {
             if (entity instanceof SecurityRobot) {

@@ -200,6 +200,7 @@ public final class MedicalGameTests {
 
     /** Alert, examination, sleep, transport through a gate, treatment, and all the way back, without anybody's help. */
     private static void rescue(GameTestHelper helper, String species, float health) {
+        BatchCleanup.reset(helper.getLevel()); // Repeated tests leave their robots behind.
         BayRecord bay = clinic(helper);
         // Platforms leave a slot of five blocks, a little wider than the truck.
         fill(helper, new BlockPos(3, 2, 27), new BlockPos(3, 2, 37), Blocks.STONE);
@@ -213,7 +214,16 @@ public final class MedicalGameTests {
         double[] healed = new double[1];
         float[] last = {-1};
         boolean[] arm = new boolean[1];
+        List<String> course = new ArrayList<>();
         helper.onEachTick(() -> {
+            String now = facility().medical().caseOf(id).map(c -> c.stage().name()).orElse("-") + " %.0f%%".formatted(patient.getHealth() / patient.getMaxHealth() * 100);
+            if (course.isEmpty() || !course.getLast().equals(now)) {
+                course.add(now);
+            }
+            // Asleep, it recovers by itself so quickly that it might not need the bay any more.
+            if (facility().medical().caseOf(id).filter(c -> c.stage() == Stage.EXAMINING).isPresent() && patient.getHealth() > patient.getMaxHealth() * health) {
+                patient.setHealth(patient.getMaxHealth() * health);
+            }
             if (facility().medical().caseOf(id).filter(c -> c.stage() == Stage.TREATMENT).isPresent()) {
                 docked[0] |= truck.isDockedAt(bay);
                 if (last[0] >= 0) {
@@ -226,7 +236,7 @@ public final class MedicalGameTests {
         helper.startSequence()
                 .thenIdle(20)
                 .thenExecute(() -> patient.setHealth(patient.getMaxHealth() * health))
-                .thenWaitUntil(() -> helper.assertTrue(stages.contains(Stage.TREATMENT), "not in the bay: " + stages + where(helper, id) + ", truck " + at(helper, truck)))
+                .thenWaitUntil(() -> helper.assertTrue(stages.contains(Stage.TREATMENT), "not in the bay: " + course.subList(0, Math.min(30, course.size())) + where(helper, id) + ", truck " + at(helper, truck)))
                 .thenIdle(40)
                 .thenExecute(() -> {
                     helper.assertTrue(docked[0] && arm[0], "docked %s, arm %s".formatted(docked[0], arm[0]));
