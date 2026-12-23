@@ -121,6 +121,20 @@ public final class WallPointer {
         held = -1;
     }
 
+    /**
+     * After anything was done on the wall. From now on this player's version counts, or the next picture would
+     * already show the old page again, before the server has even heard of the new one.
+     */
+    public static void changed() {
+        WallScreens.Wall wall = screen == null ? null : WallScreens.wall(screen);
+        if (wall != null && wall.view != null) {
+            wall.touch();
+            if (!wall.view.state().equals(wall.state)) {
+                wall.lead();
+            }
+        }
+    }
+
     static boolean pointsAt(BlockPos corner) {
         return corner.equals(screen);
     }
@@ -234,6 +248,7 @@ public final class WallPointer {
             dragged |= Math.abs(toX - fromX) + Math.abs(toY - fromY) > 3;
             if (dragged) {
                 wall.view.drag(fromX, fromY, toX, toY, toX - x, toY - y, held);
+                changed();
             }
         }
         x = toX;
@@ -274,14 +289,14 @@ public final class WallPointer {
         if (view.isTyping()) {
             KeyMapping.releaseAll();
         }
-        WallScreens.wall(screen).touch();
+        changed();
     }
 
     public static void release() {
         CenterView view = view();
         if (view != null && held >= 0) {
             view.release(fromX, fromY, x, y, held, dragged, Screen.hasControlDown());
-            WallScreens.wall(screen).touch();
+            changed();
         }
         held = -1;
     }
@@ -291,7 +306,7 @@ public final class WallPointer {
         CenterView view = view();
         if (view != null && Minecraft.getInstance().screen == null) {
             view.scroll(x, y, event.getScrollDeltaY());
-            WallScreens.wall(screen).touch();
+            changed();
             event.setCanceled(true);
         }
     }
@@ -307,7 +322,7 @@ public final class WallPointer {
             return false;
         }
         view().type(key);
-        WallScreens.wall(screen).touch();
+        changed();
         return true;
     }
 
@@ -318,7 +333,7 @@ public final class WallPointer {
         for (char part : Character.toChars(letter)) {
             view().type(part);
         }
-        WallScreens.wall(screen).touch();
+        changed();
         return true;
     }
 

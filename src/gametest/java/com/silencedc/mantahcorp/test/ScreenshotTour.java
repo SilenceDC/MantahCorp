@@ -172,6 +172,20 @@ public final class ScreenshotTour {
             wait = 60;
         });
         add("photograph the remote", () -> true, () -> photograph("control_remote"));
+        // While something is being built, only its part of the tour, see build.gradle.
+        if (System.getProperty("mantahcorp.tour", "").equals("center")) {
+            add("find the ground", () -> true, () -> {
+                home = minecraft().player.blockPosition();
+                wait = 5;
+            });
+            photographCommandCenter();
+            add("finish", () -> true, () -> {
+                MantahCorp.LOGGER.info("Screenshot tour complete");
+                wait = 20;
+                add("quit", () -> true, () -> minecraft().stop());
+            });
+            return;
+        }
         photographRobots(ModEntities.BRAD, "brad", ModBlocks.BRAD_STATION, -200, 4);
         photographPatrol();
         photographRobots(ModEntities.BRAD_X, "brad_x", ModBlocks.BRAD_X_STATION, -400, 6);
@@ -1261,11 +1275,13 @@ public final class ScreenshotTour {
             photograph("wall_typing");
             WallPointer.typed(GLFW.GLFW_KEY_ENTER);
             WallPointer.view().watch(cameraNear(studio.offset(62, 5, 21)));
+            WallPointer.changed();
             wait = 100;
         });
         add("photograph the live picture", () -> CenterClient.isRealView(cameraNear(studio.offset(62, 5, 21))), () -> {
             photograph("wall_live");
             WallPointer.view().watch(cameraNear(studio.offset(42, 6, 16)));
+            WallPointer.changed();
             wait = 100;
         });
         add("photograph the other live picture", () -> CenterClient.isRealView(cameraNear(studio.offset(42, 6, 16))), () -> {

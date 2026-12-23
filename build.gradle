@@ -94,6 +94,8 @@ neoForge {
             sourceSet = sourceSets.gametest
             gameDirectory = file('runs/screenshots')
             systemProperty 'mantahcorp.screenshots', 'true'
+            // -Ptour=center takes only the pictures of the command center.
+            systemProperty 'mantahcorp.tour', (project.findProperty('tour') ?: '').toString()
         }
         // Two players for tools/multiplayer_test.py.
         ['One', 'Two'].each { name ->

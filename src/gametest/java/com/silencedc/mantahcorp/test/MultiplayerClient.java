@@ -143,6 +143,7 @@ public final class MultiplayerClient {
             }
             case "page" -> {
                 WallPointer.view().open(ScreenState.Page.valueOf(a[1]));
+                WallPointer.changed();
                 return () -> true;
             }
             case "wall" -> {

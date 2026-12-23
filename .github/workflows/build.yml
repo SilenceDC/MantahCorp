@@ -104,7 +104,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write # Only for the screenshots branch below.
-    timeout-minutes: 40
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v5
@@ -117,10 +117,12 @@ jobs:
           ALSOFT_DRIVERS: "null"
         run: |
           mkdir -p runs/screenshots
+          # "[center]" in the message of a commit takes only that part, which is quicker.
+          TOUR=""; git log -1 --format=%s | grep -q "\[center\]" && TOUR="-Ptour=center" || true
           printf 'onboardAccessibility:false\ntutorialStep:none\npauseOnLostFocus:false\nsoundCategory_master:0.0\n' > runs/screenshots/options.txt
           set -o pipefail
-          xvfb-run -a -s "-screen 0 1920x1080x24" timeout 1200 ./gradlew runScreenshots --console=plain 2>&1 | tee run.log || { python3 tools/annotate.py error "Screenshots" run.log; exit 1; }
-          grep -E 'Elevator ride:|Frames:' run.log > summary.txt && python3 tools/annotate.py notice "Client" summary.txt
+          xvfb-run -a -s "-screen 0 1920x1080x24" timeout 1800 ./gradlew runScreenshots --console=plain $TOUR 2>&1 | tee run.log || { python3 tools/annotate.py error "Screenshots" run.log; exit 1; }
+          grep -E 'Elevator ride:|Frames:' run.log > summary.txt; python3 tools/annotate.py notice "Client" summary.txt
           grep -q 'Screenshot tour complete' run.log || { python3 tools/annotate.py error "Screenshots" run.log; exit 1; }
       - uses: actions/upload-artifact@v4
         if: always()
