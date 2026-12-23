@@ -173,7 +173,7 @@ public final class SupplyGameTests {
 
     // --- The plane ---
 
-    @GameTest(template = "field", batch = "supply_plane", timeoutTicks = 2400)
+    @GameTest(template = "field", batch = "supply_plane", timeoutTicks = 2400, skyAccess = true)
     public static void planeLandsOnWaterAndFillsTheDepot(GameTestHelper helper) {
         BatchCleanup.reset(helper.getLevel());
         BlockPos beacon = new BlockPos(3, 3, 40);
@@ -202,7 +202,7 @@ public final class SupplyGameTests {
                     helper.assertTrue(!plane[0].isAfloat(), "it starts on the water");
                     helper.assertTrue(facility().flights().call(staff) == Flights.Answer.ALREADY_COMING, "a second plane");
                 })
-                .thenWaitUntil(() -> helper.assertTrue(plane[0].phase() == SeaplaneEntity.Phase.UNLOADING, "phase: " + plane[0].phase()))
+                .thenWaitUntil(() -> helper.assertTrue(plane[0] != null && plane[0].phase() == SeaplaneEntity.Phase.UNLOADING, "not at the dock"))
                 .thenExecute(() -> {
                     helper.assertTrue(plane[0].isAfloat() && helper.getLevel().getBlockState(plane[0].blockPosition()).is(Blocks.WATER),
                             "it stands on " + helper.getLevel().getBlockState(plane[0].blockPosition()));
