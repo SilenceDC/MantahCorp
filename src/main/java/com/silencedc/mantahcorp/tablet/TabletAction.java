@@ -44,6 +44,9 @@ public enum TabletAction {
     DINOSAUR_BRING(AccessLevel.SECURITY),
     DINOSAUR_BRING_ME(AccessLevel.SECURITY),
     DINOSAUR_SEDATE(AccessLevel.SECURITY),
+    /** Takes a dead dinosaur off the list, or all of them. */
+    DINOSAUR_REMOVE(AccessLevel.SECURITY),
+    DINOSAUR_REMOVE_ALL(AccessLevel.SECURITY),
     /** Sends help, and approves cases that wait for it. */
     MEDICAL_DISPATCH(AccessLevel.SECURITY),
     /** The next free treatment bay. */
@@ -104,7 +107,7 @@ public enum TabletAction {
 
     /** Whether it works without anything being selected. */
     public boolean isGeneral() {
-        return this == CLEAR_REPORTS || this == SUPPLY_CALL;
+        return this == CLEAR_REPORTS || this == DINOSAUR_REMOVE_ALL || this == SUPPLY_CALL;
     }
 
     /** Whether it only changes what the client shows. */

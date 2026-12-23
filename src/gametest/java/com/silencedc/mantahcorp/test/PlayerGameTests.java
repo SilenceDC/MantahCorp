@@ -1,5 +1,10 @@
 package com.silencedc.mantahcorp.test;
 
+import java.util.ArrayList;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.Util;
 import com.mojang.authlib.GameProfile;
 import com.silencedc.mantahcorp.MantahCorp;
 import com.silencedc.mantahcorp.access.AccessLevel;
@@ -194,6 +199,50 @@ public final class PlayerGameTests {
         player.setItemInHand(InteractionHand.MAIN_HAND, held);
         BlockPos at = helper.absolutePos(floor);
         held.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(at).add(0, 0.5, 0), Direction.UP, at, false)));
+    }
+
+    /** Only the dead can be taken off the list, and only by those who may. */
+    @GameTest(template = "empty", batch = "remove_deceased", timeoutTicks = 400)
+    public static void deceasedDinosaursAreTakenOffTheList(GameTestHelper helper) {
+        ServerPlayer guard = player(helper, AccessLevel.SECURITY);
+        ServerPlayer staff = player(helper, AccessLevel.STAFF);
+        List<Mob> dinosaurs = new ArrayList<>();
+        for (int i = 0; i < 3; i++) {
+            Mob raptor = (Mob) helper.spawn(BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.fromNamespaceAndPath("jurassicreborn", "velociraptor")), new BlockPos(4 + i * 4, 2, 8));
+            raptor.setNoAi(true);
+            FacilityEvents.facility().register(raptor, "Old " + i).orElseThrow();
+            dinosaurs.add(raptor);
+        }
+        UUID alive = dinosaurs.get(0).getUUID();
+        UUID dead = dinosaurs.get(1).getUUID();
+        UUID alsoDead = dinosaurs.get(2).getUUID();
+        helper.startSequence()
+                .thenIdle(5)
+                .thenExecute(() -> {
+                    FacilityEvents.facility().tablets().perform(guard, TabletAction.DINOSAUR_REMOVE, alive);
+                    helper.assertTrue(FacilityEvents.facility().data().dinosaur(alive) != null, "removed one that is alive");
+                    dinosaurs.subList(1, 3).forEach(raptor -> raptor.hurt(raptor.damageSources().genericKill(), Float.MAX_VALUE));
+                })
+                .thenWaitUntil(() -> {
+                    for (UUID id : List.of(dead, alsoDead)) {
+                        helper.assertTrue(!FacilityEvents.facility().data().dinosaur(id).alive(), "not noticed");
+                    }
+                })
+                .thenExecute(() -> {
+                    FacilityEvents.facility().tablets().perform(staff, TabletAction.DINOSAUR_REMOVE, dead);
+                    helper.assertTrue(FacilityEvents.facility().data().dinosaur(dead) != null, "removed without permission");
+                    FacilityEvents.facility().tablets().perform(guard, TabletAction.DINOSAUR_REMOVE, dead);
+                    helper.assertTrue(FacilityEvents.facility().data().dinosaur(dead) == null, "still on the list");
+                    helper.assertTrue(FacilityEvents.facility().data().dinosaur(alsoDead) != null, "removed the wrong one");
+                    FacilityEvents.facility().tablets().perform(guard, TabletAction.DINOSAUR_REMOVE_ALL, Util.NIL_UUID);
+                    helper.assertTrue(FacilityEvents.facility().data().dinosaur(alsoDead) == null, "still on the list after all were removed");
+                    helper.assertTrue(FacilityEvents.facility().data().dinosaur(alive) != null, "removed one that is alive");
+                    FacilityEvents.facility().unregister(alive);
+                    dinosaurs.forEach(Entity::discard);
+                    leave(helper, guard);
+                    leave(helper, staff);
+                })
+                .thenSucceed();
     }
 
     private PlayerGameTests() {}

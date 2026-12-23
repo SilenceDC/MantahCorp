@@ -81,8 +81,8 @@ public final class ProfileScreen extends Screen {
                 () -> PacketDistributor.sendToServer(new Perform(TabletAction.DINOSAUR_BRING_ME, dinosaur))));
         sedate = addRenderableWidget(new TabletButton(layout.button(0, 1, 3), Component.translatable("tablet.mantahcorp.action.dinosaur_sedate"),
                 () -> PacketDistributor.sendToServer(new Perform(TabletAction.DINOSAUR_SEDATE, dinosaur))));
-        medical = addRenderableWidget(new TabletButton(layout.button(0, 2, 3), Component.translatable("tablet.mantahcorp.action.medical_dispatch"),
-                () -> PacketDistributor.sendToServer(new Perform(TabletAction.MEDICAL_DISPATCH, dinosaur))));
+        medical = addRenderableWidget(new TabletButton(layout.button(0, 2, 3), Component.empty(),
+                () -> PacketDistributor.sendToServer(new Perform(isDead() ? TabletAction.DINOSAUR_REMOVE : TabletAction.MEDICAL_DISPATCH, dinosaur))));
         quarantine = addRenderableWidget(new TabletButton(layout.button(1, 1, 3), Component.empty(),
                 () -> PacketDistributor.sendToServer(new Perform(isStaying() ? TabletAction.MEDICAL_RETURN : TabletAction.MEDICAL_QUARANTINE, dinosaur))));
         if (map == null) {
@@ -167,11 +167,18 @@ public final class ProfileScreen extends Screen {
         move.active = profile != null && profile.body().alive() && profile.access().allows(AccessLevel.SECURITY);
         bring.active = move.active;
         sedate.active = move.active && !profile.body().asleep();
-        medical.active = move.active;
+        // The button for help makes room for the only thing that is left to do.
+        medical.active = profile != null && profile.access().allows(AccessLevel.SECURITY);
+        medical.alarm = isDead();
+        medical.setMessage(Component.translatable("tablet.mantahcorp.action." + (isDead() ? "dinosaur_remove" : "medical_dispatch")));
         quarantine.active = move.active;
         quarantine.setMessage(Component.translatable("tablet.mantahcorp.action." + (isStaying() ? "medical_return" : "medical_quarantine")));
         move.selected = choosing;
         move.setMessage(text(choosing ? "back_to_map" : "move"));
+    }
+
+    private boolean isDead() {
+        return profile != null && !profile.body().alive();
     }
 
     /** In recovery or quarantine. */

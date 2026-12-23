@@ -330,6 +330,17 @@ public final class Facility {
         return true;
     }
 
+    /** Takes a dead dinosaur off the list. One that lives stays, or nobody would look after it any more. */
+    public boolean removeDeceased(UUID dinosaurId) {
+        DinosaurRecord record = data.dinosaur(dinosaurId);
+        return record != null && !record.alive() && unregister(dinosaurId);
+    }
+
+    /** All of them. Returns how many there were. */
+    public int removeDeceased() {
+        return (int) List.copyOf(data.dinosaurs()).stream().filter(d -> removeDeceased(d.id())).count();
+    }
+
     public boolean rename(UUID dinosaurId, String name) {
         DinosaurRecord record = data.dinosaur(dinosaurId);
         if (record == null || name.isBlank()) {

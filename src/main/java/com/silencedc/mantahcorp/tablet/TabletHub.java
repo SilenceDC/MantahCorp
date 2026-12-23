@@ -183,6 +183,16 @@ public final class TabletHub {
             case DOME_PANEL, AREA_DETAILS, DINOSAUR_PROFILE, DINOSAUR_MAP, DINOSAUR_BRING -> { }
             case DINOSAUR_BRING_ME -> bring(player, target, player.position());
             case DINOSAUR_SEDATE -> answer(player, "sedate", target, facility.errands().sedate(target));
+            case DINOSAUR_REMOVE -> {
+                DinosaurRecord record = facility.data().dinosaur(target);
+                if (record != null) {
+                    player.sendSystemMessage(Component.translatable("message.mantahcorp.remove." + (facility.removeDeceased(target) ? "done" : "alive"), record.name()));
+                }
+            }
+            case DINOSAUR_REMOVE_ALL -> {
+                int removed = facility.removeDeceased();
+                player.sendSystemMessage(Component.translatable("message.mantahcorp.remove." + (removed == 0 ? "none" : "all"), removed));
+            }
             case SUPPLY_CALL -> player.sendSystemMessage(Component.translatable("message.mantahcorp.flight." + facility.flights().call(player).name().toLowerCase(Locale.ROOT)));
             case SETTING_NEXT, SETTING_PREVIOUS -> FacilitySettings.Setting.of(target)
                     .ifPresent(s -> facility.change(s, action == TabletAction.SETTING_NEXT, player.getGameProfile().getName()));
