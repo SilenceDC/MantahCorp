@@ -50,6 +50,8 @@ public final class CommandCenter {
     /** A console finds a screen this close by itself. */
     private static final double SCREEN_REACH = 32;
     private static final double SEEN_FROM = 64;
+    /** Large screens are pointed at from some way off, and their corner can be another twenty blocks away. */
+    private static final double TOUCHED_FROM = 56;
     /** Several units sent to one place stand this far apart. */
     private static final int APART = 4;
     private static final int LEARN_AT = 200;
@@ -97,7 +99,8 @@ public final class CommandCenter {
         facility.devices().rename(level, console, Long.toString(monitor.asLong()));
     }
 
-    public void open(ServerPlayer player, BlockPos console) {
+    /** @param window in a window of its own instead of on the wall */
+    public void open(ServerPlayer player, BlockPos console, boolean window) {
         if (!facility.accessOf(player).allows(AccessLevel.STAFF)) {
             ControlTool.tell(player, "denied");
             return;
@@ -111,7 +114,7 @@ public final class CommandCenter {
         sessions.put(player.getUUID(), new Session(player, console.immutable(), level));
         sent.remove(player.getUUID());
         level.playSound(null, console, ModSounds.CONSOLE_ON.get(), SoundSource.BLOCKS, 0.7F, 1);
-        PacketDistributor.sendToPlayer(player, new CenterPayloads.OpenCenter(console, screen.width(), screen.height(), screen.state()));
+        PacketDistributor.sendToPlayer(player, new CenterPayloads.OpenCenter(console, screen.getBlockPos(), screen.width(), screen.height(), screen.state(), window));
         send(player, level);
     }
 
@@ -133,6 +136,15 @@ public final class CommandCenter {
         ScreenState checked = state.checked();
         screenOf(session.level, console).ifPresent(screen -> screen.show(checked));
         watch(player, checked);
+    }
+
+    /** Somebody changed a screen by pointing at it. The client is never trusted, so all of it is checked. */
+    public void touch(ServerPlayer player, BlockPos screen, ScreenState state) {
+        if (facility.accessOf(player).allows(AccessLevel.STAFF) && player.distanceToSqr(screen.getCenter()) < TOUCHED_FROM * TOUCHED_FROM
+                && player.serverLevel().isLoaded(screen) && player.serverLevel().getBlockEntity(screen) instanceof ScreenBlockEntity shown) {
+            shown.show(state.checked());
+            watch(player, shown.state());
+        }
     }
 
     private void watch(ServerPlayer player, ScreenState state) {

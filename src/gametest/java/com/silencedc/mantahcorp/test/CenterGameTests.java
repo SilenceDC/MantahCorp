@@ -167,6 +167,13 @@ public final class CenterGameTests {
                     facility().center().working(staff, at, new ScreenState(ScreenState.Page.MAP, Double.NaN, 1.0E300, -4, Optional.empty()));
                     ScreenState shown = screen(helper, 3, 3).state();
                     helper.assertTrue(shown.x() == 0 && shown.z() < 1.0E8 && shown.scale() > 0, "nonsense was accepted: " + shown);
+                    // By pointing at the wall itself, without a console.
+                    BlockPos wall = screen(helper, 3, 3).getBlockPos();
+                    facility().center().touch(stranger, wall, new ScreenState(ScreenState.Page.DOMES, 0, 0, 1, Optional.empty()));
+                    helper.assertTrue(screen(helper, 3, 3).state().page() == ScreenState.Page.MAP, "a stranger may touch the wall");
+                    facility().center().touch(staff, wall, new ScreenState(ScreenState.Page.DOMES, 0, 0, 1, Optional.empty()));
+                    helper.assertTrue(screen(helper, 3, 3).state().page() == ScreenState.Page.DOMES, "staff cannot touch the wall");
+                    facility().center().touch(staff, wall.above(200), cameras);
                     // Connected to the other one, which is farther away.
                     String result = BuilderToolItem.connect(facility(), helper.getLevel(), at, helper.absolutePos(new BlockPos(26, 4, 5)));
                     helper.assertTrue(result.equals("connected_console"), result);

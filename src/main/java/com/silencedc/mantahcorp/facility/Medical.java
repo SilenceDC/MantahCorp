@@ -749,6 +749,12 @@ public final class Medical {
                 .min(Comparator.comparingDouble(area -> area.box().distanceToSqr(panel.getCenter())));
     }
 
+    /** Any area beside a panel. */
+    public Optional<ContainmentArea> areaAt(String dimension, BlockPos panel) {
+        return data.areas().stream().filter(area -> area.dimension().equals(dimension) && area.box().distanceToSqr(panel.getCenter()) <= square(PANEL_REACH))
+                .min(Comparator.comparingDouble(area -> area.box().distanceToSqr(panel.getCenter())));
+    }
+
     // --- Helpers ---
 
     /** A free area for a stay. The one with the fewest inside, and never the dinosaur's own. */

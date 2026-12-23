@@ -17,7 +17,7 @@ import net.minecraft.world.phys.AABB;
 public final class ScreenRenderer implements BlockEntityRenderer<ScreenBlockEntity> {
     /** Just in front of the blocks, which end 3/16 from the wall. */
     private static final float DEPTH = 3.1F / 16;
-    private static final float RIM = 0.7F / 16;
+    static final float RIM = 0.7F / 16;
 
     @Override
     public void render(ScreenBlockEntity screen, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {

@@ -7,6 +7,7 @@ import com.silencedc.mantahcorp.center.ScreenState;
 import com.silencedc.mantahcorp.client.center.CenterClient;
 import com.silencedc.mantahcorp.client.center.CenterLayout;
 import com.silencedc.mantahcorp.client.center.CenterScreen;
+import com.silencedc.mantahcorp.client.center.WallPointer;
 import com.silencedc.mantahcorp.client.dome.ClientDomes;
 import com.silencedc.mantahcorp.client.dome.ClimateScreen;
 import com.silencedc.mantahcorp.client.dome.PlannerScreen;
@@ -1062,8 +1063,17 @@ public final class ScreenshotTour {
             wait = 20;
             click = console;
         });
-        add("use the console", () -> true, () -> minecraft().gameMode.useItemOn(minecraft().player, InteractionHand.MAIN_HAND,
-                new BlockHitResult(click.getCenter(), Direction.SOUTH, click, false)));
+        useTheWall();
+        add("sneak", () -> true, () -> {
+            onServer(player -> player.setShiftKeyDown(true));
+            stand(0, 0, 10, 180, 10);
+            wait = 20;
+        });
+        add("use the console", () -> true, () -> {
+            minecraft().gameMode.useItemOn(minecraft().player, InteractionHand.MAIN_HAND, new BlockHitResult(click.getCenter(), Direction.SOUTH, click, false));
+            wait = 10;
+        });
+        add("stand up", () -> true, () -> onServer(player -> player.setShiftKeyDown(false)));
         for (View view : VIEWS) {
             add("command center at " + view.name, () -> center() != null, () -> {
                 minecraft().options.guiScale().set(view.guiScale);
@@ -1225,6 +1235,70 @@ public final class ScreenshotTour {
         for (BlockPos pos : BlockPos.betweenClosed(corner, corner.offset(wide - 1, high - 1, 0))) {
             device(level, pos, "command_screen");
         }
+    }
+
+    /** Without any window: with a pointer from a console, and by looking at the wall. */
+    private static void useTheWall() {
+        add("sit down at the console", () -> true, () -> minecraft().gameMode.useItemOn(minecraft().player, InteractionHand.MAIN_HAND,
+                new BlockHitResult(click.getCenter(), Direction.SOUTH, click, false)));
+        add("wait for the pointer", () -> WallPointer.isSitting() && WallPointer.view() != null, () -> wait = 60);
+        add("click on the fleet", () -> minecraft().screen == null, () -> {
+            pointAt(CenterLayout.compute(512, 320).nav(ScreenState.Page.FLEET.ordinal(), ScreenState.Page.values().length));
+            wait = 15;
+        });
+        add("photograph the pointer", () -> wallPage() == ScreenState.Page.FLEET, () -> {
+            photograph("wall_console");
+            Rect body = CenterLayout.compute(512, 320).body();
+            pointAt(new Rect(body.x() + 10, body.y() + 2, 20, 6));
+            for (char letter : "truck".toCharArray()) {
+                if (!WallPointer.typedLetter(letter)) {
+                    throw new IllegalStateException("Nothing can be typed on the wall");
+                }
+            }
+            wait = 15;
+        });
+        add("photograph the typing", () -> true, () -> {
+            photograph("wall_typing");
+            WallPointer.typed(GLFW.GLFW_KEY_ENTER);
+            WallPointer.view().watch(cameraNear(studio.offset(62, 5, 21)));
+            wait = 100;
+        });
+        add("photograph the live picture", () -> CenterClient.isRealView(cameraNear(studio.offset(62, 5, 21))), () -> {
+            photograph("wall_live");
+            WallPointer.view().watch(cameraNear(studio.offset(42, 6, 16)));
+            wait = 100;
+        });
+        add("photograph the other live picture", () -> CenterClient.isRealView(cameraNear(studio.offset(42, 6, 16))), () -> {
+            photograph("wall_live_paddock");
+            WallPointer.leave();
+            // The button for the map: 64 units are a block, from the upper left corner of the screen.
+            Rect button = CenterLayout.compute(512, 320).nav(ScreenState.Page.MAP.ordinal(), ScreenState.Page.values().length);
+            double x = -4.5 + (button.x() + 30) / 64.0;
+            double y = 7 - (button.y() + button.height() / 2.0) / 64.0;
+            stand(x, y - 1.62, 5, 180, 0);
+            wait = 60;
+        });
+        add("photograph the crosshair on the wall", () -> !WallPointer.isSitting() && WallPointer.view() != null, () -> {
+            photograph("wall_crosshair");
+            WallPointer.press(0);
+            WallPointer.release();
+            wait = 20;
+        });
+        add("wait for the map", () -> wallPage() == ScreenState.Page.MAP, () -> {
+            photograph("wall_map");
+            wait = 5;
+        });
+    }
+
+    private static void pointAt(Rect target) {
+        WallPointer.point((target.x() + target.width() / 2.0) / 512, (target.y() + target.height() / 2.0) / 320);
+        WallPointer.press(0);
+        WallPointer.release();
+    }
+
+    /** What the server says, and so what everybody sees. */
+    private static ScreenState.Page wallPage() {
+        return minecraft().level.getBlockEntity(studio.offset(-4, 2, 1)) instanceof ScreenBlockEntity screen ? screen.state().page() : null;
     }
 
     private static void commandCenter(ServerPlayer player) {

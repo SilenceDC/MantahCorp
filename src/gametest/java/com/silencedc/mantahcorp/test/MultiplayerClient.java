@@ -5,7 +5,7 @@ import com.silencedc.mantahcorp.center.CenterOrder;
 import com.silencedc.mantahcorp.center.ScreenBlockEntity;
 import com.silencedc.mantahcorp.center.ScreenState;
 import com.silencedc.mantahcorp.client.center.CenterClient;
-import com.silencedc.mantahcorp.client.center.CenterScreen;
+import com.silencedc.mantahcorp.client.center.WallPointer;
 import com.silencedc.mantahcorp.client.dome.ClientDomes;
 import com.silencedc.mantahcorp.client.infrastructure.FloorScreen;
 import com.silencedc.mantahcorp.client.tablet.TabletScreen;
@@ -135,13 +135,14 @@ public final class MultiplayerClient {
                 if (mc.screen != null) {
                     mc.screen.onClose();
                 }
+                WallPointer.leave();
                 return () -> mc.screen == null;
             }
             case "center" -> {
-                return () -> mc.screen instanceof CenterScreen && CenterClient.isLoaded();
+                return () -> WallPointer.isSitting() && WallPointer.view() != null && CenterClient.isLoaded();
             }
             case "page" -> {
-                ((CenterScreen) mc.screen).view().open(ScreenState.Page.valueOf(a[1]));
+                WallPointer.view().open(ScreenState.Page.valueOf(a[1]));
                 return () -> true;
             }
             case "wall" -> {

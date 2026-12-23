@@ -28,7 +28,7 @@ public final class CameraRenderer implements BlockEntityRenderer<CameraBlockEnti
 
     @Override
     public void render(CameraBlockEntity camera, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
-        if (camera.getLevel() == null) {
+        if (camera.getLevel() == null || LiveFeeds.isLookingFrom(camera.getBlockPos())) {
             return;
         }
         camera.show(camera.getLevel().getGameTime());
