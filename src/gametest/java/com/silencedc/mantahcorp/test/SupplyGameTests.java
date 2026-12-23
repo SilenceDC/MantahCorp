@@ -202,7 +202,11 @@ public final class SupplyGameTests {
                     helper.assertTrue(!plane[0].isAfloat(), "it starts on the water");
                     helper.assertTrue(facility().flights().call(staff) == Flights.Answer.ALREADY_COMING, "a second plane");
                 })
-                .thenWaitUntil(() -> helper.assertTrue(plane[0] != null && plane[0].phase() == SeaplaneEntity.Phase.UNLOADING, "not at the dock"))
+                .thenWaitUntil(() -> {
+                    plane[0] = facility().flights().plane().orElse(plane[0]); // One that was lost is sent again.
+                    helper.assertTrue(plane[0].phase() == SeaplaneEntity.Phase.UNLOADING, "not at the dock: %s, %d ticks old, removed %s, at %s".formatted(
+                            plane[0].phase(), plane[0].tickCount, plane[0].getRemovalReason(), helper.relativeVec(plane[0].position())));
+                })
                 .thenExecute(() -> {
                     helper.assertTrue(plane[0].isAfloat() && helper.getLevel().getBlockState(plane[0].blockPosition()).is(Blocks.WATER),
                             "it stands on " + helper.getLevel().getBlockState(plane[0].blockPosition()));

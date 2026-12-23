@@ -34,6 +34,7 @@ public final class Flights {
     /** Depots this close to the beacon are filled. */
     static final double SERVES = 64;
     private static final int LOST_AFTER = 100;
+    private static final int MOST_RESENT = 3;
 
     private final Facility facility;
     private final FacilityData data;
@@ -42,6 +43,7 @@ public final class Flights {
     private int seenAge;
     private long movedAt;
     private boolean warned;
+    private int resent;
 
     Flights(Facility facility) {
         this.facility = facility;
@@ -58,9 +60,15 @@ public final class Flights {
                 movedAt = now;
             }
             if (plane.isRemoved() || now - movedAt > LOST_AFTER) {
+                boolean onItsWay = plane.phase() == SeaplaneEntity.Phase.ARRIVING;
                 plane.discard();
                 plane = null;
                 data.changed(Topic.SUPPLY);
+                // The world stopped moving around it, so nobody got anything.
+                if (onItsWay && resent < MOST_RESENT) {
+                    resent++;
+                    start();
+                }
             }
             return;
         }
@@ -86,7 +94,11 @@ public final class Flights {
 
     /** By hand, also when flights by themselves are switched off. */
     public Answer call(ServerPlayer player) {
-        return facility.accessOf(player).allows(AccessLevel.STAFF) ? start() : Answer.DENIED;
+        if (!facility.accessOf(player).allows(AccessLevel.STAFF)) {
+            return Answer.DENIED;
+        }
+        resent = 0;
+        return start();
     }
 
     private Answer start() {
@@ -127,6 +139,7 @@ public final class Flights {
     }
 
     public void landed() {
+        resent = 0;
         facility.log(Severity.INFO, "flight_landed", "");
         data.changed(Topic.SUPPLY);
     }
