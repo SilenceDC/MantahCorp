@@ -66,7 +66,9 @@ public final class UndergroundGameTests {
         StringBuilder way = new StringBuilder();
         helper.onEachTick(() -> {
             if (truck[0] != null && truck[0].tickCount % 100 == 0) {
-                way.append(' ').append(at(helper, truck[0])).append(at(helper, brad[0]));
+                way.append(' ').append(at(helper, truck[0])).append(at(helper, brad[0]))
+                        .append(facility().security().assignmentOf(brad[0].unitId()).isPresent() ? "" : "free")
+                        .append(facility().elevators().all().stream().map(e -> e.moving().isPresent() ? "moving" : helper.relativePos(e.car().min()).getY() + "").toList());
             }
             if (truck[0] != null && truck[0].cargo().isPresent() && dome(id).contains(truck[0].position(), 1)) {
                 arrivedWithBrad[0] |= dome(id).contains(brad[0].position(), 1);

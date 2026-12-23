@@ -117,7 +117,8 @@ final class FormationGoal extends Goal {
         drone.getLookControl().setLookAt(dinosaur, 30, 60);
 
         boolean first = !crew.isEmpty() && crew.getFirst() == drone;
-        if (first && drone.tickCount >= findHomeAt) {
+        // On an elevator any of them may have to lead, so all of them know the way.
+        if (drone.tickCount >= findHomeAt) {
             findHomeAt = drone.tickCount + HOME_INTERVAL;
             home = facility.homeOf(incident.dinosaurId()).orElse(home);
             carry = facility.mustBeCarried(dinosaur, incident, Optional.ofNullable(home));

@@ -29,6 +29,8 @@ final class ElevatorTravel implements Travel {
     /** Closer than this it does not take an elevator to a place on its own floor. */
     private static final double FAR = 10;
     private static final int DEAD_ENDS = 3;
+    /** This close to a landing is there, as long as the shaft is clear. */
+    private static final double BESIDE = 2.5;
 
     private final SecurityRobot robot;
     private final Travel feet;
@@ -124,7 +126,12 @@ final class ElevatorTravel implements Travel {
                 if (robot.tickCount % 20 == 0) {
                     elevators.callFor(ride, robot);
                 }
-                switch (feet.tick(ride.board(), 1.2, run)) {
+                Status way = feet.tick(ride.board(), 1.2, run);
+                if (way == Status.MOVING && isBeside(ride.board()) && !elevators.isInTheWay(ride.elevator(), robot)) {
+                    feet.stop();
+                    way = Status.ARRIVED; // Close enough, and the car can come.
+                }
+                switch (way) {
                     case ARRIVED -> enter(Stage.WAITING);
                     case BLOCKED -> {
                         return giveUp();
@@ -166,7 +173,8 @@ final class ElevatorTravel implements Travel {
                 }
             }
             case LEAVING -> {
-                if (feet.tick(ride.leave(), 1.2, false) != Status.MOVING) {
+                boolean out = !elevators.isInside(ride.elevator(), robot) && !elevators.isInTheWay(ride.elevator(), robot);
+                if (feet.tick(ride.leave(), 1.2, false) != Status.MOVING || out && isBeside(ride.leave())) {
                     finish(goal);
                 } else if (elevators.isInside(ride.elevator(), robot) && elevators.isReady(ride.elevator(), ride.to())) {
                     elevators.call(ride.elevator(), ride.to());
@@ -174,6 +182,11 @@ final class ElevatorTravel implements Travel {
             }
         }
         return Status.MOVING;
+    }
+
+    private boolean isBeside(Vec3 landing) {
+        Vec3 off = landing.subtract(robot.position());
+        return off.horizontalDistance() < BESIDE && Math.abs(off.y) < 1.5;
     }
 
     private Status giveUp() {
