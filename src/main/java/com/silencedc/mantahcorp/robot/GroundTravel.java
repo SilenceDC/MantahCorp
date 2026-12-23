@@ -1,5 +1,6 @@
 package com.silencedc.mantahcorp.robot;
 
+import com.silencedc.mantahcorp.core.WideBody;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
@@ -27,10 +28,6 @@ final class GroundTravel implements Travel {
 
     GroundTravel(SecurityRobot robot) {
         this.robot = robot;
-    }
-
-    static double cornerOffset(double width) {
-        return (int) (width + 1) * 0.5 - 0.5;
     }
 
     @Override
@@ -97,8 +94,8 @@ final class GroundTravel implements Travel {
         }
         if (plannedFor == null || plannedFor.distanceToSqr(target) > 1 || robot.getNavigation().isDone()) {
             // Minecraft plans for the corner of a body, so something as wide as a truck would end up beside the place.
-            double corner = cornerOffset(robot.getBbWidth());
-            robot.getNavigation().moveTo(target.x - corner, target.y, target.z - corner, speed);
+            Vec3 aim = WideBody.aim(robot.position(), target, robot.getBbWidth());
+            robot.getNavigation().moveTo(aim.x, aim.y, aim.z, speed);
             plannedFor = target;
         } else {
             robot.getNavigation().setSpeedModifier(speed);

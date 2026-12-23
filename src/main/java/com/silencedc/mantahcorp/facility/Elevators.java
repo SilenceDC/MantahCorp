@@ -379,6 +379,24 @@ public final class Elevators {
         return body.maxX > shaft.minX && body.minX < shaft.maxX && body.maxZ > shaft.minZ && body.minZ < shaft.maxZ;
     }
 
+    /** Where to go for somebody in a shaft whose car is on its way, or is wanted on another floor. Empty if nobody has to move. */
+    public Optional<Vec3> wayOut(Entity who) {
+        if (!(who.level() instanceof ServerLevel level)) {
+            return Optional.empty();
+        }
+        for (ElevatorRecord elevator : data.elevators()) {
+            Traffic t = traffic.get(elevator.id());
+            if (!elevator.car().isIn(level) || elevator.moving().isEmpty() && (t == null || t.calls.isEmpty()) || !isInTheWay(elevator.id(), who) || isCarrying(who)) {
+                continue;
+            }
+            DeviceRecord here = closest(elevator, who.getY());
+            if (here != null && Math.abs(here.pos().getY() + 1 - who.getY()) <= ElevatorPlanner.SAME_FLOOR && here.pos().getY() != elevator.y()) {
+                return Optional.of(landing(level, elevator, here, DomeRoutes.sizeOf(who)));
+            }
+        }
+        return Optional.empty();
+    }
+
     /** Calls the car for somebody who is on the way to it, unless that would only make others wait. */
     public void callFor(Ride ride, Entity who) {
         if (who.position().distanceTo(ride.board()) < CALL_FROM && !isInTheWay(ride.elevator(), who)) {

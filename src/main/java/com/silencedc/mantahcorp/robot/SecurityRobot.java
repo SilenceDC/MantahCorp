@@ -211,6 +211,7 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
     protected void registerGoals() {
         goalSelector.addGoal(0, new PowerOffGoal(this));
         goalSelector.addGoal(1, new FloatGoal(this));
+        goalSelector.addGoal(1, new ClearShaftGoal(this));
         goalSelector.addGoal(2, missionGoal());
         goalSelector.addGoal(3, new ChargeGoal(this));
         goalSelector.addGoal(4, new StandbyGoal(this));

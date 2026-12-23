@@ -1,5 +1,6 @@
 package com.silencedc.mantahcorp.dinosaur;
 
+import com.silencedc.mantahcorp.core.WideBody;
 import com.silencedc.mantahcorp.facility.FacilityEvents;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -78,8 +79,8 @@ final class DrivenGoal extends Goal {
         dinosaur.setTarget(null);
         if (dinosaur.tickCount % REPATH_INTERVAL == 0) {
             // Paths are planned for the corner of a body, so a large dinosaur would end up beside the place.
-            double corner = (int) (dinosaur.getBbWidth() + 1) * 0.5 - 0.5;
-            dinosaur.getNavigation().moveTo(destination.x - corner, destination.y, destination.z - corner, 1);
+            Vec3 aim = WideBody.aim(dinosaur.position(), destination, dinosaur.getBbWidth());
+            dinosaur.getNavigation().moveTo(aim.x, aim.y, aim.z, 1);
         }
     }
 }
