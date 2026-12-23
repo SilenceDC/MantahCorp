@@ -328,6 +328,10 @@ public final class Elevators {
                 && data.elevators().stream().noneMatch(e -> e.car().isIn(who.level()) && fits(DomeRoutes.sizeOf(who), e.car()));
     }
 
+    private DeviceRecord closest(ElevatorRecord elevator, double y) {
+        return floors(elevator).stream().min(Comparator.comparingDouble(floor -> Math.abs(floor.pos().getY() + 1 - y))).orElse(null);
+    }
+
     private static boolean fits(Traveller who, BlockArea car) {
         return Math.min(car.sizeX(), car.sizeZ()) >= who.width() && Math.max(car.sizeX(), car.sizeZ()) >= who.along()
                 && (car.sizeY() == 1 || car.sizeY() - 1 >= who.height());
