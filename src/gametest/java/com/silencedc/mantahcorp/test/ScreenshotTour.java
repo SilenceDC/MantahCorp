@@ -772,7 +772,7 @@ public final class ScreenshotTour {
         });
         add("wait for the treatment", () -> care() == MedicalCase.Stage.TREATMENT, () -> wait = 80);
         for (String[] view : new String[][]{{"treatment", "-7.5", "4.6", "-5", "-50", "20"}, {"treatment_front", "0", "3.8", "-10", "0", "12"},
-                {"treatment_close", "3.4", "3.4", "-2.5", "28", "18"}, {"monitor", "0", "4.4", "3.8", "0", "0"}, {"treatment_above", "7.5", "6.4", "7", "140", "32"}}) {
+                {"treatment_close", "3.4", "3.4", "-2.5", "28", "18"}, {"monitor", "0", "4.9", "2.2", "0", "0"}, {"treatment_above", "7.5", "6.4", "7", "140", "32"}}) {
             add("stand at " + view[0], () -> true, () -> {
                 stand(Double.parseDouble(view[1]), Double.parseDouble(view[2]), Double.parseDouble(view[3]), Float.parseFloat(view[4]), Float.parseFloat(view[5]));
                 wait = 25;
@@ -909,8 +909,8 @@ public final class ScreenshotTour {
             level.setBlockAndUpdate(at.offset(x, 2, 8), ModBlocks.MEDICAL_CABINET.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.NORTH));
             ((Container) level.getBlockEntity(at.offset(x, 2, 8))).setItem(0, ModItems.DINOSAUR_MEDICINE.toStack(48));
         }
-        level.setBlockAndUpdate(at.offset(0, 5, 10), ModBlocks.MEDICAL_MONITOR.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.NORTH));
-        level.setBlockAndUpdate(at.offset(4, 5, 10), ModBlocks.QUARANTINE_PANEL.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.NORTH));
+        level.setBlockAndUpdate(at.offset(0, 6, 10), ModBlocks.MEDICAL_MONITOR.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.NORTH));
+        level.setBlockAndUpdate(at.offset(5, 4, 10), ModBlocks.QUARANTINE_PANEL.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.NORTH));
         for (int x = -1; x <= 1; x++) {
             for (int z : new int[]{-2, 1, 4}) {
                 level.setBlockAndUpdate(at.offset(x, 9, z), ModBlocks.SURGICAL_LIGHT.get().defaultBlockState());

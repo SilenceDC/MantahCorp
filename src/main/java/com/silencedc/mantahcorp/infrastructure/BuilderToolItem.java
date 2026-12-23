@@ -75,8 +75,7 @@ public class BuilderToolItem extends Item {
     private static void mark(ServerPlayer player, Facility facility, ServerLevel level, ItemStack stack, BlockPos pos) {
         BlockState clicked = level.getBlockState(pos);
         if (clicked.getBlock() instanceof MonitorBlock) {
-            level.setBlockAndUpdate(pos, clicked.cycle(MonitorBlock.SIZE));
-            tell(player, "monitor_size");
+            MonitorBlock.resize(player, level, pos, clicked);
             return;
         }
         GlobalPos marked = stack.get(ModItems.MARKED.get());
