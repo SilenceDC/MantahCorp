@@ -353,11 +353,11 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
 
     // --- Supplies ---
 
-    public ItemStack cargo() {
+    public ItemStack carried() {
         return cargo;
     }
 
-    void setCargo(ItemStack cargo) {
+    void setCarried(ItemStack cargo) {
         this.cargo = cargo;
     }
 

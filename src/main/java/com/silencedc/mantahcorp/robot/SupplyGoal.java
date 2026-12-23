@@ -86,7 +86,7 @@ final class SupplyGoal extends Goal {
         if (job == null || facility == null || !(robot.level() instanceof ServerLevel level)) {
             return;
         }
-        boolean fetching = robot.cargo().isEmpty();
+        boolean fetching = robot.carried().isEmpty();
         BlockPos box = fetching ? job.depot().orElse(null) : job.target();
         if (box == null || !level.isLoaded(box)) {
             job = null;
@@ -116,13 +116,13 @@ final class SupplyGoal extends Goal {
 
     private void handle(Facility facility, ServerLevel level, BlockPos box, boolean fetching) {
         if (fetching) {
-            robot.setCargo(facility.supplies().fetch(level, box, job.item(), job.amount()));
-            if (robot.cargo().isEmpty()) {
+            robot.setCarried(facility.supplies().fetch(level, box, job.item(), job.amount()));
+            if (robot.carried().isEmpty()) {
                 job = null; // Somebody else took the last ones.
             }
         } else {
-            ItemStack left = facility.supplies().bring(level, box, robot.cargo());
-            robot.setCargo(left);
+            ItemStack left = facility.supplies().bring(level, box, robot.carried());
+            robot.setCarried(left);
             job = null; // What did not fit finds another place next time.
         }
         robot.playSound(ModSounds.CARGO.get(), 0.7F, fetching ? 1.1F : 0.9F);

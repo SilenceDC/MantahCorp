@@ -154,7 +154,7 @@ public final class Supplies {
         UUID id = robot.unitId();
         claims.remove(id);
         claims.keySet().removeIf(unit -> data.unit(unit) == null);
-        ItemStack cargo = robot.cargo();
+        ItemStack cargo = robot.carried();
         Need best = null;
         DeviceRecord from = null;
         double bestDistance = Double.MAX_VALUE;

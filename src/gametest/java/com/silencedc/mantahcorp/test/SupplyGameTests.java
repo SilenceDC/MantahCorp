@@ -148,19 +148,19 @@ public final class SupplyGameTests {
         BradEntity brad = helper.spawn(ModEntities.BRAD.get(), new BlockPos(6, 2, 5));
         boolean[] saved = new boolean[1];
         helper.onEachTick(() -> {
-            if (!saved[0] && !brad.cargo().isEmpty()) {
+            if (!saved[0] && !brad.carried().isEmpty()) {
                 saved[0] = true;
                 CompoundTag tag = new CompoundTag();
                 brad.addAdditionalSaveData(tag);
-                int carried = brad.cargo().getCount();
+                int carried = brad.carried().getCount();
                 brad.readAdditionalSaveData(tag);
-                helper.assertTrue(brad.cargo().getCount() == carried && brad.activity().equals("supplying"), "it forgot what it carries");
+                helper.assertTrue(brad.carried().getCount() == carried && brad.activity().equals("supplying"), "it forgot what it carries");
             }
         });
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(count(helper, STATION, ModItems.PLANT_FEED.get()) >= 16, "plants: " + count(helper, STATION, ModItems.PLANT_FEED.get())))
                 .thenWaitUntil(() -> helper.assertTrue(count(helper, cabinet, ModItems.DINOSAUR_MEDICINE.get()) >= 8, "medicine: " + count(helper, cabinet, ModItems.DINOSAUR_MEDICINE.get())))
-                .thenWaitUntil(() -> helper.assertTrue(brad.cargo().isEmpty(), "still carrying something"))
+                .thenWaitUntil(() -> helper.assertTrue(brad.carried().isEmpty(), "still carrying something"))
                 .thenExecute(() -> {
                     helper.assertTrue(saved[0], "nobody carried anything");
                     helper.assertTrue(count(helper, STATION, ModItems.MEAT_FEED.get()) == 0, "meat for a triceratops");
