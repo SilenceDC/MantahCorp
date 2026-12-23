@@ -271,7 +271,7 @@ public final class QualityGameTests {
                     Fences.Answer all = facility().fences().raise(helper.getLevel(), line, drones, line.getFirst());
                     helper.assertTrue(all.result() == Fences.Result.RAISED && all.drones() == 6, "refused: " + all);
                 })
-                .thenWaitUntil(() -> helper.assertTrue(facility().fences().sides(helper.getLevel()) == 5, "sides up: " + facility().fences().sides(helper.getLevel())))
+                .thenWaitUntil(() -> helper.assertTrue(facility().fences().links(helper.getLevel()) == 5, "sides up: " + facility().fences().links(helper.getLevel())))
                 .thenExecute(() -> raptor[0] = dinosaur(helper, "velociraptor", new BlockPos(24, 2, 14)))
                 .thenExecuteFor(200, () -> {
                     if (raptor[0].getX() < helper.absolutePos(new BlockPos(6, 2, 0)).getX() || raptor[0].getX() > helper.absolutePos(new BlockPos(34, 2, 0)).getX()) {
@@ -294,7 +294,7 @@ public final class QualityGameTests {
                 })
                 .thenWaitUntil(() -> helper.assertTrue(brad.getZ() < wall - 3, "the B.R.A.D. cannot get through"))
                 .thenExecute(() -> drones.forEach(drone -> drone.order(UnitOrder.STAY, null)))
-                .thenWaitUntil(() -> helper.assertTrue(facility().fences().sides(helper.getLevel()) == 0 && drones.stream().noneMatch(DroneEntity::hasBarrier), "still up"))
+                .thenWaitUntil(() -> helper.assertTrue(facility().fences().links(helper.getLevel()) == 0 && drones.stream().noneMatch(DroneEntity::hasBarrier), "still up"))
                 .thenExecute(() -> BatchCleanup.reset(helper.getLevel()))
                 .thenSucceed();
     }
@@ -312,7 +312,7 @@ public final class QualityGameTests {
                 .thenIdle(5)
                 .thenExecute(() -> facility().center().order(officer, CenterOrder.places(CenterOrder.Kind.BARRIER, List.of(),
                         Arrays.stream(corners).map(c -> helper.absolutePos(new BlockPos(c[0], 2, c[1]))).toList())))
-                .thenWaitUntil(() -> helper.assertTrue(facility().fences().sides(helper.getLevel()) == 7, "sides up: " + facility().fences().sides(helper.getLevel())))
+                .thenWaitUntil(() -> helper.assertTrue(facility().fences().links(helper.getLevel()) == 7, "sides up: " + facility().fences().links(helper.getLevel())))
                 .thenExecute(() -> {
                     CompoundTag saved = new CompoundTag();
                     drones.getFirst().addAdditionalSaveData(saved);
@@ -327,7 +327,7 @@ public final class QualityGameTests {
                 .thenExecute(() -> helper.assertTrue(drones.stream().allMatch(drone -> drone.getHealth() == drone.getMaxHealth()), "the wall harms its drones"))
                 .thenExecute(() -> drones.getLast().discard())
                 .thenExecuteFor(300, () -> assertInside(helper, raptor[0]))
-                .thenExecute(() -> helper.assertTrue(facility().fences().sides(helper.getLevel()) == 6, "the gap is open: " + facility().fences().sides(helper.getLevel())))
+                .thenExecute(() -> helper.assertTrue(facility().fences().links(helper.getLevel()) == 6, "the gap is open: " + facility().fences().links(helper.getLevel())))
                 .thenExecute(() -> {
                     raptor[0].discard();
                     PlayerGameTests.leave(helper, officer);
@@ -339,7 +339,8 @@ public final class QualityGameTests {
     private static void assertInside(GameTestHelper helper, Mob raptor) {
         Vec3 from = ground(helper, 12, 12);
         Vec3 to = ground(helper, 26, 26);
-        helper.assertTrue(raptor.isAlive() && raptor.getX() > from.x - 1 && raptor.getX() < to.x + 1 && raptor.getZ() > from.z - 1 && raptor.getZ() < to.z + 1, "the raptor got out");
+        helper.assertTrue(raptor.isAlive() && raptor.getX() > from.x - 1 && raptor.getX() < to.x + 1 && raptor.getZ() > from.z - 1 && raptor.getZ() < to.z + 1,
+                "the raptor got out, alive " + raptor.isAlive() + ", at " + raptor.position().subtract(from) + ", links " + facility().fences().links(helper.getLevel()));
     }
 
     private static List<DroneEntity> drones(GameTestHelper helper, int count) {

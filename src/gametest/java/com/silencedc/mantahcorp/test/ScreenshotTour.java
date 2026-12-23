@@ -614,7 +614,7 @@ public final class ScreenshotTour {
             });
             wait = 60;
         });
-        add("photograph the wall of drones", () -> FacilityEvents.facility().fences().sides(minecraft().getSingleplayerServer().overworld()) == 7, () -> {
+        add("photograph the wall of drones", () -> FacilityEvents.facility().fences().links(minecraft().getSingleplayerServer().overworld()) == 7, () -> {
             photograph("drone_wall");
             onServer(player -> player.serverLevel().setDayTime(17000));
             wait = 60;

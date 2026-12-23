@@ -16,8 +16,10 @@ import net.minecraft.world.phys.Vec3;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -42,9 +44,13 @@ public final class Fences {
     private static final double STEP = 4;
     private static final double WIDEST = 1.6;
     private static final double BELOW = 3;
+    private static final double HEIGHT = 4.5;
 
     private final Facility facility;
     private final Map<Level, List<Side>> sides = new HashMap<>();
+    private final Map<Level, Integer> links = new HashMap<>();
+    /** Walls in which everybody has reached their place once. */
+    private final Set<UUID> complete = new HashSet<>();
     private final Map<UUID, Vec3> before = new HashMap<>();
 
     Fences(Facility facility) {
@@ -114,6 +120,8 @@ public final class Fences {
             }
         }
         sides.clear();
+        links.clear();
+        complete.retainAll(walls.keySet());
         for (List<DroneEntity> drones : walls.values()) {
             drones.sort(Comparator.comparingInt(DroneEntity::wallIndex));
             DroneEntity any = drones.getFirst();
@@ -123,12 +131,23 @@ public final class Fences {
             for (int i = 0; i < places.size(); i++) {
                 drones.get(i).sendToWall(ground(level, places.get(i)));
             }
-            connect(level, drones.stream().filter(DroneEntity::holdsWall).toList(), shape.closed());
+            if (drones.stream().allMatch(DroneEntity::holdsWall)) {
+                complete.add(any.wall().orElseThrow());
+            }
+            // Once it stands, the whole shape holds, also while the others move up for one that is gone. Otherwise
+            // the barrier would cut a corner, and whoever stands in that corner would suddenly be outside.
+            boolean whole = complete.contains(any.wall().orElseThrow()) && drones.size() >= BarrierLine.needed(shape, STRETCHED);
+            if (whole) {
+                for (int i = 0; i < shape.corners().size() - (shape.closed() ? 0 : 1); i++) {
+                    addSide(level, shape.corners().get(i), shape.corners().get((i + 1) % shape.corners().size()));
+                }
+            }
+            connect(level, drones.stream().filter(DroneEntity::holdsWall).toList(), shape.closed(), !whole);
             drones.stream().filter(drone -> !drone.holdsWall()).forEach(DroneEntity::unlink);
         }
     }
 
-    private void connect(ServerLevel level, List<DroneEntity> drones, boolean closed) {
+    private void connect(ServerLevel level, List<DroneEntity> drones, boolean closed, boolean holds) {
         for (int i = 0; i < drones.size(); i++) {
             DroneEntity drone = drones.get(i);
             boolean last = i == drones.size() - 1;
@@ -136,14 +155,30 @@ public final class Fences {
             if (next != null && next.distanceTo(drone) <= STRETCHED && next.position().subtract(drone.position()).horizontalDistance() > 0.5) {
                 double bottom = lowest(level, drone.position(), next.position());
                 drone.linkTo(next, (float) (Math.max(drone.getY(), next.getY()) - bottom));
-                sides.computeIfAbsent(level, any -> new ArrayList<>())
-                        .add(new Side(drone.position(), next.position(), bottom - BELOW, Math.max(drone.getY(), next.getY()) + 0.5));
+                links.merge(level, 1, Integer::sum);
+                if (holds) {
+                    sides.computeIfAbsent(level, any -> new ArrayList<>())
+                            .add(new Side(drone.position(), next.position(), bottom - BELOW, Math.max(drone.getY(), next.getY()) + 0.5));
+                }
             } else if (next == null && drones.size() > 1) {
                 drone.linkTo(drone, 0); // The other end. It has no neighbour, but shines like the others.
             } else {
                 drone.unlink();
             }
         }
+    }
+
+    /** Between two corners of the shape, as high above the ground as the drones are. */
+    private void addSide(ServerLevel level, Vec3 from, Vec3 to) {
+        double lowest = Math.min(from.y, to.y);
+        double highest = Math.max(from.y, to.y);
+        int steps = Math.max(1, (int) (from.distanceTo(to) / 2));
+        for (int i = 0; i <= steps; i++) {
+            double ground = ground(level, from.lerp(to, (double) i / steps)).y;
+            lowest = Math.min(lowest, ground);
+            highest = Math.max(highest, ground);
+        }
+        sides.computeIfAbsent(level, any -> new ArrayList<>()).add(new Side(from, to, lowest - BELOW, highest + HEIGHT));
     }
 
     /** The lowest ground under the barrier, so that no gap is left in a dip. */
@@ -211,8 +246,8 @@ public final class Fences {
         return dinosaur.level() == victim.level() && sides.getOrDefault(dinosaur.level(), List.of()).stream().anyMatch(side -> side.separates(dinosaur.position(), victim.position()));
     }
 
-    /** For tests: how many stretches are up. */
-    public int sides(Level level) {
-        return sides.getOrDefault(level, List.of()).size();
+    /** For tests: between how many pairs of drones the barrier can be seen. */
+    public int links(Level level) {
+        return links.getOrDefault(level, 0);
     }
 }
