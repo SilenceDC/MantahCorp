@@ -45,6 +45,7 @@ public final class RepeatedGameTests {
         repeat(tests, "flying", "hall", 4000, 5, QualityGameTests::sleepingPteranodonIsFetchedByTruck);
         repeat(tests, "wall_open", "hall", 2400, 10, QualityGameTests::wallOfDronesStopsOnlyDinosaurs);
         repeat(tests, "wall_closed", "hall", 2400, 15, QualityGameTests::closedWallKeepsARaptorInside);
+        repeat(tests, "breach", "field", 12000, 5, FinalGameTests::fourEscapesAtOnce);
         return tests;
     }
 

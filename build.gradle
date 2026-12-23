@@ -73,7 +73,7 @@ neoForge {
     runs {
         configureEach {
             logLevel = org.slf4j.event.Level.INFO
-            jvmArgument '-Xmx4G'
+            jvmArgument '-Xmx3G'
         }
         client {
             client()
@@ -94,6 +94,16 @@ neoForge {
             sourceSet = sourceSets.gametest
             gameDirectory = file('runs/screenshots')
             systemProperty 'mantahcorp.screenshots', 'true'
+        }
+        // Two players for tools/multiplayer_test.py.
+        ['One', 'Two'].each { name ->
+            create("player${name}") {
+                client()
+                sourceSet = sourceSets.gametest
+                gameDirectory = file("runs/player${name}")
+                systemProperty 'mantahcorp.multiplayer', 'true'
+                programArguments.addAll('--username', name == 'One' ? 'Alice' : 'Bob', '--quickPlayMultiplayer', 'localhost')
+            }
         }
     }
 }

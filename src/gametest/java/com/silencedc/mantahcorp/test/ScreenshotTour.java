@@ -174,6 +174,7 @@ public final class ScreenshotTour {
         photographRobots(ModEntities.BRAD, "brad", ModBlocks.BRAD_STATION, -200, 4);
         photographPatrol();
         photographRobots(ModEntities.BRAD_X, "brad_x", ModBlocks.BRAD_X_STATION, -400, 6);
+        measureFrames();
         photographPulse();
         photographDrones();
         photographInfrastructure();
@@ -320,6 +321,35 @@ public final class ScreenshotTour {
         add("wait for docking", () -> minecraft().level.getBlockState(studio.offset(200, 0, 0)).getOptionalValue(ChargingStationBlock.CHARGING).orElse(false),
                 () -> wait = 50);
         add("photograph docked", () -> true, () -> photograph(prefix + "_station_docked"));
+    }
+
+    /** How much slower the game draws with many robots in view. Without a graphics card only the comparison means something. */
+    private static void measureFrames() {
+        int[] counts = {0, 1, 5, 10, 25};
+        for (int step = 0; step < counts.length; step++) {
+            int from = step == 0 ? 0 : counts[step - 1];
+            int count = counts[step];
+            add("line up " + count, () -> true, () -> {
+                minecraft().options.framerateLimit().set(260);
+                minecraft().options.enableVsync().set(false);
+                onServer(player -> {
+                    BlockPos at = studio.offset(300, 0, 0);
+                    for (int i = from; i < count; i++) {
+                        SecurityRobot brad = robot(ModEntities.BRAD, player.serverLevel(), at.offset(-8 + i % 5 * 4, 0, -i / 5 * 4), 0);
+                        player.serverLevel().addFreshEntity(brad);
+                    }
+                    player.teleportTo(player.serverLevel(), at.getX() + 0.5, at.getY() + 3, at.getZ() + 10.5, 180, 15);
+                });
+                wait = 120;
+            });
+            add("count frames with " + count, () -> true, () -> {
+                MantahCorp.LOGGER.info("Frames: {} a second with {} B.R.A.D.s in view", minecraft().getFps(), count);
+                if (count == 25) {
+                    photograph("robots_25");
+                    onServer(player -> player.serverLevel().getEntitiesOfClass(SecurityRobot.class, player.getBoundingBox().inflate(40)).forEach(Entity::discard));
+                }
+            });
+        }
     }
 
     private static void photographPatrol() {
