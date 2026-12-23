@@ -16,6 +16,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
@@ -37,6 +38,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.Set;
+
 /**
  * Works a wall of monitors right where it hangs, without a window. Whoever looks at one points at it with
  * the crosshair, clicks, drags, scrolls and types. At a console the mouse moves a pointer on the wall instead
@@ -54,6 +57,9 @@ public final class WallPointer {
     /** Milliseconds. */
     private static final float ZOOM_TIME = 450;
     private static final double MARGIN = 1.12;
+    private static final Set<ResourceLocation> HIDDEN = Set.of(VanillaGuiLayers.CROSSHAIR, VanillaGuiLayers.HOTBAR, VanillaGuiLayers.SELECTED_ITEM_NAME,
+            VanillaGuiLayers.PLAYER_HEALTH, VanillaGuiLayers.ARMOR_LEVEL, VanillaGuiLayers.FOOD_LEVEL, VanillaGuiLayers.AIR_LEVEL,
+            VanillaGuiLayers.EXPERIENCE_BAR, VanillaGuiLayers.EXPERIENCE_LEVEL);
 
     /** The lowest corner of the screen that is pointed at. */
     @Nullable
@@ -298,10 +304,10 @@ public final class WallPointer {
         event.setCanceled(event.isCanceled() || console != null);
     }
 
-    /** The pointer on the wall is enough. */
+    /** The pointer on the wall is enough, and nothing may cover the buttons at the bottom. */
     @SubscribeEvent
     static void onLayer(RenderGuiLayerEvent.Pre event) {
-        if (console != null && event.getName().equals(VanillaGuiLayers.CROSSHAIR)) {
+        if (console != null && HIDDEN.contains(event.getName())) {
             event.setCanceled(true);
         }
     }

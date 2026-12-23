@@ -1,6 +1,6 @@
 # Project status
 
-Version 0.13.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (mind control), 5 (containment drones), 6 (facility infrastructure), 7 (autonomous security network), 8 (artificial biome domes), 9 (tracking and paddocks), 9.5 (dinosaur medical care), 10 (complete command tablet and security command center) and 11 (quality improvements) are complete. Phase 12 has not been started.**
+Version 1.0.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (mind control), 5 (containment drones), 6 (facility infrastructure), 7 (autonomous security network), 8 (artificial biome domes), 9 (tracking and paddocks), 9.5 (dinosaur medical care), 10 (complete command tablet and security command center), 11 (quality improvements) and 12 (final testing) are complete.**
 
 "Verified" below means CI checked it in a running game or server, not just that it compiled.
 
@@ -168,8 +168,7 @@ Version 0.13.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 
 - Mind control of species other than those six, over long distances, and in rough terrain. A dinosaur that makes no progress for 30 seconds gives up, stays, and is logged.
 - Mind control attacks by flying and swimming dinosaurs.
 - Drone rings among trees and buildings, and around species other than those three.
-- Riding an elevator on a dedicated server with real network delay. The ride was measured in single player.
-- Several people in one elevator.
+- Riding an elevator with real network delay. Two players rode one together on a dedicated server on the same machine.
 - Drones taking an elevator. They use the same code as the B.R.A.D.s.
 - The transporter with other large dinosaurs, on slopes, and in narrow buildings.
 - A B.R.A.D.-X putting a dinosaur to sleep for transport. The test used drones.
@@ -186,9 +185,8 @@ Version 0.13.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 
 - Shader packs. They replace how the game draws light and sky, so domes may look wrong with them.
 - Turning on the spot, and looking at players.
 - The crafting recipes load, but nobody has crafted them in game.
-- Access levels with several players online. The rules are in place, but only an administrator has been tested.
 - Search typing, list scrolling, and the approve and response-mode buttons.
-- FPS with many robots on screen. That needs a real graphics card.
+- FPS on a real graphics card. On the CI machine, which has none, 25 B.R.A.D.s in view halve the frame rate, and 5 cost about a tenth.
 
 ## Not built yet
 
