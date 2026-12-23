@@ -323,6 +323,15 @@ where it already decides something: doors, elevators, cameras, screens, chargers
 
 `FacilitySettings` is what a world wants. Anything that can cause trouble has to be off by default.
 
+## Laboratory and workshop
+
+`LabRecord` and `MachineRecord` are plain data with all the rules about points, order and repairs, so unit tests cover them. `Laboratory` runs them:
+one second of work at a time for the samples in loaded analyzers, and for the current project wherever the analyzers are. Everything that a project
+improves asks `Laboratory.knows` where it already decides something; without the research setting the answer is always yes.
+
+`Workshop` gives a robot a free bench that has the parts, and `WorkshopGoal` brings it there. Wear lives in the robot, upgrades in the facility:
+`SecurityRobot.refit` turns them into attributes once a second, so they survive the storage bay and a restart.
+
 ## Security command center
 
 **A wall is one screen.** `ScreenShape` divides any shape of monitor blocks into the largest full rectangles, at most

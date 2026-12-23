@@ -195,6 +195,56 @@ public final class LabGameTests {
                 .thenSucceed();
     }
 
+    /** Fast charging helps every robot, a large battery only the one that has it. */
+    @GameTest(template = "hall", batch = "workshop_battery", timeoutTicks = 4000, skyAccess = true)
+    public static void betterBatteriesAndChargersMakeADifference(GameTestHelper helper) {
+        BatchCleanup.reset(helper.getLevel());
+        BlockPos station = new BlockPos(6, 2, 34);
+        BlockPos bench = new BlockPos(30, 2, 6);
+        helper.setBlock(station, ModBlocks.BRAD_STATION.get());
+        helper.setBlock(bench, ModBlocks.ROBOT_WORKBENCH.get());
+        put(helper, bench, 24);
+        BradEntity better = helper.spawn(ModEntities.BRAD.get(), new BlockPos(20, 2, 6));
+        BradEntity plain = helper.spawn(ModEntities.BRAD.get(), new BlockPos(20, 2, 20));
+        float[] at = new float[2];
+        float[] gained = new float[2];
+        helper.startSequence()
+                .thenIdle(20)
+                .thenExecute(() -> {
+                    facility().change(Setting.RESEARCH, true, "Test");
+                    helper.assertTrue(facility().workshop().order(better.getUUID(), Upgrade.BATTERY, "Test") == Workshop.Answer.ORDERED, "not ordered");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(facility().workshop().machine(better.getUUID()).has(Upgrade.BATTERY), "no battery: " + better.activity()))
+                .thenWaitUntil(() -> helper.assertTrue(better.blockPosition().closerThan(helper.absolutePos(new BlockPos(20, 2, 6)), 3) && !better.isTravelling(), "not back at its post"))
+                .thenIdle(40)
+                .thenExecute(() -> {
+                    better.setBattery(0.9F);
+                    plain.setBattery(0.9F);
+                })
+                .thenIdle(200)
+                .thenExecute(() -> {
+                    float used = 0.9F - better.batteryLevel();
+                    float normal = 0.9F - plain.batteryLevel();
+                    helper.assertTrue(used > 0 && used < normal * 0.7F, "used %.5f and %.5f".formatted(used, normal));
+                    plain.setBattery(0.1F);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(plain.activity().equals("charging"), "not charging: " + plain.activity()))
+                .thenExecute(() -> at[0] = plain.batteryLevel())
+                .thenIdle(100)
+                .thenExecute(() -> {
+                    gained[0] = plain.batteryLevel() - at[0];
+                    facility().change(Setting.RESEARCH, true, "Test");
+                    at[1] = plain.batteryLevel();
+                })
+                .thenIdle(100)
+                .thenExecute(() -> {
+                    gained[1] = plain.batteryLevel() - at[1];
+                    helper.assertTrue(gained[0] > gained[1] * 1.8F && gained[1] > 0, "charged %.4f fast and %.4f slowly".formatted(gained[0], gained[1]));
+                    finish(helper, station, bench);
+                })
+                .thenSucceed();
+    }
+
     /** Four very different bodies at the same bench, one after the other. */
     @GameTest(template = "hall", batch = "workshop_all", timeoutTicks = 5000, skyAccess = true)
     public static void everyKindOfRobotFitsTheBench(GameTestHelper helper) {

@@ -523,7 +523,7 @@ public final class TabletViews {
             } else {
                 Component status = switch (lab.check(project)) {
                     case NEEDS_OTHER -> text("lab.needs_other", text("project." + project.after.key()));
-                    case NEEDS_SPECIES -> text("lab.needs_species", project.species);
+                    case NEEDS_SPECIES -> project.species == 1 ? text("lab.needs_sample") : text("lab.needs_species", project.species);
                     default -> text("lab.costs", project.cost);
                 };
                 rows.add(new TabletRow(Optional.of(project.id()), name, about, status, lab.check(project) == LabRecord.Answer.STARTED ? Tone.NORMAL : Tone.MUTED));
@@ -537,9 +537,11 @@ public final class TabletViews {
         List<TabletRow> rows = new ArrayList<>();
         List<DeviceRecord> benches = facility.data().devices(DeviceRecord.Type.WORKBENCH);
         long ready = benches.stream().filter(facility.power()::isOn).count();
-        int parts = benches.stream().map(facility.supplies()::box).flatMap(Optional::stream).mapToInt(box -> box.countItem(ModItems.REPAIR_PARTS.get())).sum();
-        rows.add(new TabletRow(Optional.empty(), text("workshop.title"), benches.isEmpty() ? text("workshop.no_bench") : text("workshop.detail", benches.size(), parts),
-                benches.isEmpty() ? Component.empty() : text(ready == 0 ? "lab.no_power" : parts == 0 ? "workshop.no_parts" : "supply.ready"), ready > 0 && parts > 0 ? Tone.GOOD : Tone.WARNING));
+        List<Container> boxes = benches.stream().map(facility.supplies()::box).flatMap(Optional::stream).toList();
+        int parts = boxes.stream().mapToInt(box -> box.countItem(ModItems.REPAIR_PARTS.get())).sum();
+        boolean far = boxes.isEmpty() && !benches.isEmpty();
+        rows.add(new TabletRow(Optional.empty(), text("workshop.title"), benches.isEmpty() ? text("workshop.no_bench") : far ? text("supply.unknown") : text("workshop.detail", benches.size(), parts),
+                benches.isEmpty() ? Component.empty() : text(ready == 0 ? "lab.no_power" : far ? "status.out_of_range" : parts == 0 ? "workshop.no_parts" : "supply.ready"), ready > 0 && parts > 0 ? Tone.GOOD : ready > 0 && far ? Tone.MUTED : Tone.WARNING));
         for (UnitRecord unit : facility.data().units()) {
             MachineRecord machine = facility.workshop().machine(unit.id());
             MutableComponent built = Component.empty();
