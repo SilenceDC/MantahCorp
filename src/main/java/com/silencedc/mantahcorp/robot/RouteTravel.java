@@ -51,6 +51,8 @@ final class RouteTravel implements Travel {
     private int failures;
     private int noWayUntil;
     private boolean noWay;
+    /** The route only leads beside the goal, because nothing leads to it. */
+    private boolean onlyNear;
 
     RouteTravel(SecurityRobot robot) {
         this.robot = robot;
@@ -71,6 +73,7 @@ final class RouteTravel implements Travel {
         lookAt = 0;
         noWay = false;
         noWayUntil = 0;
+        onlyNear = false;
     }
 
     @Override
@@ -115,6 +118,14 @@ final class RouteTravel implements Travel {
         }
         if (search != null && !isCloseBy(target)) {
             return Status.MOVING;
+        }
+        if (onlyNear) {
+            if (goal.distanceTo(target) <= 4) {
+                Status status = feet.tick(target, within, run); // As close as it gets. The feet notice when that is not enough.
+                noWay |= status == Status.BLOCKED;
+                return status;
+            }
+            onlyNear = false;
         }
         if (noWay && goal.distanceTo(target) > 4) {
             noWay = false;
@@ -164,6 +175,7 @@ final class RouteTravel implements Travel {
                 route = search.route();
                 goal = search.goal();
                 search = null;
+                onlyNear = nearby;
                 noWay = false;
                 at = 0;
                 aim = 0;
