@@ -871,7 +871,10 @@ public final class CenterView {
                     tool = Tool.BRING;
                 }),
                 new Command(t("sedate"), security && d != null, () -> perform(TabletAction.DINOSAUR_SEDATE, d.id())),
-                new Command(t("medical"), security && d != null, () -> perform(TabletAction.MEDICAL_DISPATCH, d.id()))));
+                new Command(t("medical"), security && d != null, () -> perform(TabletAction.MEDICAL_DISPATCH, d.id())),
+                new Command(t("remove"), security && d != null && (d.status().equals("deceased") || d.status().equals("out_of_range")), false, true, () -> perform(TabletAction.DINOSAUR_REMOVE, d.id())),
+                new Command(t("remove_all"), security && o.dinosaurs().stream().anyMatch(x -> x.status().equals("deceased")), false, true,
+                        () -> perform(TabletAction.DINOSAUR_REMOVE_ALL, Util.NIL_UUID))));
         if (p.interactive) {
             room = searchBar(room);
         }

@@ -120,8 +120,8 @@ public final class TabletScreen extends Screen {
 
     private int footerRows() {
         return switch (section) {
-            case CONTROL, DOMES -> 3;
-            case MEDICAL, UNITS, INFRASTRUCTURE, PADDOCKS, DINOSAURS, MAP -> 2;
+            case CONTROL, DOMES, DINOSAURS -> 3;
+            case MEDICAL, UNITS, INFRASTRUCTURE, PADDOCKS, MAP -> 2;
             default -> 1;
         };
     }
@@ -166,6 +166,8 @@ public final class TabletScreen extends Screen {
                 addAction(1, 0, 2, TabletAction.DINOSAUR_MAP);
                 addAction(0, 1, 2, TabletAction.DINOSAUR_BRING_ME);
                 addAction(1, 1, 2, TabletAction.DINOSAUR_SEDATE);
+                addAction(0, 2, 2, TabletAction.DINOSAUR_REMOVE);
+                addAction(1, 2, 2, TabletAction.DINOSAUR_REMOVE_ALL);
             }
             case MAP -> {
                 addAction(0, 0, 3, TabletAction.DINOSAUR_PROFILE);

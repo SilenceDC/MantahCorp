@@ -1,6 +1,6 @@
 # Project status
 
-Version 1.1.2. **Phase 13 (settings, feeding, supply plane, power, two more climates) is complete.** So are **phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (mind control), 5 (containment drones), 6 (facility infrastructure), 7 (autonomous security network), 8 (artificial biome domes), 9 (tracking and paddocks), 9.5 (dinosaur medical care), 10 (complete command tablet and security command center), 11 (quality improvements) and 12 (final testing).**
+Version 1.1.3. **Phase 13 (settings, feeding, supply plane, power, two more climates) is complete.** So are **phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (mind control), 5 (containment drones), 6 (facility infrastructure), 7 (autonomous security network), 8 (artificial biome domes), 9 (tracking and paddocks), 9.5 (dinosaur medical care), 10 (complete command tablet and security command center), 11 (quality improvements) and 12 (final testing).**
 
 "Verified" below means CI checked it in a running game or server, not just that it compiled.
 
@@ -113,6 +113,7 @@ Version 1.1.2. **Phase 13 (settings, feeding, supply plane, power, two more clim
 | Paddock screen: residents, doors that belong to it, response, lockdown, rename, remove | Inspected at two window sizes; in-game test |
 | Doors in the border of an area belong to it by themselves | In-game test |
 | Lockdown of one area shuts only its own doors; security and robots still get through | In-game test with simulated players |
+| Deceased dinosaurs are taken off the list, one or all, on the tablet, in their profile and in the command center; one that lives cannot be | In-game test with three velociraptors, also for the access rights |
 | Transfer to another area: a transporter fetches the dinosaur, without an alarm | In-game test with a sleeping velociraptor |
 | The area of a dome ends at its glass | In-game test |
 | Holograms in domes: one panel for each dinosaur that lives there or is there, blue when present, grey with a red sign when not; they unfold one by one and can be switched off | Inspected in game, also in a thunderstorm; what they show in an in-game test |
