@@ -17,6 +17,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.EnumSet;
 import java.util.List;
@@ -32,6 +33,8 @@ final class CenterMap {
 
     private final MapView ground = new MapView(new Rect(0, 0, 1, 1), 0xFF151C21);
     final Set<Layer> layers = EnumSet.allOf(Layer.class);
+    /** Labels that are already on the map. */
+    private final List<Rect> names = new ArrayList<>();
     private Rect area = new Rect(0, 0, 0, 0);
     @Nullable
     private Overview shown;
@@ -128,6 +131,13 @@ final class CenterMap {
                 .or(() -> cameraAt(overview, p.mouseX, p.mouseY).map(c -> c.record().id())).orElse(null) : null;
         // On a wall there is no pointer, so what matters most has its name on it.
         boolean all = !p.interactive;
+        names.clear(); // Dinosaurs come first, and the others make room.
+        for (Overview.Dinosaur d : overview.dinosaurs()) {
+            boolean loose = overview.incidents().stream().anyMatch(c -> c.dinosaur().equals(d.id()));
+            if ((layers.contains(Layer.DINOSAURS) || loose) && isShown(overview, d) && (d.id().equals(hovered) || chosen.contains(d.id()) || loose)) {
+                label(p, x(place(overview, d)), y(place(overview, d)), d.name(), CenterStyle.color(d.tone()));
+            }
+        }
         for (Overview.Camera c : overview.cameras()) {
             if (c.record().id().equals(hovered)) {
                 label(p, x(c.record().pos()), y(c.record().pos()), c.record().name(), CenterStyle.TEXT);
@@ -138,12 +148,6 @@ final class CenterMap {
                 if (u.id().equals(hovered) || chosen.contains(u.id()) && chosen.size() < 6 || all && u.mission().isPresent()) {
                     label(p, x(u.pos()), y(u.pos()), u.name(), CenterStyle.color(u.tone()));
                 }
-            }
-        }
-        for (Overview.Dinosaur d : overview.dinosaurs()) {
-            boolean loose = overview.incidents().stream().anyMatch(c -> c.dinosaur().equals(d.id()));
-            if ((layers.contains(Layer.DINOSAURS) || loose) && isShown(overview, d) && (d.id().equals(hovered) || chosen.contains(d.id()) || loose)) {
-                label(p, x(place(overview, d)), y(place(overview, d)), d.name(), CenterStyle.color(d.tone()));
             }
         }
     }
@@ -297,9 +301,16 @@ final class CenterMap {
         int wide = Math.min(p.font.width(name), 100) + 6;
         int left = Math.clamp(x - wide / 2, area.x() + 1, Math.max(area.x() + 1, area.right() - wide - 1));
         int top = y - 18 < area.y() + 1 ? y + 8 : y - 18;
-        p.graphics.fill(left, top, left + wide, top + 11, 0xE00B0E11);
-        p.graphics.fill(left, top + 10, left + wide, top + 11, color);
-        p.text(name, left + 3, top + 1, wide - 5, CenterStyle.BRIGHT);
+        for (int step : new int[]{0, -12, 26, -24, 38, -36}) {
+            Rect place = new Rect(left, top + step, wide, 11);
+            if (area.encloses(place) && names.stream().noneMatch(place::overlaps)) {
+                names.add(place);
+                p.fill(place, 0xE00B0E11);
+                p.graphics.fill(left, place.bottom() - 1, left + wide, place.bottom(), color);
+                p.text(name, left + 3, place.y() + 1, wide - 5, CenterStyle.BRIGHT);
+                return;
+            }
+        }
     }
 
     // --- Pointing ---
