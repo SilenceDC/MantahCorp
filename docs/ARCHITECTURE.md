@@ -190,6 +190,19 @@ anybody below it, and `ClearShaftGoal` gets robots out of an empty shaft.
 Dinosaurs cannot use elevators by themselves. `Elevators.lead` tells whoever leads one where it should walk next,
 and meanwhile calls the car, holds it, and sends it off with the dinosaur in it.
 
+## Finding the way
+
+`RouteTravel` wraps the way every robot moves. Close by it simply walks. When Minecraft's own path does not get there, it asks
+the `WayFinder` and follows the answer from step to step, elevators included. `Guide` does the same for dinosaurs that are
+led, and tells whoever leads one where it should walk next.
+
+`route.RouteSearch` is plain arithmetic over a `Terrain`, so it is unit-tested without a game. It searches block by block from
+both ends at once, always at the end where it has seen less, and is done as soon as one end has seen everything. Shafts are
+not walked through: an elevator is an edge between its floors. `WayFinder` shows it the world, spreads the work over ticks,
+and loads chunks near the facility that it needs. Robots on a long way keep the land around them awake.
+
+What follows below is older, and only used where the search cannot see enough.
+
 ## Finding the way into domes
 
 Minecraft searches for a path block by block and gives up after a few hundred. Around a large dome that is

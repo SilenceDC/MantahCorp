@@ -29,8 +29,10 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -184,6 +186,46 @@ public final class UndergroundGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(inside[0] > 600, "not in the dome:" + way))
                 .thenExecute(() -> {
                     helper.assertTrue(!outside[0], "it walked around outside:" + way);
+                    BatchCleanup.reset(helper.getLevel());
+                })
+                .thenSucceed();
+    }
+
+    /** Two hundred blocks, and no person anywhere near. The land at the far end is not even loaded when it sets out. */
+    @GameTest(template = "empty", batch = "long_tunnel", timeoutTicks = 7000, skyAccess = true)
+    public static void bradWalksThroughALongTunnelWithNobodyNear(GameTestHelper helper) {
+        BatchCleanup.reset(helper.getLevel());
+        int length = 200;
+        int high = 60;
+        BlockPos start = helper.absolutePos(new BlockPos(2, high, 6));
+        // A tube in the sky, with a bend, so it cannot see the end.
+        List<BlockPos> tube = new ArrayList<>();
+        for (int i = 0; i <= length; i++) {
+            int bend = i < length / 2 ? 0 : 6;
+            for (BlockPos pos : BlockPos.betweenClosed(start.offset(i, -1, -2 + (i == length / 2 ? 0 : bend)), start.offset(i, 3, 2 + bend))) {
+                tube.add(pos.immutable());
+            }
+        }
+        Set<BlockPos> all = new HashSet<>(tube);
+        for (BlockPos pos : tube) {
+            boolean inner = Arrays.stream(Direction.values()).allMatch(side -> all.contains(pos.relative(side)));
+            helper.getLevel().setBlock(pos, inner ? Blocks.AIR.defaultBlockState() : Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
+        BlockPos end = start.offset(length - 4, 0, 6);
+        helper.getLevel().setBlockAndUpdate(end.offset(1, -1, 0), ModBlocks.FLOOR_MARKER.get().defaultBlockState());
+        BradEntity brad = helper.spawn(ModEntities.BRAD.get(), new BlockPos(5, high, 6));
+        boolean[] wasFar = new boolean[1];
+        helper.startSequence()
+                .thenIdle(400) // Until the land that was needed to build it is let go again.
+                .thenExecute(() -> {
+                    wasFar[0] = !helper.getLevel().hasChunk(end.getX() >> 4, end.getZ() >> 4);
+                    brad.guard(end);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(brad.position().distanceTo(Vec3.atBottomCenterOf(end)) < 4,
+                        "%.0f of %d blocks, %s".formatted(brad.getX() - start.getX(), length, brad.activity())))
+                .thenExecute(() -> {
+                    helper.assertTrue(wasFar[0], "the far end was loaded all the time, so this test says nothing");
+                    tube.forEach(pos -> helper.getLevel().setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS));
                     BatchCleanup.reset(helper.getLevel());
                 })
                 .thenSucceed();

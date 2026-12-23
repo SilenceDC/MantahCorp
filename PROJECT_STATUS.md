@@ -1,6 +1,6 @@
 # Project status
 
-Version 1.1.1. **Phase 13 (settings, feeding, supply plane, power, two more climates) is complete.** So are **phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (mind control), 5 (containment drones), 6 (facility infrastructure), 7 (autonomous security network), 8 (artificial biome domes), 9 (tracking and paddocks), 9.5 (dinosaur medical care), 10 (complete command tablet and security command center), 11 (quality improvements) and 12 (final testing).**
+Version 1.1.2. **Phase 13 (settings, feeding, supply plane, power, two more climates) is complete.** So are **phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (mind control), 5 (containment drones), 6 (facility infrastructure), 7 (autonomous security network), 8 (artificial biome domes), 9 (tracking and paddocks), 9.5 (dinosaur medical care), 10 (complete command tablet and security command center), 11 (quality improvements) and 12 (final testing).**
 
 "Verified" below means CI checked it in a running game or server, not just that it compiled.
 
@@ -81,6 +81,8 @@ Version 1.1.1. **Phase 13 (settings, feeding, supply plane, power, two more clim
 | A dome whose airlock can only be reached through a corridor under it and an elevator: the truck drives through, calls the car, and goes straight in, also when it starts in the lobby. A B.R.A.D. goes along all the way | In-game tests with a sleeping velociraptor |
 | A dinosaur that can walk is led there by drones, on foot through the corridor, up the elevator and through the airlock, without being put to sleep | In-game test with a parasaurolophus |
 | Robots do not stand in the way of a car that wants to come, and get out of the pit of a shaft | In-game tests, among them fifty rides with a patient |
+| Robots and led dinosaurs find the way through a whole facility: corridors, stairs, doors, airlocks and several elevators, also when a wrong way looks shorter | Unit tests on an island with a cellar, stairs, a corridor of 140 blocks and two elevators; the same search was run on the map of a real world; in-game test with a B.R.A.D. that starts beside stairs |
+| A walk of two hundred blocks with nobody near, to land that is not loaded yet | In-game test |
 | Area patrol: a B.R.A.D. walks around in a paddock by itself and reports dinosaurs that are hurt or do not belong there | In-game test with a triceratops and a parasaurolophus |
 | A dinosaur near an open edge upstairs, which may jump down at any moment, is brought home either way | In-game test with a velociraptor and four drones, repeated 120 times |
 | Units that are no longer needed are sent home early, and called again if the dinosaur wakes up | Unit test |
@@ -188,7 +190,7 @@ Version 1.1.1. **Phase 13 (settings, feeding, supply plane, power, two more clim
 - Mind control attacks by flying and swimming dinosaurs.
 - Drone rings among trees and buildings, and around species other than those three.
 - Riding an elevator with real network delay. Two players rode one together on a dedicated server on the same machine.
-- Two domes that are only connected underground: down one elevator and up another. The choice of elevators is covered by unit tests.
+- Two domes that are only connected underground, in the game: down one elevator and up another. The way itself is covered by unit tests.
 - Leading a dinosaur that is much larger than a parasaurolophus through an elevator.
 - An area patrol inside a dome, and with several robots at once.
 - The buttons for area patrols in the command center.
@@ -237,7 +239,8 @@ Version 1.1.1. **Phase 13 (settings, feeding, supply plane, power, two more clim
 - Only the middle of the transporter collides with the world, because Minecraft gives entities square outlines. It needs passages at least four blocks wide, and its ends can brush through corners.
 - For the transporter an elevator has to be at least 4 by 8 blocks, with room above for the dinosaur.
 - Every stop of an elevator needs a floor marker within three blocks of the shaft, or nobody but people can use that stop.
-- Robots know which elevators there are, but not which corridors are connected. If one leads nowhere, they try the next.
+- A search for a long way takes a second or two, and up to about ten if it has to look at a whole island. Robots stand still until then.
+- Ways are searched on foot, also for drones, and never over ledges deeper than one block.
 - A gate stays shut while an awake dinosaur is close to it, so a transporter may have to wait there.
 - Home has to be in loaded chunks. Otherwise the units wait with the dinosaur.
 - Doors are at most 8 by 6 blocks, gates 24 by 16, and elevator cars 16 by 16 by 12.

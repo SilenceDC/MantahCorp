@@ -41,6 +41,7 @@ public final class Guide {
         long seen;
         long stuckSince;
         long askAt;
+        long accompanyAt;
         /** Asked, and there is none. */
         boolean noWay;
         boolean unknown;
@@ -86,6 +87,10 @@ public final class Guide {
         }
         if (tour.route == null) {
             return tour.search != null && !isCloseBy(dinosaur, to) ? dinosaur.position() : to;
+        }
+        if (now >= tour.accompanyAt) {
+            tour.accompanyAt = now + 40;
+            facility.wayFinder().accompany(dinosaur);
         }
         if (tour.ride != null) {
             Vec3 next = ride(tour, dinosaur, now);
