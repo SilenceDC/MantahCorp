@@ -65,7 +65,6 @@ public final class CenterGameTests {
 
     @GameTest(template = "site", batch = "center_screens", timeoutTicks = 400)
     public static void wallsOfMonitorsBecomeOneScreen(GameTestHelper helper) {
-        int before = facility().center().screens().size();
         wall(helper, 2, 2, 20, 20);
         wall(helper, 24, 2, 1, 1);
         wall(helper, 28, 2, 5, 3);
@@ -79,7 +78,7 @@ public final class CenterGameTests {
                     expect(helper, 28, 2, 5, 3);
                     expect(helper, 36, 2, 8, 8);
                     expect(helper, 46, 2, 10, 6);
-                    helper.assertTrue(facility().center().screens().size() == before + 5, "screens: " + (facility().center().screens().size() - before));
+                    helper.assertTrue(screens(helper) == 5, "screens: " + screens(helper));
                     int entities = 0;
                     for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(2, 2, 5), new BlockPos(21, 21, 5))) {
                         entities += helper.getLevel().getBlockEntity(helper.absolutePos(pos)) == null ? 0 : 1;
@@ -93,7 +92,7 @@ public final class CenterGameTests {
                     expect(helper, 28, 2, 5, 2);
                     expect(helper, 28, 4, 2, 1);
                     expect(helper, 31, 4, 2, 1);
-                    helper.assertTrue(facility().center().screens().size() == before + 7, "screens after taking one block out: " + (facility().center().screens().size() - before));
+                    helper.assertTrue(screens(helper) == 7, "screens after taking one block out: " + screens(helper));
                     wall(helper, 30, 4, 1, 1);
                     helper.setBlock(new BlockPos(2, 2, 5), Blocks.AIR); // The corner that has the block entity.
                 })
@@ -108,11 +107,11 @@ public final class CenterGameTests {
                 .thenIdle(3)
                 .thenExecute(() -> {
                     expect(helper, 2, 2, 20, 20);
-                    helper.assertTrue(facility().center().screens().size() == before + 5, "screens at the end: " + (facility().center().screens().size() - before));
+                    helper.assertTrue(screens(helper) == 5, "screens at the end: " + screens(helper));
                     BlockPos.betweenClosed(new BlockPos(2, 2, 5), new BlockPos(56, 21, 5)).forEach(pos -> helper.setBlock(pos.immutable(), Blocks.AIR));
                 })
                 .thenIdle(3)
-                .thenExecute(() -> helper.assertTrue(facility().center().screens().size() == before, "screens without blocks: " + (facility().center().screens().size() - before)))
+                .thenExecute(() -> helper.assertTrue(screens(helper) == 0, "screens without blocks: " + screens(helper)))
                 .thenSucceed();
     }
 
@@ -408,13 +407,19 @@ public final class CenterGameTests {
     /** It could walk home, but somebody wants it carried: units put it to sleep, and the truck takes it. */
     @GameTest(template = "hall", batch = "center_truck", timeoutTicks = 5000, skyAccess = true)
     public static void requestedTruckCarriesAnEscapedDinosaurHome(GameTestHelper helper) {
+        carry(helper, () -> {
+            helper.spawn(ModEntities.DRONE.get(), new BlockPos(20, 4, 20));
+            helper.spawn(ModEntities.DRONE.get(), new BlockPos(24, 4, 20));
+            helper.spawn(ModEntities.BRAD.get(), new BlockPos(22, 2, 16));
+        });
+    }
+
+    private static void carry(GameTestHelper helper, Runnable team) {
         BatchCleanup.reset(helper.getLevel()); // Repeated tests leave their robots behind.
         Mob raptor = dinosaur(helper, "velociraptor", new BlockPos(6, 2, 6));
         UUID id = facility().register(raptor, "Passenger").orElseThrow().id();
         assignArea(helper, id, new BlockPos(1, 0, 1), new BlockPos(13, 12, 13));
-        helper.spawn(ModEntities.DRONE.get(), new BlockPos(20, 4, 20));
-        helper.spawn(ModEntities.DRONE.get(), new BlockPos(24, 4, 20));
-        helper.spawn(ModEntities.BRAD.get(), new BlockPos(22, 2, 16));
+        team.run();
         TransporterEntity truck = helper.spawn(ModEntities.TRANSPORTER.get(), new BlockPos(30, 2, 10));
         boolean[] carried = {false};
         helper.onEachTick(() -> carried[0] |= truck.hasPassenger(raptor));
@@ -438,6 +443,12 @@ public final class CenterGameTests {
                     raptor.discard();
                 })
                 .thenSucceed();
+    }
+
+    /** Without drones a B.R.A.D.-X puts it to sleep. */
+    @GameTest(template = "hall", batch = "center_truck_x", timeoutTicks = 5000, skyAccess = true)
+    public static void truckIsLoadedWithTheHelpOfABradX(GameTestHelper helper) {
+        carry(helper, () -> helper.spawn(ModEntities.BRAD_X.get(), new BlockPos(22, 2, 20)));
     }
 
     // --- What is written down ---
@@ -514,6 +525,11 @@ public final class CenterGameTests {
     private static ScreenBlockEntity screen(GameTestHelper helper, int x, int y) {
         return facility().center().screenAt(helper.getLevel(), helper.absolutePos(new BlockPos(x, y, 5)))
                 .orElseThrow(() -> new IllegalStateException("No screen at " + x + ", " + y));
+    }
+
+    /** Only those of this test, because another one builds screens at the same time. */
+    private static long screens(GameTestHelper helper) {
+        return facility().center().screens().stream().filter(device -> helper.getBounds().inflate(1).contains(device.pos().getCenter())).count();
     }
 
     private static void expect(GameTestHelper helper, int x, int y, int wide, int high) {

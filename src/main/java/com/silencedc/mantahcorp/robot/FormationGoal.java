@@ -120,7 +120,7 @@ final class FormationGoal extends Goal {
         }
         if (!first || reading.asleep()) {
             drone.spraying = false;
-        } else if (incident.sedate() || threatensSomeone(facility, dinosaur)) {
+        } else if (incident.sedate() || incident.truckRequested() && facility.security().canTransport(incident.dinosaurId()) || threatensSomeone(facility, dinosaur)) {
             drone.spraying = true;
         }
         if (drone.spraying) {
@@ -216,7 +216,7 @@ final class FormationGoal extends Goal {
         if (reading.asleep()) {
             return;
         }
-        if (home != null && (stuck || drone.mission().truckRequested() || Math.abs(home.y - dinosaur.getY()) > OTHER_LEVEL) && facility.security().canTransport(dinosaur.getUUID())) {
+        if (home != null && (stuck || Math.abs(home.y - dinosaur.getY()) > OTHER_LEVEL) && facility.security().canTransport(dinosaur.getUUID())) {
             drone.spraying = true; // It cannot walk home, so it has to be carried.
             return;
         }

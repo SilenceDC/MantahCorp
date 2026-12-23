@@ -220,6 +220,10 @@ public final class MedicalGameTests {
             if (course.isEmpty() || !course.getLast().equals(now)) {
                 course.add(now);
             }
+            // Asleep, it recovers by itself so quickly that it might not need the bay any more.
+            if (facility().medical().caseOf(id).filter(c -> c.stage() == Stage.EXAMINING).isPresent() && patient.getHealth() > patient.getMaxHealth() * health) {
+                patient.setHealth(patient.getMaxHealth() * health);
+            }
             if (facility().medical().caseOf(id).filter(c -> c.stage() == Stage.TREATMENT).isPresent()) {
                 docked[0] |= truck.isDockedAt(bay);
                 if (last[0] >= 0) {

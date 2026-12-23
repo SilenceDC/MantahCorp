@@ -357,6 +357,11 @@ public final class BatchCleanup {
         reset(level);
     }
 
+    @AfterBatch(batch = "center_truck_x")
+    public static void afterCenterTruckX(ServerLevel level) {
+        reset(level);
+    }
+
     @AfterBatch(batch = "center_archive")
     public static void afterCenterArchive(ServerLevel level) {
         reset(level);

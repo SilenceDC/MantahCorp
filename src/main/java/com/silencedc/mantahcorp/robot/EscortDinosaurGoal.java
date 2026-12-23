@@ -85,14 +85,15 @@ final class EscortDinosaurGoal extends Goal {
         }
         robot.getLookControl().setLookAt(dinosaur, 30, robot.getMaxHeadXRot());
 
-        if (incident.sedate()) {
+        // The normal B.R.A.D. has nothing to put it to sleep with, so it goes on as usual.
+        if (incident.sedate() || robot instanceof BradXEntity && incident.truckRequested() && facility.security().canTransport(incident.dinosaurId())) {
             // Closer if there is no clear shot from here.
             if (!facility.gateway().read(dinosaur).asleep() && !putToSleep(dinosaur)) {
                 go(facility, dinosaur.position(), 4 + dinosaur.getBbWidth() / 2);
             }
             return;
         }
-        if (home != null && (stuck || incident.truckRequested() || Math.abs(home.y - dinosaur.getY()) > OTHER_LEVEL)
+        if (home != null && (stuck || Math.abs(home.y - dinosaur.getY()) > OTHER_LEVEL)
                 && facility.security().canTransport(dinosaur.getUUID()) && putToSleep(dinosaur)) {
             return;
         }
