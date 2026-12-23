@@ -37,7 +37,9 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
@@ -80,6 +82,7 @@ public final class Facility {
     private final CommandCenter center;
     private final Rounds rounds;
     private final Inspections inspections;
+    private final Set<UUID> gone = new HashSet<>();
     private final WayFinder wayFinder;
     private final Guide guide;
     private final Storage storage;
@@ -125,6 +128,10 @@ public final class Facility {
 
     void tick() {
         long now = now();
+        if (!gone.isEmpty()) {
+            List.copyOf(gone).stream().map(data::dinosaur).filter(record -> record != null && record.alive()).forEach(this::dinosaurDied);
+            gone.clear();
+        }
         tracker.tick(now);
         tracking.tick(now);
         bays.tick(now);
@@ -333,12 +340,19 @@ public final class Facility {
     /** Takes a dead dinosaur off the list. One that lives stays, or nobody would look after it any more. */
     public boolean removeDeceased(UUID dinosaurId) {
         DinosaurRecord record = data.dinosaur(dinosaurId);
-        return record != null && !record.alive() && unregister(dinosaurId);
+        return record != null && (!record.alive() || isMissing(record)) && unregister(dinosaurId);
+    }
+
+    /** It is not where it was last seen, although that place is loaded. Older versions did not notice every death. */
+    private boolean isMissing(DinosaurRecord record) {
+        FacilityPos last = record.lastPosition();
+        ServerLevel level = levelOf(last.dimension());
+        return level != null && liveDinosaurs.find(record.id()).isEmpty() && level.isLoaded(BlockPos.containing(last.x(), last.y(), last.z()));
     }
 
     /** All of them. Returns how many there were. */
     public int removeDeceased() {
-        return (int) List.copyOf(data.dinosaurs()).stream().filter(d -> removeDeceased(d.id())).count();
+        return (int) List.copyOf(data.dinosaurs()).stream().filter(d -> !d.alive() && unregister(d.id())).count();
     }
 
     public boolean rename(UUID dinosaurId, String name) {
@@ -384,6 +398,11 @@ public final class Facility {
         if (security.close(dinosaurId) && record != null) {
             log(Severity.INFO, "control_recovered", record.name());
         }
+    }
+
+    /** It left this world for good. Some do so in the moment they die, without a carcass anybody could notice. */
+    public void dinosaurGone(UUID dinosaurId) {
+        gone.add(dinosaurId);
     }
 
     void dinosaurDied(DinosaurRecord record) {

@@ -546,7 +546,7 @@
   "message.mantahcorp.planner.removed": "Last waypoint removed, %s left",
   "message.mantahcorp.planner.too_short": "Mark at least two waypoints first",
   "message.mantahcorp.power.off": "Facility power is switched off in the settings",
-  "message.mantahcorp.remove.alive": "%s is still alive, so it stays on the list",
+  "message.mantahcorp.remove.alive": "%s is still alive or too far away to tell, so it stays on the list",
   "message.mantahcorp.remove.all": "%s deceased dinosaurs were taken off the list",
   "message.mantahcorp.remove.done": "%s was taken off the list",
   "message.mantahcorp.remove.none": "There are no deceased dinosaurs on the list",
