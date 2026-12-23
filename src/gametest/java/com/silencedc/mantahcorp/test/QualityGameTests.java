@@ -278,8 +278,11 @@ public final class QualityGameTests {
                         raptor[0].teleportTo(helper.absolutePos(new BlockPos(20, 2, 14)).getX(), raptor[0].getY(), wall - 5);
                     }
                     raptor[0].setDeltaMovement(0, raptor[0].getDeltaMovement().y, 0.6);
-                    helper.assertTrue(raptor[0].getZ() < wall, "the raptor got through");
+                    // Seen in the middle of a tick, one step before the wall puts it back. Once through, the push would carry it on.
+                    helper.assertTrue(raptor[0].getZ() < wall + 1, "the raptor got through, " + (raptor[0].getZ() - wall));
                 })
+                .thenIdle(1)
+                .thenExecute(() -> helper.assertTrue(raptor[0].getZ() < wall, "the raptor is behind the wall"))
                 .thenExecute(() -> {
                     Vec3 behind = ground(helper, 20, 24);
                     brad.teleportTo(behind.x, behind.y, behind.z);
