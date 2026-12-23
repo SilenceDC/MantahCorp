@@ -123,9 +123,11 @@ public final class ModBlocks {
     public static final DeferredBlock<SupplyBlock> POWER_GENERATOR = BLOCKS.registerBlock("power_generator",
             properties -> new SupplyBlock(DeviceRecord.Type.GENERATOR, 1, 16, properties), solid().noOcclusion());
     public static final DeferredBlock<PowerNodeBlock> BATTERY_BANK = BLOCKS.registerBlock("battery_bank",
-            properties -> new PowerNodeBlock(DeviceRecord.Type.BATTERY, properties), solid().noOcclusion().lightLevel(state -> state.getValue(PowerNodeBlock.CHARGE)));
+            properties -> new PowerNodeBlock(DeviceRecord.Type.BATTERY, 16, properties), solid().noOcclusion().lightLevel(state -> state.getValue(PowerNodeBlock.CHARGE)));
     public static final DeferredBlock<PowerNodeBlock> POWER_DISTRIBUTOR = BLOCKS.registerBlock("power_distributor",
-            properties -> new PowerNodeBlock(DeviceRecord.Type.DISTRIBUTOR, properties), solid().noOcclusion().lightLevel(state -> state.getValue(PowerNodeBlock.CHARGE) * 2));
+            properties -> new PowerNodeBlock(DeviceRecord.Type.DISTRIBUTOR, 16, properties), solid().noOcclusion().lightLevel(state -> state.getValue(PowerNodeBlock.CHARGE) * 2));
+    public static final DeferredBlock<PowerNodeBlock> SOLAR_PANEL = BLOCKS.registerBlock("solar_panel",
+            properties -> new PowerNodeBlock(DeviceRecord.Type.PANEL_SOLAR, 9, properties), solid().noOcclusion());
     public static final DeferredBlock<PowerCableBlock> POWER_CABLE = BLOCKS.registerBlock("power_cable", PowerCableBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(1, 6).sound(SoundType.WOOL).noOcclusion());
 

@@ -476,7 +476,7 @@ public final class TabletViews {
             GridRecord.State state = grid.state();
             String status = !wanted ? "idle" : state.on() ? state.supply() < state.demand() ? "on_battery" : "on" : "dark";
             rows.add(new TabletRow(Optional.of(grid.id()), text("power.grid", grid.number()),
-                    text("power.detail", state.supply(), state.demand(), grid.percent(), state.fuelled(), grid.generators().size(), grid.distributors().size()),
+                    text("power.detail", state.supply(), state.demand(), grid.percent(), state.fuelled(), grid.generators().size(), state.sun(), grid.panels().size(), grid.distributors().size()),
                     text("power." + status), switch (status) {
                         case "on" -> Tone.GOOD;
                         case "on_battery" -> Tone.WARNING;

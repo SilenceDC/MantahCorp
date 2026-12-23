@@ -43,6 +43,7 @@
     "mantahcorp:power_generator",
     "mantahcorp:battery_bank",
     "mantahcorp:power_distributor",
-    "mantahcorp:power_cable"
+    "mantahcorp:power_cable",
+    "mantahcorp:solar_panel"
   ]
 }

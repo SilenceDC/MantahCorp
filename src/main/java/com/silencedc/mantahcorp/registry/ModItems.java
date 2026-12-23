@@ -145,6 +145,7 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> POWER_GENERATOR = ITEMS.registerSimpleBlockItem(ModBlocks.POWER_GENERATOR);
     public static final DeferredItem<BlockItem> BATTERY_BANK = ITEMS.registerSimpleBlockItem(ModBlocks.BATTERY_BANK);
     public static final DeferredItem<BlockItem> POWER_DISTRIBUTOR = ITEMS.registerSimpleBlockItem(ModBlocks.POWER_DISTRIBUTOR);
+    public static final DeferredItem<BlockItem> SOLAR_PANEL = ITEMS.registerSimpleBlockItem(ModBlocks.SOLAR_PANEL);
     public static final DeferredItem<BlockItem> POWER_CABLE = ITEMS.registerSimpleBlockItem(ModBlocks.POWER_CABLE);
 
     static {

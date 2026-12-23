@@ -196,6 +196,30 @@ def distributor(on):
     return m
 
 
+def solar():
+    m = Model("solar")
+    m.bone("all", None, (0, 0, 0))
+    dark, steel = metal(DARK), metal(STEEL)
+
+    def cells(face, w, h, rng):
+        art = np.ones((h, w, 4)) * 255
+        yy, xx = np.mgrid[0:h, 0:w]
+        shine = .5 + .5 * np.sin((xx + yy) * .16)
+        art[..., :3] = np.array((22, 44, 98)) + shine[..., None] * np.array((14, 30, 52))
+        art[(xx % 8 == 0) | (yy % 8 == 0), :3] = (150, 170, 190)
+        art[(xx % 8 == 4), :3] *= 1.18
+        art[[0, -1], :, :3] = art[:, [0, -1], :3] = (196, 200, 204)
+        return np.clip(art, 0, 255).astype(np.uint8)
+    m.box("all", (-6, 0, -6), (6, 1.5, 6), dark)
+    m.box("all", (-2, 1.5, -2), (2, 6.5, 2), steel)
+    for x in (-5, 4):
+        m.box("all", (x, 1.5, -.5), (x + 1, 6.5, .5), steel)
+    m.box("all", (-8, 6.5, -8), (8, 8, 8), metal((168, 174, 180)))
+    m.box("all", (-7.8, 8, -7.8), (7.8, 8.6, 7.8), cells)
+    m.bake()
+    return m
+
+
 def cable():
     """Block models by hand: a core, and an arm to the north that the block state turns."""
     from PIL import Image
@@ -264,4 +288,10 @@ if __name__ == "__main__":
     save("models/item/power_generator.json", {"parent": "mantahcorp:block/power_generator_3"})
     save("models/item/battery_bank.json", {"parent": "mantahcorp:block/battery_bank_3"})
     save("models/item/power_distributor.json", {"parent": "mantahcorp:block/power_distributor_1"})
+    model = solar()
+    model.write_block("solar_panel")
+    if out:
+        model.preview(out / "solar_panel.png", yaw=35, pitch=28, size=(400, 400), scale=13, center=(0, 7, 0))
+    save("blockstates/solar_panel.json", {"variants": {"": {"model": "mantahcorp:block/solar_panel"}}})
+    save("models/item/solar_panel.json", {"parent": "mantahcorp:block/solar_panel"})
     cable()

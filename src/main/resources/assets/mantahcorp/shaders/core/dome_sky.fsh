@@ -197,6 +197,7 @@ vec3 sky(vec3 dir, vec3 zenith, vec3 horizon, vec3 clouds, vec3 ground, vec2 air
         color += glint * Night * clear * smoothstep(0.05, 0.3, up) * (0.55 + 0.45 * sin(Seconds * 1.5 + star * 900.0)) * vec3(0.85, 0.92, 1.0);
     }
     float toSun = dot(dir, SunDir);
+    vec3 shaftLight = vec3(0.0);
     float shine = (1.0 - air.y) * (1.0 - 0.8 * smoothstep(0.55, 0.95, air.x)) * smoothstep(-0.12, 0.05, SunDir.y);
     vec3 sunlight = mix(vec3(1.0, 0.62, 0.32), vec3(1.0, 0.96, 0.86), smoothstep(0.0, 0.4, SunDir.y));
     color += sunlight * shine * (0.35 * pow(max(toSun, 0.0), 24.0) + 0.55 * pow(max(toSun, 0.0), 400.0));
@@ -212,8 +213,18 @@ vec3 sky(vec3 dir, vec3 zenith, vec3 horizon, vec3 clouds, vec3 ground, vec2 air
         float shade = 0.78 + 0.34 * fbm(at * 2.3 + 5.0);
         color = mix(color, clouds * shade, cover * (0.55 + 0.4 * air.x) * smoothstep(0.02, 0.22, up));
     }
+    if (kind > 4.5) {
+        // Light falls through the mist between the redwoods in long shafts, all from where the sun is.
+        vec3 across = normalize(cross(SunDir, vec3(0.13, 1.0, 0.07)));
+        vec3 upward = cross(across, SunDir);
+        float turn = atan(dot(dir, across), dot(dir, upward));
+        float shafts = smoothstep(0.42, 0.78, noise(vec2(turn * 9.0, Seconds * 0.05)) * 0.65 + noise(vec2(turn * 23.0 + 4.0, Seconds * 0.08)) * 0.35);
+        float close = pow(max(0.5 + 0.5 * toSun, 0.0), 5.0);
+        shaftLight = sunlight * shafts * close * (1.0 - air.x * 0.55) * (1.0 - air.y) * smoothstep(-0.06, 0.12, SunDir.y) * smoothstep(-0.02, 0.10, dir.y);
+    }
     color = kind > 3.5 ? forest(color, dir, kind > 4.5, ground, horizon) : landscape(color, dir, kind, ground, horizon);
-    return mix(color, horizon, air.y * (1.0 - 0.45 * up));
+    color = mix(color, horizon, air.y * (1.0 - 0.45 * up));
+    return color + shaftLight * 0.34 * (1.0 - color * 0.6);
 }
 
 float bolt(vec3 dir) {

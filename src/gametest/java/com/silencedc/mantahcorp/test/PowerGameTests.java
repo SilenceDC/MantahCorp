@@ -129,6 +129,33 @@ public final class PowerGameTests {
                 .thenSucceed();
     }
 
+    /** Panels side by side need no cable between them, and give nothing under a roof or at night. */
+    @GameTest(template = "empty", batch = "power_solar", timeoutTicks = 1200, skyAccess = true)
+    public static void solarPanelsNeedTheSun(GameTestHelper helper) {
+        BatchCleanup.reset(helper.getLevel());
+        facility().change(Setting.POWER, true, "Test");
+        helper.setDayTime(6000);
+        for (int x = 4; x <= 8; x++) {
+            helper.setBlock(new BlockPos(x, 2, 8), ModBlocks.SOLAR_PANEL.get());
+        }
+        helper.setBlock(new BlockPos(9, 2, 8), ModBlocks.POWER_DISTRIBUTOR.get());
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(grids().size() == 1 && powered(helper) && grids().getFirst().state().sun() == 50, "grids: " + grids()))
+                .thenExecute(() -> helper.setBlock(new BlockPos(5, 5, 8), Blocks.STONE))
+                .thenWaitUntil(() -> helper.assertTrue(grids().getFirst().state().sun() == 40, "a roof does not matter: " + grids()))
+                .thenExecute(() -> helper.setDayTime(18000))
+                .thenWaitUntil(() -> helper.assertTrue(!powered(helper) && grids().getFirst().state().sun() == 0, "sunlight at midnight: " + grids()))
+                .thenExecute(() -> {
+                    helper.setDayTime(6000);
+                    for (int x = 4; x <= 9; x++) {
+                        helper.setBlock(new BlockPos(x, 2, 8), Blocks.AIR);
+                    }
+                    helper.setBlock(new BlockPos(5, 5, 8), Blocks.AIR);
+                    BatchCleanup.reset(helper.getLevel());
+                })
+                .thenSucceed();
+    }
+
     /** Coal comes from the depot like everything else. */
     @GameTest(template = "empty", batch = "power_fuel", timeoutTicks = 2400)
     public static void bradBringsFuel(GameTestHelper helper) {

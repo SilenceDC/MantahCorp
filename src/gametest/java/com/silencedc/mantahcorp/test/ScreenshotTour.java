@@ -1069,6 +1069,7 @@ public final class ScreenshotTour {
                 level.setBlockAndUpdate(studio.offset(-2, 0, 3), block("battery_bank").defaultBlockState());
                 level.setBlockAndUpdate(studio.offset(-1, 0, 3), block("battery_bank").defaultBlockState());
                 level.setBlockAndUpdate(studio.offset(3, 0, 4), block("power_distributor").defaultBlockState());
+                fill(level, studio.offset(4, 0, 4), studio.offset(9, 0, 6), "solar_panel");
             });
             stand(0, 2.2, 13, 180, 12);
             wait = 200;
@@ -1641,7 +1642,7 @@ public final class ScreenshotTour {
         climate("blizzard", climate -> climate.with(DomeWeather.BLIZZARD), 190);
         climate("swamp", climate -> climate.with(ClimatePreset.SWAMP).withClock(false, 5000), 190);
         climate("redwood", climate -> climate.with(ClimatePreset.REDWOOD), 190);
-        climate("redwood_dusk", climate -> climate.withClock(false, 12100), 190);
+        climate("redwood_dusk", climate -> climate.withClock(false, 11500), 190);
         climate("night", climate -> climate.with(ClimatePreset.TROPICAL).withClock(false, 18000), 190);
         climate("ceiling", climate -> climate.withClock(false, 5000), 190);
         add("use the planner in the dome", () -> true, () -> {

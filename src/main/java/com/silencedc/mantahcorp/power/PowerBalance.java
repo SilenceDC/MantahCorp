@@ -14,14 +14,22 @@ public record PowerBalance(int produced, double stored, boolean on) {
     /** Batteries alone switch a dark grid on again only once they last this many seconds, or it would flicker. */
     private static final int RESTART = 20;
 
-    /** @param most what the generators could deliver, if they have fuel */
-    public static PowerBalance next(double stored, double capacity, int most, int demand, boolean on) {
+    /** What a solar panel delivers at noon under a clear sky. */
+    public static final int PANEL = 10;
+
+    /**
+     * Sunlight is used first. Where there is some, generators fill the batteries only halfway, so that there is room for it.
+     *
+     * @param sun  what the solar panels deliver, which costs nothing
+     * @param most what the generators could deliver, if they have fuel
+     */
+    public static PowerBalance next(double stored, double capacity, int sun, boolean panels, int most, int demand, boolean on) {
         double kept = Math.min(stored, capacity);
-        boolean works = on ? most + kept >= demand : most >= demand || kept >= demand * (double) RESTART;
-        works &= most > 0 || kept > 0;
+        boolean works = on ? sun + most + kept >= demand : sun + most >= demand || kept >= demand * (double) RESTART;
+        works &= sun > 0 || most > 0 || kept > 0;
         int used = works ? demand : 0;
-        int produced = (int) Math.min(most, Math.ceil(used + capacity - kept));
-        return new PowerBalance(produced, Math.clamp(kept + produced - used, 0, capacity), works);
+        int produced = (int) Math.clamp(Math.ceil(used - sun + Math.max(0, (panels ? capacity / 2 : capacity) - kept)), 0, most);
+        return new PowerBalance(produced, Math.clamp(kept + sun + produced - used, 0, capacity), works);
     }
 
     /** How many generators have to run for this. */

@@ -167,12 +167,25 @@ public final class Power {
         if (!allSeen) {
             fuelled = Math.max(fuelled, before.fuelled()); // Far from everybody it goes on as it was.
         }
+        int open = 0;
+        boolean allPanels = true;
+        for (BlockPos pos : grid.panels()) {
+            if (level != null && level.isLoaded(pos)) {
+                open += level.canSeeSky(pos.above()) ? 1 : 0;
+            } else {
+                allPanels = false;
+            }
+        }
+        if (!allPanels) {
+            open = Math.max(open, Math.min(before.open(), grid.panels().size()));
+        }
+        int sun = level == null ? 0 : (int) Math.round(open * PowerBalance.PANEL * sunlight(level));
         int able = before.fuel() > 0 ? Math.max(fuelled, Math.min(1, grid.generators().size())) : fuelled;
         if (outages.getOrDefault(grid.id(), 0L) > now) {
-            return grid.with(new State(before.stored(), before.fuel(), fuelled, false, 0, demand));
+            return grid.with(new State(before.stored(), before.fuel(), fuelled, false, 0, demand, open, sun));
         }
         outages.remove(grid.id());
-        PowerBalance balance = PowerBalance.next(before.stored(), grid.capacity(), able * PowerBalance.GENERATOR, demand, before.on());
+        PowerBalance balance = PowerBalance.next(before.stored(), grid.capacity(), sun, !grid.panels().isEmpty(), able * PowerBalance.GENERATOR, demand, before.on());
         double fuel = before.fuel();
         if (balance.produced() > 0) {
             fuel -= balance.produced() / (double) PowerBalance.GENERATOR;
@@ -184,7 +197,16 @@ public final class Power {
             }
             smoke(level, grid, balance.running(), now);
         }
-        return grid.with(new State(balance.stored(), Math.max(0, fuel), fuelled, balance.on(), balance.produced(), demand));
+        return grid.with(new State(balance.stored(), Math.max(0, fuel), fuelled, balance.on(), balance.produced() + sun, demand, open, sun));
+    }
+
+    /** From nothing at night to 1 around noon. Clouds leave a third of it. */
+    static double sunlight(ServerLevel level) {
+        if (!level.dimensionType().hasSkyLight() || level.dimensionType().hasFixedTime()) {
+            return 0;
+        }
+        double height = Math.cos(level.getTimeOfDay(1) * 2 * Math.PI);
+        return Math.clamp(height * 1.8, 0, 1) * (level.isRaining() ? 1 / 3.0 : 1);
     }
 
     private static boolean hasFuel(ServerLevel level, BlockPos generator) {
@@ -321,7 +343,7 @@ public final class Power {
     // --- Cables ---
 
     private static boolean isNode(DeviceRecord device) {
-        return device.type() == Type.GENERATOR || device.type() == Type.BATTERY || device.type() == Type.DISTRIBUTOR;
+        return device.type() == Type.GENERATOR || device.type() == Type.BATTERY || device.type() == Type.DISTRIBUTOR || device.type() == Type.PANEL_SOLAR;
     }
 
     /** Follows the cables from every part that is loaded. What cannot be seen right now stays as it was. */
@@ -382,8 +404,9 @@ public final class Power {
         while (same == null && taken(number, old, made)) {
             number++;
         }
-        State state = new State(stored, fuel, fuelled, on, same == null ? 0 : same.state().supply(), same == null ? 0 : same.state().demand());
-        return new GridRecord(same == null ? UUID.randomUUID() : same.id(), number, dimension, positions(members, Type.GENERATOR), batteries, positions(members, Type.DISTRIBUTOR), state);
+        State state = new State(stored, fuel, fuelled, on, same == null ? 0 : same.state().supply(), same == null ? 0 : same.state().demand(),
+                (int) members.stream().filter(member -> member.type() == Type.PANEL_SOLAR).count(), same == null ? 0 : same.state().sun());
+        return new GridRecord(same == null ? UUID.randomUUID() : same.id(), number, dimension, positions(members, Type.GENERATOR), batteries, positions(members, Type.DISTRIBUTOR), positions(members, Type.PANEL_SOLAR), state);
     }
 
     private static boolean taken(int number, List<GridRecord> old, List<GridRecord> made) {

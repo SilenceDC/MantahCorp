@@ -21,6 +21,7 @@ import net.minecraft.util.Mth;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
@@ -46,6 +47,10 @@ public final class ClimateScreen extends Screen {
     private boolean draggingTemperature;
     private boolean sureToRemove;
 
+    /** Two rows of buttons. Every kind of weather has to be in one of them. */
+    static final List<List<DomeWeather>> WEATHER = List.of(List.of(DomeWeather.CLEAR, DomeWeather.RAIN, DomeWeather.THUNDERSTORM, DomeWeather.FOG),
+            List.of(DomeWeather.SNOW, DomeWeather.BLIZZARD, DomeWeather.SANDSTORM));
+
     ClimateScreen(DomeRecord dome, @Nullable Screen parent) {
         super(Component.literal(dome.name()));
         this.dome = dome.id();
@@ -64,12 +69,14 @@ public final class ClimateScreen extends Screen {
     @Override
     protected void init() {
         layout = ClimateLayout.compute(width, height);
-        DomeWeather[] kinds = DomeWeather.values();
-        for (int i = 0; i < kinds.length; i++) {
-            DomeWeather kind = kinds[i];
-            TabletButton button = new TabletButton(layout.control(i / 3, i % 3, 3), text("weather_" + name(kind)), () -> change(climate.with(kind)));
-            button.selected = climate.weather() == kind;
-            addRenderableWidget(button);
+        for (int row = 0; row < WEATHER.size(); row++) {
+            List<DomeWeather> kinds = WEATHER.get(row);
+            for (int i = 0; i < kinds.size(); i++) {
+                DomeWeather kind = kinds.get(i);
+                TabletButton button = new TabletButton(layout.control(row, i, kinds.size()), text("weather_" + name(kind)), () -> change(climate.with(kind)));
+                button.selected = climate.weather() == kind;
+                addRenderableWidget(button);
+            }
         }
         addRenderableWidget(new TabletSlider(layout.control(2, 0, 1), 0, 100, climate.humidity(), value -> text("humidity", value),
                 value -> climate = climate.withHumidity(value), this::send));

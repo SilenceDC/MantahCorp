@@ -11,14 +11,16 @@ import java.util.UUID;
 import java.util.stream.Stream;
 
 /** Everything that hangs on the same cables, and how it is doing. */
-public record GridRecord(UUID id, int number, String dimension, List<BlockPos> generators, List<BlockPos> batteries, List<BlockPos> distributors, State state) {
+public record GridRecord(UUID id, int number, String dimension, List<BlockPos> generators, List<BlockPos> batteries, List<BlockPos> distributors, List<BlockPos> panels, State state) {
     /**
      * @param stored  energy in the batteries
      * @param fuel    seconds one generator can still run on what is burning
      * @param fuelled how many generators had something to burn when they were last seen
+     * @param open    how many solar panels had the sky above them when they were last seen
+     * @param sun     what the solar panels deliver
      */
-    public record State(double stored, double fuel, int fuelled, boolean on, int supply, int demand) {
-        public static final State DARK = new State(0, 0, 0, false, 0, 0);
+    public record State(double stored, double fuel, int fuelled, boolean on, int supply, int demand, int open, int sun) {
+        public static final State DARK = new State(0, 0, 0, false, 0, 0, 0, 0);
 
         static final Codec<State> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.DOUBLE.fieldOf("stored").forGetter(State::stored),
@@ -26,7 +28,9 @@ public record GridRecord(UUID id, int number, String dimension, List<BlockPos> g
                 Codec.INT.fieldOf("fuelled").forGetter(State::fuelled),
                 Codec.BOOL.fieldOf("on").forGetter(State::on),
                 Codec.INT.fieldOf("supply").forGetter(State::supply),
-                Codec.INT.fieldOf("demand").forGetter(State::demand)
+                Codec.INT.fieldOf("demand").forGetter(State::demand),
+                Codec.INT.optionalFieldOf("open", 0).forGetter(State::open),
+                Codec.INT.optionalFieldOf("sun", 0).forGetter(State::sun)
         ).apply(i, State::new));
     }
 
@@ -40,15 +44,16 @@ public record GridRecord(UUID id, int number, String dimension, List<BlockPos> g
             BlockPos.CODEC.listOf().fieldOf("generators").forGetter(GridRecord::generators),
             BlockPos.CODEC.listOf().fieldOf("batteries").forGetter(GridRecord::batteries),
             BlockPos.CODEC.listOf().fieldOf("distributors").forGetter(GridRecord::distributors),
+            BlockPos.CODEC.listOf().optionalFieldOf("panels", List.of()).forGetter(GridRecord::panels),
             State.CODEC.fieldOf("state").forGetter(GridRecord::state)
     ).apply(i, GridRecord::new));
 
     public GridRecord with(State state) {
-        return new GridRecord(id, number, dimension, generators, batteries, distributors, state);
+        return new GridRecord(id, number, dimension, generators, batteries, distributors, panels, state);
     }
 
     public Stream<BlockPos> nodes() {
-        return Stream.of(generators, batteries, distributors).flatMap(List::stream);
+        return Stream.of(generators, batteries, distributors, panels).flatMap(List::stream);
     }
 
     public double capacity() {

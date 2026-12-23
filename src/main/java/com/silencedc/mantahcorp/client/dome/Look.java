@@ -20,9 +20,9 @@ record Look(Vector3f zenith, Vector3f horizon, Vector3f clouds, Vector3f ground,
     private static final Vector3f NIGHT_HORIZON = new Vector3f(0.05F, 0.08F, 0.17F);
     private static final Vector3f DUSK = new Vector3f(0.95F, 0.46F, 0.26F);
     private static final Vector3f DUSK_ZENITH = new Vector3f(0.22F, 0.20F, 0.45F);
-    /** Between the redwoods the evening is violet above a dim red. */
-    private static final Vector3f WOODS_DUSK = new Vector3f(0.74F, 0.38F, 0.34F);
-    private static final Vector3f WOODS_DUSK_ZENITH = new Vector3f(0.17F, 0.12F, 0.31F);
+    /** Between the redwoods the evening is amber under a deep green blue. */
+    private static final Vector3f WOODS_DUSK = new Vector3f(0.98F, 0.64F, 0.30F);
+    private static final Vector3f WOODS_DUSK_ZENITH = new Vector3f(0.10F, 0.24F, 0.32F);
     private static final Vector3f MOONLIGHT = new Vector3f(0.13F, 0.17F, 0.28F);
 
     /** {@code sun} is the height of the sun: 1 at noon, 0 at the horizon. */
@@ -52,9 +52,9 @@ record Look(Vector3f zenith, Vector3f horizon, Vector3f clouds, Vector3f ground,
                 ground = color(0x3F4F33);
             }
             case REDWOOD -> {
-                zenith = color(0x5C82BC);
-                horizon = color(0xDCCFC6);
-                ground = color(0x33503F);
+                zenith = color(0x5E9DB4);
+                horizon = color(0xECE3C4);
+                ground = color(0x2F5B40);
             }
             default -> {
                 zenith = color(0x2F86EC);

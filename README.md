@@ -77,6 +77,8 @@ weather, so any dome can have it.
 
 Switch it on under **Settings**. Then connect **Power Generators** and **Battery Banks** with **Power Cable** to a **Power Distributor**.
 A distributor supplies everything within 32 blocks: doors, elevators, cameras, screens, chargers, treatment arms and domes. Any furnace fuel works.
+**Solar Panels** need no fuel. They connect to each other and to cable, and need the open sky: 10 of them equal one generator around
+noon, a third of that in rain, and nothing at night. With panels in a grid, generators fill the batteries only halfway and leave the rest to the sun.
 
 In a blackout doors stay shut until somebody with access opens them by hand, energy barriers fall, elevators wait, and screens and dome
 skies go dark. The **Power** page can switch a grid off for a minute to try that.

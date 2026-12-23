@@ -41,6 +41,7 @@
     "mantahcorp:landing_beacon",
     "mantahcorp:power_generator",
     "mantahcorp:battery_bank",
-    "mantahcorp:power_distributor"
+    "mantahcorp:power_distributor",
+    "mantahcorp:solar_panel"
   ]
 }

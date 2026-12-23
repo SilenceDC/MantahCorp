@@ -158,6 +158,7 @@ Version 1.1.0. **Phase 13 (settings, feeding, supply plane, power, two more clim
 | Supply plane: finds water, flies in, lands, unloads, leaves, and refuses dry land, strangers and full depots | In-game tests; unit test for every tick of the way at 23 distances; inspected in game |
 | Settings: who may change them, saved, and every value reachable | In-game test, unit test, dedicated server test |
 | Power grids: cables cut and joined, fuel, batteries, blackouts | In-game tests, unit tests, dedicated server test |
+| Solar panels: together without cable, by the height of the sun, not under a roof, not at night | In-game test, unit test |
 | In a blackout doors open only by hand, barriers fall, chargers stop | In-game tests with a simulated player and a B.R.A.D. |
 | Foggy swamp and redwood forest, fog as weather | Inspected in game |
 

@@ -153,7 +153,7 @@ public final class PlayerGameTests {
                 "warning_light", "emergency_button", "builder_tool", "keycard", "wall_panel", "banded_wall_panel", "wall_vent", "facility_floor", "hazard_floor", "ceiling_light",
                 "command_screen", "command_console", "security_camera", "research_terminal",
                 "supply_depot", "feeding_station", "water_trough", "landing_beacon", "repair_parts", "meat_feed", "plant_feed", "fish_feed",
-                "power_generator", "battery_bank", "power_distributor", "power_cable")) {
+                "power_generator", "battery_bank", "power_distributor", "power_cable", "solar_panel")) {
             helper.assertTrue(helper.getLevel().getRecipeManager().byKey(MantahCorp.id(name)).isPresent(), "no recipe for " + name);
         }
         helper.succeed();
