@@ -1291,6 +1291,10 @@ public final class ScreenshotTour {
             Rect button = CenterLayout.compute(512, 320).nav(ScreenState.Page.MAP.ordinal(), ScreenState.Page.values().length);
             double x = -4.5 + (button.x() + 30) / 64.0;
             double y = 7 - (button.y() + button.height() / 2.0) / 64.0;
+            onServer(player -> {
+                player.getAbilities().flying = true; // Standing on the floor ended it.
+                player.onUpdateAbilities();
+            });
             stand(x, y - 1.62, 5, 180, 0);
             wait = 60;
         });

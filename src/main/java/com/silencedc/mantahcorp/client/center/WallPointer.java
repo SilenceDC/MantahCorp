@@ -8,6 +8,7 @@ import com.silencedc.mantahcorp.center.ScreenBlockEntity;
 import com.silencedc.mantahcorp.center.ScreenState;
 import com.silencedc.mantahcorp.infrastructure.BuilderToolItem;
 import com.silencedc.mantahcorp.network.CenterPayloads;
+import net.minecraft.Util;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -28,6 +29,10 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
+import net.neoforged.neoforge.client.event.RenderHandEvent;
+import net.neoforged.neoforge.client.event.ViewportEvent;
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
@@ -46,6 +51,9 @@ public final class WallPointer {
     private static final double TURN = 0.18;
     /** The game takes this share of a movement of the mouse. */
     private static final double MOUSE = 0.15;
+    /** Milliseconds. */
+    private static final float ZOOM_TIME = 450;
+    private static final double MARGIN = 1.12;
 
     /** The lowest corner of the screen that is pointed at. */
     @Nullable
@@ -56,6 +64,10 @@ public final class WallPointer {
     private static boolean turning;
     /** The pointer starts in the middle, as soon as the wall is drawn. */
     private static boolean placed;
+    /** From 0 to 1, how close the screen has come, and when that was worked out. */
+    private static float zoom;
+    private static long zoomedAt;
+    private static double closeUp;
     private static double x;
     private static double y;
     private static int held = -1;
@@ -219,9 +231,7 @@ public final class WallPointer {
         if (!(player.level().getBlockEntity(screen) instanceof ScreenBlockEntity wall)) {
             return;
         }
-        Direction right = ScreenBlock.right(wall.facing());
-        Vec3 middle = screen.getCenter().add((wall.width() - 1) / 2.0 * right.getStepX(), (wall.height() - 1) / 2.0, (wall.width() - 1) / 2.0 * right.getStepZ());
-        Vec3 to = middle.subtract(player.getEyePosition());
+        Vec3 to = middle(wall).subtract(player.getEyePosition());
         float yaw = Mth.wrapDegrees((float) (Mth.atan2(to.z, to.x) * Mth.RAD_TO_DEG) - 90 - player.getYRot());
         float pitch = (float) (-Mth.atan2(to.y, to.horizontalDistance()) * Mth.RAD_TO_DEG) - player.getXRot();
         player.turn(yaw * TURN / MOUSE, pitch * TURN / MOUSE);
@@ -256,6 +266,49 @@ public final class WallPointer {
         if (wall != null) {
             wall.touch();
         }
+    }
+
+    // --- Sitting ---
+
+    /** At a console the screen comes closer, until it fills the view. */
+    @SubscribeEvent
+    static void onFov(ViewportEvent.ComputeFov event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (LiveFeeds.isDrawing() || mc.player == null || mc.level == null) {
+            return;
+        }
+        long now = Util.getMillis();
+        float step = (float) Math.min(1, (now - zoomedAt) / ZOOM_TIME);
+        zoomedAt = now;
+        if (console != null && mc.level.getBlockEntity(screen) instanceof ScreenBlockEntity wall) {
+            zoom = Math.min(1, zoom + step);
+            double away = Math.max(0.5, middle(wall).distanceTo(mc.player.getEyePosition()));
+            double shape = (double) mc.getWindow().getWidth() / Math.max(1, mc.getWindow().getHeight());
+            closeUp = 2 * Math.toDegrees(Math.atan(Math.max(wall.height(), wall.width() / shape) / 2 * MARGIN / away));
+        } else {
+            zoom = Math.max(0, zoom - step);
+        }
+        if (zoom > 0 && closeUp < event.getFOV()) {
+            event.setFOV(Mth.lerp(zoom * zoom * (3 - 2 * zoom), event.getFOV(), closeUp));
+        }
+    }
+
+    @SubscribeEvent
+    static void onHand(RenderHandEvent event) {
+        event.setCanceled(event.isCanceled() || console != null);
+    }
+
+    /** The pointer on the wall is enough. */
+    @SubscribeEvent
+    static void onLayer(RenderGuiLayerEvent.Pre event) {
+        if (console != null && event.getName().equals(VanillaGuiLayers.CROSSHAIR)) {
+            event.setCanceled(true);
+        }
+    }
+
+    private static Vec3 middle(ScreenBlockEntity wall) {
+        Direction right = ScreenBlock.right(wall.facing());
+        return wall.getBlockPos().getCenter().add((wall.width() - 1) / 2.0 * right.getStepX(), (wall.height() - 1) / 2.0, (wall.width() - 1) / 2.0 * right.getStepZ());
     }
 
     // --- Buttons and keys ---

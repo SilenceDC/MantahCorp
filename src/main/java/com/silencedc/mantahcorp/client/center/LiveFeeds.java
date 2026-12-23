@@ -136,6 +136,10 @@ final class LiveFeeds {
         return !FEEDS.isEmpty();
     }
 
+    static boolean isDrawing() {
+        return drawing != null;
+    }
+
     /** The camera must not see its own case. */
     static boolean isLookingFrom(BlockPos pos) {
         return drawing != null && drawing.camera.pos().equals(pos);

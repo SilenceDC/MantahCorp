@@ -25,7 +25,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -199,9 +198,7 @@ public final class FinalGameTests {
         Mob prey = (Mob) helper.spawn(BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.fromNamespaceAndPath("jurassicreborn", "triceratops")), new BlockPos(14, 2, 26));
         Mob hunter = (Mob) helper.spawn(BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.fromNamespaceAndPath("jurassicreborn", "velociraptor")), new BlockPos(14, 2, 18));
         prey.setNoAi(true);
-        // It cannot run or fight back here, so it gets time instead. What counts is how soon the hunt is over.
-        prey.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
-        prey.setHealth(1000);
+        // It cannot run or fight back here, so it is healed instead. What counts is how soon the hunt is over.
         long began = facility().now();
         facility().register(prey, "Prey");
         facility().register(hunter, "Hunter");
@@ -211,6 +208,7 @@ public final class FinalGameTests {
         facility().addArea(ContainmentArea.between(id, "Hunter " + id, helper.getLevel().dimension().location().toString(), a.getX(), a.getY(), a.getZ(), b.getX(), b.getY(), b.getZ()));
         facility().assign(id, Optional.of(id));
         helper.onEachTick(() -> {
+            prey.setHealth(prey.getMaxHealth());
             if (!FacilityEvents.GATEWAY.read(hunter).asleep()) {
                 hunter.setTarget(prey);
             }
