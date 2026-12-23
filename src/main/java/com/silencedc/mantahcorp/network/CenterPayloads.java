@@ -20,12 +20,17 @@ import java.util.UUID;
 public final class CenterPayloads {
     static void register(PayloadRegistrar registrar) {
         // The lambdas keep client classes from loading on a dedicated server.
-        registrar.playToClient(OpenCenter.TYPE, OpenCenter.STREAM_CODEC, (p, context) -> CenterClient.open(p.console(), p.width(), p.height(), p.state()));
+        registrar.playToClient(OpenCenter.TYPE, OpenCenter.STREAM_CODEC, (p, context) -> CenterClient.open(p.console(), p.screen(), p.width(), p.height(), p.state(), p.window()));
         registrar.playToClient(ShowOverview.TYPE, ShowOverview.STREAM_CODEC, (p, context) -> CenterClient.show(p.overview()));
         registrar.playToClient(ShowFeed.TYPE, ShowFeed.STREAM_CODEC, (p, context) -> CenterClient.feed(p.camera(), p.dots()));
         registrar.playToServer(Working.TYPE, Working.STREAM_CODEC, (p, context) -> {
             if (context.player() instanceof ServerPlayer player) {
                 FacilityEvents.running().ifPresent(facility -> facility.center().working(player, p.console(), p.state()));
+            }
+        });
+        registrar.playToServer(Touch.TYPE, Touch.STREAM_CODEC, (p, context) -> {
+            if (context.player() instanceof ServerPlayer player) {
+                FacilityEvents.running().ifPresent(facility -> facility.center().touch(player, p.screen(), p.state()));
             }
         });
         registrar.playToServer(Leave.TYPE, Leave.STREAM_CODEC, (p, context) -> {
@@ -45,14 +50,16 @@ public final class CenterPayloads {
     }
 
     /** Somebody sat down at a console. Width and height of the screen are in blocks. */
-    public record OpenCenter(BlockPos console, int width, int height, ScreenState state) implements CustomPacketPayload {
+    public record OpenCenter(BlockPos console, BlockPos screen, int width, int height, ScreenState state, boolean window) implements CustomPacketPayload {
         public static final Type<OpenCenter> TYPE = CenterPayloads.type("open_center");
         static final StreamCodec<RegistryFriendlyByteBuf, OpenCenter> STREAM_CODEC = StreamCodec.of((buf, p) -> {
             buf.writeBlockPos(p.console);
+            buf.writeBlockPos(p.screen);
             buf.writeVarInt(p.width);
             buf.writeVarInt(p.height);
             p.state.write(buf);
-        }, buf -> new OpenCenter(buf.readBlockPos(), buf.readVarInt(), buf.readVarInt(), ScreenState.read(buf)));
+            buf.writeBoolean(p.window);
+        }, buf -> new OpenCenter(buf.readBlockPos(), buf.readBlockPos(), buf.readVarInt(), buf.readVarInt(), ScreenState.read(buf), buf.readBoolean()));
 
         @Override
         public Type<OpenCenter> type() {
@@ -94,6 +101,20 @@ public final class CenterPayloads {
 
         @Override
         public Type<Working> type() {
+            return TYPE;
+        }
+    }
+
+    /** Somebody changed a screen without a console, by pointing at it. */
+    public record Touch(BlockPos screen, ScreenState state) implements CustomPacketPayload {
+        public static final Type<Touch> TYPE = CenterPayloads.type("center_touch");
+        static final StreamCodec<RegistryFriendlyByteBuf, Touch> STREAM_CODEC = StreamCodec.of((buf, p) -> {
+            buf.writeBlockPos(p.screen);
+            p.state.write(buf);
+        }, buf -> new Touch(buf.readBlockPos(), ScreenState.read(buf)));
+
+        @Override
+        public Type<Touch> type() {
             return TYPE;
         }
     }

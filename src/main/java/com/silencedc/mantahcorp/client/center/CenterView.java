@@ -244,9 +244,15 @@ public final class CenterView {
             right = p.interactive ? p.textRight(access, right, 3, 90, CenterStyle.MUTED) - 8 : right;
         }
         right = p.textRight(situation, right, 3, bar.width() / 2, bad ? CenterStyle.RED : CenterStyle.GREEN) - 8;
-        int titleWidth = Math.min(right - 6, p.font.width(compact ? title(state.page()) : t("title")));
-        p.text(compact ? title(state.page()) : t("title"), 6, 3, titleWidth, CenterStyle.BRIGHT);
-        if (p.interactive) {
+        Component heading = !compact ? t("title") : p.interactive ? Component.literal("< ").append(title(state.page())).append(" >") : title(state.page());
+        int titleWidth = Math.min(right - 6, p.font.width(heading));
+        p.text(heading, 6, 3, titleWidth, CenterStyle.BRIGHT);
+        if (compact && p.interactive) {
+            // Small screens have no list of pages. The left and right half of the bar turn them.
+            p.zone(new Rect(0, 0, bar.width() / 2, bar.height()), add -> open(Page.values()[(state.page().ordinal() + Page.values().length - 1) % Page.values().length]));
+            p.zone(new Rect(bar.width() / 2, 0, bar.width() / 2, bar.height()), add -> open(Page.values()[(state.page().ordinal() + 1) % Page.values().length]));
+        }
+        if (p.interactive && !wall.getString().isEmpty()) {
             Component hint = t("exit", wall);
             if (p.font.width(hint) < right - titleWidth - 16) {
                 p.text(hint, titleWidth + 16, 3, right - titleWidth - 16, CenterStyle.MUTED);
@@ -666,13 +672,19 @@ public final class CenterView {
         if (at.width() < 16) {
             return;
         }
-        if (!camera.online() || !CameraFeedClient.isLive(c.id())) {
+        boolean real = camera.online() && LiveFeeds.watch(c);
+        if (!camera.online() || !real && !CameraFeedClient.isLive(c.id())) {
             p.fill(at, 0xFF050708);
             p.frame(at, CenterStyle.LINE);
             p.textMiddle(t(camera.online() ? "camera.connecting" : "camera.no_signal"), at, camera.online() ? CenterStyle.MUTED : CenterStyle.RED);
             return;
         }
-        p.graphics.blit(CameraFeedClient.picture(c.id()), at.x(), at.y(), at.width(), at.height(), 0, 0, FeedPicture.WIDTH, FeedPicture.HEIGHT, FeedPicture.WIDTH, FeedPicture.HEIGHT);
+        if (real) {
+            // What the game drew is stored from the bottom to the top.
+            p.graphics.blit(LiveFeeds.picture(c.id()), at.x(), at.y(), at.width(), at.height(), 0, LiveFeeds.HEIGHT, LiveFeeds.WIDTH, -LiveFeeds.HEIGHT, LiveFeeds.WIDTH, LiveFeeds.HEIGHT);
+        } else {
+            p.graphics.blit(CameraFeedClient.picture(c.id()), at.x(), at.y(), at.width(), at.height(), 0, 0, FeedPicture.WIDTH, FeedPicture.HEIGHT, FeedPicture.WIDTH, FeedPicture.HEIGHT);
+        }
         p.begin(at);
         double wide = Math.tan(Math.toRadians(CameraRecord.WIDE / 2));
         double tall = Math.tan(Math.toRadians(CameraRecord.HIGH / 2));
@@ -874,7 +886,8 @@ public final class CenterView {
             search = typed;
         }
         typing = null;
-        if (button == 0) {
+        // On the map the right button sends units. Everywhere else both do the same.
+        if (button == 0 || !map.contains(x, y)) {
             p.press(x, y, add);
         }
     }
@@ -901,12 +914,10 @@ public final class CenterView {
                 units.clear();
             }
             map.unitsIn(o, chosen[0], chosen[1], chosen[2], chosen[3]).forEach(u -> units.add(u.id()));
-        } else if (!dragged && button == 1) {
+        } else if (!dragged && button == 1 && tool == Tool.NONE && !units.isEmpty()) {
             // The quick way: whoever is chosen goes there.
-            if (!units.isEmpty() && can(AccessLevel.SECURITY)) {
-                if (!dispatchTo(x, y)) {
-                    send(CenterOrder.places(Kind.MOVE, chosen(), List.of(map.worldAt(x, y))));
-                }
+            if (can(AccessLevel.SECURITY) && !dispatchTo(x, y)) {
+                send(CenterOrder.places(Kind.MOVE, chosen(), List.of(map.worldAt(x, y))));
             }
         } else if (!dragged) {
             click(x, y, add);
@@ -991,6 +1002,12 @@ public final class CenterView {
     private void write(Field field, String text) {
         typing = field;
         typed = text;
+    }
+
+    /** Nobody works here any more. */
+    void quiet() {
+        typing = null;
+        box = null;
     }
 
     boolean isTyping() {

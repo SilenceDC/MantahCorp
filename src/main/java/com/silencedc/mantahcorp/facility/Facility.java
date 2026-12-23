@@ -15,6 +15,7 @@ import com.silencedc.mantahcorp.log.LogEntry.Severity;
 import com.silencedc.mantahcorp.medical.MedicalCase;
 import com.silencedc.mantahcorp.medical.ScanReport;
 import com.silencedc.mantahcorp.medical.Vitals;
+import com.silencedc.mantahcorp.robot.SecurityRobot;
 import com.silencedc.mantahcorp.security.Incident;
 import com.silencedc.mantahcorp.security.ReleaseReason;
 import com.silencedc.mantahcorp.security.SecurityListener;
@@ -29,6 +30,8 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -468,6 +471,16 @@ public final class Facility {
     }
 
     /** True if this place is inside the dinosaur's containment area, or where it was ordered to be. */
+    /** Whether a dinosaur is after somebody the facility looks after: a person, a robot, or a registered dinosaur. */
+    public boolean isHunting(Entity dinosaur) {
+        LivingEntity prey = gateway.prey(dinosaur).orElse(null);
+        if (prey == null || !prey.isAlive()) {
+            return false;
+        }
+        return prey instanceof Player || prey instanceof SecurityRobot
+                || data.dinosaur(prey.getUUID()) != null && gateway.isDinosaur(prey) && !gateway.read(prey).carcass();
+    }
+
     public boolean isAtHome(UUID dinosaurId, Vec3 place) {
         FacilityPos wanted = ordered(dinosaurId).orElse(null);
         if (wanted != null) {

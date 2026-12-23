@@ -20,8 +20,13 @@ public final class CenterClient {
     private static Overview overview;
     private static int version;
 
-    public static void open(BlockPos console, int width, int height, ScreenState state) {
-        Minecraft.getInstance().setScreen(new CenterScreen(console, width, height, state));
+    /** In a window of its own, or on the wall itself. */
+    public static void open(BlockPos console, BlockPos screen, int width, int height, ScreenState state, boolean window) {
+        if (window) {
+            Minecraft.getInstance().setScreen(new CenterScreen(console, width, height, state));
+        } else {
+            WallPointer.sit(console, screen);
+        }
     }
 
     public static void show(Overview update) {
@@ -51,7 +56,12 @@ public final class CenterClient {
     }
 
     public static boolean isWatching(UUID camera) {
-        return CameraFeedClient.isLive(camera);
+        return LiveFeeds.isLive(camera) || CameraFeedClient.isLive(camera);
+    }
+
+    /** True if it is the real view and not the simple picture from the server. */
+    public static boolean isRealView(UUID camera) {
+        return LiveFeeds.isLive(camera);
     }
 
     @SubscribeEvent
@@ -59,6 +69,7 @@ public final class CenterClient {
         overview = null;
         CameraFeedClient.clear();
         WallScreens.clear();
+        LiveFeeds.clear();
     }
 
     private CenterClient() {}

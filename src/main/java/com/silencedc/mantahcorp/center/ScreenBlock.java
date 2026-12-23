@@ -1,6 +1,7 @@
 package com.silencedc.mantahcorp.center;
 
 import com.silencedc.mantahcorp.center.ScreenShape.Rectangle;
+import com.silencedc.mantahcorp.access.AccessLevel;
 import com.silencedc.mantahcorp.facility.FacilityEvents;
 import com.silencedc.mantahcorp.infrastructure.DeviceRecord;
 import net.minecraft.core.BlockPos;
@@ -86,7 +87,8 @@ public class ScreenBlock extends Block implements EntityBlock {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (player instanceof ServerPlayer) {
+        // Whoever may use it points at it, see WallPointer, and never gets here.
+        if (player instanceof ServerPlayer visitor && !FacilityEvents.facility().accessOf(visitor).allows(AccessLevel.STAFF)) {
             player.displayClientMessage(Component.translatable("message.mantahcorp.center.use_console"), true);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);

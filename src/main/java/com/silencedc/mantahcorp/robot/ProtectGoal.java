@@ -1,6 +1,9 @@
 package com.silencedc.mantahcorp.robot;
 
+import com.silencedc.mantahcorp.facility.Facility;
+import com.silencedc.mantahcorp.security.Incident;
 import com.silencedc.mantahcorp.security.UnitOrder;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -11,7 +14,8 @@ import java.util.Comparator;
 import java.util.EnumSet;
 
 /**
- * Deals with whatever attacks the person the robot escorts, or the robot itself. It never touches
+ * Deals with whatever attacks the person the robot escorts, or the robot itself, and with escaped
+ * dinosaurs on the hunt. It never touches
  * players, other robots or pets. Its weapon is the EMP pulse, which puts dinosaurs to sleep unhurt.
  */
 final class ProtectGoal extends Goal {
@@ -61,7 +65,24 @@ final class ProtectGoal extends Goal {
                 return hunter;
             }
         }
-        return recentAttacker(robot);
+        LivingEntity attacker = recentAttacker(robot);
+        return attacker != null ? attacker : looseHunter();
+    }
+
+    /** An escaped dinosaur nearby that goes for a person, a robot or another dinosaur of the facility. */
+    @Nullable
+    private LivingEntity looseHunter() {
+        Facility facility = robot.facility().orElse(null);
+        if (facility == null) {
+            return null;
+        }
+        for (Entity dinosaur : facility.liveDinosaurs().all()) {
+            if (dinosaur instanceof LivingEntity hunter && isThreat(hunter) && facility.security().incident(hunter.getUUID()).filter(Incident::alarming).isPresent()
+                    && facility.isHunting(hunter)) {
+                return hunter;
+            }
+        }
+        return null;
     }
 
     @Nullable

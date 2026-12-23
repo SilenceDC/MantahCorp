@@ -9,9 +9,7 @@ import com.silencedc.mantahcorp.security.Incident;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -125,7 +123,7 @@ final class FormationGoal extends Goal {
         }
         if (!first || reading.asleep()) {
             drone.spraying = false;
-        } else if (incident.sedate() || incident.truckRequested() && facility.security().canTransport(incident.dinosaurId()) || threatensSomeone(facility, dinosaur)) {
+        } else if (incident.sedate() || incident.truckRequested() && facility.security().canTransport(incident.dinosaurId()) || facility.isHunting(dinosaur)) {
             drone.spraying = true;
         }
         if (drone.spraying) {
@@ -148,11 +146,6 @@ final class FormationGoal extends Goal {
             }
         }
         return crew;
-    }
-
-    private static boolean threatensSomeone(Facility facility, Entity dinosaur) {
-        LivingEntity prey = facility.gateway().prey(dinosaur).orElse(null);
-        return prey != null && prey.isAlive() && (prey instanceof Player || prey instanceof SecurityRobot);
     }
 
     private void open() {

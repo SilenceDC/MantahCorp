@@ -58,7 +58,11 @@ public class QuarantinePanelBlock extends WallDeviceBlock {
             if (!facility.accessOf(serverPlayer).allows(AccessLevel.STAFF)) {
                 ControlTool.tell(serverPlayer, "denied");
             } else if (area == null) {
-                serverPlayer.displayClientMessage(Component.translatable("message.mantahcorp.medical.no_quarantine_here"), true);
+                // Whatever area is here can be made one, so open it right away.
+                facility.medical().areaAt(level.dimension().location().toString(), pos).filter(near -> facility.accessOf(serverPlayer).allows(AccessLevel.ADMIN)).ifPresentOrElse(near -> {
+                    PacketDistributor.sendToPlayer(serverPlayer, new TrackingPayloads.OpenArea(near.id()));
+                    serverPlayer.displayClientMessage(Component.translatable("message.mantahcorp.medical.make_quarantine", near.name()), false);
+                }, () -> serverPlayer.displayClientMessage(Component.translatable("message.mantahcorp.medical.no_quarantine_here"), false));
             } else {
                 PacketDistributor.sendToPlayer(serverPlayer, new TrackingPayloads.OpenArea(area.id()));
             }

@@ -3,8 +3,12 @@
   "package": "com.silencedc.mantahcorp.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "CameraAccessor",
+    "KeyboardHandlerMixin",
+    "LevelRendererAccessor",
     "LevelRendererMixin",
-    "LightTextureMixin"
+    "LightTextureMixin",
+    "MouseHandlerMixin"
   ],
   "injectors": {
     "defaultRequire": 1
