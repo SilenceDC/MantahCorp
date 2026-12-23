@@ -45,6 +45,7 @@ final class ElevatorTravel implements Travel {
     /** It rides although it is on the right floor, because the way there leads over another one. */
     private boolean detour;
     private int deadEnds;
+    private int callAt;
 
     ElevatorTravel(SecurityRobot robot, Travel feet) {
         this.robot = robot;
@@ -104,9 +105,28 @@ final class ElevatorTravel implements Travel {
         return status;
     }
 
+    /** Takes this elevator now, whatever it thinks of it. */
+    void take(Ride ride, Vec3 goal) {
+        this.ride = ride;
+        this.goal = goal;
+        detour = true;
+        feet.reset();
+        enter(Stage.TO_LANDING);
+    }
+
+    boolean isRiding() {
+        return ride != null;
+    }
+
+    /** It has not got in yet. */
+    boolean isWaiting() {
+        return ride != null && (stage == Stage.TO_LANDING || stage == Stage.WAITING);
+    }
+
     private void enter(Stage next) {
         stage = next;
         stageSince = robot.tickCount;
+        callAt = 0;
     }
 
     private Status ride(Facility facility, Vec3 target, boolean run) {
@@ -123,7 +143,7 @@ final class ElevatorTravel implements Travel {
         }
         switch (stage) {
             case TO_LANDING -> {
-                if (robot.tickCount % 20 == 0) {
+                if (isTimeToCall(20)) {
                     elevators.callFor(ride, robot);
                 }
                 Status way = feet.tick(ride.board(), 1.2, run);
@@ -148,7 +168,7 @@ final class ElevatorTravel implements Travel {
                 if (elevators.isInTheWay(ride.elevator(), robot)) {
                     feet.tick(ride.board(), 0.4, false); // The car would wait forever.
                 }
-                if (robot.tickCount % 20 == 0) {
+                if (isTimeToCall(20)) {
                     elevators.call(ride.elevator(), ride.from());
                 }
             }
@@ -168,7 +188,7 @@ final class ElevatorTravel implements Travel {
             case RIDING -> {
                 if (elevators.isReady(ride.elevator(), ride.to())) {
                     enter(Stage.LEAVING);
-                } else if (elevators.isReady(ride.elevator(), ride.from()) && robot.tickCount % 40 == 0) {
+                } else if (elevators.isReady(ride.elevator(), ride.from()) && isTimeToCall(40)) {
                     elevators.call(ride.elevator(), ride.to());
                 }
             }
@@ -182,6 +202,15 @@ final class ElevatorTravel implements Travel {
             }
         }
         return Status.MOVING;
+    }
+
+    /** Many goals run only every other tick, so nothing here may count on one certain tick. */
+    private boolean isTimeToCall(int interval) {
+        if (robot.tickCount < callAt) {
+            return false;
+        }
+        callAt = robot.tickCount + interval;
+        return true;
     }
 
     private boolean isBeside(Vec3 landing) {

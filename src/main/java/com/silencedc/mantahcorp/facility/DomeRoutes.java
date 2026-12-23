@@ -44,10 +44,9 @@ public final class DomeRoutes {
     }
 
     /** Where to lead a dinosaur next. They use only gates, because doors do not open for them. */
-    public Vec3 lead(Entity dinosaur, Vec3 to) {
-        Vec3 goal = facility.elevators().lead(dinosaur, to).orElse(to);
-        Step step = next(dinosaur, goal, sizeOf(dinosaur), true);
-        return step.kind() == Kind.VIA ? step.place() : goal;
+    Vec3 lead(Entity dinosaur, Vec3 to) {
+        Step step = next(dinosaur, to, sizeOf(dinosaur), true);
+        return step.kind() == Kind.VIA ? step.place() : to;
     }
 
     static Traveller sizeOf(Entity who) {

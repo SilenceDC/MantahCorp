@@ -351,6 +351,7 @@
   "log.mantahcorp.incident_responding": "Response to %s approved",
   "log.mantahcorp.incident_stood_down": "Units stood down from %s",
   "log.mantahcorp.inspect_hurt": "%s noticed that %s is hurt: %s%% health, in %s",
+  "log.mantahcorp.inspect_no_way": "%s finds no way into %s. Check for locked doors, walls and elevators without floor markers",
   "log.mantahcorp.inspect_stranger": "%s found %s in %s, where it does not belong",
   "log.mantahcorp.inspect_unregistered": "%s found an unregistered %s in %s",
   "log.mantahcorp.lockdown_off": "%s ended the lockdown",

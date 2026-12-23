@@ -6,6 +6,11 @@ import net.minecraft.world.phys.Vec3;
 interface Travel {
     enum Status { MOVING, ARRIVED, BLOCKED }
 
+    /** True once it turned out that the last target cannot be reached at all. */
+    default boolean knowsNoWay() {
+        return false;
+    }
+
     /** Call when a goal starts, or picks a different destination. */
     void reset();
 

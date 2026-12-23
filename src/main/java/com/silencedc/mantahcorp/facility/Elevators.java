@@ -5,7 +5,6 @@ import com.silencedc.mantahcorp.core.BlockArea;
 import com.silencedc.mantahcorp.infrastructure.Connection;
 import com.silencedc.mantahcorp.infrastructure.DeviceRecord;
 import com.silencedc.mantahcorp.infrastructure.DoorRecord;
-import com.silencedc.mantahcorp.dinosaur.DinosaurReading;
 import com.silencedc.mantahcorp.dome.DomeRoute.Traveller;
 import com.silencedc.mantahcorp.infrastructure.ElevatorCarEntity;
 import com.silencedc.mantahcorp.infrastructure.ElevatorPlanner;
@@ -22,7 +21,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.Path;
@@ -34,7 +32,6 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -62,8 +59,6 @@ public final class Elevators {
     /** From here on the car is called, so nobody has to wait for it. */
     private static final double CALL_FROM = 20;
     private static final double SHORT_OF = 3.2;
-    private static final int STUCK_FOR = 300;
-    private static final int KEEP_TOUR = 1200;
     /** Drones hover up to this high above the floor they are on. */
     private static final double HOVER = 12;
 
@@ -81,23 +76,6 @@ public final class Elevators {
     /** A trip for a robot. The heights are those of the floor markers, the places are on top of them. */
     public record Ride(UUID elevator, int from, Vec3 board, int to, Vec3 leave) {}
 
-    /** A dinosaur that is led somewhere. */
-    private static final class Tour {
-        final Vec3 goal;
-        final Set<UUID> used = new HashSet<>();
-        Ride ride;
-        boolean arrived;
-        long since;
-        long seen;
-        long lookAt;
-        /** Since when it has got no further, or 0. A gate in its way may only need a moment. */
-        long stuckSince;
-
-        Tour(Vec3 goal) {
-            this.goal = goal;
-        }
-    }
-
     private static final class Traffic {
         final Set<Integer> calls = new LinkedHashSet<>();
         long stayUntil;
@@ -108,7 +86,6 @@ public final class Elevators {
     private final Facility facility;
     private final FacilityData data;
     private final Map<UUID, Traffic> traffic = new HashMap<>();
-    private final Map<UUID, Tour> tours = new HashMap<>();
 
     Elevators(Facility facility) {
         this.facility = facility;
@@ -332,7 +309,7 @@ public final class Elevators {
         return floors(elevator).stream().min(Comparator.comparingDouble(floor -> Math.abs(floor.pos().getY() + 1 - y))).orElse(null);
     }
 
-    private static boolean fits(Traveller who, BlockArea car) {
+    static boolean fits(Traveller who, BlockArea car) {
         return Math.min(car.sizeX(), car.sizeZ()) >= who.width() && Math.max(car.sizeX(), car.sizeZ()) >= who.along()
                 && (car.sizeY() == 1 || car.sizeY() - 1 >= who.height());
     }
@@ -419,79 +396,43 @@ public final class Elevators {
     // --- Dinosaurs ---
 
     /**
-     * Where to lead a dinosaur so that it takes the elevator, or empty while it can simply walk. Whoever leads it asks
-     * again and again. Meanwhile this calls the car, holds it, and sends it off with the dinosaur in it.
+     * What a dinosaur that takes an elevator does next.
+     *
+     * @param next where it should walk, or null if it is out of it, or cannot take it
      */
-    Optional<Vec3> lead(Entity dinosaur, Vec3 to) {
-        DinosaurReading reading = facility.gateway().read(dinosaur);
-        if (reading.flying() || reading.marine()) {
-            return Optional.empty();
-        }
-        long now = facility.now();
-        tours.values().removeIf(tour -> now - tour.seen > KEEP_TOUR || now < tour.seen);
-        Tour tour = tours.get(dinosaur.getUUID());
-        if (tour == null || tour.goal.distanceToSqr(to) > 64 || Math.abs(tour.goal.y - to.y) > 3) {
-            tour = new Tour(to);
-            tours.put(dinosaur.getUUID(), tour);
-        }
-        tour.seen = now;
-        if (isCarrying(dinosaur)) {
-            return Optional.of(dinosaur.position());
-        }
-        if (tour.ride == null) {
-            if (now < tour.lookAt) {
-                return Optional.empty();
-            }
-            tour.lookAt = now + 20;
-            if (canWalk(tour, dinosaur, to, now)) {
-                return Optional.empty();
-            }
-            tour.ride = plan(dinosaur, to, tour.used).orElse(null);
-            tour.since = now;
-            tour.arrived = false;
-        }
-        return tour.ride == null ? Optional.empty() : ride(tour, dinosaur, now);
+    record Boarding(Vec3 next, boolean arrived) {
+        static final Boarding FAILED = new Boarding(null, false);
     }
 
-    private Optional<Vec3> ride(Tour tour, Entity dinosaur, long now) {
-        Ride ride = tour.ride;
+    /** One step on the way into, up or down, and out of an elevator. Calls the car, holds it, and sends it off. */
+    Boarding board(Ride ride, Entity dinosaur, boolean arrived) {
         ElevatorRecord elevator = data.elevator(ride.elevator());
-        if (elevator == null || now - tour.since > 2400) {
-            return end(tour);
+        if (elevator == null) {
+            return Boarding.FAILED;
         }
         if (isInside(ride.elevator(), dinosaur)) {
             if (elevator.y() == ride.to()) {
-                tour.arrived = true;
-                if (dinosaur.position().distanceTo(ride.leave()) < SHORT_OF) {
-                    return end(tour); // From here it goes on by itself.
-                }
                 call(ride.elevator(), ride.to()); // Holds the doors.
-                return Optional.of(ride.leave());
+                // From close to the way out it goes on by itself.
+                return new Boarding(dinosaur.position().distanceTo(ride.leave()) < SHORT_OF ? null : ride.leave(), true);
             }
             if (isReady(ride.elevator(), ride.from())) {
                 call(ride.elevator(), ride.to());
             }
-            return Optional.of(farSide(elevator, dinosaur));
+            return new Boarding(farSide(elevator, dinosaur), false);
         }
-        if (tour.arrived || Math.abs(dinosaur.getY() - ride.from() - 1) > ElevatorPlanner.SAME_FLOOR) {
-            return end(tour);
+        if (arrived || Math.abs(dinosaur.getY() - ride.from() - 1) > ElevatorPlanner.SAME_FLOOR) {
+            return new Boarding(null, arrived);
         }
         AABB shaft = elevator.car().box();
-        double away = new Vec3(dinosaur.getX(), shaft.minY, dinosaur.getZ()).distanceTo(new Vec3(Math.clamp(dinosaur.getX(), shaft.minX, shaft.maxX), shaft.minY,
+        double away = new Vec3(dinosaur.getX(), 0, dinosaur.getZ()).distanceTo(new Vec3(Math.clamp(dinosaur.getX(), shaft.minX, shaft.maxX), 0,
                 Math.clamp(dinosaur.getZ(), shaft.minZ, shaft.maxZ)));
         if (isReady(ride.elevator(), ride.from()) && away < 6 + dinosaur.getBbWidth()) {
             call(ride.elevator(), ride.from());
-            return Optional.of(farSide(elevator, dinosaur));
+            return new Boarding(farSide(elevator, dinosaur), false);
         }
         callFor(ride, dinosaur);
-        return Optional.of(ride.board());
-    }
-
-    private static Optional<Vec3> end(Tour tour) {
-        tour.used.add(tour.ride.elevator());
-        tour.ride = null;
-        tour.lookAt = 0;
-        return Optional.empty();
+        return new Boarding(ride.board(), false);
     }
 
     /** Beyond the middle of the car, because dinosaurs stop short of where they are sent. */
@@ -506,44 +447,9 @@ public final class Elevators {
         return middle.add(Math.clamp(past.x, -roomX, roomX), 0, Math.clamp(past.z, -roomZ, roomZ));
     }
 
-    /** Until it has come to a dead end, a dinosaur on the right floor is expected to get there on foot. */
-    private static boolean canWalk(Tour tour, Entity dinosaur, Vec3 to, long now) {
-        Path path = dinosaur instanceof Mob mob ? mob.getNavigation().getPath() : null;
-        if (Math.abs(dinosaur.getY() - to.y) > ElevatorPlanner.SAME_FLOOR) {
-            return path != null && path.canReach() && path.getTarget().getCenter().distanceTo(to) < 4;
-        }
-        if (!isDeadEnd(dinosaur, path) || dinosaur.position().distanceTo(to) < 10) {
-            tour.stuckSince = 0;
-        } else if (tour.stuckSince == 0) {
-            tour.stuckSince = now;
-        }
-        return tour.stuckSince == 0 || now - tour.stuckSince < STUCK_FOR;
-    }
-
     /** The way leads no closer than this, and that is not where it should lead. */
     public static boolean isDeadEnd(Entity who, Path path) {
         return path != null && !path.canReach() && (path.getEndNode() == null || path.getEndNode().asVec3().distanceTo(who.position()) < 3);
-    }
-
-    /** True while a dinosaur is on its way to an elevator, or in one. */
-    public boolean isLeading(UUID dinosaur) {
-        Tour tour = tours.get(dinosaur);
-        return tour != null && tour.ride != null && facility.now() - tour.seen < 100;
-    }
-
-    /** True from the first elevator on. The units around it get separated on the way, so any of them may lead. */
-    public boolean isUnderWay(UUID dinosaur) {
-        Tour tour = tours.get(dinosaur);
-        return tour != null && (tour.ride != null || !tour.used.isEmpty());
-    }
-
-    /** Whether a dinosaur can get to a height on its own feet, with an elevator if need be. */
-    public boolean canLead(Entity dinosaur, Vec3 to) {
-        if (Math.abs(dinosaur.getY() - to.y) <= ElevatorPlanner.SAME_FLOOR || isLeading(dinosaur.getUUID())) {
-            return true;
-        }
-        Tour tour = tours.get(dinosaur.getUUID());
-        return plan(dinosaur, to, tour == null ? Set.of() : tour.used).isPresent();
     }
 
     /** True while the car stands at this floor, its doors can be used, and it is not about to leave. */

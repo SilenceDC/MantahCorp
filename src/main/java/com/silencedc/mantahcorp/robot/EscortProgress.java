@@ -39,7 +39,7 @@ final class EscortProgress {
     }
 
     void watch(Facility facility, Entity dinosaur, Vec3 home) {
-        if (facility.elevators().isLeading(dinosaur.getUUID())) {
+        if (facility.guide().isLeading(dinosaur.getUUID())) {
             reset();
             return;
         }
