@@ -77,7 +77,9 @@ final class DrivenGoal extends Goal {
     public void tick() {
         dinosaur.setTarget(null);
         if (dinosaur.tickCount % REPATH_INTERVAL == 0) {
-            dinosaur.getNavigation().moveTo(destination.x, destination.y, destination.z, 1);
+            // Paths are planned for the corner of a body, so a large dinosaur would end up beside the place.
+            double corner = (int) (dinosaur.getBbWidth() + 1) * 0.5 - 0.5;
+            dinosaur.getNavigation().moveTo(destination.x - corner, destination.y, destination.z - corner, 1);
         }
     }
 }

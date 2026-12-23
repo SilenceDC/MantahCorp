@@ -29,6 +29,10 @@ final class GroundTravel implements Travel {
         this.robot = robot;
     }
 
+    static double cornerOffset(double width) {
+        return (int) (width + 1) * 0.5 - 0.5;
+    }
+
     @Override
     public void reset() {
         plannedFor = null;
@@ -92,7 +96,9 @@ final class GroundTravel implements Travel {
             }
         }
         if (plannedFor == null || plannedFor.distanceToSqr(target) > 1 || robot.getNavigation().isDone()) {
-            robot.getNavigation().moveTo(target.x, target.y, target.z, speed);
+            // Minecraft plans for the corner of a body, so something as wide as a truck would end up beside the place.
+            double corner = cornerOffset(robot.getBbWidth());
+            robot.getNavigation().moveTo(target.x - corner, target.y, target.z - corner, speed);
             plannedFor = target;
         } else {
             robot.getNavigation().setSpeedModifier(speed);

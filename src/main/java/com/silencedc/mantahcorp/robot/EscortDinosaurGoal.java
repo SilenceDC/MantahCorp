@@ -21,6 +21,7 @@ final class EscortDinosaurGoal extends Goal {
     private static final double RUN_FROM = 5;
     /** Behind a truck, or beside a dinosaur that sleeps. */
     private static final double GUARD = 7;
+    private static final double OTHER_FLOOR = 4;
     private static final double SHOOT_RANGE = 14;
     private static final int HOME_INTERVAL = 100;
 
@@ -96,8 +97,9 @@ final class EscortDinosaurGoal extends Goal {
             // Somebody has to be there until it is home, also when a truck carries it.
             double keep = GUARD + dinosaur.getBbWidth() / 2;
             incident.askForSleep(false);
-            if (robot.distanceTo(dinosaur) > keep + 2) {
-                if (travel.tick(dinosaur.position(), keep, true) == Travel.Status.BLOCKED) {
+            boolean otherFloor = Math.abs(dinosaur.getY() - robot.getY()) > OTHER_FLOOR; // Right below it is not with it.
+            if (otherFloor || robot.distanceTo(dinosaur) > keep + 2) {
+                if (travel.tick(dinosaur.position(), otherFloor ? 1 : keep, true) == Travel.Status.BLOCKED) {
                     travel.reset(); // Perhaps the truck stands in the way.
                 }
             } else {
@@ -120,9 +122,10 @@ final class EscortDinosaurGoal extends Goal {
             return;
         }
         double reach = DRIVE_RANGE + dinosaur.getBbWidth();
-        boolean close = robot.distanceTo(dinosaur) < reach;
+        boolean near = robot.distanceTo(dinosaur) < reach;
+        boolean close = near && Math.abs(dinosaur.getY() - robot.getY()) <= OTHER_FLOOR;
         Vec3 way = home == null ? null : facility.routes().lead(dinosaur, home);
-        boolean driving = close && way != null && facility.gateway().drive(dinosaur, way);
+        boolean driving = near && way != null && facility.gateway().drive(dinosaur, way);
         Vec3 behind = dinosaur.position();
         if (way != null) {
             Vec3 away = dinosaur.position().subtract(way).multiply(1, 0, 1).normalize();
@@ -134,7 +137,7 @@ final class EscortDinosaurGoal extends Goal {
             // Exactly behind may be inside a wall. Being near is enough, so a failure here is no problem.
             travel.tick(behind, 1.2, robot.position().distanceTo(behind) > RUN_FROM);
         } else {
-            go(facility, dinosaur.position(), reach - 2);
+            go(facility, dinosaur.position(), Math.abs(dinosaur.getY() - robot.getY()) > OTHER_FLOOR ? 1 : reach - 2);
         }
         if (driving) {
             progress.watch(facility, dinosaur, home);

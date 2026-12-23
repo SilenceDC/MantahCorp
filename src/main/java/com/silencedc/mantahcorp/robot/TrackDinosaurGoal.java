@@ -16,6 +16,7 @@ import java.util.EnumSet;
 final class TrackDinosaurGoal extends Goal {
     private static final double SLACK = 2;
     private static final double RUN_FROM = 6;
+    private static final double OTHER_FLOOR = 4;
 
     private final SecurityRobot robot;
     private final Travel travel;
@@ -69,13 +70,14 @@ final class TrackDinosaurGoal extends Goal {
         boolean patient = incident.care().isPresent();
         double keep = (dinosaur != null && dinosaur.isPassenger() ? 7 : patient ? 2.5 : 5) + (dinosaur != null ? dinosaur.getBbWidth() / 2 : 0);
         double distance = robot.position().distanceTo(target);
+        boolean otherFloor = Math.abs(target.y - robot.getY()) > OTHER_FLOOR; // Right below it is not with it.
 
         if (dinosaur != null) {
             robot.getLookControl().setLookAt(dinosaur, 30, robot.getMaxHeadXRot());
         }
         scan(patient && dinosaur != null && distance < keep + SLACK + 1 ? dinosaur : null);
-        if (distance > keep + SLACK) {
-            if (travel.tick(target, keep, distance > keep + RUN_FROM) == Travel.Status.BLOCKED) {
+        if (distance > keep + SLACK || otherFloor && incident.quiet()) {
+            if (travel.tick(target, otherFloor ? 1 : keep, distance > keep + RUN_FROM) == Travel.Status.BLOCKED) {
                 if (incident.quiet()) {
                     travel.reset(); // Perhaps the truck stands in the way. Nobody else is needed, so it goes on trying.
                 } else {
