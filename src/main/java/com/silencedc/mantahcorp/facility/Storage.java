@@ -5,6 +5,7 @@ import com.silencedc.mantahcorp.infrastructure.StorageBayBlockEntity;
 import com.silencedc.mantahcorp.log.LogEntry.Severity;
 import com.silencedc.mantahcorp.registry.ModSounds;
 import com.silencedc.mantahcorp.robot.DroneEntity;
+import com.silencedc.mantahcorp.robot.RobotStance;
 import com.silencedc.mantahcorp.robot.SecurityRobot;
 import com.silencedc.mantahcorp.robot.TransporterEntity;
 import com.silencedc.mantahcorp.security.Incident;
@@ -20,7 +21,9 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -29,10 +32,18 @@ import java.util.UUID;
  * nothing in there. If an incident lacks units, the nearest bays send out what is missing by themselves.
  */
 public final class Storage {
+    private static final int INTERVAL = 40;
     private static final double HELPS_WITHIN = 128;
+    /** Only units with this much charge are sent out by themselves. */
+    private static final float READY = 0.3F;
+    private static final int REST = 400;
+    private static final double BESIDE = 6;
+
+    private record Helper(ServerLevel level, BlockPos bay, long since) {}
 
     private final Facility facility;
     private final FacilityData data;
+    private final Map<UUID, Helper> helpers = new HashMap<>();
 
     Storage(Facility facility) {
         this.facility = facility;
@@ -140,17 +151,51 @@ public final class Storage {
         return Vec3.atBottomCenterOf(pos.above());
     }
 
-    /** Sends out one unit of every kind that an incident is short of. */
-    void help(Incident incident) {
-        for (UnitType type : UnitType.values()) {
-            if (incident.crewCount(type) >= incident.required(type)) {
-                continue;
+    void tick(long now) {
+        if (now % INTERVAL != 0) {
+            return;
+        }
+        // Whoever came out to help goes back in when it stands idle beside its bay again.
+        helpers.entrySet().removeIf(helper -> goesBack(helper.getKey(), helper.getValue(), now));
+        for (Incident incident : data.incidents()) {
+            if (incident.state() == Incident.State.RESPONDING) {
+                help(incident, now);
             }
-            Optional<UUID> unit = bays().stream().filter(bay -> bay.dimension().equals(incident.position().dimension())
-                            && Math.hypot(bay.pos().getX() - incident.position().x(), bay.pos().getZ() - incident.position().z()) < HELPS_WITHIN)
-                    .flatMap(bay -> inside(bay).stream()).map(UUID::fromString)
-                    .filter(id -> data.unit(id) != null && data.unit(id).type() == type && data.unit(id).battery() > 0.3F).findFirst();
-            unit.ifPresent(this::deploy);
+        }
+    }
+
+    /** True if there is nothing left to do for this one. */
+    private boolean goesBack(UUID id, Helper helper, long now) {
+        SecurityRobot robot = facility.security().units().stream().filter(unit -> unit.unitId().equals(id) && unit instanceof SecurityRobot)
+                .map(SecurityRobot.class::cast).findFirst().orElse(null);
+        if (robot == null) {
+            return data.unit(id) == null;
+        }
+        if (robot.order() != UnitOrder.STAY) {
+            return true; // Somebody found other work for it.
+        }
+        boolean idle = now - helper.since > REST && facility.security().assignmentOf(id).isEmpty() && robot.stance() != RobotStance.CHARGING
+                && robot.batteryLevel() > READY && robot.level() == helper.level && robot.distanceToSqr(helper.bay.getCenter()) < BESIDE * BESIDE;
+        return idle && store(helper.level, helper.bay, robot).equals("stored");
+    }
+
+    /** Sends out the kinds of units that an incident is short of. */
+    private void help(Incident incident, long now) {
+        for (UnitType type : UnitType.values()) {
+            for (DeviceRecord bay : incident.vacancies(type) == 0 ? List.<DeviceRecord>of() : bays()) {
+                ServerLevel level = facility.levelOf(bay.dimension());
+                if (level == null || !bay.dimension().equals(incident.position().dimension())
+                        || Math.hypot(bay.pos().getX() - incident.position().x(), bay.pos().getZ() - incident.position().z()) > HELPS_WITHIN) {
+                    continue;
+                }
+                // One at a time from every bay. If that is not enough, the next one follows two seconds later.
+                Optional<UUID> unit = inside(bay).stream().map(UUID::fromString)
+                        .filter(id -> data.unit(id) != null && data.unit(id).type() == type && data.unit(id).battery() > READY).findFirst();
+                if (unit.isPresent() && deploy(unit.get())) {
+                    helpers.put(unit.get(), new Helper(level, bay.pos(), now));
+                    break;
+                }
+            }
         }
     }
 }

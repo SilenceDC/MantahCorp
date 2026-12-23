@@ -44,6 +44,7 @@ import com.silencedc.mantahcorp.infrastructure.DoorBlockEntity;
 import com.silencedc.mantahcorp.infrastructure.DoorMode;
 import com.silencedc.mantahcorp.infrastructure.DoorRecord;
 import com.silencedc.mantahcorp.infrastructure.ElevatorCarEntity;
+import com.silencedc.mantahcorp.infrastructure.StorageBayBlock;
 import com.silencedc.mantahcorp.medical.MedicalCase;
 import com.silencedc.mantahcorp.registry.ModBlocks;
 import com.silencedc.mantahcorp.registry.ModEntities;
@@ -267,6 +268,12 @@ public final class ScreenshotTour {
             });
             add("photograph " + name, () -> true, () -> photograph(prefix + "_" + name));
         }
+        add("wait for its check", () -> true, () -> {
+            camera(120, distance);
+            wait = 60;
+        });
+        add("photograph the check", () -> minecraft().level.getEntitiesOfClass(SecurityRobot.class, new AABB(studio.offset(120, 0, 0)).inflate(4)).stream()
+                .anyMatch(robot -> robot.checkingFor() > 40 && robot.checkingFor() < 60), () -> photograph(prefix + "_check"));
         for (boolean run : new boolean[]{false, true}) {
             String name = run ? "run" : "walk";
             add("send past at a " + name, () -> true, () -> {
@@ -515,6 +522,13 @@ public final class ScreenshotTour {
                 fill(level, gate.offset(-10, 0, 0), gate.offset(10, 9, 0), "wall_panel");
                 fill(level, gate.offset(-10, 3, 0), gate.offset(10, 3, 0), "banded_wall_panel");
                 build(level, gate.offset(-5, 0, 0), gate.offset(4, 6, 0), "containment_gate");
+                BlockPos fence = at.offset(130, 0, 0);
+                fill(level, fence.offset(-9, -1, -4), fence.offset(9, -1, 9), "facility_floor");
+                build(level, fence.offset(-5, 0, 0), fence.offset(4, 3, 0), "security_barrier");
+                for (int i = 0; i < 2; i++) {
+                    level.setBlockAndUpdate(fence.offset(-3 + 3 * i, 0, 4), block("storage_bay").defaultBlockState()
+                            .setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH).setValue(StorageBayBlock.STORED, i == 0 ? 0 : 3));
+                }
                 BlockPos lift = at.offset(80, 0, 0);
                 fill(level, lift.offset(-1, 0, -1), lift.offset(1, 0, 1), "elevator_platform");
                 fill(level, lift.offset(-1, 1, -1), lift.offset(1, 3, -1), "wall_panel");
@@ -562,6 +576,23 @@ public final class ScreenshotTour {
         add("photograph the opening gate", () -> true, () -> {
             photograph("gate_half");
             onServer(player -> player.teleportTo(player.serverLevel(), studio.getX() + 86.5, studio.getY() + 5, studio.getZ() + 6.5, 135, 12));
+            wait = 80;
+        });
+        for (boolean up : new boolean[]{false, true}) {
+            add("go to the barrier", () -> true, () -> {
+                onServer(player -> {
+                    FacilityEvents.facility().setLockdown(up, "Tour");
+                    player.teleportTo(player.serverLevel(), studio.getX() + 134.5, studio.getY() + 1.6, studio.getZ() + 11.5, 157, 10);
+                });
+                wait = 100;
+            });
+            add("photograph the barrier", () -> true, () -> photograph(up ? "barrier_up" : "barrier_down"));
+        }
+        add("go back to the elevator", () -> true, () -> {
+            onServer(player -> {
+                FacilityEvents.facility().setLockdown(false, "Tour");
+                player.teleportTo(player.serverLevel(), studio.getX() + 86.5, studio.getY() + 5, studio.getZ() + 6.5, 135, 12);
+            });
             wait = 80;
         });
         add("send the elevator", () -> true, () -> {
@@ -1003,7 +1034,7 @@ public final class ScreenshotTour {
             center().view().lookAt(studio.getX() + 36, studio.getZ() + 26, 0.5);
             center().view().choose(FacilityEvents.facility().security().units().stream().filter(unit -> unit.unitType() == UnitType.TRANSPORTER
                     && unit.unitPosition().distanceSquared(new FacilityPos(unit.unitPosition().dimension(), studio.getX(), studio.getY(), studio.getZ())) < 100 * 100).findFirst().orElseThrow().unitId());
-            mapButton = CenterLayout.cell(new Rect(body.x(), body.bottom() - CenterLayout.gridHeight(body, 16), body.width(), 100), 1);
+            mapButton = CenterLayout.cell(new Rect(body.x(), body.bottom() - CenterLayout.gridHeight(body, 17), body.width(), 100), 1);
             wait = 10;
         });
         add("press patrol", () -> true, () -> {
@@ -1029,7 +1060,7 @@ public final class ScreenshotTour {
         });
         add("press rename", () -> true, () -> {
             Rect body = CenterLayout.compute(center().width, center().height).body();
-            Rect button = CenterLayout.cell(new Rect(body.x(), body.bottom() - CenterLayout.gridHeight(body, 11), body.width(), 100), 10);
+            Rect button = CenterLayout.cell(new Rect(body.x(), body.bottom() - CenterLayout.gridHeight(body, 12), body.width(), 100), 11);
             clickAt(button.x() + 5, button.y() + 5);
             center().keyPressed(GLFW.GLFW_KEY_LEFT_SHIFT, 0, 0);
             if (center() == null) {

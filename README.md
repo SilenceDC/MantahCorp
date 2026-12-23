@@ -16,12 +16,20 @@ Clients also need JEI (tested with 19.25.0.323), because Jurassic Reborn 1.4.2 w
 
 ## Building doors and elevators in the game
 
-1. Fill an opening with Security Door or Containment Gate blocks, then use the Builder's Tool on two opposite corners.
+1. Fill an opening with Security Door, Containment Gate or Security Barrier blocks, then use the Builder's Tool on two opposite corners.
 2. For an airlock, use the tool on one finished door and then on the other.
 3. For an elevator, build a floor of Elevator Platforms with any walls and roof you like, and use the tool on two opposite corners. Put Elevator Floor Markers into the floor beside the shaft, one for each stop.
 4. A Control Panel connects itself to the nearest door or elevator. Use the tool to give it another one.
 
 Sneak and use the tool to take something apart.
+
+A **Security Barrier** is an energy field between two posts. It is down in daily use and rises by itself when a
+dinosaur escapes or during a lockdown. Lock it on the tablet to keep it up.
+
+## Robots that work by themselves
+
+- **Rounds** on the tablet or in the command center: the robot looks after doors, cameras, consoles and paddocks within 80 blocks. Several robots share the work.
+- **Robot Storage Bay**: use it to put the nearest robot in, sneak and use it to let all out. An order from the tablet calls a stored robot out. If an incident is short of units, the bay sends help and takes it back afterwards.
 
 ## Moving a sleeping dinosaur
 
@@ -100,4 +108,5 @@ Orders need security access. Everybody with staff access may look.
 | `node tools/sky_preview.js <folder>` | Draws the dome skies without starting the game |
 | `./gradlew runGameTestServer` | Runs the in-game tests |
 | `python3 tools/server_restart_test.py` | Checks saving on a real dedicated server |
+| `python3 tools/make_sounds.py` | Makes all sounds again (needs numpy and ffmpeg) |
 | `python3 tools/validate_assets.py` | Checks models, textures and translations |

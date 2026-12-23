@@ -115,6 +115,7 @@ public final class Facility {
         doors.tick(now);
         domes.tick(now);
         devices.tick(now);
+        storage.tick(now);
         if (now % UNIT_SAMPLE_INTERVAL == 0) {
             sampleUnits();
         }
@@ -682,7 +683,6 @@ public final class Facility {
         @Override
         public void backupRequested(Incident incident) {
             log(Severity.WARNING, "backup_requested", dinosaurName(incident));
-            storage.help(incident);
         }
     }
 }

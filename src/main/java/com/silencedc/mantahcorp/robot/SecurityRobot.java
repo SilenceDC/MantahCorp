@@ -578,7 +578,12 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
 
     /** Every robot has its own rhythm of looking around and of checking itself. */
     private boolean isChecking() {
-        return !isAlert() && (tickCount + getId() * 173) % CHECK_EVERY < CHECK_TICKS;
+        return checkingFor() < CHECK_TICKS;
+    }
+
+    /** Ticks since its last check of itself began. */
+    public int checkingFor() {
+        return isAlert() ? CHECK_EVERY : (tickCount + getId() * 173) % CHECK_EVERY;
     }
 
     private RawAnimation bodyAnimation() {

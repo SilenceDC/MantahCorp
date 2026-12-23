@@ -372,6 +372,41 @@ public final class BatchCleanup {
         reset(level);
     }
 
+    @AfterBatch(batch = "barrier_escape")
+    public static void afterBarrierEscape(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "barrier_lockdown")
+    public static void afterBarrierLockdown(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "storage")
+    public static void afterStorage(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "storage_full")
+    public static void afterStorageFull(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "storage_help")
+    public static void afterStorageHelp(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "rounds")
+    public static void afterRounds(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "flying_transport")
+    public static void afterFlyingTransport(ServerLevel level) {
+        reset(level);
+    }
+
     /** Also at the start of tests that are repeated, because their batch ends only after the last try. */
     static void reset(ServerLevel level) {
         Facility facility = FacilityEvents.facility();

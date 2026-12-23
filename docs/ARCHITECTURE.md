@@ -101,6 +101,11 @@ behavior returns by itself even if the robot is destroyed.
 it leaves. The `Incident` passed to `onAssigned` always holds the dinosaur's latest shared position and
 the full crew.
 
+`Rounds` knows the places worth a visit from the records of doors, devices, cameras and areas, and gives each unit
+the one nobody has seen for the longest time. `Storage` keeps robots as saved data in a `StorageBayBlockEntity`.
+Its `DeviceRecord` lists who is inside, so the tablet knows without loading the chunk. A stored robot is removed as
+unloaded, not as destroyed, which is why the facility keeps its record.
+
 ## Drones
 
 `DroneEntity` is a `SecurityRobot` that flies, so orders, battery, stations, saving and the tablet work
@@ -151,6 +156,9 @@ car that is not there, and a lockdown can say no as well.
 A closed door tells path finding that it is an `UNPASSABLE_RAIL`, which every animal avoids and which
 `SecurityRobot` is told to accept. A locked door is plainly solid. So robots plan through doors that will
 open for them, and dinosaurs never try.
+
+A barrier is a third `DoorKind` with one more rule: it is wanted open unless something is wrong. Its field is
+drawn by `DoorRenderer`, and everything else, from panels to lockdowns, comes with being a door.
 
 ## Elevators
 
@@ -303,6 +311,12 @@ planted feet do not slide; `BradEntity.WALK_PACE` and `RUN_PACE` must equal it, 
 measure that the robot really moves that fast. Change a gait and you change all three.
 
 Eyes are recolored and lit on their own bone while the robot is drawn, so glowing costs nothing extra.
+
+## Sounds
+
+`tools/make_sounds.py` computes every sound from waves and noise, so nothing is recorded or borrowed. It writes the
+ogg files and `sounds.json`. The server plays single sounds. `MachineSounds` on the client lets motors, rotors,
+barriers, chargers and elevators hum, for the nearest five of each kind.
 
 ## Testing
 
