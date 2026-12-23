@@ -43,6 +43,8 @@ public final class RepeatedGameTests {
         repeat(tests, "remote", "empty", 900, 25, ControlGameTests::remoteCommandsAGroup);
         repeat(tests, "barrier", "empty", 1500, 10, QualityGameTests::barrierHoldsAnEscapedDinosaurBack);
         repeat(tests, "flying", "hall", 4000, 5, QualityGameTests::sleepingPteranodonIsFetchedByTruck);
+        repeat(tests, "wall_open", "hall", 2400, 10, QualityGameTests::wallOfDronesStopsOnlyDinosaurs);
+        repeat(tests, "wall_closed", "hall", 2400, 15, QualityGameTests::closedWallKeepsARaptorInside);
         return tests;
     }
 

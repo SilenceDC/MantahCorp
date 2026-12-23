@@ -588,6 +588,41 @@ public final class ScreenshotTour {
             });
             add("photograph the barrier", () -> true, () -> photograph(up ? "barrier_up" : "barrier_down"));
         }
+        add("send drones", () -> true, () -> {
+            onServer(player -> {
+                ServerLevel level = player.serverLevel();
+                BlockPos at = studio.offset(190, 0, 0);
+                for (int i = 0; i < 8; i++) {
+                    level.addFreshEntity(robot(ModEntities.DRONE, level, at.offset(-12 + 3 * i, 1, 6), 180));
+                }
+                for (int i = 0; i < 2; i++) {
+                    Mob raptor = (Mob) BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.fromNamespaceAndPath("jurassicreborn", "velociraptor")).create(level);
+                    raptor.moveTo(at.getX() + 3 + 4 * i, at.getY(), at.getZ() - 4 - 2 * i, 20, 0);
+                    raptor.yBodyRot = raptor.yHeadRot = 20;
+                    raptor.setNoAi(true);
+                    raptor.setPersistenceRequired();
+                    level.addFreshEntity(raptor);
+                }
+                player.teleportTo(level, at.getX() + 0.5, at.getY() + 3, at.getZ() + 17.5, 180, 8);
+            });
+            wait = 60;
+        });
+        add("raise a wall", () -> true, () -> {
+            onServer(player -> {
+                Vec3 at = Vec3.atBottomCenterOf(studio.offset(190, 0, 0));
+                FacilityEvents.facility().fences().raise(player.serverLevel(), List.of(at.add(-14, 0, 6), at.add(-6, 0, 0), at.add(8, 0, 0), at.add(16, 0, 7)), List.of(), at);
+            });
+            wait = 60;
+        });
+        add("photograph the wall of drones", () -> FacilityEvents.facility().fences().sides(minecraft().getSingleplayerServer().overworld()) == 7, () -> {
+            photograph("drone_wall");
+            onServer(player -> player.serverLevel().setDayTime(17000));
+            wait = 60;
+        });
+        add("photograph it at night", () -> true, () -> {
+            photograph("drone_wall_night");
+            onServer(player -> player.serverLevel().setDayTime(3000));
+        });
         add("go back to the elevator", () -> true, () -> {
             onServer(player -> {
                 FacilityEvents.facility().setLockdown(false, "Tour");
@@ -1034,7 +1069,7 @@ public final class ScreenshotTour {
             center().view().lookAt(studio.getX() + 36, studio.getZ() + 26, 0.5);
             center().view().choose(FacilityEvents.facility().security().units().stream().filter(unit -> unit.unitType() == UnitType.TRANSPORTER
                     && unit.unitPosition().distanceSquared(new FacilityPos(unit.unitPosition().dimension(), studio.getX(), studio.getY(), studio.getZ())) < 100 * 100).findFirst().orElseThrow().unitId());
-            mapButton = CenterLayout.cell(new Rect(body.x(), body.bottom() - CenterLayout.gridHeight(body, 17), body.width(), 100), 1);
+            mapButton = CenterLayout.cell(new Rect(body.x(), body.bottom() - CenterLayout.gridHeight(body, 18), body.width(), 100), 1);
             wait = 10;
         });
         add("press patrol", () -> true, () -> {
@@ -1060,7 +1095,7 @@ public final class ScreenshotTour {
         });
         add("press rename", () -> true, () -> {
             Rect body = CenterLayout.compute(center().width, center().height).body();
-            Rect button = CenterLayout.cell(new Rect(body.x(), body.bottom() - CenterLayout.gridHeight(body, 12), body.width(), 100), 11);
+            Rect button = CenterLayout.cell(new Rect(body.x(), body.bottom() - CenterLayout.gridHeight(body, 13), body.width(), 100), 12);
             clickAt(button.x() + 5, button.y() + 5);
             center().keyPressed(GLFW.GLFW_KEY_LEFT_SHIFT, 0, 0);
             if (center() == null) {

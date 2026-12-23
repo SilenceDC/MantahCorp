@@ -140,6 +140,7 @@ Version 0.13.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 
 | Security barriers: down in daily use, up for an escape or a lockdown, hold a loose raptor back, let robots through | In-game tests |
 | Storage bays: robots keep name, number, battery and orders, also when saved; the tablet calls them out; nobody is lost if the bay is broken | In-game tests |
 | Storage bays send help by themselves when an incident is short of units, and take it back afterwards | In-game test with a raptor |
+| Walls of drones: any open or closed shape with up to 20 drones, stop dinosaurs and their bites, let robots and people through, close the gap when a drone is lost | Unit tests; in-game tests with a raptor pushed against it and one hunting inside it; inspected in game |
 | Rounds: robots look after doors, cameras, consoles and paddocks by themselves and share the places | In-game test with two B.R.A.D.s |
 | A sleeping pteranodon is fetched and brought home by truck | In-game test |
 | More detailed robots with light strips, a look around while idle, and leaning into turns | Inspected in game |
@@ -211,6 +212,7 @@ Version 0.13.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 
 - Two more failures were seen once each in CI and are not explained: a raptor that jumped down from an upper floor and was not brought home within five minutes (120 repeats passed), and a controlled raptor that did not reach the cow it was told to attack (200 repeats passed).
 - The winch reaches dinosaurs up to eight blocks above the truck, for example on a wall, and three below.
 - A security barrier rises for an escape within 96 blocks. That takes a moment, so a fast dinosaur right beside it can slip through. It goes down for staff and robots unless a loose dinosaur is close.
+- A wall of drones is about four blocks high for fliers, which can pass above it, and an open one can be walked around. Its drones ignore incidents until they get another order. A dinosaur on a truck passes, but one that drones or people lead does not.
 - A storage bay holds four robots and no trucks. It needs loaded chunks to send them out.
 - A robot on its rounds stays within 80 blocks of the place where it got the order.
 - The barrier between drones works on the dinosaur's mind, not as a wall: the dinosaur inside goes where the drones drive it. People and other animals can walk through it.

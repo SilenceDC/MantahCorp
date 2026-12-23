@@ -13,6 +13,7 @@ import com.silencedc.mantahcorp.infrastructure.DeviceRecord.Type;
 import com.silencedc.mantahcorp.network.CenterPayloads;
 import com.silencedc.mantahcorp.registry.ModSounds;
 import com.silencedc.mantahcorp.security.SecurityUnit;
+import com.silencedc.mantahcorp.robot.DroneEntity;
 import com.silencedc.mantahcorp.security.UnitOrder;
 import com.silencedc.mantahcorp.security.UnitType;
 import com.silencedc.mantahcorp.tablet.OverviewBuilder;
@@ -31,6 +32,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -231,6 +233,7 @@ public final class CommandCenter {
         switch (order.kind()) {
             case MOVE -> answer(player, "moved", move(player.serverLevel(), units, order.points()), units.size());
             case PATROL -> answer(player, "patrol", patrol(player.serverLevel(), units, order.points()), units.size());
+            case BARRIER -> barrier(player, units, order.points());
             case STAY -> stand(player, units, UnitOrder.STAY);
             case ROUNDS -> stand(player, units, UnitOrder.ROUNDS);
             case CHARGE -> stand(player, units, UnitOrder.CHARGE);
@@ -268,6 +271,19 @@ public final class CommandCenter {
                     entity.setCustomName(Component.literal(name));
                 }
             });
+        }
+    }
+
+    private void barrier(ServerPlayer player, List<SecurityUnit> units, List<BlockPos> points) {
+        List<Vec3> line = points.stream().map(point -> facility.errands().ground(player.serverLevel(), point.getX(), point.getZ())).flatMap(Optional::stream).toList();
+        List<DroneEntity> drones = units.stream().filter(DroneEntity.class::isInstance).map(DroneEntity.class::cast).toList();
+        if (line.size() < points.size()) {
+            player.sendSystemMessage(Component.translatable("message.mantahcorp.barrier.not_loaded"));
+        } else if (drones.isEmpty() && !units.isEmpty()) {
+            player.sendSystemMessage(Component.translatable("message.mantahcorp.barrier.no_drones"));
+        } else if (!line.isEmpty()) {
+            Fences.Answer answer = facility.fences().raise(player.serverLevel(), line, drones, line.getFirst());
+            player.sendSystemMessage(Component.translatable("message.mantahcorp.barrier." + answer.result().name().toLowerCase(Locale.ROOT), answer.drones()));
         }
     }
 

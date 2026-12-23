@@ -16,6 +16,7 @@ import com.silencedc.mantahcorp.client.tracking.TrackingClient;
 import com.silencedc.mantahcorp.network.CenterPayloads;
 import com.silencedc.mantahcorp.network.TabletPayloads.Perform;
 import com.silencedc.mantahcorp.network.TrackingPayloads.Bring;
+import com.silencedc.mantahcorp.robot.BarrierLine;
 import com.silencedc.mantahcorp.security.UnitType;
 import com.silencedc.mantahcorp.tablet.TabletAction;
 import com.silencedc.mantahcorp.tablet.TabletRow.Tone;
@@ -57,7 +58,7 @@ public final class CenterView {
     }
 
     /** What the next click on the map means. */
-    private enum Tool { NONE, MOVE, PATROL, DISPATCH, BRING }
+    private enum Tool { NONE, MOVE, PATROL, BARRIER, DISPATCH, BRING }
 
     private enum Field { SEARCH, CAMERA, UNIT }
 
@@ -382,6 +383,7 @@ public final class CenterView {
         List<Command> commands = new ArrayList<>();
         commands.add(new Command(t("move"), security && some, tool == Tool.MOVE, false, () -> pick(Tool.MOVE)));
         commands.add(new Command(tool == Tool.PATROL && route.size() > 1 ? t("patrol_start", route.size()) : t("patrol"), security && some, tool == Tool.PATROL, false, this::patrol));
+        commands.add(new Command(tool == Tool.BARRIER && route.size() > 1 ? t("barrier_start", route.size()) : t("barrier"), security && (!some || hasDrones()), tool == Tool.BARRIER, false, this::barrier));
         commands.add(new Command(t("dispatch"), security && some && !o.incidents().isEmpty(), tool == Tool.DISPATCH, false, () -> pick(Tool.DISPATCH)));
         commands.add(new Command(t("recall"), security && busy(), () -> send(CenterOrder.units(Kind.RECALL, chosen()))));
         commands.add(new Command(t("stay"), security && some, () -> send(CenterOrder.units(Kind.STAY, chosen()))));
@@ -428,6 +430,10 @@ public final class CenterView {
             case PATROL -> {
                 return t("hint.patrol", route.size());
             }
+            case BARRIER -> {
+                long drones = o.units().stream().filter(unit -> unit.type() == UnitType.DRONE && units.contains(unit.id())).count();
+                return drones == 0 ? t("hint.barrier_free", route.size()) : t("hint.barrier", route.size(), Math.min(drones, BarrierLine.MOST_DRONES));
+            }
             case DISPATCH -> {
                 return t("hint.dispatch", units.size());
             }
@@ -463,12 +469,23 @@ public final class CenterView {
 
     private Component mission(Overview.Unit unit) {
         return unit.mission().flatMap(id -> o.dinosaurs().stream().filter(d -> d.id().equals(id)).findFirst())
-                .map(d -> t("mission", d.name())).orElse(t(unit.route().isEmpty() ? "no_mission" : "on_patrol"));
+                .map(d -> t("mission", d.name())).orElse(t(unit.route().isEmpty() ? "no_mission" : unit.status().equals("barrier") ? "in_barrier" : "on_patrol"));
     }
 
     private void pick(Tool wanted) {
         tool = tool == wanted ? Tool.NONE : wanted;
         route.clear();
+    }
+
+    private boolean hasDrones() {
+        return o.units().stream().anyMatch(unit -> unit.type() == UnitType.DRONE && units.contains(unit.id()));
+    }
+
+    private void barrier() {
+        if (tool == Tool.BARRIER && route.size() > 1) {
+            send(CenterOrder.places(Kind.BARRIER, chosen(), List.copyOf(route)));
+        }
+        pick(Tool.BARRIER);
     }
 
     private void patrol() {
@@ -525,6 +542,7 @@ public final class CenterView {
                 new Command(t("all_units"), !o.units().isEmpty(), this::chooseAll),
                 new Command(t("move"), security && some, () -> toMap(Tool.MOVE)),
                 new Command(t("patrol"), security && some, () -> toMap(Tool.PATROL)),
+                new Command(t("barrier"), security && (!some || hasDrones()), () -> toMap(Tool.BARRIER)),
                 new Command(t("dispatch"), security && some && !o.incidents().isEmpty(), () -> toMap(Tool.DISPATCH)),
                 new Command(t("recall"), security && busy(), () -> send(CenterOrder.units(Kind.RECALL, chosen()))),
                 new Command(t("stay"), security && some, () -> send(CenterOrder.units(Kind.STAY, chosen()))),
@@ -902,7 +920,7 @@ public final class CenterView {
                 send(CenterOrder.places(Kind.MOVE, chosen(), List.of(at)));
                 tool = Tool.NONE;
             }
-            case PATROL -> {
+            case PATROL, BARRIER -> {
                 if (route.size() < CenterOrder.MOST_POINTS) {
                     route.add(at);
                 }

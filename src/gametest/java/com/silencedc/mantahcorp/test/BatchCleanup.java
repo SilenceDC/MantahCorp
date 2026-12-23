@@ -407,6 +407,16 @@ public final class BatchCleanup {
         reset(level);
     }
 
+    @AfterBatch(batch = "wall_open")
+    public static void afterWallOpen(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "wall_closed")
+    public static void afterWallClosed(ServerLevel level) {
+        reset(level);
+    }
+
     /** Also at the start of tests that are repeated, because their batch ends only after the last try. */
     static void reset(ServerLevel level) {
         Facility facility = FacilityEvents.facility();

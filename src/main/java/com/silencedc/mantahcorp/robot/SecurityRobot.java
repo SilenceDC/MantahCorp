@@ -358,7 +358,7 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
         battery = Mth.clamp(level, 0, 1);
     }
 
-    boolean hasPower() {
+    public boolean hasPower() {
         return battery > 0;
     }
 
@@ -664,7 +664,7 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
     /** Escorting a person and standing by are orders that incidents do not override. */
     @Override
     public boolean isOperational() {
-        return isAlive() && !isNoAi() && hasPower() && !isPassenger() && order != UnitOrder.FOLLOW && order != UnitOrder.STANDBY;
+        return isAlive() && !isNoAi() && hasPower() && !isPassenger() && order != UnitOrder.FOLLOW && order != UnitOrder.STANDBY && order != UnitOrder.BARRIER;
     }
 
     @Override
@@ -686,6 +686,7 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
             case FOLLOW -> "following";
             case PATROL -> "patrolling";
             case ROUNDS -> "rounds";
+            case BARRIER -> "barrier";
             case CHARGE -> "returning";
             case STANDBY -> "standby";
         };

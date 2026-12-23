@@ -1,8 +1,11 @@
 package com.silencedc.mantahcorp.robot;
 
 import com.silencedc.mantahcorp.registry.ModSounds;
+import com.silencedc.mantahcorp.security.UnitOrder;
 import com.silencedc.mantahcorp.security.UnitType;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.LongArrayTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -28,6 +31,12 @@ import software.bernie.geckolib.animation.AnimationController;
 import software.bernie.geckolib.animation.PlayState;
 import software.bernie.geckolib.animation.RawAnimation;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
 /** The containment drone. Four of them surround an escaped dinosaur; see {@link FormationGoal}. */
 public class DroneEntity extends SecurityRobot {
     /** Blocks per tick. */
@@ -36,6 +45,7 @@ public class DroneEntity extends SecurityRobot {
 
     private static final double HOVER_HEIGHT = 2;
     private static final double WORKING_HEIGHT = 3;
+    private static final double WALL_HEIGHT = 4;
     /** Minecraft gives up on detours well before this distance, and flying around a building is a long one. */
     private static final double SEARCH_RANGE = 128;
     private static final double SINK_SPEED = 0.12;
@@ -53,6 +63,17 @@ public class DroneEntity extends SecurityRobot {
     /** Shared with the other drones of a formation: whether it holds its place, or is busy with gas. */
     boolean inPlace;
     boolean spraying;
+    /** The wall it is part of: corners, whether they are closed, and its number in the row. Empty without one. */
+    @Nullable
+    private UUID wall;
+    private List<BlockPos> wallCorners = List.of();
+    private boolean wallClosed;
+    private int wallIndex;
+    /** Whether it is on duty there, where it should be, and whether it has been there since it came. */
+    boolean onWall;
+    boolean wallJoined;
+    @Nullable
+    Vec3 wallPlace;
     /** Client only. */
     private Vec3 shownVelocity = Vec3.ZERO;
 
@@ -89,6 +110,98 @@ public class DroneEntity extends SecurityRobot {
     @Override
     protected Goal missionGoal() {
         return new FormationGoal(this);
+    }
+
+    @Override
+    protected void registerGoals() {
+        super.registerGoals();
+        goalSelector.addGoal(4, new BarrierGoal(this));
+    }
+
+    // --- Walls ---
+
+    /** Becomes part of a wall until it gets another order. */
+    public void joinWall(UUID wall, List<BlockPos> corners, boolean closed, int index) {
+        this.wall = wall;
+        wallCorners = List.copyOf(corners);
+        wallClosed = closed;
+        wallIndex = index;
+        wallJoined = false;
+        wallPlace = null;
+        unlink();
+        super.order(UnitOrder.BARRIER, null);
+    }
+
+    @Override
+    public boolean order(UnitOrder order, @Nullable UUID issuedBy) {
+        if (order == UnitOrder.BARRIER || !super.order(order, issuedBy)) {
+            return false; // A wall needs a shape, see joinWall.
+        }
+        wall = null;
+        wallCorners = List.of();
+        return true;
+    }
+
+    /** Empty while it is not on duty, for example because it charges. */
+    public Optional<UUID> wall() {
+        return onWall ? Optional.ofNullable(wall) : Optional.empty();
+    }
+
+    public List<BlockPos> wallCorners() {
+        return wallCorners;
+    }
+
+    public boolean isWallClosed() {
+        return wallClosed;
+    }
+
+    public int wallIndex() {
+        return wallIndex;
+    }
+
+    public boolean isInWall() {
+        return onWall && wallJoined;
+    }
+
+    /** Above the ground there, and lower under a ceiling. */
+    public void sendToWall(Vec3 ground) {
+        Vec3 place = above(ground, WALL_HEIGHT);
+        if (wallPlace == null || wallPlace.distanceToSqr(place) > 0.01) {
+            wallPlace = place;
+        }
+    }
+
+    /** For the map, which draws closed routes. The way back over the same points closes an open wall. */
+    @Override
+    public List<BlockPos> patrolRoute() {
+        if (order() != UnitOrder.BARRIER || wallClosed || wallCorners.size() < 3) {
+            return order() == UnitOrder.BARRIER ? wallCorners : super.patrolRoute();
+        }
+        List<BlockPos> there = new ArrayList<>(wallCorners);
+        for (int i = wallCorners.size() - 2; i > 0; i--) {
+            there.add(wallCorners.get(i));
+        }
+        return there;
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        if (wall != null) {
+            tag.putUUID("Wall", wall);
+            tag.put("WallCorners", new LongArrayTag(wallCorners.stream().mapToLong(BlockPos::asLong).toArray()));
+            tag.putBoolean("WallClosed", wallClosed);
+            tag.putInt("WallIndex", wallIndex);
+        }
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        wall = tag.hasUUID("Wall") ? tag.getUUID("Wall") : null;
+        wallCorners = Arrays.stream(tag.getLongArray("WallCorners")).mapToObj(BlockPos::of).toList();
+        wallClosed = tag.getBoolean("WallClosed");
+        wallIndex = tag.getInt("WallIndex");
     }
 
     // --- Flight ---
@@ -205,7 +318,7 @@ public class DroneEntity extends SecurityRobot {
         builder.define(DROP, 0F);
     }
 
-    /** Raises an energy barrier between this drone and another. */
+    /** Raises an energy barrier between this drone and another. At the end of an open wall that is the drone itself. */
     public void linkTo(DroneEntity other, float drop) {
         if (entityData.get(LINK) == 0) {
             playSound(ModSounds.BARRIER_ON.get(), 0.8F, 1);

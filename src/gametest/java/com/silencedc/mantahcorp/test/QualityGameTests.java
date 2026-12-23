@@ -1,9 +1,11 @@
 package com.silencedc.mantahcorp.test;
 
 import com.silencedc.mantahcorp.access.AccessLevel;
+import com.silencedc.mantahcorp.center.CenterOrder;
 import com.silencedc.mantahcorp.containment.ContainmentArea;
 import com.silencedc.mantahcorp.facility.Facility;
 import com.silencedc.mantahcorp.facility.FacilityEvents;
+import com.silencedc.mantahcorp.facility.Fences;
 import com.silencedc.mantahcorp.infrastructure.BuilderToolItem;
 import com.silencedc.mantahcorp.infrastructure.DoorBlock;
 import com.silencedc.mantahcorp.infrastructure.DoorPhase;
@@ -12,6 +14,7 @@ import com.silencedc.mantahcorp.infrastructure.StorageBayBlockEntity;
 import com.silencedc.mantahcorp.registry.ModBlocks;
 import com.silencedc.mantahcorp.registry.ModEntities;
 import com.silencedc.mantahcorp.robot.BradEntity;
+import com.silencedc.mantahcorp.robot.DroneEntity;
 import com.silencedc.mantahcorp.robot.SecurityRobot;
 import com.silencedc.mantahcorp.robot.TransporterEntity;
 import com.silencedc.mantahcorp.security.UnitOrder;
@@ -24,6 +27,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -32,6 +36,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -245,6 +250,107 @@ public final class QualityGameTests {
                 .thenExecute(() -> helper.assertTrue(pteranodon.isAlive() && FacilityEvents.GATEWAY.read(pteranodon).asleep(), "not put down asleep"))
                 .thenExecute(() -> BatchCleanup.reset(helper.getLevel()))
                 .thenSucceed();
+    }
+
+    // --- Walls of drones ---
+
+    /** An open wall across the hall. A raptor is pushed against it again and again, and a B.R.A.D. walks through. */
+    @GameTest(template = "hall", batch = "wall_open", timeoutTicks = 2400, skyAccess = true)
+    public static void wallOfDronesStopsOnlyDinosaurs(GameTestHelper helper) {
+        BatchCleanup.reset(helper.getLevel());
+        List<DroneEntity> drones = drones(helper, 6);
+        BradEntity brad = helper.spawn(ModEntities.BRAD.get(), new BlockPos(20, 2, 8));
+        List<Vec3> line = List.of(ground(helper, 1, 20), ground(helper, 38, 20));
+        double wall = ground(helper, 1, 20).z;
+        Mob[] raptor = new Mob[1];
+        helper.startSequence()
+                .thenIdle(5)
+                .thenExecute(() -> {
+                    Fences.Answer few = facility().fences().raise(helper.getLevel(), line, drones.subList(0, 2), line.getFirst());
+                    helper.assertTrue(few.result() == Fences.Result.TOO_FEW && few.drones() == 4, "two drones for 37 blocks: " + few);
+                    Fences.Answer all = facility().fences().raise(helper.getLevel(), line, drones, line.getFirst());
+                    helper.assertTrue(all.result() == Fences.Result.RAISED && all.drones() == 6, "refused: " + all);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(facility().fences().sides(helper.getLevel()) == 5, "sides up: " + facility().fences().sides(helper.getLevel())))
+                .thenExecute(() -> raptor[0] = dinosaur(helper, "velociraptor", new BlockPos(24, 2, 14)))
+                .thenExecuteFor(200, () -> {
+                    if (raptor[0].getX() < helper.absolutePos(new BlockPos(6, 2, 0)).getX() || raptor[0].getX() > helper.absolutePos(new BlockPos(34, 2, 0)).getX()) {
+                        raptor[0].teleportTo(helper.absolutePos(new BlockPos(20, 2, 14)).getX(), raptor[0].getY(), wall - 5);
+                    }
+                    raptor[0].setDeltaMovement(0, raptor[0].getDeltaMovement().y, 0.6);
+                    helper.assertTrue(raptor[0].getZ() < wall, "the raptor got through");
+                })
+                .thenExecute(() -> {
+                    Vec3 behind = ground(helper, 20, 24);
+                    brad.teleportTo(behind.x, behind.y, behind.z);
+                    Vec3 before = ground(helper, 20, 16);
+                    raptor[0].teleportTo(before.x, before.y, before.z);
+                    helper.assertTrue(facility().fences().protects(raptor[0], brad), "it could bite through the barrier");
+                    float health = brad.getHealth();
+                    brad.hurt(helper.getLevel().damageSources().mobAttack(raptor[0]), 5);
+                    helper.assertTrue(brad.getHealth() == health, "it was hurt through the barrier");
+                    raptor[0].discard();
+                    brad.patrol(List.of(helper.absolutePos(new BlockPos(20, 2, 12)), helper.absolutePos(new BlockPos(20, 2, 11))));
+                })
+                .thenWaitUntil(() -> helper.assertTrue(brad.getZ() < wall - 3, "the B.R.A.D. cannot get through"))
+                .thenExecute(() -> drones.forEach(drone -> drone.order(UnitOrder.STAY, null)))
+                .thenWaitUntil(() -> helper.assertTrue(facility().fences().sides(helper.getLevel()) == 0 && drones.stream().noneMatch(DroneEntity::hasBarrier), "still up"))
+                .thenExecute(() -> BatchCleanup.reset(helper.getLevel()))
+                .thenSucceed();
+    }
+
+    /** Free drones come when nobody is chosen. One is lost, and the others close the gap around a hunting raptor. */
+    @GameTest(template = "hall", batch = "wall_closed", timeoutTicks = 2400, skyAccess = true)
+    public static void closedWallKeepsARaptorInside(GameTestHelper helper) {
+        BatchCleanup.reset(helper.getLevel());
+        List<DroneEntity> drones = drones(helper, 7);
+        ServerPlayer officer = PlayerGameTests.player(helper, AccessLevel.SECURITY);
+        PlayerGameTests.stand(helper, officer, 38, 38);
+        Mob[] raptor = new Mob[1];
+        int[][] corners = {{12, 12}, {26, 12}, {26, 26}, {12, 26}, {12, 13}};
+        helper.startSequence()
+                .thenIdle(5)
+                .thenExecute(() -> facility().center().order(officer, CenterOrder.places(CenterOrder.Kind.BARRIER, List.of(),
+                        Arrays.stream(corners).map(c -> helper.absolutePos(new BlockPos(c[0], 2, c[1]))).toList())))
+                .thenWaitUntil(() -> helper.assertTrue(facility().fences().sides(helper.getLevel()) == 7, "sides up: " + facility().fences().sides(helper.getLevel())))
+                .thenExecute(() -> {
+                    CompoundTag saved = new CompoundTag();
+                    drones.getFirst().addAdditionalSaveData(saved);
+                    DroneEntity copy = ModEntities.DRONE.get().create(helper.getLevel());
+                    copy.readAdditionalSaveData(saved);
+                    helper.assertTrue(copy.order() == UnitOrder.BARRIER && copy.isWallClosed() && copy.wallCorners().equals(drones.getFirst().wallCorners()), "the shape is not saved");
+                    raptor[0] = dinosaur(helper, "velociraptor", new BlockPos(19, 2, 19));
+                    helper.spawn(EntityType.COW, new BlockPos(19, 2, 6));
+                    helper.spawn(EntityType.COW, new BlockPos(32, 2, 19));
+                })
+                .thenExecuteFor(300, () -> assertInside(helper, raptor[0]))
+                .thenExecute(() -> drones.getLast().discard())
+                .thenExecuteFor(300, () -> assertInside(helper, raptor[0]))
+                .thenExecute(() -> helper.assertTrue(facility().fences().sides(helper.getLevel()) == 6, "the gap is open: " + facility().fences().sides(helper.getLevel())))
+                .thenExecute(() -> {
+                    raptor[0].discard();
+                    PlayerGameTests.leave(helper, officer);
+                    BatchCleanup.reset(helper.getLevel());
+                })
+                .thenSucceed();
+    }
+
+    private static void assertInside(GameTestHelper helper, Mob raptor) {
+        Vec3 from = ground(helper, 12, 12);
+        Vec3 to = ground(helper, 26, 26);
+        helper.assertTrue(raptor.isAlive() && raptor.getX() > from.x - 1 && raptor.getX() < to.x + 1 && raptor.getZ() > from.z - 1 && raptor.getZ() < to.z + 1, "the raptor got out");
+    }
+
+    private static List<DroneEntity> drones(GameTestHelper helper, int count) {
+        List<DroneEntity> drones = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            drones.add(helper.spawn(ModEntities.DRONE.get(), new BlockPos(4 + 4 * i, 2, 35)));
+        }
+        return drones;
+    }
+
+    private static Vec3 ground(GameTestHelper helper, int x, int z) {
+        return helper.absoluteVec(new Vec3(x + 0.5, 2, z + 0.5));
     }
 
     // --- Helpers ---

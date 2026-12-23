@@ -26,6 +26,15 @@ Sneak and use the tool to take something apart.
 A **Security Barrier** is an energy field between two posts. It is down in daily use and rises by itself when a
 dinosaur escapes within 96 blocks or during a lockdown. Lock it on the tablet to keep it up.
 
+## A wall of drones
+
+Up to 20 drones form a barrier in any shape. People and robots walk through it, dinosaurs do not.
+
+- **In the command center**: choose drones on the live map (or none, then free ones come), press **Barrier**, click the points of the shape, and press **Raise**. End where you started to close it.
+- **In the world**: mark the points with the Patrol Planner, then sneak and use it on a drone. Free drones nearby come as well.
+
+Drones may be up to 16 blocks apart. If one has to charge, the others close the gap. Any other order ends the barrier.
+
 ## Robots that work by themselves
 
 - **Rounds** on the tablet or in the command center: the robot looks after doors, cameras, consoles and paddocks within 80 blocks. Several robots share the work.

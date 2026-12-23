@@ -122,6 +122,13 @@ if it hunts a person or a robot. If that one is lost, the next is first.
 
 Each drone tells clients only which drone it is linked to. `DroneRenderer` draws the barrier from that.
 
+### Walls
+
+`Fences` lines up drones along any shape; `BarrierLine` has the geometry and no world, so unit tests cover it. Each drone
+saves the whole shape, and the ones on duty share it anew whenever their number changes. Nothing is placed in the
+world: after everything has moved, `Fences` compares where each loaded dinosaur was and is, and puts back whoever went
+through. It costs nothing while no wall is up. Damage by a dinosaur through a wall is canceled.
+
 ## Mind control
 
 `MindControl` holds a `ChipRecord` per chipped dinosaur: on or off, the order, and its target or
