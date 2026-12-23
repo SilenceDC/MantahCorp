@@ -26,6 +26,9 @@ final class TransportGoal extends Goal {
     /** Blocks beside the middle line of a bay. */
     private static final double IN_LINE = 0.9;
     private static final double OUT_OF_LINE = 1.3;
+    private static final double BESIDE = 4;
+    private static final double SAME_FLOOR = 2;
+    private static final int BACK_OUT_AT_MOST = 200;
     private static final int REVERSE_AT_MOST = 300;
 
     private final TransporterEntity truck;
@@ -36,6 +39,7 @@ final class TransportGoal extends Goal {
     /** It stands in line with the bay and only has to roll straight in. */
     private boolean linedUp;
     private int reverseSince;
+    private int backingSince;
     private BayRecord leaving;
 
     TransportGoal(TransporterEntity truck) {
@@ -56,6 +60,7 @@ final class TransportGoal extends Goal {
         treatedSince = 0;
         linedUp = false;
         reverseSince = 0;
+        backingSince = 0;
         truck.setAlert(true);
     }
 
@@ -125,13 +130,21 @@ final class TransportGoal extends Goal {
         double along = from.dot(out);
         double across = from.dot(Vec3.atLowerCornerOf(bay.entry().getClockWise().getNormal()));
         double run = bay.approach().distanceTo(bay.dock());
+        // On another floor it may well stand right below the bay, or above it.
+        boolean sameFloor = Math.abs(from.y) < SAME_FLOOR;
+        if (!sameFloor) {
+            linedUp = false;
+        }
         if (linedUp && (Math.abs(across) > OUT_OF_LINE || along > run + 3 || along < -2)) {
             linedUp = false;
         }
         if (!linedUp) {
-            if (along > 0 && along < run + 1.5 && Math.abs(across) < IN_LINE) {
+            if (sameFloor && along > 0 && along < run + 1.5 && Math.abs(across) < IN_LINE) {
                 travel.stop();
                 linedUp = true;
+                backingSince = 0;
+            } else if (sameFloor && along > 0 && along < run + 1 && Math.abs(across) < BESIDE && backOut(bay, across)) {
+                travel.stop();
             } else if (truck.tickCount >= retryAt && travel.tick(bay.approach(), IN_LINE, false) == Travel.Status.BLOCKED) {
                 retryAt = truck.tickCount + RETRY_INTERVAL;
                 truck.facility().ifPresent(this::warnStuck);
@@ -144,6 +157,22 @@ final class TransportGoal extends Goal {
         if (Math.abs(along) <= 0.4) {
             truck.settle(bay.dock(), bay.yaw());
         }
+    }
+
+    /** Too close to drive a curve: it steers back to the middle line while it reverses. False if that leads nowhere. */
+    private boolean backOut(BayRecord bay, double across) {
+        if (backingSince == 0) {
+            backingSince = truck.tickCount;
+        }
+        int time = truck.tickCount - backingSince;
+        if (time > BACK_OUT_AT_MOST) {
+            if (time > 2 * BACK_OUT_AT_MOST) {
+                backingSince = 0;
+            }
+            return false;
+        }
+        truck.creep(-0.7F, bay.yaw() - (float) Mth.clamp(across * 14, -20, 20));
+        return true;
     }
 
     /** Backs out of a bay before it turns. True while it does. */
