@@ -147,6 +147,48 @@ public final class UndergroundGameTests {
                 .thenSucceed();
     }
 
+    /** What it did before: up the stairs, because the dome is up there, and then into the wall of the lobby from outside. */
+    @GameTest(template = "field", batch = "under_patrol", timeoutTicks = 8000, skyAccess = true)
+    public static void bradInTheCellarPatrolsTheDomeAndStaysOffTheSurface(GameTestHelper helper) {
+        UUID id = build(helper);
+        BradEntity[] brad = new BradEntity[1];
+        StringBuilder way = new StringBuilder();
+        boolean[] outside = new boolean[1];
+        int[] inside = new int[1];
+        helper.onEachTick(() -> {
+            if (brad[0] == null) {
+                return;
+            }
+            Vec3 at = helper.relativeVec(brad[0].position());
+            boolean in = dome(id).contains(brad[0].position(), 1);
+            inside[0] += in ? 1 : 0;
+            outside[0] |= at.y > UP - 0.5 && !in && (at.x < 40 || at.z < 36 || at.z > 45);
+            if (brad[0].tickCount % 100 == 0) {
+                way.append(' ').append(at(helper, brad[0]));
+            }
+        });
+        helper.startSequence()
+                .thenWaitUntil(() -> ready(helper, id))
+                .thenExecute(() -> {
+                    lobby(helper);
+                    // Stairs beside the corridor, up to the open ground west of the dome.
+                    fill(helper, new BlockPos(4, 2, 44), new BlockPos(5, 5, 44), Blocks.AIR);
+                    for (int i = 0; i < UP - 2; i++) {
+                        fill(helper, new BlockPos(4, 2 + i, 45 + i), new BlockPos(5, 2 + i, 45 + i), Blocks.STONE);
+                    }
+                    fill(helper, new BlockPos(4, UP - 1, 47), new BlockPos(5, UP - 1, 45 + UP - 4), Blocks.AIR);
+                    brad[0] = helper.spawn(ModEntities.BRAD.get(), new BlockPos(6, 2, 41));
+                })
+                .thenIdle(20)
+                .thenExecute(() -> helper.assertTrue(facility().inspections().add(dome(id).area().orElseThrow()).isPresent(), "nobody goes"))
+                .thenWaitUntil(() -> helper.assertTrue(inside[0] > 600, "not in the dome:" + way))
+                .thenExecute(() -> {
+                    helper.assertTrue(!outside[0], "it walked around outside:" + way);
+                    BatchCleanup.reset(helper.getLevel());
+                })
+                .thenSucceed();
+    }
+
     /** No route, no waypoints: the B.R.A.D. finds its own way around, and reports who is hurt and who does not belong there. */
     @GameTest(template = "hall", batch = "inspect", timeoutTicks = 4000, skyAccess = true)
     public static void bradLooksAfterAPaddockByItself(GameTestHelper helper) {

@@ -242,7 +242,7 @@ public final class MindControl {
 
     /** Through the gates of a dome, if one is in the way. */
     private ControlCommand go(Entity dinosaur, Vec3 to, double within, boolean hurry) {
-        Vec3 next = facility.routes().lead(dinosaur, to);
+        Vec3 next = facility.guide().lead(dinosaur, to);
         return ControlCommand.go(next, next == to ? within : 1, hurry);
     }
 

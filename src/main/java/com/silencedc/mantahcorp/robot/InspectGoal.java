@@ -16,12 +16,15 @@ final class InspectGoal extends Goal {
     private static final int LOOK_INTERVAL = 20;
     private static final int PAUSE = 60;
     private static final int NOWHERE_TO_GO = 100;
+    private static final int NO_WAY_PAUSE = 600;
+    private static final int WARN_AGAIN = 6000;
 
     private final SecurityRobot robot;
     private final Travel travel;
     @Nullable
     private Vec3 place;
     private int pause;
+    private int warnAt;
 
     InspectGoal(SecurityRobot robot) {
         this.robot = robot;
@@ -63,6 +66,7 @@ final class InspectGoal extends Goal {
             return;
         }
         if (robot.tickCount % LOOK_INTERVAL == 0) {
+            facility.wayFinder().accompany(robot); // It works also when nobody is near.
             for (Entity dinosaur : facility.liveDinosaurs().all()) {
                 if (dinosaur.level() == robot.level() && robot.distanceToSqr(dinosaur) < SIGHT * SIGHT && robot.hasLineOfSight(dinosaur)) {
                     facility.inspections().look(robot, area, dinosaur);
@@ -83,8 +87,17 @@ final class InspectGoal extends Goal {
         }
         // A place it cannot reach, such as one in a pond, is as good as seen.
         if (travel.tick(place, 2, false) != Travel.Status.MOVING) {
+            boolean lost = travel.knowsNoWay() && !isIn(facility, area);
             place = null;
-            pause = PAUSE;
+            pause = lost ? NO_WAY_PAUSE : PAUSE;
+            if (lost && robot.tickCount >= warnAt) {
+                warnAt = robot.tickCount + WARN_AGAIN;
+                facility.warnAbout(robot, "inspect_no_way", facility.data().area(area).name());
+            }
         }
+    }
+
+    private boolean isIn(Facility facility, UUID area) {
+        return facility.areas().contains(facility.data().area(area), robot.unitPosition());
     }
 }

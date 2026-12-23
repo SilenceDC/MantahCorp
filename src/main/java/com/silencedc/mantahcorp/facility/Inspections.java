@@ -100,6 +100,11 @@ public final class Inspections {
                 best = place;
             }
         }
+        if (best == null && !level.isLoaded(BlockPos.containing(area.box().getCenter()))) {
+            // Too far away to see. On the way there it gets loaded.
+            Vec3 middle = area.box().getCenter();
+            best = new Vec3(middle.x, facility.areas().domeOf(areaId).map(dome -> dome.center().getY()).orElse(unit.getBlockY()), middle.z);
+        }
         if (best != null) {
             known.addLast(best);
             if (known.size() > REMEMBERED) {

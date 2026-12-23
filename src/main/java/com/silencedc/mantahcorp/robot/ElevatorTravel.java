@@ -104,6 +104,24 @@ final class ElevatorTravel implements Travel {
         return status;
     }
 
+    /** Takes this elevator now, whatever it thinks of it. */
+    void take(Ride ride, Vec3 goal) {
+        this.ride = ride;
+        this.goal = goal;
+        detour = true;
+        feet.reset();
+        enter(Stage.TO_LANDING);
+    }
+
+    boolean isRiding() {
+        return ride != null;
+    }
+
+    /** It has not got in yet. */
+    boolean isWaiting() {
+        return ride != null && (stage == Stage.TO_LANDING || stage == Stage.WAITING);
+    }
+
     private void enter(Stage next) {
         stage = next;
         stageSince = robot.tickCount;

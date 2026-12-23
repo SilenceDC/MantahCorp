@@ -145,7 +145,7 @@ final class FormationGoal extends Goal {
         }
         sprayed = 0;
         boolean closed = takePlace(facility, crew, dinosaur, reading);
-        boolean riding = facility.elevators().isUnderWay(dinosaur.getUUID());
+        boolean riding = facility.guide().isUnderWay(dinosaur.getUUID());
         if (riding ? drone.distanceTo(dinosaur) < LEAD_FROM && crew.stream().allMatch(other -> other.distanceToSqr(dinosaur) >= drone.distanceToSqr(dinosaur))
                 : first && closed) {
             lead(facility, incident, dinosaur, reading);
@@ -255,7 +255,7 @@ final class FormationGoal extends Goal {
             drone.spraying = true; // It cannot walk home, so it has to be carried.
             return;
         }
-        if (!facility.gateway().drive(dinosaur, home != null ? facility.routes().lead(dinosaur, home) : dinosaur.position())) {
+        if (!facility.gateway().drive(dinosaur, home != null ? facility.guide().lead(dinosaur, home) : dinosaur.position())) {
             // Swimmers and fliers cannot be driven. Asleep it at least stays inside the ring.
             drone.spraying = true;
             return;

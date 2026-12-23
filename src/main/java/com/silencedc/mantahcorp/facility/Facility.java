@@ -80,6 +80,8 @@ public final class Facility {
     private final CommandCenter center;
     private final Rounds rounds;
     private final Inspections inspections;
+    private final WayFinder wayFinder;
+    private final Guide guide;
     private final Storage storage;
     private final Fences fences;
     private final Supplies supplies;
@@ -114,6 +116,8 @@ public final class Facility {
         this.flights = new Flights(this);
         this.devices = new Devices(this);
         this.elevators = new Elevators(this);
+        this.wayFinder = new WayFinder(this);
+        this.guide = new Guide(this);
         this.doors = new Doors(this);
         this.domes = new Domes(this);
         this.security = new SecurityNetwork(new Recorder(), data.automaticResponse(), data.incidents());
@@ -129,6 +133,7 @@ public final class Facility {
         mindControl.tick(now);
         power.tick(now);
         elevators.tick(now);
+        wayFinder.tick(now);
         doors.tick(now);
         domes.tick(now);
         devices.tick(now);
@@ -251,6 +256,14 @@ public final class Facility {
 
     public Displays displays() {
         return displays;
+    }
+
+    public WayFinder wayFinder() {
+        return wayFinder;
+    }
+
+    public Guide guide() {
+        return guide;
     }
 
     public Elevators elevators() {
@@ -490,7 +503,7 @@ public final class Facility {
     /** Whether a dinosaur has to be put to sleep and carried, and a transporter could come. */
     public boolean mustBeCarried(Entity dinosaur, Incident incident, Optional<Vec3> home) {
         return security.canTransport(incident.dinosaurId()) && (incident.truckRequested() || isTooWeakToWalk(dinosaur)
-                || home.isPresent() && !elevators.canLead(dinosaur, home.get()));
+                || home.isPresent() && !guide.canLead(dinosaur, home.get()));
     }
 
     /** Everything known about a dinosaur, registered or not. */
