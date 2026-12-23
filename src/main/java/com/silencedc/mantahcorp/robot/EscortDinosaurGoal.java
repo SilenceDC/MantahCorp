@@ -1,6 +1,7 @@
 package com.silencedc.mantahcorp.robot;
 
 import com.silencedc.mantahcorp.core.FacilityPos;
+import com.silencedc.mantahcorp.dinosaur.DinosaurReading;
 import com.silencedc.mantahcorp.facility.Facility;
 import com.silencedc.mantahcorp.security.Incident;
 import net.minecraft.world.entity.Entity;
@@ -9,6 +10,7 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.EnumSet;
+import java.util.Optional;
 
 /**
  * Gets behind an escaped dinosaur and drives it back to its containment area. The incident closes, and
@@ -17,25 +19,25 @@ import java.util.EnumSet;
 final class EscortDinosaurGoal extends Goal {
     private static final double DRIVE_RANGE = 9;
     private static final double RUN_FROM = 5;
-    private static final double OTHER_LEVEL = 4;
+    /** Behind a truck, or beside a dinosaur that sleeps. */
+    private static final double GUARD = 7;
     private static final double SHOOT_RANGE = 14;
-    private static final int PROGRESS_CHECK = 400;
-    private static final int WARNING_INTERVAL = 6000;
+    private static final int HOME_INTERVAL = 100;
 
     private final SecurityRobot robot;
     private final Travel travel;
     private Incident known;
     private Vec3 home;
-    private double homeDistance;
-    private int checkAt;
-    private int warnAgainAt;
-    private boolean stuck;
+    private boolean carry;
+    private int findHomeAt;
+    private final EscortProgress progress;
     /** When the charged pulse leaves, or 0. */
     private int shootAt;
 
     EscortDinosaurGoal(SecurityRobot robot) {
         this.robot = robot;
         this.travel = robot.newTravel();
+        this.progress = new EscortProgress(robot);
         setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
     }
 
@@ -78,24 +80,40 @@ final class EscortDinosaurGoal extends Goal {
         }
         if (known != incident) {
             known = incident;
-            home = facility.homeOf(incident.dinosaurId()).orElse(null);
-            homeDistance = Double.MAX_VALUE;
-            stuck = false;
-            checkAt = robot.tickCount + PROGRESS_CHECK;
+            home = null;
+            findHomeAt = 0;
+            progress.reset();
+        }
+        if (robot.tickCount >= findHomeAt) {
+            findHomeAt = robot.tickCount + HOME_INTERVAL;
+            home = facility.homeOf(incident.dinosaurId()).orElse(home);
+            carry = facility.mustBeCarried(dinosaur, incident, Optional.ofNullable(home));
         }
         robot.getLookControl().setLookAt(dinosaur, 30, robot.getMaxHeadXRot());
 
+        DinosaurReading reading = facility.gateway().read(dinosaur);
+        if (dinosaur.isPassenger() || reading.asleep()) {
+            // Somebody has to be there until it is home, also when a truck carries it.
+            double keep = GUARD + dinosaur.getBbWidth() / 2;
+            if (robot.distanceTo(dinosaur) > keep + 2) {
+                go(facility, dinosaur.position(), keep);
+            } else {
+                travel.stop();
+            }
+            return;
+        }
         // The normal B.R.A.D. has nothing to put it to sleep with, so it goes on as usual.
         if (incident.sedate() || robot instanceof BradXEntity
-                && (facility.isHunting(dinosaur) || incident.truckRequested() && facility.security().canTransport(incident.dinosaurId()))) {
+                && (facility.isHunting(dinosaur) || carry)) {
             // Closer if there is no clear shot from here.
-            if (!facility.gateway().read(dinosaur).asleep() && !putToSleep(dinosaur)) {
+            if (!putToSleep(dinosaur)) {
                 go(facility, dinosaur.position(), 4 + dinosaur.getBbWidth() / 2);
             }
             return;
         }
-        if (home != null && (stuck || Math.abs(home.y - dinosaur.getY()) > OTHER_LEVEL)
-                && facility.security().canTransport(dinosaur.getUUID()) && putToSleep(dinosaur)) {
+        // Swimmers and fliers cannot be driven. Asleep they at least stay where they are.
+        boolean carried = home != null && progress.isStuck() && facility.security().canTransport(dinosaur.getUUID());
+        if ((carried || reading.marine() || reading.flying()) && putToSleep(dinosaur)) {
             return;
         }
         double reach = DRIVE_RANGE + dinosaur.getBbWidth();
@@ -116,7 +134,7 @@ final class EscortDinosaurGoal extends Goal {
             go(facility, dinosaur.position(), reach - 2);
         }
         if (driving) {
-            watchProgress(facility, dinosaur);
+            progress.watch(facility, dinosaur, home);
         }
     }
 
@@ -146,20 +164,5 @@ final class EscortDinosaurGoal extends Goal {
         if (travel.tick(target, within, true) == Travel.Status.BLOCKED) {
             facility.security().reportUnreachable(robot, facility.now());
         }
-    }
-
-    /** A dinosaur that gets no closer is probably facing a closed gate. A person has to know. */
-    private void watchProgress(Facility facility, Entity dinosaur) {
-        if (robot.tickCount < checkAt) {
-            return;
-        }
-        checkAt = robot.tickCount + PROGRESS_CHECK;
-        double distance = dinosaur.position().distanceTo(home);
-        stuck = distance > homeDistance - 2;
-        if (stuck && robot.tickCount >= warnAgainAt) {
-            warnAgainAt = robot.tickCount + WARNING_INTERVAL;
-            facility.warnAbout(robot, "escort_stuck");
-        }
-        homeDistance = Math.min(homeDistance, distance);
     }
 }

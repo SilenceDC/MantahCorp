@@ -201,7 +201,8 @@ final class TransportGoal extends Goal {
     private void warnStuck(Facility facility) {
         if (truck.tickCount >= warnAgainAt) {
             warnAgainAt = truck.tickCount + WARNING_INTERVAL;
-            facility.warnAbout(truck, "transport_stuck");
+            boolean tooSmall = truck.cargo().flatMap(cargo -> facility.homeOf(cargo.getUUID())).filter(home -> facility.elevators().isTooSmall(truck, home)).isPresent();
+            facility.warnAbout(truck, tooSmall ? "elevator_too_small" : "transport_stuck");
         }
     }
 

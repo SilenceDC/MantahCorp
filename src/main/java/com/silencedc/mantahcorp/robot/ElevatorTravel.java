@@ -8,6 +8,10 @@ import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
+
 /**
  * Takes an elevator when the way on foot does not lead to another floor. It wraps the robot's usual way
  * of travelling, so every goal can cross floors without knowing about it.
@@ -21,7 +25,10 @@ final class ElevatorTravel implements Travel {
     private static final int PATIENCE = 1200;
     /** A robot that cannot get in must not keep the car from everybody else. */
     private static final int BOARDING_PATIENCE = 300;
-    private static final int RETRY_AFTER_FAILURE = 600;
+    private static final int FORGET_AFTER = 1200;
+    /** Closer than this it does not take an elevator to a place on its own floor. */
+    private static final double FAR = 10;
+    private static final int DEAD_ENDS = 3;
 
     private final SecurityRobot robot;
     private final Travel feet;
@@ -29,6 +36,13 @@ final class ElevatorTravel implements Travel {
     private Stage stage;
     private int stageSince;
     private int lookAt;
+    /** Elevators that did not lead to the goal, or have already been used on the way to it. */
+    private final Set<UUID> used = new HashSet<>();
+    private Vec3 goal = Vec3.ZERO;
+    private int forgetAt;
+    /** It rides although it is on the right floor, because the way there leads over another one. */
+    private boolean detour;
+    private int deadEnds;
 
     ElevatorTravel(SecurityRobot robot, Travel feet) {
         this.robot = robot;
@@ -39,6 +53,8 @@ final class ElevatorTravel implements Travel {
     public void reset() {
         feet.reset();
         ride = null;
+        used.clear();
+        deadEnds = 0;
     }
 
     @Override
@@ -60,14 +76,23 @@ final class ElevatorTravel implements Travel {
             robot.getNavigation().stop(); // Along for the ride with somebody else.
             return Status.MOVING;
         }
+        if (!used.isEmpty() && (robot.tickCount >= forgetAt || goal.distanceTo(target) > 8 || Math.abs(goal.y - target.y) > OTHER_FLOOR)) {
+            used.clear();
+        }
         Status status = feet.tick(target, within, run);
         boolean elsewhere = Math.abs(target.y - robot.getY()) > OTHER_FLOOR;
-        if (status != Status.ARRIVED && elsewhere && robot.tickCount >= lookAt) {
+        if (status != Status.ARRIVED && robot.tickCount >= lookAt) {
             lookAt = robot.tickCount + LOOK_INTERVAL;
             Path path = robot.getNavigation().getPath();
-            if (status == Status.BLOCKED || path == null || !path.canReach()) {
-                ride = facility.elevators().plan(robot, target).orElse(null);
+            // On the right floor it first goes as far as it can.
+            boolean far = robot.position().distanceTo(target) > FAR;
+            deadEnds = !elsewhere && far && Elevators.isDeadEnd(robot, path) ? deadEnds + 1 : 0;
+            if (elsewhere ? status == Status.BLOCKED || path == null || !path.canReach() : status == Status.BLOCKED && far || deadEnds >= DEAD_ENDS) {
+                ride = facility.elevators().plan(robot, target, used).orElse(null);
                 if (ride != null) {
+                    detour = !elsewhere;
+                    deadEnds = 0;
+                    goal = target;
                     feet.reset();
                     enter(Stage.TO_LANDING);
                     return Status.MOVING;
@@ -90,12 +115,15 @@ final class ElevatorTravel implements Travel {
             return giveUp();
         }
         boolean outside = stage == Stage.TO_LANDING || stage == Stage.WAITING;
-        if (outside && Math.abs(target.y - robot.getY()) < OTHER_FLOOR - 0.5) {
+        if (outside && !detour && Math.abs(target.y - robot.getY()) < OTHER_FLOOR - 0.5) {
             stop(); // Whatever it was after has come back to this floor.
             return Status.MOVING;
         }
         switch (stage) {
             case TO_LANDING -> {
+                if (robot.tickCount % 20 == 0) {
+                    elevators.callFor(ride, robot);
+                }
                 switch (feet.tick(ride.board(), 1.2, run)) {
                     case ARRIVED -> enter(Stage.WAITING);
                     case BLOCKED -> {
@@ -108,7 +136,12 @@ final class ElevatorTravel implements Travel {
                 robot.getLookControl().setLookAt(elevator.car().box().getCenter());
                 if (elevators.isReady(ride.elevator(), ride.from())) {
                     enter(Stage.BOARDING);
-                } else if (robot.tickCount % 20 == 0) {
+                    break;
+                }
+                if (elevators.isInTheWay(ride.elevator(), robot)) {
+                    feet.tick(ride.board(), 0.4, false); // The car would wait forever.
+                }
+                if (robot.tickCount % 20 == 0) {
                     elevators.call(ride.elevator(), ride.from());
                 }
             }
@@ -134,8 +167,7 @@ final class ElevatorTravel implements Travel {
             }
             case LEAVING -> {
                 if (feet.tick(ride.leave(), 1.2, false) != Status.MOVING) {
-                    ride = null;
-                    feet.reset();
+                    finish(goal);
                 } else if (elevators.isInside(ride.elevator(), robot) && elevators.isReady(ride.elevator(), ride.to())) {
                     elevators.call(ride.elevator(), ride.to());
                 }
@@ -145,9 +177,19 @@ final class ElevatorTravel implements Travel {
     }
 
     private Status giveUp() {
-        stop();
-        lookAt = robot.tickCount + RETRY_AFTER_FAILURE;
+        feet.stop();
+        finish(goal);
+        lookAt = robot.tickCount + LOOK_INTERVAL;
         return Status.BLOCKED;
+    }
+
+    /** The same elevator is not taken again for the same goal, or it might go up and down forever. */
+    private void finish(Vec3 goal) {
+        used.add(ride.elevator());
+        this.goal = goal;
+        forgetAt = robot.tickCount + FORGET_AFTER;
+        ride = null;
+        feet.reset();
     }
 
     /** Robots spread out in the car, each always in the same place. */

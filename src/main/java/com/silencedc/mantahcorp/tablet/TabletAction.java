@@ -33,6 +33,9 @@ public enum TabletAction {
     /** Paddock, recovery or quarantine. */
     AREA_PURPOSE(AccessLevel.ADMIN),
     AREA_REMOVE(AccessLevel.ADMIN),
+    /** One more B.R.A.D. that walks around in it, or one less. */
+    AREA_PATROL_MORE(AccessLevel.STAFF),
+    AREA_PATROL_LESS(AccessLevel.STAFF),
     /** Opens another screen on the client, like the ones below that say so. */
     AREA_DETAILS(AccessLevel.STAFF),
     DINOSAUR_PROFILE(AccessLevel.STAFF),

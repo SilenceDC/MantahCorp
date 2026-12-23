@@ -83,4 +83,17 @@ class DomeRouteTest {
         assertEquals(Kind.DIRECT, route.next(outside, new Vec3(-60, 0, 40), BRAD, tunnel -> true).kind());
         assertEquals(Kind.DIRECT, route.next(Vec3.ZERO, new Vec3(10, 0, 4), BRAD, tunnel -> true).kind());
     }
+
+    /** In a corridor under the dome, or in a lobby at its gate, nobody can go around it. */
+    @Test
+    void nobodyIsSentAroundTheDomeFromIndoors() {
+        DomeShape shape = new DomeShape(16, 16);
+        DomeRoute route = new DomeRoute(shape, shape.entrances(DomeEntrances.LARGE, Direction.EAST), 4, true);
+        for (Vec3 from : new Vec3[]{new Vec3(-14, -7, 0), new Vec3(8, -7, 0), new Vec3(35, -7, 1), new Vec3(31, 0, 3), new Vec3(40, 0, -2)}) {
+            Step step = route.next(from, Vec3.ZERO, TRUCK, tunnel -> true);
+            assertTrue(step.kind() == Kind.VIA && step.gate() && Math.abs(step.place().z) < 0.1, "from " + from + " sent to " + step);
+        }
+        // Another dome overhead is none of its business.
+        assertEquals(Kind.DIRECT, route.next(new Vec3(-40, -7, 0), new Vec3(60, -7, 0), TRUCK, tunnel -> true).kind());
+    }
 }

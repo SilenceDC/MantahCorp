@@ -19,7 +19,7 @@ public enum TabletSection {
     DOMES(Topic.DOMES, Topic.SETTINGS),
     ALERTS(Topic.INCIDENTS, Topic.DINOSAURS, Topic.MEDICAL, Topic.SETTINGS),
     MEDICAL(Topic.MEDICAL, Topic.DINOSAURS, Topic.INCIDENTS, Topic.AREAS, Topic.INFRASTRUCTURE, Topic.SETTINGS),
-    PADDOCKS(Topic.MEDICAL, Topic.AREAS, Topic.DINOSAURS, Topic.INCIDENTS, Topic.INFRASTRUCTURE, Topic.SETTINGS),
+    PADDOCKS(Topic.MEDICAL, Topic.AREAS, Topic.UNITS, Topic.DINOSAURS, Topic.INCIDENTS, Topic.INFRASTRUCTURE, Topic.SETTINGS),
     /** Depots, stations and the supply plane. */
     SUPPLY(Topic.SUPPLY, Topic.INFRASTRUCTURE, Topic.SETTINGS),
     POWER(Topic.POWER, Topic.SETTINGS),

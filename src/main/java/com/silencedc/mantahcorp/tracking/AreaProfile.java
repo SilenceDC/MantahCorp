@@ -15,10 +15,11 @@ import java.util.UUID;
  * Everything the tablet shows about one containment area.
  *
  * @param doors  those that belong to it, and others near it that could
+ * @param patrols how many units walk around in it
  * @param access what the person looking at it may do
  */
 public record AreaProfile(UUID id, Boundary boundary, AreaResponse response, boolean sealed, AreaPurpose purpose, List<Resident> residents, List<DoorChoice> doors,
-                          AccessLevel access) {
+                          int patrols, AccessLevel access) {
     public record Resident(UUID id, String name, String species, String status, Tone tone) {
         static final Codec<Resident> CODEC = RecordCodecBuilder.create(i -> i.group(
                 MoreCodecs.UUID_STRING.fieldOf("id").forGetter(Resident::id),
@@ -46,6 +47,7 @@ public record AreaProfile(UUID id, Boundary boundary, AreaResponse response, boo
             AreaPurpose.CODEC.fieldOf("purpose").forGetter(AreaProfile::purpose),
             Resident.CODEC.listOf().fieldOf("residents").forGetter(AreaProfile::residents),
             DoorChoice.CODEC.listOf().fieldOf("doors").forGetter(AreaProfile::doors),
+            Codec.INT.fieldOf("patrols").forGetter(AreaProfile::patrols),
             AccessLevel.CODEC.fieldOf("access").forGetter(AreaProfile::access)
     ).apply(i, AreaProfile::new));
 }

@@ -40,6 +40,8 @@ public final class AreaScreen extends Screen {
     private TabletButton seal;
     private TabletButton purpose;
     private TabletButton remove;
+    private TabletButton less;
+    private TabletButton more;
     private boolean sureToRemove;
     private boolean subscribed;
 
@@ -66,7 +68,7 @@ public final class AreaScreen extends Screen {
         seal = addRenderableWidget(new TabletButton(layout.button(0, 1, 3), Component.empty(), () -> send(TabletAction.AREA_SEAL)));
         seal.alarm = true;
         purpose = addRenderableWidget(new TabletButton(layout.button(0, 2, 3), Component.empty(), () -> send(TabletAction.AREA_PURPOSE)));
-        remove = addRenderableWidget(new TabletButton(layout.button(1, 0, 2), Component.empty(), () -> {
+        remove = addRenderableWidget(new TabletButton(layout.button(1, 0, 4), Component.empty(), () -> {
             if (sureToRemove) {
                 send(TabletAction.AREA_REMOVE);
             } else {
@@ -75,7 +77,9 @@ public final class AreaScreen extends Screen {
             }
         }));
         remove.alarm = true;
-        addRenderableWidget(new TabletButton(layout.button(1, 1, 2), ProfileScreen.text("done"), this::onClose));
+        addRenderableWidget(new TabletButton(layout.button(1, 3, 4), ProfileScreen.text("done"), this::onClose));
+        less = addRenderableWidget(new TabletButton(layout.button(1, 1, 4), text("patrol_less"), () -> send(TabletAction.AREA_PATROL_LESS)));
+        more = addRenderableWidget(new TabletButton(layout.button(1, 2, 4), Component.empty(), () -> send(TabletAction.AREA_PATROL_MORE)));
         residents.place(layout.left());
         doors.place(layout.right());
         if (!subscribed) {
@@ -111,7 +115,7 @@ public final class AreaScreen extends Screen {
     }
 
     private void refresh() {
-        if (remove == null) {
+        if (more == null) {
             return;
         }
         AccessLevel access = profile == null ? AccessLevel.NONE : profile.access();
@@ -125,6 +129,10 @@ public final class AreaScreen extends Screen {
         seal.active = access.allows(sealed ? AccessLevel.SECURITY : AccessLevel.STAFF);
         seal.selected = sealed;
         seal.setMessage(text(sealed ? "unseal" : "seal"));
+        int patrols = profile == null ? 0 : profile.patrols();
+        less.active = access.allows(TabletAction.AREA_PATROL_LESS.required()) && patrols > 0;
+        more.active = access.allows(TabletAction.AREA_PATROL_MORE.required());
+        more.setMessage(text("patrol_more", patrols));
         boolean dome = profile != null && profile.boundary().round();
         remove.active = access.allows(TabletAction.AREA_REMOVE.required()) && !dome;
         remove.setMessage(text(dome ? "belongs_to_dome" : sureToRemove ? "remove_sure" : "remove"));

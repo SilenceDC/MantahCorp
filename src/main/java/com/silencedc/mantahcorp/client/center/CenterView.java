@@ -834,6 +834,15 @@ public final class CenterView {
                 new Command(t("climate"), a != null && a.dome().isPresent(), () -> visit.accept(() -> DomeScreens.climate(a.dome().orElseThrow()))),
                 new Command(t(a != null && a.sealed() ? "unseal" : "seal"), a != null && can(a.sealed() ? AccessLevel.SECURITY : AccessLevel.STAFF), false, true,
                         () -> perform(TabletAction.AREA_SEAL, a.id())),
+                // The units chosen on the map or in the fleet, or else the closest one that is free.
+                new Command(units.isEmpty() ? t("patrol_more") : t("patrol_chosen", units.size()), a != null && can(units.isEmpty() ? AccessLevel.STAFF : AccessLevel.SECURITY), () -> {
+                    if (units.isEmpty()) {
+                        perform(TabletAction.AREA_PATROL_MORE, a.id());
+                    } else {
+                        send(CenterOrder.about(Kind.INSPECT, chosen(), a.id(), 0, 0));
+                    }
+                }),
+                new Command(t("patrol_less"), a != null && can(AccessLevel.STAFF), () -> perform(TabletAction.AREA_PATROL_LESS, a.id())),
                 new Command(t("on_map"), a != null, () -> find(new BlockPos((a.boundary().minX() + a.boundary().maxX()) / 2, 0, (a.boundary().minZ() + a.boundary().maxZ()) / 2)))));
         if (p.interactive) {
             room = searchBar(room);

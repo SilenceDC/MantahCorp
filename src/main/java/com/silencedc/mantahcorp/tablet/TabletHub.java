@@ -100,6 +100,10 @@ public final class TabletHub {
         }
     }
 
+    private void inspected(ServerPlayer player, String key, UUID unit, UUID area) {
+        player.sendSystemMessage(Component.translatable("message.mantahcorp.inspect." + key, facility.data().unit(unit).name(), facility.data().area(area).name()));
+    }
+
     /** Applies a button press. The client is never trusted: access is checked here, every time. */
     public void perform(ServerPlayer player, TabletAction action, UUID target) {
         boolean setting = action == TabletAction.SETTING_NEXT || action == TabletAction.SETTING_PREVIOUS || action == TabletAction.POWER_TEST;
@@ -150,6 +154,9 @@ public final class TabletHub {
                     facility.areas().dedicate(target, all[(area.purpose().ordinal() + 1) % all.length]);
                 }
             }
+            case AREA_PATROL_MORE -> facility.inspections().add(target).ifPresentOrElse(
+                    unit -> inspected(player, "sent", unit.unitId(), target), () -> player.sendSystemMessage(Component.translatable("message.mantahcorp.inspect.nobody")));
+            case AREA_PATROL_LESS -> facility.inspections().remove(target).ifPresent(unit -> inspected(player, "ended", unit.unitId(), target));
             case MEDICAL_DISPATCH -> medical(player, target, "dispatched", "already_in_care", facility.medical().dispatch(target, player.getGameProfile().getName()));
             case MEDICAL_BAY -> medical(player, target, "bay_assigned", "no_free_bay", facility.medical().nextBay(target));
             case MEDICAL_QUARANTINE -> medical(player, target, "quarantine_ordered", "no_quarantine", facility.medical().quarantine(target, player.getGameProfile().getName()));

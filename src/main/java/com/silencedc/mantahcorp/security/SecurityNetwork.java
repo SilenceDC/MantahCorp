@@ -128,7 +128,7 @@ public final class SecurityNetwork {
         }
         Incident.State state = automatic ? Incident.State.RESPONDING : Incident.State.AWAITING_AUTHORIZATION;
         Incident incident = new Incident(dinosaurId, now, plan, state, position);
-        incident.setTransport(quiet, quiet);
+        incident.setTransport(quiet, quiet, quiet);
         kind.accept(incident);
         incidents.put(dinosaurId, incident);
         listener.incidentOpened(incident);
@@ -143,12 +143,13 @@ public final class SecurityNetwork {
     }
 
     /**
-     * Whether a sleeping dinosaur waits to be fetched, and whether that is all there is to do.
+     * Whether a sleeping dinosaur waits to be fetched, and whether that is all there is to do. Then B.R.A.D.s that are
+     * free still go along with the truck, if it is escorted.
      */
-    public void setTransport(UUID dinosaurId, boolean wanted, boolean quiet) {
+    public void setTransport(UUID dinosaurId, boolean wanted, boolean quiet, boolean escorted) {
         Incident incident = incidents.get(dinosaurId);
-        if (incident != null && (incident.transportWanted() != wanted || incident.quiet() != quiet)) {
-            incident.setTransport(wanted, quiet);
+        if (incident != null && (incident.transportWanted() != wanted || incident.quiet() != quiet || incident.escorted() != escorted)) {
+            incident.setTransport(wanted, quiet, escorted);
             listener.needsChanged(incident);
         }
     }
@@ -297,9 +298,15 @@ public final class SecurityNetwork {
         boolean transporterMissing = false;
         for (UnitType type : UnitType.values()) {
             for (int open = incident.vacancies(type); open > 0; open--) {
-                SecurityUnit best = nearestCandidate(incident, type, now);
+                SecurityUnit best = nearestCandidate(incident, type, now, false);
+                if (best == null && !incident.quiet()) {
+                    best = nearestCandidate(incident, type, now, true);
+                    if (best != null) {
+                        release(best, ReleaseReason.NOT_NEEDED);
+                    }
+                }
                 if (best == null) {
-                    shortStaffed |= type != UnitType.TRANSPORTER;
+                    shortStaffed |= type != UnitType.TRANSPORTER && !incident.quiet();
                     transporterMissing |= type == UnitType.TRANSPORTER;
                     break;
                 }
@@ -337,12 +344,13 @@ public final class SecurityNetwork {
         }
     }
 
-    private SecurityUnit nearestCandidate(Incident incident, UnitType type, long now) {
+    /** @param escorts whether to look among those that only go along with a truck, instead of those that are free */
+    private SecurityUnit nearestCandidate(Incident incident, UnitType type, long now, boolean escorts) {
         SecurityUnit best = null;
         double bestDistance = Double.POSITIVE_INFINITY;
         for (SecurityUnit unit : units.values()) {
             if (unit.unitType() != type
-                    || assignments.containsKey(unit.unitId())
+                    || (escorts ? !isEscort(unit) : assignments.containsKey(unit.unitId()))
                     || !unit.isOperational()
                     || unit.batteryLevel() < MIN_BATTERY_TO_ASSIGN
                     || incident.retryAfter.getOrDefault(unit.unitId(), Long.MIN_VALUE) > now) {
@@ -356,6 +364,11 @@ public final class SecurityNetwork {
             }
         }
         return best;
+    }
+
+    private boolean isEscort(SecurityUnit unit) {
+        Incident incident = assignments.get(unit.unitId());
+        return incident != null && incident.quiet() && unit.unitType() != UnitType.TRANSPORTER && !incident.isChosen(unit.unitId());
     }
 
     private static boolean sameDimension(SecurityUnit unit, Incident incident) {

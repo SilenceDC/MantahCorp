@@ -11,7 +11,7 @@ import java.util.EnumSet;
 
 /**
  * Hurries to the escaped dinosaur and shadows it at a safe distance, keeping it in sight, until the
- * security network releases the robot. A patient it goes up to, and scans. Herding it home needs the other units and comes with them.
+ * security network releases the robot. When a truck carries it, that means all the way home. A patient it goes up to, and scans. Herding it home needs the other units and comes with them.
  */
 final class TrackDinosaurGoal extends Goal {
     private static final double SLACK = 2;
@@ -67,7 +67,7 @@ final class TrackDinosaurGoal extends Goal {
         FacilityPos known = incident.position();
         Vec3 target = dinosaur != null ? dinosaur.position() : new Vec3(known.x(), known.y(), known.z());
         boolean patient = incident.care().isPresent();
-        double keep = (patient ? 2.5 : 5) + (dinosaur != null ? dinosaur.getBbWidth() / 2 : 0);
+        double keep = (dinosaur != null && dinosaur.isPassenger() ? 7 : patient ? 2.5 : 5) + (dinosaur != null ? dinosaur.getBbWidth() / 2 : 0);
         double distance = robot.position().distanceTo(target);
 
         if (dinosaur != null) {

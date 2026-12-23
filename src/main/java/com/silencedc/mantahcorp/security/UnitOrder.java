@@ -10,6 +10,8 @@ public enum UnitOrder {
     PATROL,
     /** Look after the facility by itself: doors, cameras and fences, wherever nobody was for the longest time. */
     ROUNDS,
+    /** Walk around in one dome or paddock, and look for dinosaurs that are hurt or do not belong there. */
+    INSPECT,
     /** Be part of a wall of drones. Not available for incidents, or the wall would open. */
     BARRIER,
     /** Return to a charging station and wait there. */

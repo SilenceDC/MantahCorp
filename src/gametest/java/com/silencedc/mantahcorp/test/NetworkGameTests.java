@@ -16,6 +16,7 @@ import com.silencedc.mantahcorp.robot.SecurityRobot;
 import com.silencedc.mantahcorp.robot.TransporterEntity;
 import com.silencedc.mantahcorp.security.Incident;
 import com.silencedc.mantahcorp.security.UnitOrder;
+import com.silencedc.mantahcorp.security.UnitType;
 import com.silencedc.mantahcorp.tablet.TabletAction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -302,7 +303,7 @@ public final class NetworkGameTests {
                 .thenSucceed();
     }
 
-    /** Home is a floor below. It cannot walk there, so it is put to sleep and rides the truck down the elevator. */
+    /** Home is a floor below. It is put to sleep and rides the truck down the elevator. */
     @GameTest(template = "hall", batch = "underground", timeoutTicks = 6000, skyAccess = true)
     public static void escapedDinosaurIsTakenUnderground(GameTestHelper helper) {
         int upper = twoFloors(helper);
@@ -327,6 +328,7 @@ public final class NetworkGameTests {
         });
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(facility().security().incident(id).isPresent(), "no alarm"))
+                .thenExecute(() -> facility().security().reinforce(id, UnitType.TRANSPORTER)) // It could walk, but somebody wants it carried.
                 .thenWaitUntil(() -> helper.assertTrue(truck.cargo().isPresent(), "not loaded, raptor %s asleep %s home %s incident %s, truck %s %s, raptor's way:%s".formatted(
                         at(helper, raptor), FacilityEvents.GATEWAY.read(raptor).asleep(), facility().isAtHome(id, raptor.position()),
                         facility().security().incident(id).isPresent(), at(helper, truck), truck.activity(), way)))
