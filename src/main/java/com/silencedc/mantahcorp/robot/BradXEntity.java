@@ -3,13 +3,13 @@ package com.silencedc.mantahcorp.robot;
 import com.silencedc.mantahcorp.facility.FacilityEvents;
 import com.silencedc.mantahcorp.registry.ModEffects;
 import com.silencedc.mantahcorp.registry.ModEntities;
+import com.silencedc.mantahcorp.registry.ModSounds;
 import com.silencedc.mantahcorp.security.UnitType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityType;
@@ -88,7 +88,7 @@ public class BradXEntity extends SecurityRobot {
 
     @Override
     protected void playStepSound(BlockPos pos, BlockState state) {
-        playSound(SoundEvents.IRON_GOLEM_STEP, 0.35F, 1.1F);
+        playSound(ModSounds.BRAD_X_STEP.get(), 0.45F, stepPitch());
     }
 
     // --- EMP ---
@@ -114,7 +114,7 @@ public class BradXEntity extends SecurityRobot {
     public void chargePulse() {
         entityData.set(CHARGING_PULSE, true);
         triggerAnim(BLAST, low ? BLAST_LOW : BLAST);
-        playSound(SoundEvents.BEACON_POWER_SELECT, 0.8F, 1.8F);
+        playSound(ModSounds.EMP_CHARGE.get(), 1, 1);
     }
 
     void cancelPulse() {
@@ -133,7 +133,7 @@ public class BradXEntity extends SecurityRobot {
         pulse.setPos(mouth.subtract(0, pulse.getBbHeight() / 2, 0));
         pulse.shoot(aim.x, aim.y, aim.z, EmpPulseEntity.SPEED, 0);
         level().addFreshEntity(pulse);
-        playSound(SoundEvents.FIREWORK_ROCKET_BLAST, 1, 0.6F);
+        playSound(ModSounds.EMP_FIRE.get(), 1.5F, 1);
     }
 
     private Vec3 mouth(LivingEntity target) {

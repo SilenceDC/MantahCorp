@@ -1,0 +1,250 @@
+{
+  "barrier_hum": {
+    "subtitle": "subtitles.mantahcorp.barrier_hum",
+    "sounds": [
+      "mantahcorp:barrier_hum"
+    ]
+  },
+  "barrier_off": {
+    "subtitle": "subtitles.mantahcorp.barrier_off",
+    "sounds": [
+      "mantahcorp:barrier_off"
+    ]
+  },
+  "barrier_on": {
+    "subtitle": "subtitles.mantahcorp.barrier_on",
+    "sounds": [
+      "mantahcorp:barrier_on"
+    ]
+  },
+  "brad_step": {
+    "subtitle": "subtitles.mantahcorp.brad_step",
+    "sounds": [
+      "mantahcorp:brad_step_1",
+      "mantahcorp:brad_step_2",
+      "mantahcorp:brad_step_3",
+      "mantahcorp:brad_step_4"
+    ]
+  },
+  "brad_x_step": {
+    "subtitle": "subtitles.mantahcorp.brad_x_step",
+    "sounds": [
+      "mantahcorp:brad_x_step_1",
+      "mantahcorp:brad_x_step_2",
+      "mantahcorp:brad_x_step_3",
+      "mantahcorp:brad_x_step_4"
+    ]
+  },
+  "console_on": {
+    "subtitle": "subtitles.mantahcorp.console_on",
+    "sounds": [
+      "mantahcorp:console_on"
+    ]
+  },
+  "denied": {
+    "subtitle": "subtitles.mantahcorp.denied",
+    "sounds": [
+      "mantahcorp:denied"
+    ]
+  },
+  "dome_wind": {
+    "subtitle": "subtitles.mantahcorp.dome_wind",
+    "sounds": [
+      "mantahcorp:dome_wind"
+    ]
+  },
+  "door_close": {
+    "subtitle": "subtitles.mantahcorp.door_close",
+    "sounds": [
+      "mantahcorp:door_close"
+    ]
+  },
+  "door_open": {
+    "subtitle": "subtitles.mantahcorp.door_open",
+    "sounds": [
+      "mantahcorp:door_open"
+    ]
+  },
+  "drone_rotors": {
+    "subtitle": "subtitles.mantahcorp.drone_rotors",
+    "sounds": [
+      "mantahcorp:drone_rotors"
+    ]
+  },
+  "elevator_arrive": {
+    "subtitle": "subtitles.mantahcorp.elevator_arrive",
+    "sounds": [
+      "mantahcorp:elevator_arrive"
+    ]
+  },
+  "elevator_run": {
+    "subtitle": "subtitles.mantahcorp.elevator_run",
+    "sounds": [
+      "mantahcorp:elevator_run"
+    ]
+  },
+  "emp_charge": {
+    "subtitle": "subtitles.mantahcorp.emp_charge",
+    "sounds": [
+      "mantahcorp:emp_charge"
+    ]
+  },
+  "emp_fire": {
+    "subtitle": "subtitles.mantahcorp.emp_fire",
+    "sounds": [
+      "mantahcorp:emp_fire"
+    ]
+  },
+  "emp_hit": {
+    "subtitle": "subtitles.mantahcorp.emp_hit",
+    "sounds": [
+      "mantahcorp:emp_hit_1",
+      "mantahcorp:emp_hit_2"
+    ]
+  },
+  "gas": {
+    "subtitle": "subtitles.mantahcorp.gas",
+    "sounds": [
+      "mantahcorp:gas"
+    ]
+  },
+  "gate_close": {
+    "subtitle": "subtitles.mantahcorp.gate_close",
+    "sounds": [
+      "mantahcorp:gate_close"
+    ]
+  },
+  "gate_open": {
+    "subtitle": "subtitles.mantahcorp.gate_open",
+    "sounds": [
+      "mantahcorp:gate_open"
+    ]
+  },
+  "implant": {
+    "subtitle": "subtitles.mantahcorp.implant",
+    "sounds": [
+      "mantahcorp:implant"
+    ]
+  },
+  "inject": {
+    "subtitle": "subtitles.mantahcorp.inject",
+    "sounds": [
+      "mantahcorp:inject"
+    ]
+  },
+  "robot_alert": {
+    "subtitle": "subtitles.mantahcorp.robot_alert",
+    "sounds": [
+      "mantahcorp:robot_alert"
+    ]
+  },
+  "robot_charging": {
+    "subtitle": "subtitles.mantahcorp.robot_charging",
+    "sounds": [
+      "mantahcorp:robot_charging"
+    ]
+  },
+  "robot_destroyed": {
+    "subtitle": "subtitles.mantahcorp.robot_destroyed",
+    "sounds": [
+      "mantahcorp:robot_destroyed"
+    ]
+  },
+  "robot_dock": {
+    "subtitle": "subtitles.mantahcorp.robot_dock",
+    "sounds": [
+      "mantahcorp:robot_dock"
+    ]
+  },
+  "robot_hurt": {
+    "subtitle": "subtitles.mantahcorp.robot_hurt",
+    "sounds": [
+      "mantahcorp:robot_hurt_1",
+      "mantahcorp:robot_hurt_2",
+      "mantahcorp:robot_hurt_3"
+    ]
+  },
+  "robot_power_down": {
+    "subtitle": "subtitles.mantahcorp.robot_power_down",
+    "sounds": [
+      "mantahcorp:robot_power_down"
+    ]
+  },
+  "robot_power_up": {
+    "subtitle": "subtitles.mantahcorp.robot_power_up",
+    "sounds": [
+      "mantahcorp:robot_power_up"
+    ]
+  },
+  "robot_servo": {
+    "subtitle": "subtitles.mantahcorp.robot_servo",
+    "sounds": [
+      "mantahcorp:robot_servo_1",
+      "mantahcorp:robot_servo_2",
+      "mantahcorp:robot_servo_3"
+    ]
+  },
+  "scan_done": {
+    "subtitle": "subtitles.mantahcorp.scan_done",
+    "sounds": [
+      "mantahcorp:scan_done"
+    ]
+  },
+  "scan_tick": {
+    "subtitle": "subtitles.mantahcorp.scan_tick",
+    "sounds": [
+      "mantahcorp:scan_tick"
+    ]
+  },
+  "siren": {
+    "subtitle": "subtitles.mantahcorp.siren",
+    "sounds": [
+      "mantahcorp:siren"
+    ]
+  },
+  "tool_done": {
+    "subtitle": "subtitles.mantahcorp.tool_done",
+    "sounds": [
+      "mantahcorp:tool_done"
+    ]
+  },
+  "tool_mark": {
+    "subtitle": "subtitles.mantahcorp.tool_mark",
+    "sounds": [
+      "mantahcorp:tool_mark"
+    ]
+  },
+  "treatment": {
+    "subtitle": "subtitles.mantahcorp.treatment",
+    "sounds": [
+      "mantahcorp:treatment_1",
+      "mantahcorp:treatment_2"
+    ]
+  },
+  "truck_motor": {
+    "subtitle": "subtitles.mantahcorp.truck_motor",
+    "sounds": [
+      "mantahcorp:truck_motor"
+    ]
+  },
+  "winch_chain": {
+    "subtitle": "subtitles.mantahcorp.winch_chain",
+    "sounds": [
+      "mantahcorp:winch_chain_1",
+      "mantahcorp:winch_chain_2",
+      "mantahcorp:winch_chain_3"
+    ]
+  },
+  "winch_start": {
+    "subtitle": "subtitles.mantahcorp.winch_start",
+    "sounds": [
+      "mantahcorp:winch_start"
+    ]
+  },
+  "winch_stop": {
+    "subtitle": "subtitles.mantahcorp.winch_stop",
+    "sounds": [
+      "mantahcorp:winch_stop"
+    ]
+  }
+}

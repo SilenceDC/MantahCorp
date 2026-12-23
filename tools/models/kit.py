@@ -303,7 +303,7 @@ def _finish(art):
     return np.clip(art, 0, 255).astype(np.uint8)
 
 
-def armor(color, edge=True, detail=None, wear=1.0, shade=True):
+def armor(color, edge=True, detail=None, wear=1.0, shade=True, rivets=False):
     """A painted shell plate: soft shading, a seam around it, a lit upper edge, scratches and grime."""
     def paint(face, w, h, rng):
         art = _canvas(w, h, color, rng, .012)
@@ -319,10 +319,25 @@ def armor(color, edge=True, detail=None, wear=1.0, shade=True):
             for x in range(w):
                 depth = int(max(0, rng.gauss(1.5, 1.5)))
                 art[h - 1 - depth:, x, :3] *= .88
+        if edge and w > 14 and h > 14:
+            # Darker toward the rim, as if light reached the middle best.
+            yy, xx = np.mgrid[0:h, 0:w]
+            rim = np.minimum(np.minimum(xx, w - 1 - xx), np.minimum(yy, h - 1 - yy))
+            art[..., :3] *= (.93 + .07 * np.clip(rim / 6, 0, 1))[..., None]
         if edge and w > 4 and h > 4:
             art[1, 1:-1, :3] *= 1.07
             art[[0, -1], :, :3] *= .60
             art[:, [0, -1], :3] *= .60
+            if wear and w > 12 and h > 6:
+                for _ in range(int((w + h) / 26 * wear * (1 + rng.random()))):
+                    # Paint that has come off at the edge shows primer.
+                    along, size = rng.randrange(2, w - 3), rng.randint(1, 3)
+                    row = 1 if rng.random() < .7 else h - 2
+                    art[row, along:along + size, :3] = np.array(color) * .42
+        if rivets and w > 18 and h > 14:
+            for x, y in ((3, 3), (w - 5, 3), (3, h - 5), (w - 5, h - 5)):
+                art[y:y + 2, x:x + 2, :3] *= .55
+                art[y, x, :3] *= 1.9
         if detail:
             detail(art, face, w, h)
         return _finish(art)

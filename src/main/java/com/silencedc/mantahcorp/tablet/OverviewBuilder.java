@@ -73,7 +73,7 @@ public final class OverviewBuilder {
     }
 
     private static Overview.Unit unit(Facility facility, UnitRecord u, SecurityUnit live) {
-        String status = TabletViews.activity(facility, live);
+        String status = TabletViews.activity(facility, u, live);
         ServiceRecord service = facility.archive().service(u.id());
         return new Overview.Unit(u.id(), u.name(), u.type(), Math.round((live == null ? u.battery() : live.batteryLevel()) * 100), status, TabletViews.tone(status),
                 facility.security().assignmentOf(u.id()).map(Incident::dinosaurId), pos(live == null ? u.lastPosition() : live.unitPosition()), live != null,

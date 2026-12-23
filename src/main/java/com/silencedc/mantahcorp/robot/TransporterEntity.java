@@ -3,12 +3,12 @@ package com.silencedc.mantahcorp.robot;
 import com.silencedc.mantahcorp.facility.FacilityEvents;
 import com.silencedc.mantahcorp.medical.BayRecord;
 import com.silencedc.mantahcorp.registry.ModItems;
+import com.silencedc.mantahcorp.registry.ModSounds;
 import com.silencedc.mantahcorp.security.UnitOrder;
 import com.silencedc.mantahcorp.security.UnitType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -230,7 +230,7 @@ public class TransporterEntity extends SecurityRobot {
             dinosaur.stopRiding();
             dinosaur.setPos(winchFrom);
         }
-        playSound(SoundEvents.PISTON_EXTEND, 1, 0.5F);
+        playSound(ModSounds.WINCH_START.get(), 1, 1);
     }
 
     private void winch() {
@@ -251,7 +251,7 @@ public class TransporterEntity extends SecurityRobot {
         dinosaur.setDeltaMovement(Vec3.ZERO);
         dinosaur.resetFallDistance();
         if (winchTicks % 10 == 0) {
-            playSound(SoundEvents.CHAIN_STEP, 0.8F, 0.6F);
+            playSound(ModSounds.WINCH_CHAIN.get(), 0.8F, 1);
         }
         if (winchTicks >= WINCH_TICKS) {
             winched = null;
@@ -260,7 +260,7 @@ public class TransporterEntity extends SecurityRobot {
             } else {
                 FacilityEvents.GATEWAY.tranquilize(dinosaur, SLEEP_AFTERWARDS);
             }
-            playSound(SoundEvents.PISTON_CONTRACT, 1, 0.5F);
+            playSound(ModSounds.WINCH_STOP.get(), 1, 1);
         }
     }
 
@@ -512,12 +512,10 @@ public class TransporterEntity extends SecurityRobot {
         return getBoundingBox().inflate(3);
     }
 
-    // --- Sound, from the base game until the original sounds are made ---
+    // --- Sound. The motor is a loop, see MachineSounds ---
 
     @Override
-    protected void playStepSound(BlockPos pos, BlockState state) {
-        playSound(SoundEvents.MINECART_RIDING, 0.12F, 0.6F);
-    }
+    protected void playStepSound(BlockPos pos, BlockState state) {}
 
     @Nullable
     @Override

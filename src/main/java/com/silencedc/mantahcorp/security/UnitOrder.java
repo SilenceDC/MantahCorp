@@ -8,6 +8,8 @@ public enum UnitOrder {
     FOLLOW,
     /** Walk the planned route in a loop. */
     PATROL,
+    /** Look after the facility by itself: doors, cameras and fences, wherever nobody was for the longest time. */
+    ROUNDS,
     /** Return to a charging station and wait there. */
     CHARGE,
     /** Sit down and save power. Not available for incidents. */

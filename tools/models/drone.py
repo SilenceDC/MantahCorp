@@ -29,6 +29,12 @@ def vents(art, face, w, h):
             art[y, int(w * .3):int(w * .7), :3] *= .45
 
 
+def intake(art, face, w, h):
+    if face in ("east", "west"):
+        for x in range(2, w - 2, 3):
+            art[1:-1, x, :3] *= .35
+
+
 def lens(art, face, w, h):
     if face == "north":
         yy, xx = np.mgrid[0:h, 0:w]
@@ -46,7 +52,7 @@ def build():
     m.bone("eyes", "body", (0, HEIGHT, 0))
     m.bone("camera", "body", (0, 4, -3.4))
     m.bone("emitters", "body", (0, HEIGHT, 0))
-    hull, panel, carbon, steel = armor(HULL), armor(PANEL, detail=vents), rubber(CARBON), metal(STEEL)
+    hull, panel, carbon, steel = armor(HULL, rivets=True), armor(PANEL, detail=vents), rubber(CARBON), metal(STEEL)
 
     # Hull: a long spine with stepped shoulders, so the top reads as a ridge and not a box.
     m.box("body", (-2.6, 4.6, -5.6), (2.6, 7.4, 5.6), hull)
@@ -56,6 +62,13 @@ def build():
     m.box("body", (-1.8, 5, -6.6), (1.8, 6.8, -5.6), metal(CARBON))
     m.box("eyes", (-1.3, 5.6, -6.8), (1.3, 6.2, -6.5), flat((255, 255, 255)))
     m.box("eyes", (-1, 5.6, 5.5), (1, 6.1, 5.8), flat((255, 255, 255)))
+    # Air intakes, a sensor dome, whip antennas and skids along the belly.
+    m.pair("body", (4.3, 5.35, -2.6), (4.75, 6.45, 2.6), metal(CARBON, detail=intake))
+    m.box("body", (-1.1, 8.2, -4.0), (1.1, 8.9, -2.9), metal(STEEL))
+    m.box("body", (-.7, 8.8, -3.8), (.7, 9.25, -3.1), flat(LENS))
+    m.pair("body", (1.5, 8.0, 3.4), (1.75, 11.2, 3.65), rubber(CARBON), (-24, 0, -10))
+    m.pair("body", (2.4, 4.3, -3.6), (3.0, 5.0, 3.6), metal(STEEL))
+    m.box("body", (-1.6, 7.9, 4.2), (1.6, 8.7, 5.4), hull, (-12, 0, 0))
     # Gas tanks and the nozzle between them.
     m.pair("body", (1, 3.2, .4), (2.8, 4.8, 4.8), metal((150, 128, 74)))
     m.box("body", (-.7, 2.8, 1.6), (.7, 4.6, 3), steel)

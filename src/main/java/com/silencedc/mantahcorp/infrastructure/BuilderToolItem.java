@@ -9,6 +9,7 @@ import com.silencedc.mantahcorp.medical.BayRecord;
 import com.silencedc.mantahcorp.medical.MonitorBlock;
 import com.silencedc.mantahcorp.registry.ModBlocks;
 import com.silencedc.mantahcorp.registry.ModItems;
+import com.silencedc.mantahcorp.registry.ModSounds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -16,7 +17,6 @@ import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -83,14 +83,14 @@ public class BuilderToolItem extends Item {
         GlobalPos marked = stack.get(ModItems.MARKED.get());
         if (marked == null || !marked.dimension().equals(level.dimension())) {
             stack.set(ModItems.MARKED.get(), GlobalPos.of(level.dimension(), pos.immutable()));
-            level.playSound(null, pos, SoundEvents.NOTE_BLOCK_HAT.value(), SoundSource.PLAYERS, 0.7F, 1.4F);
+            level.playSound(null, pos, ModSounds.TOOL_MARK.get(), SoundSource.PLAYERS, 1, 1);
             tell(player, "marked");
             return;
         }
         stack.remove(ModItems.MARKED.get());
         String result = connect(facility, level, marked.pos(), pos);
         boolean worked = result.startsWith("connected");
-        level.playSound(null, pos, worked ? SoundEvents.BEACON_ACTIVATE : SoundEvents.NOTE_BLOCK_BASS.value(), SoundSource.PLAYERS, 0.7F, worked ? 1.6F : 0.7F);
+        level.playSound(null, pos, worked ? ModSounds.TOOL_DONE.get() : ModSounds.DENIED.get(), SoundSource.PLAYERS, 1, 1);
         tell(player, result);
     }
 

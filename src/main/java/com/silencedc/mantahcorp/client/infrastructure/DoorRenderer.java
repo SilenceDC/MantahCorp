@@ -18,6 +18,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 
@@ -35,11 +36,11 @@ public final class DoorRenderer implements BlockEntityRenderer<DoorBlockEntity> 
             Material.STEEL, MantahCorp.id("textures/entity/door_steel.png"),
             Material.STRIPES, MantahCorp.id("textures/entity/door_stripes.png"),
             Material.LAMP, LAMP));
+    private static final ResourceLocation FIELD = MantahCorp.id("textures/entity/barrier.png");
     private static final int RED = 0xFFFF3B30;
     private static final int GREEN = 0xFF4BFF62;
     private static final int AMBER = 0xFFFFB020;
     private static final int WHITE = 0xFFFFFFFF;
-    /** The lock is released during this part of the way, before the leaves move. */
 
     private record Size(DoorKind kind, int width, int height) {}
 
@@ -53,9 +54,10 @@ public final class DoorRenderer implements BlockEntityRenderer<DoorBlockEntity> 
         int height = door.height();
         float leaf = width == 1 ? 1 : width / 2F;
         float progress = door.progress(partialTick);
-        float shift = leaf * door.apart(partialTick);
+        boolean barrier = door.kind() == DoorKind.BARRIER;
+        float shift = barrier ? 0 : leaf * door.apart(partialTick);
         float sunk = 1 - 0.35F * Mth.clamp(progress / DoorBlockEntity.UNLOCKING, 0, 1);
-        int lamp = door.isMoving() ? AMBER : door.isLocked() ? RED : GREEN;
+        int lamp = barrier ? progress < 1 ? RED : GREEN : door.isMoving() ? AMBER : door.isLocked() ? RED : GREEN;
         DoorMesh mesh = meshes.computeIfAbsent(new Size(door.kind(), width, height), size -> new DoorMesh(size.kind, leaf, height));
 
         pose.pushPose();
@@ -73,7 +75,27 @@ public final class DoorRenderer implements BlockEntityRenderer<DoorBlockEntity> 
             pose.mulPose(Axis.YP.rotationDegrees(180)); // Both sides of a leaf look the same.
             draw(mesh, shift, leaf, sunk, lamp, pose.last(), buffers, brightness);
         }
+        if (barrier && progress < 1) {
+            drawField(door, width == 1 ? 0 : -leaf, leaf, height * (1 - progress), partialTick, pose.last(), buffers);
+        }
         pose.popPose();
+    }
+
+    /** The energy field rises out of the rail. */
+    private static void drawField(DoorBlockEntity door, float left, float right, float height, float partialTick, PoseStack.Pose pose, MultiBufferSource buffers) {
+        long time = door.getLevel() == null ? 0 : door.getLevel().getGameTime();
+        int color = FastColor.ARGB32.colorFromFloat(0.82F + 0.12F * Mth.sin((time % 200 + partialTick) * 0.9F), 1, 1, 1);
+        float from = -(time % 60 + partialTick) / 60;
+        float until = from + (right - left) / 2;
+        VertexConsumer buffer = buffers.getBuffer(RenderType.entityTranslucentEmissive(FIELD));
+        field(buffer, pose, left, 0.05F, from, 1, color);
+        field(buffer, pose, right, 0.05F, until, 1, color);
+        field(buffer, pose, right, height, until, 0, color);
+        field(buffer, pose, left, height, from, 0, color);
+    }
+
+    private static void field(VertexConsumer buffer, PoseStack.Pose pose, float x, float y, float u, float v, int color) {
+        buffer.addVertex(pose, x, y, 0).setColor(color).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0, 1, 0);
     }
 
     /** From the brighter side of the middle. Inside the blocks of the door itself it may be dark. */

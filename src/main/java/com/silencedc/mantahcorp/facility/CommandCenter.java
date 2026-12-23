@@ -11,6 +11,7 @@ import com.silencedc.mantahcorp.control.ControlTool;
 import com.silencedc.mantahcorp.infrastructure.DeviceRecord;
 import com.silencedc.mantahcorp.infrastructure.DeviceRecord.Type;
 import com.silencedc.mantahcorp.network.CenterPayloads;
+import com.silencedc.mantahcorp.registry.ModSounds;
 import com.silencedc.mantahcorp.security.SecurityUnit;
 import com.silencedc.mantahcorp.security.UnitOrder;
 import com.silencedc.mantahcorp.security.UnitType;
@@ -19,6 +20,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -106,6 +108,7 @@ public final class CommandCenter {
         }
         sessions.put(player.getUUID(), new Session(player, console.immutable(), level));
         sent.remove(player.getUUID());
+        level.playSound(null, console, ModSounds.CONSOLE_ON.get(), SoundSource.BLOCKS, 0.7F, 1);
         PacketDistributor.sendToPlayer(player, new CenterPayloads.OpenCenter(console, screen.width(), screen.height(), screen.state()));
         send(player, level);
     }
@@ -216,6 +219,8 @@ public final class CommandCenter {
         if (!facility.accessOf(player).allows(order.kind().required()) || order.units().size() > CenterOrder.MOST_UNITS || order.points().size() > CenterOrder.MOST_POINTS) {
             return;
         }
+        // An order to a robot in storage calls it out first.
+        order.units().forEach(facility.storage()::deploy);
         List<SecurityUnit> units = new ArrayList<>();
         for (SecurityUnit unit : facility.security().units()) {
             if (order.units().contains(unit.unitId())) {
@@ -227,6 +232,7 @@ public final class CommandCenter {
             case MOVE -> answer(player, "moved", move(player.serverLevel(), units, order.points()), units.size());
             case PATROL -> answer(player, "patrol", patrol(player.serverLevel(), units, order.points()), units.size());
             case STAY -> stand(player, units, UnitOrder.STAY);
+            case ROUNDS -> stand(player, units, UnitOrder.ROUNDS);
             case CHARGE -> stand(player, units, UnitOrder.CHARGE);
             case STANDBY -> stand(player, units, UnitOrder.STANDBY);
             case DISPATCH -> order.subject().ifPresent(dinosaur -> answer(player, "dispatched",

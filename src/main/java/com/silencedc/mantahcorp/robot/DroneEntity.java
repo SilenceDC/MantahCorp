@@ -1,13 +1,12 @@
 package com.silencedc.mantahcorp.robot;
 
+import com.silencedc.mantahcorp.registry.ModSounds;
 import com.silencedc.mantahcorp.security.UnitType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MoverType;
@@ -209,7 +208,7 @@ public class DroneEntity extends SecurityRobot {
     /** Raises an energy barrier between this drone and another. */
     public void linkTo(DroneEntity other, float drop) {
         if (entityData.get(LINK) == 0) {
-            playSound(SoundEvents.BEACON_ACTIVATE, 0.6F, 1.6F);
+            playSound(ModSounds.BARRIER_ON.get(), 0.8F, 1);
         }
         entityData.set(LINK, other.getId());
         entityData.set(DROP, drop);
@@ -218,7 +217,7 @@ public class DroneEntity extends SecurityRobot {
     public void unlink() {
         if (entityData.get(LINK) != 0) {
             entityData.set(LINK, 0);
-            playSound(SoundEvents.BEACON_DEACTIVATE, 0.6F, 1.6F);
+            playSound(ModSounds.BARRIER_OFF.get(), 0.8F, 1);
         }
     }
 
@@ -243,32 +242,23 @@ public class DroneEntity extends SecurityRobot {
         return other == null ? box : box.minmax(other.getBoundingBox()).expandTowards(0, -barrierDrop(), 0);
     }
 
-    // --- Sound, from the base game until the original sounds are made ---
+    // --- Sound. Rotors and barrier are loops, see MachineSounds ---
 
     @Nullable
     @Override
     protected SoundEvent getAmbientSound() {
-        return isAirborne() ? SoundEvents.BEACON_AMBIENT : null;
+        return null;
     }
 
     @Override
-    public int getAmbientSoundInterval() {
-        return 60;
+    protected boolean growls() {
+        return false;
     }
 
-    @Override
-    protected float getSoundVolume() {
-        return 0.35F;
-    }
-
+    /** Smaller, so it sounds brighter. */
     @Override
     public float getVoicePitch() {
-        return 1.9F;
-    }
-
-    @Override
-    protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.COPPER_HIT;
+        return super.getVoicePitch() * 1.35F;
     }
 
     // --- Animation ---

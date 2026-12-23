@@ -5,10 +5,10 @@ import com.silencedc.mantahcorp.control.ControlTool;
 import com.silencedc.mantahcorp.facility.Facility;
 import com.silencedc.mantahcorp.facility.FacilityEvents;
 import com.silencedc.mantahcorp.facility.Tracking.Result;
+import com.silencedc.mantahcorp.registry.ModSounds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -38,7 +38,7 @@ public class TrackingImplantItem extends Item implements ControlTool {
             player.getInventory().placeItemBackInInventory(new ItemStack(this));
         }
         if (result == Result.IMPLANTED || result == Result.REMOVED) {
-            player.serverLevel().playSound(null, entity.blockPosition(), SoundEvents.BEACON_ACTIVATE, player.getSoundSource(), 0.5F, takeOut ? 1.2F : 2);
+            player.serverLevel().playSound(null, entity.blockPosition(), ModSounds.IMPLANT.get(), player.getSoundSource(), 1, takeOut ? 0.8F : 1.1F);
         }
         player.displayClientMessage(Component.translatable("message.mantahcorp.tracker." + result.name().toLowerCase(Locale.ROOT), entity.getDisplayName()), true);
     }

@@ -4,9 +4,9 @@ import com.silencedc.mantahcorp.core.FacilityPos;
 import com.silencedc.mantahcorp.dinosaur.DinosaurReading;
 import com.silencedc.mantahcorp.facility.Facility;
 import com.silencedc.mantahcorp.registry.ModEffects;
+import com.silencedc.mantahcorp.registry.ModSounds;
 import com.silencedc.mantahcorp.security.Incident;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -260,8 +260,8 @@ final class FormationGoal extends Goal {
         for (int i = 0; i < 3; i++) {
             level.sendParticles(ModEffects.GAS.get(), nozzle.x, nozzle.y, nozzle.z, 0, flow.x + spread(), flow.y + spread() / 2, flow.z + spread(), 1);
         }
-        if (sprayed % 8 == 0) {
-            drone.playSound(SoundEvents.FIRE_EXTINGUISH, 0.35F, 1.6F);
+        if (sprayed % 20 == 0) {
+            drone.playSound(ModSounds.GAS.get(), 0.8F, 1);
         }
         if (++sprayed >= 20 + 10 * Math.max(reading.width(), reading.height())) {
             sprayed = 0;

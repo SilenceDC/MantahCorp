@@ -5,13 +5,13 @@ import com.silencedc.mantahcorp.facility.Facility;
 import com.silencedc.mantahcorp.facility.FacilityEvents;
 import com.silencedc.mantahcorp.network.TrackingPayloads;
 import com.silencedc.mantahcorp.registry.ModItems;
+import com.silencedc.mantahcorp.registry.ModSounds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -58,7 +58,7 @@ public class BoundaryToolItem extends Item {
     }
 
     private static void mark(ServerPlayer player, Facility facility, ServerLevel level, ItemStack stack, BlockPos pos) {
-        level.playSound(null, pos, SoundEvents.NOTE_BLOCK_HAT.value(), SoundSource.PLAYERS, 0.7F, 1.4F);
+        level.playSound(null, pos, ModSounds.TOOL_MARK.get(), SoundSource.PLAYERS, 1, 1);
         GlobalPos marked = stack.get(ModItems.MARKED.get());
         if (marked == null || !marked.dimension().equals(level.dimension())) {
             stack.set(ModItems.MARKED.get(), GlobalPos.of(level.dimension(), pos));

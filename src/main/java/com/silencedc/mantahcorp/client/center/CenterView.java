@@ -387,6 +387,7 @@ public final class CenterView {
         commands.add(new Command(t("stay"), security && some, () -> send(CenterOrder.units(Kind.STAY, chosen()))));
         commands.add(new Command(t("charge"), security && some, () -> send(CenterOrder.units(Kind.CHARGE, chosen()))));
         commands.add(new Command(t("standby"), security && some, () -> send(CenterOrder.units(Kind.STANDBY, chosen()))));
+        commands.add(new Command(t("rounds"), security && some, () -> send(CenterOrder.units(Kind.ROUNDS, chosen()))));
         commands.add(new Command(t("all_units"), !o.units().isEmpty(), this::chooseAll));
         commands.add(new Command(t("bring"), security && dinosaur != null, tool == Tool.BRING, false, () -> pick(Tool.BRING)));
         commands.add(new Command(t("closer"), true, () -> state = map.zoomed(state, 1)));
@@ -529,6 +530,7 @@ public final class CenterView {
                 new Command(t("stay"), security && some, () -> send(CenterOrder.units(Kind.STAY, chosen()))),
                 new Command(t("charge"), security && some, () -> send(CenterOrder.units(Kind.CHARGE, chosen()))),
                 new Command(t("standby"), security && some, () -> send(CenterOrder.units(Kind.STANDBY, chosen()))),
+                new Command(t("rounds"), security && some, () -> send(CenterOrder.units(Kind.ROUNDS, chosen()))),
                 new Command(t("follow"), some, () -> chosen().forEach(unit -> perform(TabletAction.ORDER_FOLLOW, unit))),
                 new Command(t("on_map"), one != null, () -> o.units().stream().filter(u -> u.id().equals(one)).findFirst().ifPresent(u -> find(u.pos()))),
                 new Command(t("rename"), one != null, typing == Field.UNIT, false, () -> write(Field.UNIT, o.units().stream().filter(u -> u.id().equals(one)).map(Overview.Unit::name).findFirst().orElse("")))));

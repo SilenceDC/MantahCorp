@@ -1,0 +1,84 @@
+{
+  "variants": {
+    "facing=north,stored=0": {
+      "model": "mantahcorp:block/storage_bay_0",
+      "y": 0
+    },
+    "facing=north,stored=1": {
+      "model": "mantahcorp:block/storage_bay_1",
+      "y": 0
+    },
+    "facing=north,stored=2": {
+      "model": "mantahcorp:block/storage_bay_2",
+      "y": 0
+    },
+    "facing=north,stored=3": {
+      "model": "mantahcorp:block/storage_bay_3",
+      "y": 0
+    },
+    "facing=north,stored=4": {
+      "model": "mantahcorp:block/storage_bay_4",
+      "y": 0
+    },
+    "facing=east,stored=0": {
+      "model": "mantahcorp:block/storage_bay_0",
+      "y": 90
+    },
+    "facing=east,stored=1": {
+      "model": "mantahcorp:block/storage_bay_1",
+      "y": 90
+    },
+    "facing=east,stored=2": {
+      "model": "mantahcorp:block/storage_bay_2",
+      "y": 90
+    },
+    "facing=east,stored=3": {
+      "model": "mantahcorp:block/storage_bay_3",
+      "y": 90
+    },
+    "facing=east,stored=4": {
+      "model": "mantahcorp:block/storage_bay_4",
+      "y": 90
+    },
+    "facing=south,stored=0": {
+      "model": "mantahcorp:block/storage_bay_0",
+      "y": 180
+    },
+    "facing=south,stored=1": {
+      "model": "mantahcorp:block/storage_bay_1",
+      "y": 180
+    },
+    "facing=south,stored=2": {
+      "model": "mantahcorp:block/storage_bay_2",
+      "y": 180
+    },
+    "facing=south,stored=3": {
+      "model": "mantahcorp:block/storage_bay_3",
+      "y": 180
+    },
+    "facing=south,stored=4": {
+      "model": "mantahcorp:block/storage_bay_4",
+      "y": 180
+    },
+    "facing=west,stored=0": {
+      "model": "mantahcorp:block/storage_bay_0",
+      "y": 270
+    },
+    "facing=west,stored=1": {
+      "model": "mantahcorp:block/storage_bay_1",
+      "y": 270
+    },
+    "facing=west,stored=2": {
+      "model": "mantahcorp:block/storage_bay_2",
+      "y": 270
+    },
+    "facing=west,stored=3": {
+      "model": "mantahcorp:block/storage_bay_3",
+      "y": 270
+    },
+    "facing=west,stored=4": {
+      "model": "mantahcorp:block/storage_bay_4",
+      "y": 270
+    }
+  }
+}

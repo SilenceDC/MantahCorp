@@ -13,13 +13,13 @@ import com.silencedc.mantahcorp.infrastructure.DoorMode;
 import com.silencedc.mantahcorp.infrastructure.DoorPhase;
 import com.silencedc.mantahcorp.infrastructure.DoorRecord;
 import com.silencedc.mantahcorp.log.LogEntry.Severity;
+import com.silencedc.mantahcorp.registry.ModSounds;
 import com.silencedc.mantahcorp.robot.SecurityRobot;
 import com.silencedc.mantahcorp.security.SecurityUnit;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -46,6 +46,9 @@ import java.util.UUID;
  * airlock are never open together.
  */
 public final class Doors {
+    /** Ticks that the sounds of a gate and a door last. */
+    private static final int GATE_SOUND = 52;
+    private static final int DOOR_SOUND = 20;
     private static final int INTERVAL = 4;
     private static final double DOOR_REACH = 3;
     private static final double GATE_REACH = 6;
@@ -152,7 +155,11 @@ public final class Doors {
 
     private String freeName(DoorKind kind) {
         for (int number = 1; ; number++) {
-            String name = (kind == DoorKind.DOOR ? "Door " : "Gate ") + number;
+            String name = (switch (kind) {
+                case DOOR -> "Door ";
+                case GATE -> "Gate ";
+                case BARRIER -> "Barrier ";
+            }) + number;
             if (data.doors().stream().noneMatch(door -> door.name().equals(name))) {
                 return name;
             }
@@ -354,8 +361,16 @@ public final class Doors {
         motion.open = open;
         motion.since = now;
         Vec3 middle = door.area().box().getCenter();
-        level.playSound(null, middle.x, middle.y, middle.z, open ? SoundEvents.IRON_DOOR_OPEN : SoundEvents.IRON_DOOR_CLOSE,
-                SoundSource.BLOCKS, door.kind() == DoorKind.GATE ? 1.6F : 0.7F, door.kind() == DoorKind.GATE ? 0.5F : 0.9F);
+        if (door.kind() == DoorKind.BARRIER) {
+            level.playSound(null, middle.x, middle.y, middle.z, open ? ModSounds.BARRIER_OFF.get() : ModSounds.BARRIER_ON.get(), SoundSource.BLOCKS, 1.2F, 0.9F);
+            data.changed(Topic.INFRASTRUCTURE);
+            return;
+        }
+        boolean gate = door.kind() == DoorKind.GATE;
+        // Wide ones take longer, and sound deeper so that sound and movement end together.
+        float pitch = Math.clamp((gate ? GATE_SOUND : DOOR_SOUND) / (float) door.kind().duration(door.width()), 0.6F, 1.2F);
+        level.playSound(null, middle.x, middle.y, middle.z, gate ? open ? ModSounds.GATE_OPEN.get() : ModSounds.GATE_CLOSE.get()
+                : open ? ModSounds.DOOR_OPEN.get() : ModSounds.DOOR_CLOSE.get(), SoundSource.BLOCKS, gate ? 2 : 0.8F, pitch);
         data.changed(Topic.INFRASTRUCTURE);
     }
 
@@ -390,14 +405,22 @@ public final class Doors {
         if (door.mode() == DoorMode.LOCKED || landing == Landing.SHUT || now < motion.shutUntil) {
             return false;
         }
+        if (door.kind() == DoorKind.BARRIER && !isNeeded(door)) {
+            return true;
+        }
         if (now < motion.heldUntil || landing == Landing.ARRIVED) {
             return true;
         }
         return door.mode() == DoorMode.OPEN && !isRestricted(door) || someoneComes(level, door);
     }
 
+    /** Whether a barrier has a reason to be up. */
+    private boolean isNeeded(DoorRecord door) {
+        return isRestricted(door) || data.incidents().stream().anyMatch(incident -> incident.alarming() && incident.position().dimension().equals(door.area().dimension()));
+    }
+
     private boolean someoneComes(ServerLevel level, DoorRecord door) {
-        AABB zone = door.area().box().inflate(door.kind() == DoorKind.GATE ? GATE_REACH : DOOR_REACH);
+        AABB zone = door.area().box().inflate(door.kind() == DoorKind.DOOR ? DOOR_REACH : GATE_REACH);
         boolean guided = false;
         for (Entity dinosaur : facility.liveDinosaurs().all()) {
             if (dinosaur.level() != level || !door.area().box().inflate(DANGER + dinosaur.getBbWidth() / 2).intersects(dinosaur.getBoundingBox())) {
@@ -412,7 +435,7 @@ public final class Doors {
             }
             guided = true;
         }
-        if (guided && door.kind() == DoorKind.GATE) {
+        if (guided && door.kind() != DoorKind.DOOR) {
             return true;
         }
         AccessLevel required = required(door);

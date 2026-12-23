@@ -9,12 +9,12 @@ import com.silencedc.mantahcorp.infrastructure.DeviceRecord.Type;
 import com.silencedc.mantahcorp.infrastructure.DoorMode;
 import com.silencedc.mantahcorp.infrastructure.DoorRecord;
 import com.silencedc.mantahcorp.infrastructure.ElevatorRecord;
+import com.silencedc.mantahcorp.registry.ModSounds;
 import com.silencedc.mantahcorp.security.Incident;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -139,7 +139,7 @@ public final class Devices {
             } else if (state.getBlock() instanceof AlarmBlock) {
                 shown = state.setValue(AlarmBlock.LIT, data.lockdown() || escape || facility.areas().anySealed());
                 if (siren) {
-                    level.playSound(null, device.pos(), SoundEvents.NOTE_BLOCK_BIT.value(), SoundSource.BLOCKS, 1.5F, now % (2 * SIREN_INTERVAL) == 0 ? 0.8F : 1.1F);
+                    level.playSound(null, device.pos(), ModSounds.SIREN.get(), SoundSource.BLOCKS, 2, 1);
                 }
             }
             if (shown != state) {

@@ -1,11 +1,13 @@
 package com.silencedc.mantahcorp.medical;
 
 import com.silencedc.mantahcorp.registry.ModBlocks;
+import com.silencedc.mantahcorp.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -61,6 +63,9 @@ public class TreatmentArmBlockEntity extends BlockEntity implements GeoBlockEnti
             goal = ArmPose.reaching(to.x + Math.sin(t) * 0.45, to.y + 0.35 + Math.sin(t * 2.3) * 0.18, to.z + Math.cos(t * 1.4) * 0.45);
         }
         pose = pose.towards(goal, QUICKNESS);
+        if (work != null && level != null && (age + worldPosition.hashCode() % 97) % 70 == 0) {
+            level.playLocalSound(work.x, work.y, work.z, ModSounds.TREATMENT.get(), SoundSource.BLOCKS, 0.7F, 0.95F + level.random.nextFloat() * 0.1F, false);
+        }
     }
 
     public ArmPose pose(float partialTick) {

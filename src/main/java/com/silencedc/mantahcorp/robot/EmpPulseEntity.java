@@ -1,10 +1,10 @@
 package com.silencedc.mantahcorp.robot;
 
 import com.silencedc.mantahcorp.registry.ModEffects;
+import com.silencedc.mantahcorp.registry.ModSounds;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -68,7 +68,7 @@ public class EmpPulseEntity extends Projectile {
             Vec3 at = result.getLocation();
             level.sendParticles(ModEffects.ARC.get(), at.x, at.y, at.z, 25, 0.4, 0.4, 0.4, 0);
             level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 20, 0.2, 0.2, 0.2, 0.8);
-            level.playSound(null, at.x, at.y, at.z, SoundEvents.LIGHTNING_BOLT_IMPACT, getSoundSource(), 0.6F, 1.7F);
+            level.playSound(null, at.x, at.y, at.z, ModSounds.EMP_HIT.get(), getSoundSource(), 1.5F, 1);
             discard();
         }
     }

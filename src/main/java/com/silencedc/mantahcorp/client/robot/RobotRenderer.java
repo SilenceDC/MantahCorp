@@ -52,7 +52,7 @@ public class RobotRenderer<T extends SecurityRobot> extends GeoEntityRenderer<T>
         if (MOUTH_BONES.contains(bone)) {
             return robot.isMouthLit() ? MOUTH : HIDDEN;
         }
-        return bone.equals("eyes") ? eyeColor(robot) : NOT_GLOWING;
+        return bone.equals("eyes") || bone.equals("lights") ? eyeColor(robot) : NOT_GLOWING;
     }
 
     /**
@@ -110,6 +110,11 @@ public class RobotRenderer<T extends SecurityRobot> extends GeoEntityRenderer<T>
             boolean still = robot.stance() == RobotStance.CHARGING || robot.stance() == RobotStance.OFF;
             float yaw = still ? 0 : Mth.clamp(look.netHeadYaw(), -70, 70) * Mth.DEG_TO_RAD;
             float pitch = still ? 0 : Mth.clamp(look.headPitch(), -40, 30) * Mth.DEG_TO_RAD;
+            // It leans into turns, the more the faster it goes.
+            GeoBone root = getAnimationProcessor().getBone("root");
+            if (root != null) {
+                root.setRotZ(-robot.lean(state.getPartialTick()) * Mth.DEG_TO_RAD);
+            }
             turn("neck_look", yaw * 0.45F, pitch * 0.3F);
             turn("head_look", yaw * 0.55F, pitch * 0.7F);
         }

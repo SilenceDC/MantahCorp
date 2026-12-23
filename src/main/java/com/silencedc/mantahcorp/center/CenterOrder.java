@@ -24,6 +24,8 @@ public record CenterOrder(Kind kind, List<UUID> units, Optional<UUID> subject, L
         MOVE(AccessLevel.SECURITY),
         PATROL(AccessLevel.SECURITY),
         STAY(AccessLevel.SECURITY),
+        /** Look after the facility by themselves. */
+        ROUNDS(AccessLevel.SECURITY),
         CHARGE(AccessLevel.SECURITY),
         STANDBY(AccessLevel.SECURITY),
         /** Send these units, and no others, to an incident. */
