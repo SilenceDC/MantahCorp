@@ -5,6 +5,7 @@ import com.silencedc.mantahcorp.core.BlockArea;
 import com.silencedc.mantahcorp.infrastructure.Connection;
 import com.silencedc.mantahcorp.infrastructure.DeviceRecord;
 import com.silencedc.mantahcorp.infrastructure.DoorRecord;
+import com.silencedc.mantahcorp.dinosaur.DinosaurReading;
 import com.silencedc.mantahcorp.dome.DomeRoute.Traveller;
 import com.silencedc.mantahcorp.infrastructure.ElevatorCarEntity;
 import com.silencedc.mantahcorp.infrastructure.ElevatorPlanner;
@@ -62,6 +63,9 @@ public final class Elevators {
     private static final double CALL_FROM = 20;
     private static final double SHORT_OF = 3.2;
     private static final int STUCK_FOR = 300;
+    private static final int KEEP_TOUR = 1200;
+    /** Drones hover up to this high above the floor they are on. */
+    private static final double HOVER = 12;
 
     /** How an elevator stands to a door beside its shaft. */
     public enum Landing {
@@ -299,7 +303,9 @@ public final class Elevators {
                 shafts.add(new Shaft(elevator.id(), floors(elevator).stream().map(floor -> Vec3.atBottomCenterOf(floor.pos().above())).toList()));
             }
         }
-        Leg leg = ElevatorPlanner.first(who.position(), target, shafts, avoid, RIDE_RANGE, place -> facility.routes().distance(who, place, target)).orElse(null);
+        Vec3 start = who.isNoGravity() ? onFloor(who.position(), shafts) : who.position();
+        Vec3 goal = who.isNoGravity() ? onFloor(target, shafts) : target;
+        Leg leg = ElevatorPlanner.first(start, goal, shafts, avoid, RIDE_RANGE, place -> facility.routes().distance(who, place, target)).orElse(null);
         if (leg == null) {
             return Optional.empty();
         }
@@ -308,6 +314,12 @@ public final class Elevators {
         DeviceRecord from = floors.get(leg.from());
         DeviceRecord to = floors.get(leg.to());
         return Optional.of(new Ride(elevator.id(), from.pos().getY(), landing(level, elevator, from, size), to.pos().getY(), landing(level, elevator, to, size)));
+    }
+
+    /** The floor below somebody who flies. */
+    private static Vec3 onFloor(Vec3 place, List<Shaft> shafts) {
+        double floor = shafts.stream().flatMap(shaft -> shaft.landings().stream()).mapToDouble(Vec3::y).filter(y -> y <= place.y + 1 && y > place.y - HOVER).max().orElse(place.y);
+        return new Vec3(place.x, floor, place.z);
     }
 
     /** Whether there is an elevator that way, but none large enough. */
@@ -381,8 +393,12 @@ public final class Elevators {
      * again and again. Meanwhile this calls the car, holds it, and sends it off with the dinosaur in it.
      */
     Optional<Vec3> lead(Entity dinosaur, Vec3 to) {
+        DinosaurReading reading = facility.gateway().read(dinosaur);
+        if (reading.flying() || reading.marine()) {
+            return Optional.empty();
+        }
         long now = facility.now();
-        tours.values().removeIf(tour -> now - tour.seen > 200 || now < tour.seen);
+        tours.values().removeIf(tour -> now - tour.seen > KEEP_TOUR || now < tour.seen);
         Tour tour = tours.get(dinosaur.getUUID());
         if (tour == null || tour.goal.distanceToSqr(to) > 64 || Math.abs(tour.goal.y - to.y) > 3) {
             tour = new Tour(to);
@@ -483,6 +499,12 @@ public final class Elevators {
     public boolean isLeading(UUID dinosaur) {
         Tour tour = tours.get(dinosaur);
         return tour != null && tour.ride != null && facility.now() - tour.seen < 100;
+    }
+
+    /** True from the first elevator on. The units around it get separated on the way, so any of them may lead. */
+    public boolean isUnderWay(UUID dinosaur) {
+        Tour tour = tours.get(dinosaur);
+        return tour != null && (tour.ride != null || !tour.used.isEmpty());
     }
 
     /** Whether a dinosaur can get to a height on its own feet, with an elevator if need be. */

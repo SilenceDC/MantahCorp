@@ -76,7 +76,11 @@ final class TrackDinosaurGoal extends Goal {
         scan(patient && dinosaur != null && distance < keep + SLACK + 1 ? dinosaur : null);
         if (distance > keep + SLACK) {
             if (travel.tick(target, keep, distance > keep + RUN_FROM) == Travel.Status.BLOCKED) {
-                robot.facility().ifPresent(f -> f.security().reportUnreachable(robot, f.now()));
+                if (incident.quiet()) {
+                    travel.reset(); // Perhaps the truck stands in the way. Nobody else is needed, so it goes on trying.
+                } else {
+                    robot.facility().ifPresent(f -> f.security().reportUnreachable(robot, f.now()));
+                }
             }
         } else if (distance < keep - SLACK) {
             Vec3 away = robot.position().subtract(target).multiply(1, 0, 1).normalize().scale(4);

@@ -47,16 +47,16 @@ public final class UndergroundGameTests {
     /** The elevator is upstairs, so the truck has to call it. */
     @GameTest(template = "field", batch = "under_truck", timeoutTicks = 6000, skyAccess = true)
     public static void truckCarriesADinosaurThroughTheCorridorIntoTheDome(GameTestHelper helper) {
-        carried(helper, new BlockPos(16, 2, 40), new BlockPos(8, 2, 40));
+        carried(helper, new BlockPos(16, 2, 40), new BlockPos(8, 2, 40), new BlockPos(5, 2, 38));
     }
 
     /** Somebody helped it all the way to the airlock. */
     @GameTest(template = "field", batch = "under_lobby", timeoutTicks = 6000, skyAccess = true)
     public static void truckGoesStraightInFromTheLobby(GameTestHelper helper) {
-        carried(helper, new BlockPos(56, UP, 38), new BlockPos(58, UP, 41));
+        carried(helper, new BlockPos(56, UP, 38), new BlockPos(58, UP, 41), new BlockPos(60, UP, 38));
     }
 
-    private static void carried(GameTestHelper helper, BlockPos dinosaurAt, BlockPos truckAt) {
+    private static void carried(GameTestHelper helper, BlockPos dinosaurAt, BlockPos truckAt, BlockPos bradAt) {
         UUID id = build(helper);
         Mob raptor = dinosaur(helper, "velociraptor", new BlockPos(16, 2, 40));
         raptor.setNoAi(true);
@@ -77,7 +77,7 @@ public final class UndergroundGameTests {
                 .thenExecute(() -> {
                     lobby(helper);
                     truck[0] = helper.spawn(ModEntities.TRANSPORTER.get(), truckAt);
-                    brad[0] = helper.spawn(ModEntities.BRAD.get(), new BlockPos(5, 2, 38));
+                    brad[0] = helper.spawn(ModEntities.BRAD.get(), bradAt);
                     Vec3 to = helper.absoluteVec(Vec3.atBottomCenterOf(dinosaurAt));
                     raptor.moveTo(to.x, to.y, to.z);
                 })
@@ -109,7 +109,10 @@ public final class UndergroundGameTests {
         StringBuilder way = new StringBuilder();
         boolean[] slept = new boolean[1];
         helper.onEachTick(() -> {
-            slept[0] |= truck[0] != null && FacilityEvents.GATEWAY.read(walker).asleep();
+            if (truck[0] != null && !slept[0] && FacilityEvents.GATEWAY.read(walker).asleep()) {
+                slept[0] = true;
+                way.append(" ASLEEP at ").append(truck[0].tickCount).append(", ").append(facility().data().log().stream().reduce((a, b) -> b).orElse(null));
+            }
             if (truck[0] != null && truck[0].tickCount % 200 == 0) {
                 way.append(' ').append(at(helper, walker)).append('/').append(at(helper, crew.getFirst()));
             }

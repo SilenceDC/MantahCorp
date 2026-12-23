@@ -115,7 +115,7 @@ public final class NetworkGameTests {
                 .thenSucceed();
     }
 
-    /** Found asleep: only the truck is needed, and nobody raises the alarm. */
+    /** Found asleep: the truck fetches it, a B.R.A.D. goes along, and nobody raises the alarm. */
     @GameTest(template = "hall", batch = "truck_fetch", timeoutTicks = 3000, skyAccess = true)
     public static void sleepingDinosaurIsFetchedThroughAGate(GameTestHelper helper) {
         paddock(helper);
@@ -128,7 +128,7 @@ public final class NetworkGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(facility().security().incident(id).isPresent(), "not noticed"))
                 .thenExecute(() -> helper.assertTrue(facility().security().incident(id).orElseThrow().quiet(), "raised the alarm for a sleeping dinosaur"))
                 .thenWaitUntil(() -> helper.assertTrue(truck.cargo().isPresent(), "not loaded, truck " + at(helper, truck)))
-                .thenExecute(() -> helper.assertTrue(facility().security().assignmentOf(other.unitId()).isEmpty(), "sent somebody who is not needed"))
+                .thenExecute(() -> helper.assertTrue(facility().security().assignmentOf(other.unitId()).isPresent(), "nobody goes along with the truck"))
                 .thenWaitUntil(() -> helper.assertTrue(facility().security().incident(id).isEmpty(), "not home, truck " + at(helper, truck) + ", raptor " + at(helper, raptor)))
                 .thenExecute(() -> {
                     helper.assertTrue(truck.cargo().isEmpty() && facility().isAtHome(id, raptor.position()), "not put down at home");

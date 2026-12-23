@@ -116,7 +116,7 @@ public final class FacilityData extends SavedData {
     private final Map<UUID, CameraRecord> cameras = new LinkedHashMap<>();
     private final Deque<IncidentReport> reports = new ArrayDeque<>();
     private final Map<String, SpeciesRecord> species = new LinkedHashMap<>();
-    private final Map<UUID, ServiceRecord> service = new HashMap<>();
+    private final Map<UUID, ServiceRecord> service = new LinkedHashMap<>();
     private final List<DeviceRecord> devices = new ArrayList<>();
     private final Map<UUID, PersonnelRecord> personnel = new LinkedHashMap<>();
     private final List<StationRecord> stations = new ArrayList<>();

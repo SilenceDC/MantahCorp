@@ -76,6 +76,8 @@ public final class Incident {
     private boolean transportWanted;
     /** It is on its way home with the truck, or about to be, and somebody goes along. */
     private boolean escorted;
+    /** A unit found that it cannot walk home, or cannot be led. */
+    private boolean sleepWanted;
     /** The dinosaur sleeps, or lies on a transporter, and needs nobody else. */
     private boolean quiet;
     /** Somebody ordered it to be moved to another area. */
@@ -166,6 +168,14 @@ public final class Incident {
 
     public Optional<Care> care() {
         return care;
+    }
+
+    public boolean sleepWanted() {
+        return sleepWanted;
+    }
+
+    public void askForSleep(boolean wanted) {
+        sleepWanted = wanted;
     }
 
     public boolean escorted() {

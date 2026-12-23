@@ -95,8 +95,11 @@ final class EscortDinosaurGoal extends Goal {
         if (dinosaur.isPassenger() || reading.asleep()) {
             // Somebody has to be there until it is home, also when a truck carries it.
             double keep = GUARD + dinosaur.getBbWidth() / 2;
+            incident.askForSleep(false);
             if (robot.distanceTo(dinosaur) > keep + 2) {
-                go(facility, dinosaur.position(), keep);
+                if (travel.tick(dinosaur.position(), keep, true) == Travel.Status.BLOCKED) {
+                    travel.reset(); // Perhaps the truck stands in the way.
+                }
             } else {
                 travel.stop();
             }
@@ -104,7 +107,7 @@ final class EscortDinosaurGoal extends Goal {
         }
         // The normal B.R.A.D. has nothing to put it to sleep with, so it goes on as usual.
         if (incident.sedate() || robot instanceof BradXEntity
-                && (facility.isHunting(dinosaur) || carry)) {
+                && (facility.isHunting(dinosaur) || carry || incident.truckRequested() && facility.security().canTransport(incident.dinosaurId()))) {
             // Closer if there is no clear shot from here.
             if (!putToSleep(dinosaur)) {
                 go(facility, dinosaur.position(), 4 + dinosaur.getBbWidth() / 2);
@@ -112,7 +115,7 @@ final class EscortDinosaurGoal extends Goal {
             return;
         }
         // Swimmers and fliers cannot be driven. Asleep they at least stay where they are.
-        boolean carried = home != null && progress.isStuck() && facility.security().canTransport(dinosaur.getUUID());
+        boolean carried = home != null && (progress.isStuck() || incident.sleepWanted()) && facility.security().canTransport(dinosaur.getUUID());
         if ((carried || reading.marine() || reading.flying()) && putToSleep(dinosaur)) {
             return;
         }

@@ -40,6 +40,7 @@ final class FormationGoal extends Goal {
     private static final double GAS_RANGE = 4.5;
     /** A B.R.A.D.-X this close to the dinosaur deals with it. */
     private static final double SHOOTER_NEAR = 40;
+    private static final int SHOOTER_TIME = 300;
     /** On its way through an elevator the ring cannot stay closed, so whoever is closest leads. */
     private static final double LEAD_FROM = 24;
     private static final int HOME_INTERVAL = 100;
@@ -49,6 +50,9 @@ final class FormationGoal extends Goal {
     private Vec3 home;
     private int findHomeAt;
     private boolean carry;
+    /** Since when it should be put to sleep, or 0. */
+    private int wantedSince;
+    private int lastWanted;
     private int sprayed;
     private final EscortProgress progress;
 
@@ -71,6 +75,7 @@ final class FormationGoal extends Goal {
         findHomeAt = 0;
         sprayed = 0;
         carry = false;
+        wantedSince = 0;
         progress.reset();
         drone.setAlert(true);
     }
@@ -122,10 +127,15 @@ final class FormationGoal extends Goal {
             progress.watch(facility, dinosaur, home);
             drone.spraying |= progress.isStuck() && facility.security().canTransport(incident.dinosaurId());
         }
-        if (!first || reading.asleep() || hasShooter(incident, dinosaur)) {
+        if (!first || reading.asleep()) {
             drone.spraying = false;
-        } else if (incident.sedate() || carry || facility.isHunting(dinosaur)) {
+        } else if (incident.sedate() || carry || incident.truckRequested() && facility.security().canTransport(incident.dinosaurId()) || facility.isHunting(dinosaur)) {
             drone.spraying = true;
+        }
+        if (drone.spraying && leaveItToOthers(incident, dinosaur)) {
+            drone.spraying = false;
+        } else if (drone.tickCount - lastWanted > SHOOTER_TIME) {
+            wantedSince = 0;
         }
         if (drone.spraying) {
             open();
@@ -134,11 +144,24 @@ final class FormationGoal extends Goal {
         }
         sprayed = 0;
         boolean closed = takePlace(facility, crew, dinosaur, reading);
-        boolean riding = facility.elevators().isLeading(dinosaur.getUUID());
+        boolean riding = facility.elevators().isUnderWay(dinosaur.getUUID());
         if (riding ? drone.distanceTo(dinosaur) < LEAD_FROM && crew.stream().allMatch(other -> other.distanceToSqr(dinosaur) >= drone.distanceToSqr(dinosaur))
                 : first && closed) {
             lead(facility, incident, dinosaur, reading);
         }
+    }
+
+    /** Putting it to sleep is what a B.R.A.D.-X does. A drone only steps in if there is none, or if that takes too long. */
+    private boolean leaveItToOthers(Incident incident, Entity dinosaur) {
+        if (!hasShooter(incident, dinosaur)) {
+            return false;
+        }
+        incident.askForSleep(true);
+        lastWanted = drone.tickCount;
+        if (wantedSince == 0) {
+            wantedSince = drone.tickCount;
+        }
+        return drone.tickCount - wantedSince < SHOOTER_TIME;
     }
 
     /** A B.R.A.D.-X of the crew is there, and puts it to sleep if that has to be. */
@@ -227,14 +250,13 @@ final class FormationGoal extends Goal {
         if (reading.asleep()) {
             return;
         }
-        boolean shooter = hasShooter(incident, dinosaur);
-        if (home != null && progress.isStuck() && !shooter && facility.security().canTransport(dinosaur.getUUID())) {
+        if (home != null && progress.isStuck() && facility.security().canTransport(dinosaur.getUUID())) {
             drone.spraying = true; // It cannot walk home, so it has to be carried.
             return;
         }
         if (!facility.gateway().drive(dinosaur, home != null ? facility.routes().lead(dinosaur, home) : dinosaur.position())) {
             // Swimmers and fliers cannot be driven. Asleep it at least stays inside the ring.
-            drone.spraying = !shooter;
+            drone.spraying = true;
             return;
         }
         progress.watch(facility, dinosaur, home);
