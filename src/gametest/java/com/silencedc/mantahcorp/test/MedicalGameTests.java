@@ -271,12 +271,25 @@ public final class MedicalGameTests {
         raptor.setNoAi(true);
         UUID id = assign(helper, raptor, new BlockPos(0, 0, 0), new BlockPos(18, 7, 39));
         Set<Stage> stages = watch(helper, id);
+        java.util.ArrayDeque<String> trace = new java.util.ArrayDeque<>();
+        helper.onEachTick(() -> {
+            if (truck.tickCount % 40 == 0 && stage(id) == Stage.MOVING) {
+                var path = truck.getNavigation().getPath();
+                net.minecraft.world.phys.Vec3 o = helper.absoluteVec(net.minecraft.world.phys.Vec3.ZERO);
+                net.minecraft.world.phys.Vec3 q = truck.position().subtract(o);
+                trace.add("%d: %.1f %.1f %.1f yaw %.0f path %s %s, car %s, carried %s;".formatted(truck.tickCount, q.x, q.y, q.z, truck.getYRot(), path == null ? "-" : path.getNodeCount() + (path.canReach() ? "ok" : "no"),
+                        truck.getMoveControl().hasWanted(), facility().elevators().all().stream().map(e -> e.car().min().getY() + (e.moving().isPresent() ? "m" : "")).toList(), facility().elevators().isCarrying(truck)));
+                if (trace.size() > 60) {
+                    trace.removeFirst();
+                }
+            }
+        });
         helper.startSequence()
                 .thenIdle(20)
                 .thenExecute(() -> raptor.setHealth(raptor.getMaxHealth() * 0.35F))
                 .thenWaitUntil(() -> helper.assertTrue(stages.contains(Stage.TREATMENT), "not in the bay: " + stages + where(helper, id) + ", truck " + at(helper, truck)))
                 .thenExecute(() -> helper.assertTrue(truck.isDockedAt(bay) && raptor.getY() > helper.absolutePos(new BlockPos(0, upper, 0)).getY(), "treated in the wrong place"))
-                .thenWaitUntil(() -> helper.assertTrue(facility().medical().caseOf(id).isEmpty(), "not finished: " + stages + where(helper, id) + ", truck " + at(helper, truck)))
+                .thenWaitUntil(() -> helper.assertTrue(facility().medical().caseOf(id).isEmpty(), trace + "not finished: " + stages + where(helper, id) + ", truck " + at(helper, truck)))
                 .thenExecute(() -> helper.assertTrue(facility().isAtHome(id, raptor.position()) && raptor.getY() < helper.absolutePos(new BlockPos(0, 5, 0)).getY(),
                         "not at home: " + at(helper, raptor)))
                 .thenExecute(() -> BatchCleanup.reset(helper.getLevel()))
