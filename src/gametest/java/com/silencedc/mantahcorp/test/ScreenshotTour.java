@@ -1639,6 +1639,9 @@ public final class ScreenshotTour {
         climate("sandstorm", climate -> climate.with(DomeWeather.SANDSTORM).withClock(false, 5000), 190);
         climate("arctic", climate -> climate.with(ClimatePreset.ARCTIC), 190);
         climate("blizzard", climate -> climate.with(DomeWeather.BLIZZARD), 190);
+        climate("swamp", climate -> climate.with(ClimatePreset.SWAMP).withClock(false, 5000), 190);
+        climate("redwood", climate -> climate.with(ClimatePreset.REDWOOD), 190);
+        climate("redwood_dusk", climate -> climate.withClock(false, 12100), 190);
         climate("night", climate -> climate.with(ClimatePreset.TROPICAL).withClock(false, 18000), 190);
         climate("ceiling", climate -> climate.withClock(false, 5000), 190);
         add("use the planner in the dome", () -> true, () -> {

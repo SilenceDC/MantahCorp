@@ -78,6 +78,83 @@ float land(vec2 c, float kind, float shift) {
     return 0.01 + 0.20 * ridge * ridge * fbm(c * 1.7 + shift + 4.0) + 0.012 * fbm(c * 26.0);
 }
 
+// One row of trees around the horizon, near enough to tell one from the other.
+// x: whether there is a tree, y: whether that is its trunk, z: light and shade.
+vec3 trees(vec2 c, float rise, float count, float tall, float shift, bool redwood) {
+    float around = (atan(c.y, c.x) / 6.2831853 + 0.5) * count;
+    vec3 found = vec3(0.0);
+    for (int i = -1; i <= 1; i++) {
+        float cell = floor(around) + float(i);
+        float id = mod(cell, count);
+        float own = hash(vec2(id, shift));
+        float across = (around - cell - 0.5 - 0.55 * (hash(vec2(id, shift + 3.0)) - 0.5)) * 6.2831853 / count;
+        float height = tall * (0.62 + 0.5 * own);
+        float t = rise / height;
+        if (t > 1.0) {
+            continue;
+        }
+        float hand = across < 0.0 ? 3.0 : 7.0;
+        float trunk;
+        float crown;
+        if (redwood) {
+            // A straight trunk without branches far up, then one shelf of needles above the other.
+            trunk = height * (0.030 * (1.20 - t) + 0.022 * exp(-max(t, 0.0) * 16.0));
+            float shelf = fract(t * 13.0 + own * 5.0);
+            float reach = pow(max(1.0 - t, 0.0), 0.7) * (0.16 + 1.0 * smoothstep(1.0, 0.25, shelf)) * (0.45 + 1.0 * noise(vec2(floor(t * 13.0 + own * 5.0) * 3.7, id * 5.0 + hand)));
+            crown = height * 0.135 * reach * smoothstep(0.16, 0.62, t + 0.14 * own);
+        } else {
+            // A foot that spreads in the water, a wide flat crown, and moss hanging from it.
+            trunk = height * (0.026 + 0.10 * exp(-max(t, 0.0) * 8.0));
+            float puff = (t - 0.80) / 0.21;
+            crown = height * 0.44 * sqrt(max(1.0 - puff * puff, 0.0)) * (0.70 + 0.5 * noise(vec2(t * 16.0, id * 3.0 + hand)));
+            float strand = noise(vec2(across / height * 46.0 + id, 2.0));
+            crown = max(crown, t < 0.72 && t > 0.70 - 0.34 * strand * strand ? height * 0.34 * step(0.35, strand) : 0.0);
+        }
+        float side = abs(across);
+        float soft = 0.0012;
+        float wood = 1.0 - smoothstep(trunk - soft, trunk + soft, side);
+        float leaves = 1.0 - smoothstep(crown - soft, crown + soft, side);
+        float here = max(wood, leaves);
+        if (here > found.x) {
+            float lit = 0.80 + 0.35 * noise(vec2(across, rise) * 260.0 / (0.4 + tall)) - 0.25 * across / max(max(trunk, crown), 1e-4) * 0.6;
+            found = vec3(here, wood * (1.0 - leaves), lit);
+        }
+    }
+    return found;
+}
+
+vec3 forest(vec3 color, vec3 dir, bool redwood, vec3 ground, vec3 horizon) {
+    vec2 c = normalize(dir.xz + vec2(1e-5));
+    float rise = dir.y / max(length(dir.xz), 1e-4);
+    vec3 bark = redwood ? ground * vec3(1.40, 0.70, 0.62) : ground * vec3(0.95, 0.85, 0.80);
+    // Woods too far away to see trees in.
+    float far = (redwood ? 0.055 : 0.030) + 0.05 * fbm(c * 5.0 + 3.0) + 0.02 * noise(c * 60.0);
+    color = mix(color, mix(ground, horizon, 0.80), 1.0 - smoothstep(far - 0.004, far + 0.004, rise));
+    for (int i = 0; i < 3; i++) {
+        float near = float(i);
+        vec3 tree = redwood ? trees(c, rise, 104.0 - 32.0 * near, 0.24 + 0.20 * near, 5.0 + 11.0 * near, true)
+                : trees(c, rise, 70.0 - 20.0 * near, 0.12 + 0.10 * near, 9.0 + 7.0 * near, false);
+        vec3 surface = mix(ground * (redwood ? 0.42 : 0.40), bark * 0.62, tree.y) * tree.z;
+        surface = mix(surface, horizon, 0.62 - 0.27 * near); // Distance.
+        // Mist lies between the rows.
+        surface = mix(surface, horizon, 0.45 * (1.0 - smoothstep(0.0, 0.07, rise)));
+        color = mix(color, surface, tree.x);
+    }
+    float below = 1.0 - smoothstep(-0.004, 0.004, rise);
+    vec3 floor_;
+    if (redwood) {
+        floor_ = mix(ground, horizon, 0.08) * (0.55 + 0.5 * fbm(c * 9.0 + rise * vec2(70.0, 50.0)));
+    } else {
+        float ripple = noise(vec2(c.x * 11.0 + c.y * 9.0, rise * 700.0 + Seconds * 0.35));
+        floor_ = mix(ground * vec3(0.42, 0.50, 0.44), horizon, 0.20 + 0.18 * ripple);
+    }
+    color = mix(color, floor_, below);
+    // A bank of fog that drifts along.
+    float bank = fbm(vec2(atan(c.y, c.x) * 3.0 + Seconds * 0.01, rise * 9.0));
+    float thick = (redwood ? 0.45 : 0.85) * exp(-abs(rise - 0.01) * (redwood ? 26.0 : 13.0));
+    return mix(color, horizon, clamp(thick * (0.45 + 0.9 * bank), 0.0, 0.92));
+}
+
 vec3 landscape(vec3 color, vec3 dir, float kind, vec3 ground, vec3 horizon) {
     vec2 c = normalize(dir.xz + vec2(1e-5));
     float rise = dir.y / max(length(dir.xz), 1e-4);
@@ -135,7 +212,7 @@ vec3 sky(vec3 dir, vec3 zenith, vec3 horizon, vec3 clouds, vec3 ground, vec2 air
         float shade = 0.78 + 0.34 * fbm(at * 2.3 + 5.0);
         color = mix(color, clouds * shade, cover * (0.55 + 0.4 * air.x) * smoothstep(0.02, 0.22, up));
     }
-    color = landscape(color, dir, kind, ground, horizon);
+    color = kind > 3.5 ? forest(color, dir, kind > 4.5, ground, horizon) : landscape(color, dir, kind, ground, horizon);
     return mix(color, horizon, air.y * (1.0 - 0.45 * up));
 }
 

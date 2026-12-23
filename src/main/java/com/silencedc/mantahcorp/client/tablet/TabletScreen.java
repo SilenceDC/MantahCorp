@@ -120,8 +120,8 @@ public final class TabletScreen extends Screen {
 
     private int footerRows() {
         return switch (section) {
-            case CONTROL -> 3;
-            case MEDICAL, UNITS, INFRASTRUCTURE, DOMES, PADDOCKS, DINOSAURS, MAP -> 2;
+            case CONTROL, DOMES -> 3;
+            case MEDICAL, UNITS, INFRASTRUCTURE, PADDOCKS, DINOSAURS, MAP -> 2;
             default -> 1;
         };
     }
@@ -198,14 +198,15 @@ public final class TabletScreen extends Screen {
                 lockdown.alarm = true;
             }
             case DOMES -> {
-                addAction(0, 0, 4, TabletAction.DOME_TROPICAL);
-                addAction(1, 0, 4, TabletAction.DOME_RAINFOREST);
-                addAction(2, 0, 4, TabletAction.DOME_DESERT);
-                addAction(3, 0, 4, TabletAction.DOME_ARCTIC);
-                addAction(0, 1, 4, TabletAction.DOME_WEATHER);
-                addAction(1, 1, 4, TabletAction.DOME_SKY);
-                addAction(2, 1, 4, TabletAction.DOME_HOLOGRAMS);
-                addAction(3, 1, 4, TabletAction.DOME_PANEL);
+                TabletAction[] climates = {TabletAction.DOME_TROPICAL, TabletAction.DOME_RAINFOREST, TabletAction.DOME_DESERT,
+                        TabletAction.DOME_ARCTIC, TabletAction.DOME_SWAMP, TabletAction.DOME_REDWOOD};
+                for (int i = 0; i < climates.length; i++) {
+                    addAction(i % 3, i / 3, 3, climates[i]);
+                }
+                addAction(0, 2, 4, TabletAction.DOME_WEATHER);
+                addAction(1, 2, 4, TabletAction.DOME_SKY);
+                addAction(2, 2, 4, TabletAction.DOME_HOLOGRAMS);
+                addAction(3, 2, 4, TabletAction.DOME_PANEL);
             }
             case UNITS -> {
                 addSelectAll();

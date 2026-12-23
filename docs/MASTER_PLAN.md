@@ -525,6 +525,17 @@ All important systems must work properly on dedicated multiplayer servers, not o
 - Visual inspection of all major features.
 - Produce a complete, stable JAR.
 
+### After version 1.0
+
+Added by the owner on 23 December 2026. Whatever can cause trouble can be switched off and set as wished.
+
+- Phase 13 — Supplies and power: settings per world, automatic feeding, a supply plane that lands on water with feed, medicine and parts, facility power that can be switched on and off, and two more dome climates, foggy swamp and redwood forest.
+- Phase 14 — Laboratory and workshop: samples, analysis, research that unlocks upgrades, robot repairs and upgrades with parts, optional building costs.
+- Phase 15 — Living dinosaurs: preferred climates, stress, behavior experiments.
+- Phase 16 — Hacking and malfunctions: how often is a setting, down to never, and firewall upgrades make them rare.
+- Phase 17 — Air and sea: aviary domes, underwater barriers, a water drone.
+- Phase 18 — Final testing.
+
 ## 19. Final Goal
 
 I want to be able to construct an entire Mantah Corp-inspired research island in Minecraft using Jurassic Reborn dinosaurs.

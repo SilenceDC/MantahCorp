@@ -445,7 +445,7 @@ public final class TabletViews {
                     }
                 }
                 boolean low = facility.supplies().needs().stream().anyMatch(need -> need.place().equals(device));
-                rows.add(new TabletRow(Optional.empty(), text("supply." + key, number), text("supply.detail", place, kinds == 0 ? text("supply.nothing") : stock),
+                rows.add(new TabletRow(Optional.empty(), text("supply." + key, number), text("supply.detail", place, box == null ? text("supply.unknown") : kinds == 0 ? text("supply.nothing") : stock),
                         text(box == null ? "status.out_of_range" : low ? "supply.low" : kinds == 0 ? "supply.empty" : "supply.stocked"),
                         box == null ? Tone.MUTED : low ? Tone.WARNING : kinds == 0 ? Tone.MUTED : Tone.GOOD));
             }

@@ -59,6 +59,8 @@ public enum TabletAction {
     DOME_RAINFOREST(AccessLevel.STAFF),
     DOME_DESERT(AccessLevel.STAFF),
     DOME_ARCTIC(AccessLevel.STAFF),
+    DOME_SWAMP(AccessLevel.STAFF),
+    DOME_REDWOOD(AccessLevel.STAFF),
     /** The next kind of weather. */
     DOME_WEATHER(AccessLevel.STAFF),
     DOME_SKY(AccessLevel.STAFF),

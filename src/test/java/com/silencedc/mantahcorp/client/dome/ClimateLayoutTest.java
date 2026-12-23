@@ -26,7 +26,7 @@ class ClimateLayoutTest {
                 assertTrue(layout.row() >= 16, size + ": buttons too small");
                 assertTrue(layout.status().height() >= 10, size + ": no room for the status");
                 assertTrue(layout.controls().encloses(layout.control(ClimateLayout.ROWS - 1, 2, 3)), size);
-                assertTrue(layout.pictures().encloses(layout.picture(3, 4)) && layout.picture(3, 4).height() >= 24, size);
+                assertTrue(layout.pictures().encloses(layout.picture(5, 6)) && layout.picture(5, 6).height() >= 24, size);
             }
         }
     }

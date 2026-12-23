@@ -168,6 +168,8 @@ public final class TabletHub {
             case DOME_RAINFOREST -> climate(player, target, climate -> climate.with(ClimatePreset.RAINFOREST));
             case DOME_DESERT -> climate(player, target, climate -> climate.with(ClimatePreset.DESERT));
             case DOME_ARCTIC -> climate(player, target, climate -> climate.with(ClimatePreset.ARCTIC));
+            case DOME_SWAMP -> climate(player, target, climate -> climate.with(ClimatePreset.SWAMP));
+            case DOME_REDWOOD -> climate(player, target, climate -> climate.with(ClimatePreset.REDWOOD));
             case DOME_WEATHER -> climate(player, target, TabletHub::nextWeather);
             case DOME_SKY -> facility.domes().dome(target).ifPresent(dome -> facility.domes().setSky(target, !dome.sky()));
             case DOME_HOLOGRAMS -> facility.domes().dome(target).ifPresent(dome -> facility.domes().setHolograms(target, !dome.holograms()));
