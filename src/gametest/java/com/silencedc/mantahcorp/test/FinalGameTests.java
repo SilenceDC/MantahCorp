@@ -26,6 +26,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -239,6 +241,18 @@ public final class FinalGameTests {
                     BatchCleanup.reset(helper.getLevel());
                 })
                 .thenSucceed();
+    }
+
+    /** Says what killed a dinosaur or a robot, because Minecraft only does that for some. */
+    private static void onDeath(LivingDeathEvent event) {
+        if (!event.getEntity().level().isClientSide && (event.getEntity() instanceof SecurityRobot || FacilityEvents.GATEWAY.isDinosaur(event.getEntity()))) {
+            Entity killer = event.getSource().getEntity();
+            MantahCorp.LOGGER.info("Killed: {} by {} of {}", event.getEntity().getType().toShortString(), event.getSource().getMsgId(), killer == null ? "nobody" : killer.getType().toShortString());
+        }
+    }
+
+    static {
+        NeoForge.EVENT_BUS.addListener(FinalGameTests::onDeath);
     }
 
     private static Facility facility() {

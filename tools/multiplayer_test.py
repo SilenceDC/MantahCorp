@@ -236,7 +236,7 @@ command("mantah access Bob staff", "Bob")
 do("Bob", "use")
 do("Bob", "tablet")
 do("Bob", "section UNITS")
-do("Alice", "section FACILITY")
+do("Alice", "section INFRASTRUCTURE")
 do("Alice", "photo multiplayer_tablet")
 
 # Alice starts a lockdown on her tablet. The door shuts for both, and Bob cannot end it.
