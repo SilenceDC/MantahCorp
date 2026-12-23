@@ -56,6 +56,9 @@ final class ClearShaftGoal extends Goal {
 
     @Override
     public void tick() {
+        if (out == null) {
+            return; // Goals are asked whether they go on only every other tick.
+        }
         if (feet.tick(out, 0.8, false) != Travel.Status.MOVING || robot.tickCount % LOOK_INTERVAL == 0
                 && robot.facility().flatMap(facility -> facility.elevators().wayOut(robot)).isEmpty()) {
             out = null;
