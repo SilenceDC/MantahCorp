@@ -362,6 +362,11 @@ public final class BatchCleanup {
         reset(level);
     }
 
+    @AfterBatch(batch = "center_wall")
+    public static void afterCenterWall(ServerLevel level) {
+        reset(level);
+    }
+
     @AfterBatch(batch = "center_archive")
     public static void afterCenterArchive(ServerLevel level) {
         reset(level);

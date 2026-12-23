@@ -31,6 +31,7 @@ import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -656,7 +657,9 @@ public final class CenterView {
         double wide = Math.tan(Math.toRadians(CameraRecord.WIDE / 2));
         double tall = Math.tan(Math.toRadians(CameraRecord.HIGH / 2));
         Vec3 up = c.right().cross(c.forward());
-        for (Contact contact : camera.contacts()) {
+        // What matters most gets its name first, and the others make room for it.
+        List<Rect> names = new ArrayList<>();
+        for (Contact contact : camera.contacts().stream().sorted(Comparator.comparing((Contact who) -> !who.alarming()).thenComparing(Contact::kind)).toList()) {
             Vec3 to = new Vec3(contact.x(), contact.y() + 1, contact.z()).subtract(c.eye());
             double depth = to.dot(c.forward());
             if (depth < 0.5) {
@@ -675,8 +678,16 @@ public final class CenterView {
             int room = Math.min(90, p.font.width(name));
             int left = Math.clamp(x - room / 2, at.x() + 2, Math.max(at.x() + 2, at.right() - room - 2));
             int top = Math.clamp(y - half - 10, at.y() + 11, Math.max(at.y() + 11, at.bottom() - 10));
-            p.graphics.fill(left - 2, top - 1, left + room + 2, top + 9, 0xC00B0E11);
-            p.text(name, left, top, room, color);
+            Rect label = new Rect(left - 2, top - 1, room + 4, 10);
+            while (names.stream().anyMatch(label::overlaps) && label.y() >= at.y() + 21) {
+                label = new Rect(label.x(), label.y() - 11, label.width(), label.height());
+            }
+            if (names.stream().anyMatch(label::overlaps)) {
+                continue; // No room. The zone from above still shows it.
+            }
+            names.add(label);
+            p.fill(label, 0xC00B0E11);
+            p.text(name, label.x() + 2, label.y() + 1, room, color);
         }
         p.graphics.fill(at.x(), at.y(), at.right(), at.y() + 10, 0x900B0E11);
         p.text(Component.literal(c.name()), at.x() + 3, at.y() + 1, at.width() - 40, CenterStyle.BRIGHT);

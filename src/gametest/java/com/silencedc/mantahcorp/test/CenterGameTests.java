@@ -451,6 +451,30 @@ public final class CenterGameTests {
         carry(helper, () -> helper.spawn(ModEntities.BRAD_X.get(), new BlockPos(22, 2, 20)));
     }
 
+    /** Two drones cannot surround it and nobody can lead it down, so they put it to sleep for the truck. */
+    @GameTest(template = "hall", batch = "center_wall", timeoutTicks = 5000, skyAccess = true)
+    public static void fewDronesFetchADinosaurFromAWall(GameTestHelper helper) {
+        BatchCleanup.reset(helper.getLevel()); // Repeated tests leave their robots behind.
+        BlockPos.betweenClosed(new BlockPos(29, 2, 29), new BlockPos(31, 5, 31)).forEach(pos -> helper.setBlock(pos.immutable(), Blocks.STONE));
+        Mob raptor = dinosaur(helper, "velociraptor", new BlockPos(6, 2, 6));
+        raptor.setNoAi(true);
+        UUID id = facility().register(raptor, "Climber").orElseThrow().id();
+        assignArea(helper, id, new BlockPos(1, 0, 1), new BlockPos(13, 12, 13));
+        helper.spawn(ModEntities.DRONE.get(), new BlockPos(20, 4, 20));
+        helper.spawn(ModEntities.DRONE.get(), new BlockPos(24, 4, 20));
+        helper.spawn(ModEntities.TRANSPORTER.get(), new BlockPos(30, 2, 10));
+        helper.startSequence()
+                .thenIdle(20)
+                .thenExecute(() -> {
+                    Vec3 out = helper.absoluteVec(new Vec3(30.5, 6, 30.5));
+                    raptor.moveTo(out.x, out.y, out.z);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(incident(id) != null, "nobody noticed"))
+                .thenWaitUntil(() -> helper.assertTrue(incident(id) == null && facility().isAtHome(id, raptor.position()), "still at " + raptor.blockPosition()))
+                .thenExecute(raptor::discard)
+                .thenSucceed();
+    }
+
     // --- What is written down ---
 
     @GameTest(template = "empty", batch = "center_archive", timeoutTicks = 200)

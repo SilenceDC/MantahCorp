@@ -1,6 +1,6 @@
 # Project status
 
-Version 0.11.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (mind control), 5 (containment drones), 6 (facility infrastructure), 7 (autonomous security network), 8 (artificial biome domes), 9 (tracking and paddocks) and 9.5 (dinosaur medical care) are complete. Phases 10 to 12 have not been started.**
+Version 0.12.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (mind control), 5 (containment drones), 6 (facility infrastructure), 7 (autonomous security network), 8 (artificial biome domes), 9 (tracking and paddocks), 9.5 (dinosaur medical care) and 10 (complete command tablet and security command center) are complete. Phases 11 and 12 have not been started.**
 
 "Verified" below means CI checked it in a running game or server, not just that it compiled.
 
@@ -124,8 +124,25 @@ Version 0.11.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 
 | Treatment arms that reach for the patient, the monitor with heartbeat, and the rest of the equipment | Inspected in game; the joints in a unit test |
 | Medical page | Inspected at three window sizes |
 | Cases, bays, history and the purpose of areas survive a restart | In-game test, dedicated server test |
+| Command screens join by themselves: 1x1, 5x3, 10x6, 8x8 and 20x20, longer walls and other shapes divided, blocks taken out and put back | In-game test; unit test with every size up to 20x20 and 400 random shapes; those five sizes inspected in game |
+| One picture per wall, whatever its size | Unit test of every size; 59 to 63 FPS in front of a 20x20 wall in software rendering |
+| Console: opens the nearest or the connected screen, needs staff access, changes what the wall shows, ends with Shift or by walking away | In-game test with simulated players; used by the game client the way a player does |
+| Seven pages: overview, live map, fleet, cameras, emergency, domes, dinosaurs | Inspected in game at three window sizes and on walls; layout tested at all sizes |
+| Map: patrol points set by clicking, unit renamed by typing | Done with clicks and keys in the game client |
+| Moving, patrolling and standing by as a group of B.R.A.D.s, a B.R.A.D.-X and a drone, spread out at the place | In-game test |
+| Dispatching chosen units, calling one back, reinforcements, and approval by sending somebody | 3 unit tests and an in-game test, also for the access rights |
+| Requesting a truck for a dinosaur that could walk: a drone or a B.R.A.D.-X puts it to sleep, and it is carried home | In-game tests with a velociraptor, repeated 20 times |
+| Two drones without enough others to surround a dinosaur fetch it from a wall with the truck | In-game test |
+| Cameras: only on walls and ceilings, turning, limits, names, range, alerts, no view through walls but through glass | In-game test |
+| Camera pictures show what is really there, and cost nothing when nobody watches | In-game test that looks for a triceratops in the picture; inspected in game |
+| Incident history, species database, robot service records, and access given on the tablet | In-game test; pages inspected at three window sizes |
+| Cameras, screens and records survive a restart, and older save files can still be read | In-game test, dedicated server test |
 
 ## Works, but not verified in game
+
+- In the command center: right-click and right-drag on the map, scrolling, search, the buttons for climate, lockdown, sealing, bringing and sedating, and turning a camera by its page. They send orders whose server side is tested.
+- Two people at two consoles, and the command center on a server with real network delay.
+- The research terminal. It opens a tablet page that is inspected.
 
 - Treating very large dinosaurs such as a tyrannosaurus in a bay. It rides the same truck, but its head and tail reach over the platforms.
 - Recovery areas. They use the same code as quarantine, which is tested.
@@ -161,11 +178,15 @@ Version 0.11.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 
 
 - Swimming and flying dinosaurs cannot be driven. Drones put them to sleep inside the ring, and a transporter can then fetch them. Transporting them has not been tested.
 - Robot sounds are stand-ins from the base game.
-- The tablet shows only pages with real content. The other planned pages arrive with their features.
 - No original sounds.
-- From the infrastructure list: security barriers, robot storage bays, laboratory and research equipment.
+- From the infrastructure list: security barriers, robot storage bays, and laboratory equipment other than the research terminal.
 
 ## Known limits
+
+- Camera pictures are drawn from map colors and simple shapes, 144 by 81 dots, about two a second. They are no film: the game cannot render a second view of the world without a large cost.
+- Cameras, and orders to units, need loaded chunks. A camera elsewhere shows "No signal".
+- The live map shows only ground the client has seen, one dimension at a time.
+- Sleeping dinosaurs of Jurassic Reborn heal quickly by themselves, so a patient may no longer need the bay when help arrives.
 
 - Jurassic Reborn has no illnesses of its own. "Ill" means poison and other harmful effects, hunger and thirst.
 - Only registered dinosaurs get help by themselves.
