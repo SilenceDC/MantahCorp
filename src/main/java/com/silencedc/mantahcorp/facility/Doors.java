@@ -400,6 +400,24 @@ public final class Doors {
                 entity -> entity.isAlive() && !entity.isSpectator()).isEmpty();
     }
 
+    /** For tests and for looking into a problem: what a door does, and who is why. */
+    public String describe(UUID id) {
+        DoorRecord door = data.door(id);
+        ServerLevel level = door == null ? null : facility.levelOf(door.area().dimension());
+        Motion motion = motions.get(id);
+        if (level == null || motion == null) {
+            return "?";
+        }
+        StringBuilder text = new StringBuilder(motion.open ? motion.passable ? "open" : "opening" : motion.passable ? "closing" : "shut");
+        level.getEntitiesOfClass(LivingEntity.class, door.area().box().deflate(0.05)).forEach(e -> text.append(" in:").append(e.getType().toShortString()));
+        AABB zone = door.area().box().inflate(GATE_REACH);
+        facility.liveDinosaurs().all().stream().filter(d -> d.level() == level && door.area().box().inflate(DANGER + d.getBbWidth() / 2).intersects(d.getBoundingBox()))
+                .forEach(d -> text.append(isGuided(d) ? " guided:" : " loose:").append(d.getType().toShortString()));
+        facility.security().units().stream().filter(unit -> unit instanceof SecurityRobot robot && robot.level() == level && robot.isTravelling() && isNear(door, zone, robot))
+                .forEach(unit -> text.append(" comes:").append(unit.unitType()));
+        return text.toString();
+    }
+
     // --- Who may pass ---
 
     private boolean isWanted(ServerLevel level, DoorRecord door, Motion motion, long now) {

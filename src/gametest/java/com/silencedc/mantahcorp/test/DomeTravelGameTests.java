@@ -78,7 +78,7 @@ public final class DomeTravelGameTests {
         helper.onEachTick(() -> {
             if (raptor.tickCount % 200 == 0 && raptor.tickCount > 600) {
                 way.append(at(helper, List.of(raptor, brad)).replaceAll("[a-z_]+ ", "")).append(FacilityEvents.facility().guide().describe(raptor.getUUID())).append(raptor.getNavigation().getPath() == null ? "-"
-                        : raptor.getNavigation().getPath().getNextNodeIndex() + "/" + raptor.getNavigation().getPath()).append(dome(id).doors().stream().map(door -> facility().doors().isPassable(door) ? "O" : "x").toList()).append('\n');
+                        : raptor.getNavigation().getPath().getNextNodeIndex() + "/" + raptor.getNavigation().getPath()).append(dome(id).doors().stream().map(door -> facility().doors().describe(door)).toList()).append('\n');
             }
         });
         helper.startSequence()

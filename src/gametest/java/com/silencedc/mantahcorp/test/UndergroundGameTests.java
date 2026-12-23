@@ -118,7 +118,9 @@ public final class UndergroundGameTests {
                 way.append(" ASLEEP at ").append(truck[0].tickCount).append(", ").append(facility().data().log().stream().reduce((a, b) -> b).orElse(null));
             }
             if (truck[0] != null && truck[0].tickCount % 200 == 0) {
-                way.append(' ').append(at(helper, walker)).append('/').append(at(helper, crew.getFirst()));
+                way.append('\n').append(at(helper, walker)).append(facility().guide().describe(walker.getUUID()));
+                crew.forEach(robot -> way.append(' ').append(robot.unitType()).append(at(helper, robot)));
+                dome(id).doors().forEach(door -> way.append(" | ").append(facility().doors().describe(door)));
             }
         });
         helper.startSequence()
