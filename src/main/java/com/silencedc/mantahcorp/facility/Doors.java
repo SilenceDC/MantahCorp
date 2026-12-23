@@ -50,6 +50,8 @@ public final class Doors {
     private static final int GATE_SOUND = 52;
     private static final int DOOR_SOUND = 20;
     private static final int INTERVAL = 4;
+    /** Barriers rise for an escape this close. */
+    private static final double BARRIER_ALERT = 96;
     private static final double DOOR_REACH = 3;
     private static final double GATE_REACH = 6;
     private static final double DANGER = 5;
@@ -416,7 +418,8 @@ public final class Doors {
 
     /** Whether a barrier has a reason to be up. */
     private boolean isNeeded(DoorRecord door) {
-        return isRestricted(door) || data.incidents().stream().anyMatch(incident -> incident.alarming() && incident.position().dimension().equals(door.area().dimension()));
+        return isRestricted(door) || data.incidents().stream().anyMatch(incident -> incident.alarming() && incident.position().dimension().equals(door.area().dimension())
+                && door.area().box().distanceToSqr(new Vec3(incident.position().x(), incident.position().y(), incident.position().z())) < BARRIER_ALERT * BARRIER_ALERT);
     }
 
     private boolean someoneComes(ServerLevel level, DoorRecord door) {

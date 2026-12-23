@@ -130,7 +130,10 @@ public final class Storage {
         robot.moveTo(place.x, place.y, place.z, robot.getYRot(), 0);
         robot.setDeltaMovement(Vec3.ZERO);
         robot.order(UnitOrder.STAY, null);
-        level.addFreshEntity(robot);
+        if (!level.addFreshEntity(robot)) {
+            return false;
+        }
+        robot.connect(); // Now, because an order may follow at once.
         level.playSound(null, pos, ModSounds.ROBOT_POWER_UP.get(), SoundSource.BLOCKS, 1, 1);
         UnitRecord record = data.unit(robot.unitId());
         facility.log(Severity.INFO, "unit_deployed", record == null ? "?" : record.name());

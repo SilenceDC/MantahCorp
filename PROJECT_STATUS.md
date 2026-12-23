@@ -210,7 +210,7 @@ Version 0.13.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 
 - Once released, or while nobody drives it, a dinosaur sleeps at its usual hours.
 - Two more failures were seen once each in CI and are not explained: a raptor that jumped down from an upper floor and was not brought home within five minutes (120 repeats passed), and a controlled raptor that did not reach the cow it was told to attack (200 repeats passed).
 - The winch reaches dinosaurs up to eight blocks above the truck, for example on a wall, and three below.
-- A security barrier rises for any escape in its dimension, also one far away. It goes down for staff and robots unless a loose dinosaur is close.
+- A security barrier rises for an escape within 96 blocks. That takes a moment, so a fast dinosaur right beside it can slip through. It goes down for staff and robots unless a loose dinosaur is close.
 - A storage bay holds four robots and no trucks. It needs loaded chunks to send them out.
 - A robot on its rounds stays within 80 blocks of the place where it got the order.
 - The barrier between drones works on the dinosaur's mind, not as a wall: the dinosaur inside goes where the drones drive it. People and other animals can walk through it.

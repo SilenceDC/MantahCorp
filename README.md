@@ -24,7 +24,7 @@ Clients also need JEI (tested with 19.25.0.323), because Jurassic Reborn 1.4.2 w
 Sneak and use the tool to take something apart.
 
 A **Security Barrier** is an energy field between two posts. It is down in daily use and rises by itself when a
-dinosaur escapes or during a lockdown. Lock it on the tablet to keep it up.
+dinosaur escapes within 96 blocks or during a lockdown. Lock it on the tablet to keep it up.
 
 ## Robots that work by themselves
 

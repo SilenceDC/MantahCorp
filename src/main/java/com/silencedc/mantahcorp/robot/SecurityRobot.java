@@ -388,13 +388,7 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
         if (isRemoved()) {
             return;
         }
-        if (!connected) {
-            // Robots can load before the facility has started, so this is retried until it works.
-            FacilityEvents.running().ifPresent(facility -> {
-                connected = true;
-                setCustomName(Component.literal(facility.connect(this).name()));
-            });
-        }
+        connect();
         if (!isNoAi()) {
             drainBattery();
         }
@@ -427,6 +421,16 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
                     facility.reportStray(this, dinosaur, () -> hasLineOfSight(dinosaur));
                 }
             }
+        }
+    }
+
+    /** Robots can load before the facility has started, so this is retried until it works. */
+    public void connect() {
+        if (!connected) {
+            FacilityEvents.running().ifPresent(facility -> {
+                connected = true;
+                setCustomName(Component.literal(facility.connect(this).name()));
+            });
         }
     }
 

@@ -53,9 +53,11 @@ public final class QualityGameTests {
                 .thenWaitUntil(() -> assertPhase(helper, at, DoorPhase.OPEN))
                 .thenExecute(() -> {
                     raptor[0] = dinosaur(helper, "velociraptor", new BlockPos(7, 2, 3));
+                    raptor[0].setNoAi(true); // Or it is through before anybody notices.
                     assign(helper, raptor[0], new BlockPos(0, 0, 10), new BlockPos(15, 7, 15));
                 })
                 .thenWaitUntil(() -> assertPhase(helper, at, DoorPhase.CLOSED))
+                .thenExecute(() -> raptor[0].setNoAi(false))
                 .thenExecuteFor(300, () -> helper.assertTrue(raptor[0].getZ() < helper.absolutePos(at).getZ() + 0.5, "the raptor got through"))
                 .thenExecute(() -> {
                     Vec3 home = helper.absoluteVec(new Vec3(7.5, 2, 13));
