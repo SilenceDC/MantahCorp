@@ -12,6 +12,7 @@ import com.silencedc.mantahcorp.dome.ClimatePreset;
 import com.silencedc.mantahcorp.dome.DomeWeather;
 import com.silencedc.mantahcorp.facility.Errands;
 import com.silencedc.mantahcorp.facility.Facility;
+import com.silencedc.mantahcorp.facility.FacilitySettings;
 import com.silencedc.mantahcorp.facility.Topic;
 import com.silencedc.mantahcorp.infrastructure.DoorMode;
 import com.silencedc.mantahcorp.network.TabletPayloads;
@@ -101,7 +102,8 @@ public final class TabletHub {
 
     /** Applies a button press. The client is never trusted: access is checked here, every time. */
     public void perform(ServerPlayer player, TabletAction action, UUID target) {
-        if (!facility.accessOf(player).allows(action.required())) {
+        boolean setting = action == TabletAction.SETTING_NEXT || action == TabletAction.SETTING_PREVIOUS;
+        if (setting ? !facility.maySet(player) : !facility.accessOf(player).allows(action.required())) {
             return;
         }
         switch (action) {
@@ -172,6 +174,9 @@ public final class TabletHub {
             case DOME_PANEL, AREA_DETAILS, DINOSAUR_PROFILE, DINOSAUR_MAP, DINOSAUR_BRING -> { }
             case DINOSAUR_BRING_ME -> bring(player, target, player.position());
             case DINOSAUR_SEDATE -> answer(player, "sedate", target, facility.errands().sedate(target));
+            case SUPPLY_CALL -> player.sendSystemMessage(Component.translatable("message.mantahcorp.flight." + facility.flights().call(player).name().toLowerCase(Locale.ROOT)));
+            case SETTING_NEXT, SETTING_PREVIOUS -> FacilitySettings.Setting.of(target)
+                    .ifPresent(s -> facility.change(s, action == TabletAction.SETTING_NEXT, player.getGameProfile().getName()));
             case LOCKDOWN -> facility.requestLockdown(player, !facility.data().lockdown());
             default -> {
                 // An order to a robot in storage calls it out first.
@@ -239,7 +244,7 @@ public final class TabletHub {
     private void send(ServerPlayer player, Session session, long now) {
         session.sentAt = now;
         session.sentRevision = revision(session.section);
-        AccessLevel access = facility.accessOf(player);
+        AccessLevel access = session.section == TabletSection.SETTINGS && facility.maySet(player) ? AccessLevel.ADMIN : facility.accessOf(player);
         if (session.subject == null) {
             PacketDistributor.sendToPlayer(player, new TabletPayloads.ShowView(
                     TabletViews.build(facility, session.section, access, player.level().dimension().location().toString())));

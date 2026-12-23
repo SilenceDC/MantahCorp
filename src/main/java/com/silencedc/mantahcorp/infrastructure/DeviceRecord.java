@@ -21,7 +21,9 @@ public record DeviceRecord(Type type, String dimension, BlockPos pos, Optional<U
         /** The corner of a wall of monitors, and a console. The name of a console is the place of its screen, if it was chosen. */
         SCREEN, CONSOLE,
         /** A storage bay for robots. Its name lists who is inside. */
-        STORAGE;
+        STORAGE,
+        /** Where supplies are kept, eaten and drunk, and where the seaplane lands. */
+        DEPOT, FEEDER, TROUGH, BEACON;
 
         static final Codec<Type> CODEC = MoreCodecs.enumByName(Type.class);
     }

@@ -115,6 +115,7 @@ public class DroneEntity extends SecurityRobot {
     @Override
     protected void registerGoals() {
         super.registerGoals();
+        goalSelector.addGoal(3, new SupplyGoal(this));
         goalSelector.addGoal(4, new BarrierGoal(this));
     }
 

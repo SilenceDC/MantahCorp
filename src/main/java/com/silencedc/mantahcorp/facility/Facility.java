@@ -80,6 +80,9 @@ public final class Facility {
     private final Rounds rounds;
     private final Storage storage;
     private final Fences fences;
+    private final Supplies supplies;
+    private final Feeding feeding;
+    private final Flights flights;
     private final Map<UUID, Long> strayReports = new HashMap<>();
     private final TabletHub tablets = new TabletHub(this);
 
@@ -101,6 +104,9 @@ public final class Facility {
         this.rounds = new Rounds(this);
         this.storage = new Storage(this);
         this.fences = new Fences(this);
+        this.supplies = new Supplies(this);
+        this.feeding = new Feeding(this);
+        this.flights = new Flights(this);
         this.devices = new Devices(this);
         this.elevators = new Elevators(this);
         this.doors = new Doors(this);
@@ -122,6 +128,8 @@ public final class Facility {
         devices.tick(now);
         storage.tick(now);
         fences.tick(now);
+        feeding.tick(now);
+        flights.tick(now);
         if (now % UNIT_SAMPLE_INTERVAL == 0) {
             sampleUnits();
         }
@@ -193,6 +201,18 @@ public final class Facility {
 
     public Fences fences() {
         return fences;
+    }
+
+    public Supplies supplies() {
+        return supplies;
+    }
+
+    public Feeding feeding() {
+        return feeding;
+    }
+
+    public Flights flights() {
+        return flights;
     }
 
     public Storage storage() {
@@ -619,6 +639,19 @@ public final class Facility {
         security.setAutomaticResponse(automatic);
         data.setAutomaticResponse(automatic);
         log(Severity.INFO, automatic ? "response_automatic" : "response_manual", by);
+    }
+
+    /** In creative mode anybody on the staff may, because there it is their world to play with. */
+    public boolean maySet(ServerPlayer player) {
+        AccessLevel access = accessOf(player);
+        return access.allows(AccessLevel.ADMIN) || player.isCreative() && access.allows(AccessLevel.STAFF);
+    }
+
+    public void change(FacilitySettings.Setting setting, boolean forward, String by) {
+        int days = data.settings().supplyDays();
+        data.setSettings(data.settings().turned(setting, forward));
+        flights.reschedule(days);
+        log(Severity.INFO, "setting_" + setting.key(), by, data.settings().value(setting));
     }
 
     // --- Log ---

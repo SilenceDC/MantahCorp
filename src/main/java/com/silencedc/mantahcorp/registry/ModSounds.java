@@ -16,12 +16,15 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> BARRIER_ON = register("barrier_on");
     public static final DeferredHolder<SoundEvent, SoundEvent> BRAD_STEP = register("brad_step");
     public static final DeferredHolder<SoundEvent, SoundEvent> BRAD_X_STEP = register("brad_x_step");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CARGO = register("cargo");
     public static final DeferredHolder<SoundEvent, SoundEvent> CONSOLE_ON = register("console_on");
     public static final DeferredHolder<SoundEvent, SoundEvent> DENIED = register("denied");
     public static final DeferredHolder<SoundEvent, SoundEvent> DOME_WIND = register("dome_wind");
     public static final DeferredHolder<SoundEvent, SoundEvent> DOOR_CLOSE = register("door_close");
     public static final DeferredHolder<SoundEvent, SoundEvent> DOOR_OPEN = register("door_open");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DRINK = register("drink");
     public static final DeferredHolder<SoundEvent, SoundEvent> DRONE_ROTORS = register("drone_rotors");
+    public static final DeferredHolder<SoundEvent, SoundEvent> EAT = register("eat");
     public static final DeferredHolder<SoundEvent, SoundEvent> ELEVATOR_ARRIVE = register("elevator_arrive");
     public static final DeferredHolder<SoundEvent, SoundEvent> ELEVATOR_RUN = register("elevator_run");
     public static final DeferredHolder<SoundEvent, SoundEvent> EMP_CHARGE = register("emp_charge");
@@ -32,6 +35,8 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> GATE_OPEN = register("gate_open");
     public static final DeferredHolder<SoundEvent, SoundEvent> IMPLANT = register("implant");
     public static final DeferredHolder<SoundEvent, SoundEvent> INJECT = register("inject");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PLANE_ENGINE = register("plane_engine");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PLANE_HATCH = register("plane_hatch");
     public static final DeferredHolder<SoundEvent, SoundEvent> ROBOT_ALERT = register("robot_alert");
     public static final DeferredHolder<SoundEvent, SoundEvent> ROBOT_CHARGING = register("robot_charging");
     public static final DeferredHolder<SoundEvent, SoundEvent> ROBOT_DESTROYED = register("robot_destroyed");

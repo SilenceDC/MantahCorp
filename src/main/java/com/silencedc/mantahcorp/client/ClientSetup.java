@@ -16,6 +16,7 @@ import com.silencedc.mantahcorp.client.robot.EmpPulseRenderer;
 import com.silencedc.mantahcorp.client.robot.GasParticle;
 import com.silencedc.mantahcorp.client.robot.RobotRenderer;
 import com.silencedc.mantahcorp.client.robot.TransporterRenderer;
+import com.silencedc.mantahcorp.client.supply.SeaplaneRenderer;
 import com.silencedc.mantahcorp.registry.ModBlocks;
 import com.silencedc.mantahcorp.registry.ModEffects;
 import com.silencedc.mantahcorp.registry.ModEntities;
@@ -41,6 +42,7 @@ public final class ClientSetup {
         event.registerEntityRenderer(ModEntities.TRANSPORTER.get(), TransporterRenderer::new);
         event.registerEntityRenderer(ModEntities.DRONE.get(), DroneRenderer::new);
         event.registerEntityRenderer(ModEntities.ELEVATOR_CAR.get(), ElevatorCarRenderer::new);
+        event.registerEntityRenderer(ModEntities.SEAPLANE.get(), SeaplaneRenderer::new);
         event.registerBlockEntityRenderer(ModBlocks.DOOR_ENTITY.get(), DoorRenderer::new);
         event.registerBlockEntityRenderer(ModBlocks.ARM_ENTITY.get(), context -> new TreatmentArmRenderer());
         event.registerBlockEntityRenderer(ModBlocks.MONITOR_ENTITY.get(), MonitorRenderer::new);

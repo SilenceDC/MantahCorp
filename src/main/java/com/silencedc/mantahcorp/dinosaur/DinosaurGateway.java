@@ -1,11 +1,13 @@
 package com.silencedc.mantahcorp.dinosaur;
 
 import com.silencedc.mantahcorp.medical.Vitals;
+import com.silencedc.mantahcorp.supply.Ration;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * The only door between MantahCorp and Jurassic Reborn. Everything else works with this interface,
@@ -42,6 +44,15 @@ public interface DinosaurGateway {
 
     /** Ends poison and other harmful effects. */
     void cure(Entity entity);
+
+    /** What it can eat. Never empty: something that eats nothing we know gets meat. */
+    Set<Ration> diet(Entity entity);
+
+    /** A meal. Afterwards it is at least this well fed, in percent. */
+    void feed(Entity entity, int percent);
+
+    /** Afterwards it has drunk at least this much, in percent. */
+    void water(Entity entity, int percent);
 
     /** Food and water through a tube. */
     void nourish(Entity entity);

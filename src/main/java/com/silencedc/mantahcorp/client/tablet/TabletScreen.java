@@ -146,6 +146,11 @@ public final class TabletScreen extends Screen {
             case RECORDS -> {
                 addAction(0, 0, 1, TabletAction.CLEAR_REPORTS);
             }
+            case SUPPLY -> addAction(0, 0, 1, TabletAction.SUPPLY_CALL);
+            case SETTINGS -> {
+                addAction(0, 0, 2, TabletAction.SETTING_PREVIOUS);
+                addAction(1, 0, 2, TabletAction.SETTING_NEXT);
+            }
             case PERSONNEL -> {
                 addAction(0, 0, 2, TabletAction.PERSON_ACCESS);
                 addAction(1, 0, 2, TabletAction.PERSON_REVOKE);
@@ -223,7 +228,7 @@ public final class TabletScreen extends Screen {
         Component label = Component.translatable("tablet.mantahcorp.action." + action.name().toLowerCase(Locale.ROOT));
         actionButtons.put(addRenderableWidget(new TabletButton(layout.footerCell(column, row, columns), label,
                 () -> {
-                    if (action == TabletAction.CLEAR_REPORTS) {
+                    if (action.isGeneral()) {
                         send(action, Util.NIL_UUID);
                     } else if (action.isScreen()) {
                         selected.stream().findFirst().ifPresent(target -> openScreen(action, target));
@@ -372,7 +377,7 @@ public final class TabletScreen extends Screen {
         boolean dashboard = section == TabletSection.DASHBOARD;
         search.visible = !dashboard;
         search.active = !dashboard;
-        actionButtons.forEach((button, action) -> button.active = (!selected.isEmpty() || action == TabletAction.CLEAR_REPORTS) && permits(action)
+        actionButtons.forEach((button, action) -> button.active = (!selected.isEmpty() || action.isGeneral()) && permits(action)
                 && (section != TabletSection.MAP || selectedMarker().filter(marker -> marker.kind() == MapData.Kind.DINOSAUR).isPresent()));
         actionButtons.forEach((button, action) -> button.selected = action == TabletAction.DINOSAUR_BRING && bringing != null);
         if (selectAll != null) {

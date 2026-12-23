@@ -20,11 +20,14 @@ public enum TabletSection {
     ALERTS(Topic.INCIDENTS, Topic.DINOSAURS, Topic.MEDICAL, Topic.SETTINGS),
     MEDICAL(Topic.MEDICAL, Topic.DINOSAURS, Topic.INCIDENTS, Topic.AREAS, Topic.INFRASTRUCTURE, Topic.SETTINGS),
     PADDOCKS(Topic.MEDICAL, Topic.AREAS, Topic.DINOSAURS, Topic.INCIDENTS, Topic.INFRASTRUCTURE, Topic.SETTINGS),
+    /** Depots, stations and the supply plane. */
+    SUPPLY(Topic.SUPPLY, Topic.INFRASTRUCTURE, Topic.SETTINGS),
     RESEARCH(Topic.ARCHIVE, Topic.DINOSAURS, Topic.SETTINGS),
     /** Finished incidents, the service of the robots, and what adds up. */
     RECORDS(Topic.ARCHIVE, Topic.UNITS, Topic.DINOSAURS, Topic.INCIDENTS, Topic.CAMERAS, Topic.SETTINGS),
     PERSONNEL(Topic.SETTINGS),
-    ACTIVITY(Topic.LOG, Topic.SETTINGS);
+    ACTIVITY(Topic.LOG, Topic.SETTINGS),
+    SETTINGS(Topic.SETTINGS);
 
     private final Set<Topic> topics;
 

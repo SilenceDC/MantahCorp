@@ -121,7 +121,7 @@ public final class Rounds {
         return found.stream().distinct().toList();
     }
 
-    private static Optional<BlockPos> beside(ServerLevel level, BlockPos pos) {
+    public static Optional<BlockPos> beside(ServerLevel level, BlockPos pos) {
         for (Direction side : Direction.Plane.HORIZONTAL) {
             Optional<BlockPos> place = stand(level, pos.relative(side, 2));
             if (place.isPresent() && level.getBlockState(pos.relative(side)).getCollisionShape(level, pos.relative(side)).isEmpty()) {

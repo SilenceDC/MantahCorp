@@ -34,6 +34,10 @@
     "mantahcorp:security_camera",
     "mantahcorp:research_terminal",
     "mantahcorp:security_barrier",
-    "mantahcorp:storage_bay"
+    "mantahcorp:storage_bay",
+    "mantahcorp:supply_depot",
+    "mantahcorp:feeding_station",
+    "mantahcorp:water_trough",
+    "mantahcorp:landing_beacon"
   ]
 }

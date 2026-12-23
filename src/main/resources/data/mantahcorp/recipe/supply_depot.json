@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "WWW",
+    "CIC",
+    "WWW"
+  ],
+  "key": {
+    "W": {
+      "item": "mantahcorp:wall_panel"
+    },
+    "C": {
+      "item": "minecraft:chest"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    }
+  },
+  "result": {
+    "id": "mantahcorp:supply_depot",
+    "count": 1
+  }
+}

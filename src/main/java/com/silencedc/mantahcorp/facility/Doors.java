@@ -458,7 +458,7 @@ public final class Doors {
 
     /** On its way somewhere because a robot or a control chip says so. */
     private boolean isGuided(Entity dinosaur) {
-        return facility.gateway().isDriven(dinosaur) || facility.mindControl().chip(dinosaur.getUUID())
+        return facility.gateway().isDriven(dinosaur) && !facility.feeding().isEating(dinosaur.getUUID()) || facility.mindControl().chip(dinosaur.getUUID())
                 .filter(chip -> chip.active() && (chip.order() == ControlOrder.MOVE || chip.order() == ControlOrder.FOLLOW)).isPresent();
     }
 

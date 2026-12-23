@@ -426,6 +426,47 @@ def dome_wind(t, i):
         t.add(t.noise(6.0, low, high) * (0.6 + 0.4 * np.sin(TAU * turns / 6 * n + turns)), 0, g)
 
 
+@sound("cargo", 0.6, 0.6, variants=2)
+def cargo(t, i):
+    t.add(fade(t.noise(0.25, 300, 2200), 0.02, 0.15), 0, 0.45)
+    t.add(decay(t.metal(0.3, 170 + 30 * i, HOLLOW, 1.6), 14), 0.22, 0.8)
+    t.add(decay(t.noise(0.2, 60, 260), 22), 0.22, 0.9)
+
+
+@sound("eat", 1.6, 0.6, variants=2)
+def eat(t, i):
+    for k in range(5):
+        at = 0.05 + 0.29 * k + t.random.uniform(-0.03, 0.03)
+        t.add(decay(t.noise(0.18, 180, 900), 20), at, 0.9)
+        for _ in range(4):
+            t.add(decay(t.noise(0.05, 900, 4200), 60), at + t.random.uniform(0, 0.12), 0.45)
+
+
+@sound("drink", 1.6, 0.5, variants=2)
+def drink(t, i):
+    for k in range(5):
+        at = 0.05 + 0.3 * k
+        t.add(fade(t.noise(0.16, 700, 3200), 0.02, 0.1), at, 0.5)
+        t.add(decay(t.tone(0.12, (260 + 40 * i, 620)), 16), at + 0.08, 0.6)
+
+
+@sound("plane_engine", 2.0, 0.7, loop=True)
+def plane_engine(t, i):
+    n = np.arange(len(t.wave)) / RATE
+    # Two engines a little apart, so they beat against each other once per loop.
+    for f, g in ((56, 1.0), (56.5, 0.9), (112, 0.5), (113, 0.45), (168, 0.25)):
+        t.add(t.tone(2.0, f, "saw"), 0, 0.5 * g)
+    t.add(t.noise(2.0, 90, 900) * (0.6 + 0.4 * np.sin(TAU * 28 * n)), 0, 0.8)
+    t.add(t.noise(2.0, 900, 4000), 0, 0.12)
+
+
+@sound("plane_hatch", 1.2, 0.6)
+def plane_hatch(t, i):
+    t.add(servo(t, 0.9, 190, 320), 0, 0.6)
+    t.add(fade(t.noise(0.35, 2000, 8000), 0.01, 0.25), 0, 0.3)
+    t.add(decay(t.metal(0.3, 150, PLATE, 1.4), 12), 0.86, 0.8)
+
+
 def main(wanted):
     folder = ASSETS / "sounds"
     folder.mkdir(exist_ok=True)

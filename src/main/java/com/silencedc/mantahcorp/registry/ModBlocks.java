@@ -11,6 +11,7 @@ import com.silencedc.mantahcorp.dome.DomeGlassBlock;
 import com.silencedc.mantahcorp.infrastructure.AlarmBlock;
 import com.silencedc.mantahcorp.infrastructure.ClimatePanelBlock;
 import com.silencedc.mantahcorp.infrastructure.ControlPanelBlock;
+import com.silencedc.mantahcorp.infrastructure.DeviceRecord;
 import com.silencedc.mantahcorp.infrastructure.DoorBlock;
 import com.silencedc.mantahcorp.infrastructure.DoorBlockEntity;
 import com.silencedc.mantahcorp.infrastructure.DoorKind;
@@ -28,6 +29,10 @@ import com.silencedc.mantahcorp.medical.TreatmentArmBlock;
 import com.silencedc.mantahcorp.medical.TreatmentArmBlockEntity;
 import com.silencedc.mantahcorp.robot.ChargingStationBlock;
 import com.silencedc.mantahcorp.security.UnitType;
+import com.silencedc.mantahcorp.supply.LandingBeaconBlock;
+import com.silencedc.mantahcorp.supply.SupplyBlock;
+import com.silencedc.mantahcorp.supply.SupplyBlockEntity;
+import com.silencedc.mantahcorp.supply.WaterTroughBlock;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -105,6 +110,14 @@ public final class ModBlocks {
     public static final DeferredBlock<CameraBlock> SECURITY_CAMERA = BLOCKS.registerBlock("security_camera", CameraBlock::new,
             solid().noOcclusion().noCollission());
 
+    public static final DeferredBlock<SupplyBlock> SUPPLY_DEPOT = BLOCKS.registerBlock("supply_depot",
+            properties -> new SupplyBlock(DeviceRecord.Type.DEPOT, 6, 16, properties), solid().noOcclusion());
+    public static final DeferredBlock<SupplyBlock> FEEDING_STATION = BLOCKS.registerBlock("feeding_station",
+            properties -> new SupplyBlock(DeviceRecord.Type.FEEDER, 1, 11, properties), solid().noOcclusion());
+    public static final DeferredBlock<WaterTroughBlock> WATER_TROUGH = BLOCKS.registerBlock("water_trough", WaterTroughBlock::new, solid().noOcclusion());
+    public static final DeferredBlock<LandingBeaconBlock> LANDING_BEACON = BLOCKS.registerBlock("landing_beacon", LandingBeaconBlock::new,
+            solid().noOcclusion().lightLevel(state -> 12));
+
     public static final List<DeferredBlock<Block>> BUILDING_BLOCKS = List.of(
             BLOCKS.registerSimpleBlock("wall_panel", solid()),
             BLOCKS.registerSimpleBlock("banded_wall_panel", solid()),
@@ -131,6 +144,9 @@ public final class ModBlocks {
             () -> BlockEntityType.Builder.of(ScreenBlockEntity::new, COMMAND_SCREEN.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CameraBlockEntity>> CAMERA_ENTITY = BLOCK_ENTITIES.register("security_camera",
             () -> BlockEntityType.Builder.of(CameraBlockEntity::new, SECURITY_CAMERA.get()).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SupplyBlockEntity>> SUPPLY_ENTITY = BLOCK_ENTITIES.register("supplies",
+            () -> BlockEntityType.Builder.of(SupplyBlockEntity::new, SUPPLY_DEPOT.get(), FEEDING_STATION.get()).build(null));
 
     private static BlockBehaviour.Properties solid() {
         return BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3, 9).sound(SoundType.NETHERITE_BLOCK).requiresCorrectToolForDrops();

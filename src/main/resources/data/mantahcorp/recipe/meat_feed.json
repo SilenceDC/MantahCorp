@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "MMM",
+    " B "
+  ],
+  "key": {
+    "M": {
+      "tag": "minecraft:meat"
+    },
+    "B": {
+      "item": "minecraft:bone_meal"
+    }
+  },
+  "result": {
+    "id": "mantahcorp:meat_feed",
+    "count": 6
+  }
+}

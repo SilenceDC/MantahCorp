@@ -564,6 +564,45 @@ def medical():
     effect.save(OUT / "mob_effect/mending.png")
 
 
+def supplies():
+    """Feed in sacks and crates, and spare parts."""
+    item, dark = OUT / "item", "#15191f"
+    for name, cloth, light, label in (("meat_feed", "#a8453a", "#cf6a58", "meat"), ("plant_feed", "#4f8a3f", "#78b45e", "plant"), ("fish_feed", "#3a74a8", "#62a0d2", "fish")):
+        image = Image.new("RGBA", (32, 32))
+        d = ImageDraw.Draw(image)
+        d.polygon([(8, 7), (23, 7), (26, 13), (26, 27), (23, 30), (8, 30), (5, 27), (5, 13)], fill=cloth, outline=dark)
+        d.polygon([(10, 2), (21, 2), (22, 7), (9, 7)], fill=light, outline=dark)
+        d.line([(9, 7), (22, 7)], fill="#e8dcc0", width=2)
+        d.line([(7, 13), (7, 26)], fill=light)
+        d.rectangle((9, 13, 22, 25), fill="#efe6d2", outline=dark)
+        if label == "meat":
+            d.ellipse((11, 15, 18, 22), fill="#b03a34")
+            d.line([(17, 21), (20, 23)], fill="#8a7a60", width=2)
+        elif label == "plant":
+            d.line([(15, 24), (15, 17)], fill="#3c6e2e")
+            d.polygon([(15, 19), (11, 17), (12, 15), (15, 17)], fill="#5aa044")
+            d.polygon([(16, 20), (20, 18), (19, 16), (16, 18)], fill="#5aa044")
+        else:
+            d.ellipse((11, 16, 18, 22), fill="#3f7fb5")
+            d.polygon([(17, 19), (21, 16), (21, 22)], fill="#3f7fb5")
+            d.point([(13, 18)], fill="#ffffff")
+        image.save(item / f"{name}.png")
+
+    image = Image.new("RGBA", (32, 32))
+    d = ImageDraw.Draw(image)
+    for i in range(8):
+        a = math.pi * i / 4
+        d.ellipse((11.5 + 8.5 * math.cos(a) - 2, 12.5 + 8.5 * math.sin(a) - 2, 11.5 + 8.5 * math.cos(a) + 2, 12.5 + 8.5 * math.sin(a) + 2), fill="#8d99a3", outline=dark)
+    d.ellipse((3, 4, 20, 21), fill="#8d99a3", outline=dark)
+    d.ellipse((6, 7, 17, 18), outline="#c9d3d9")
+    d.ellipse((9, 10, 14, 15), fill=dark)
+    d.rounded_rectangle((15, 17, 30, 29), radius=2, fill="#2b323c", outline=dark)
+    d.rectangle((18, 20, 23, 25), fill="#0c2350", outline="#6fe3fb")
+    for x in (25, 27):
+        d.line([(x, 20), (x, 26)], fill="#c9a24a")
+    image.save(item / "repair_parts.png")
+
+
 if __name__ == "__main__":
     command_tablet()
     patrol_planner()
@@ -574,3 +613,4 @@ if __name__ == "__main__":
     infrastructure()
     domes()
     medical()
+    supplies()

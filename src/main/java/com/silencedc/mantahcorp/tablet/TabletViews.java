@@ -15,6 +15,8 @@ import com.silencedc.mantahcorp.dome.DomeRecord;
 import com.silencedc.mantahcorp.dome.DomeWeather;
 import com.silencedc.mantahcorp.facility.Facility;
 import com.silencedc.mantahcorp.facility.FacilityData;
+import com.silencedc.mantahcorp.facility.FacilitySettings.Setting;
+import com.silencedc.mantahcorp.facility.Supplies;
 import com.silencedc.mantahcorp.infrastructure.DeviceRecord;
 import com.silencedc.mantahcorp.infrastructure.DoorMode;
 import com.silencedc.mantahcorp.infrastructure.DoorRecord;
@@ -33,13 +35,18 @@ import com.silencedc.mantahcorp.tracking.Boundary;
 import com.silencedc.mantahcorp.tracking.DinosaurProfile;
 import com.silencedc.mantahcorp.tracking.MapData;
 import com.silencedc.mantahcorp.tracking.TrackerRecord;
+import com.silencedc.mantahcorp.supply.SeaplaneEntity;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
+import net.minecraft.world.item.Item;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
@@ -70,6 +77,8 @@ public final class TabletViews {
             case ALERTS -> alerts(facility);
             case MEDICAL -> medical(facility);
             case PADDOCKS -> data.areas().stream().map(a -> area(facility, a)).toList();
+            case SUPPLY -> supply(facility);
+            case SETTINGS -> settings(facility);
             case RESEARCH -> facility.data().species().stream().sorted(Comparator.comparing(SpeciesRecord::name)).map(s -> species(facility, s)).toList();
             case RECORDS -> records(facility);
             case PERSONNEL -> personnel(facility);
@@ -408,6 +417,63 @@ public final class TabletViews {
                         .thenComparing(AreaProfile.DoorChoice::name))
                 .limit(MAX_DOORS).toList();
         return Optional.of(new AreaProfile(id, boundary(facility, a), a.response(), a.sealed(), a.purpose(), residents, doors, access));
+    }
+
+    // --- Supplies and settings ---
+
+    private static List<TabletRow> supply(Facility facility) {
+        List<TabletRow> rows = new ArrayList<>();
+        rows.add(plane(facility));
+        for (DeviceRecord.Type type : List.of(DeviceRecord.Type.DEPOT, DeviceRecord.Type.FEEDER, DeviceRecord.Type.CABINET, DeviceRecord.Type.TROUGH, DeviceRecord.Type.BEACON)) {
+            int number = 0;
+            for (DeviceRecord device : facility.data().devices(type)) {
+                number++;
+                String key = type.name().toLowerCase(Locale.ROOT);
+                Component place = Component.literal("%d, %d, %d".formatted(device.pos().getX(), device.pos().getY(), device.pos().getZ()));
+                Container box = facility.supplies().box(device).orElse(null);
+                if (type == DeviceRecord.Type.TROUGH || type == DeviceRecord.Type.BEACON) {
+                    rows.add(new TabletRow(Optional.empty(), text("supply." + key, number), place, text("supply.ready"), Tone.GOOD));
+                    continue;
+                }
+                MutableComponent stock = Component.empty();
+                int kinds = 0;
+                if (box != null) {
+                    for (Map.Entry<Item, Integer> entry : Supplies.stock(box).entrySet()) {
+                        stock.append(kinds++ > 0 ? ", " : "").append(entry.getValue() + " ").append(entry.getKey().getDescription());
+                    }
+                }
+                boolean low = facility.supplies().needs().stream().anyMatch(need -> need.place().equals(device));
+                rows.add(new TabletRow(Optional.empty(), text("supply." + key, number), text("supply.detail", place, kinds == 0 ? text("supply.nothing") : stock),
+                        text(box == null ? "status.out_of_range" : low ? "supply.low" : kinds == 0 ? "supply.empty" : "supply.stocked"),
+                        box == null ? Tone.MUTED : low ? Tone.WARNING : kinds == 0 ? Tone.MUTED : Tone.GOOD));
+            }
+        }
+        return rows;
+    }
+
+    private static TabletRow plane(Facility facility) {
+        SeaplaneEntity plane = facility.flights().plane().orElse(null);
+        Component when;
+        if (facility.data().devices(DeviceRecord.Type.BEACON).isEmpty()) {
+            when = text("supply.no_beacon");
+        } else if (!facility.data().settings().supplyFlights()) {
+            when = text("supply.only_called");
+        } else {
+            long next = Math.max(facility.data().nextFlight(), facility.now());
+            when = text("supply.next", text("log.time", next / 24000 + 1, clock(next)));
+        }
+        return new TabletRow(Optional.empty(), text("supply.plane"), when, text("supply.plane_" + (plane == null ? "away" : plane.phase().name().toLowerCase(Locale.ROOT))),
+                plane == null ? Tone.MUTED : Tone.NORMAL);
+    }
+
+    private static List<TabletRow> settings(Facility facility) {
+        List<TabletRow> rows = new ArrayList<>();
+        for (Setting setting : Setting.values()) {
+            String value = facility.data().settings().value(setting);
+            rows.add(new TabletRow(Optional.of(setting.id()), text("setting." + setting.key()), text("setting." + setting.key() + ".about"),
+                    setting == Setting.SUPPLY_DAYS ? text("setting.days", value) : text("setting.value_" + value), value.equals("off") ? Tone.MUTED : Tone.GOOD));
+        }
+        return rows;
     }
 
     // --- Research and administration ---

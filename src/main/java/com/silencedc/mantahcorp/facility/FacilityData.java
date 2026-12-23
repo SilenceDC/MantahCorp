@@ -90,11 +90,13 @@ public final class FacilityData extends SavedData {
     }
 
     /** Both parts are written side by side, so files from before 0.12.0 can still be read. */
-    private record Saved(State state, CenterRecord center) {
+    private record Saved(State state, CenterRecord center, OperationsRecord operations) {
         static final Codec<Saved> CODEC = RecordCodecBuilder.create(i -> i.group(
                 State.CODEC.forGetter(Saved::state),
                 // Added in 0.12.0.
-                CenterRecord.CODEC.optionalFieldOf("center", CenterRecord.EMPTY).forGetter(Saved::center)
+                CenterRecord.CODEC.optionalFieldOf("center", CenterRecord.EMPTY).forGetter(Saved::center),
+                // Added in 1.1.0.
+                OperationsRecord.CODEC.optionalFieldOf("operations", OperationsRecord.EMPTY).forGetter(Saved::operations)
         ).apply(i, Saved::new));
     }
 
@@ -124,6 +126,8 @@ public final class FacilityData extends SavedData {
     private int lastUnitNumber;
     private boolean automaticResponse = true;
     private boolean lockdown;
+    private FacilitySettings settings = FacilitySettings.DEFAULT;
+    private long nextFlight;
     private CompoundTag unreadable;
 
     public static FacilityData get(MinecraftServer server) {
@@ -140,6 +144,8 @@ public final class FacilityData extends SavedData {
                 .ifSuccess(saved -> {
                     data.restore(saved.state());
                     data.restore(saved.center());
+                    data.settings = saved.operations().settings();
+                    data.nextFlight = saved.operations().nextFlight();
                 })
                 .ifError(error -> {
                     // Never silently replace a facility: keep the original beside the fresh state.
@@ -191,7 +197,8 @@ public final class FacilityData extends SavedData {
                 List.copyOf(domes.values()), List.copyOf(trackers.values()),
                 new MedicalRecord(automaticMedicine, List.copyOf(cases.values()), List.copyOf(bays.values()), List.copyOf(history)));
         Tag encoded = Saved.CODEC.encodeStart(NbtOps.INSTANCE, new Saved(state,
-                new CenterRecord(List.copyOf(cameras.values()), List.copyOf(reports), List.copyOf(species.values()), List.copyOf(service.values())))).getOrThrow();
+                new CenterRecord(List.copyOf(cameras.values()), List.copyOf(reports), List.copyOf(species.values()), List.copyOf(service.values())),
+                new OperationsRecord(settings, nextFlight))).getOrThrow();
         tag.put(STATE_KEY, encoded);
         if (unreadable != null) {
             tag.put(UNREADABLE_KEY, unreadable);
@@ -472,6 +479,10 @@ public final class FacilityData extends SavedData {
         return devices;
     }
 
+    public List<DeviceRecord> devices(DeviceRecord.Type type) {
+        return devices.stream().filter(device -> device.type() == type).toList();
+    }
+
     public boolean lockdown() {
         return lockdown;
     }
@@ -480,6 +491,26 @@ public final class FacilityData extends SavedData {
         this.lockdown = lockdown;
         changed(Topic.INFRASTRUCTURE);
         changed(Topic.SETTINGS);
+    }
+
+    public FacilitySettings settings() {
+        return settings;
+    }
+
+    void setSettings(FacilitySettings settings) {
+        this.settings = settings;
+        changed(Topic.SETTINGS);
+        changed(Topic.SUPPLY);
+    }
+
+    /** The game time from which on the supply plane is due. */
+    public long nextFlight() {
+        return nextFlight;
+    }
+
+    void setNextFlight(long nextFlight) {
+        this.nextFlight = nextFlight;
+        changed(Topic.SUPPLY);
     }
 
     public Collection<ContainmentArea> areas() {

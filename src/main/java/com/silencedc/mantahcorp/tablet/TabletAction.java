@@ -64,7 +64,12 @@ public enum TabletAction {
     DOME_SKY(AccessLevel.STAFF),
     DOME_HOLOGRAMS(AccessLevel.STAFF),
     /** Opens another screen on the client, which sends its own messages. */
-    DOME_PANEL(AccessLevel.STAFF);
+    DOME_PANEL(AccessLevel.STAFF),
+    /** Calls the supply plane. */
+    SUPPLY_CALL(AccessLevel.STAFF),
+    /** Whoever may change settings is checked separately, see Facility.maySet. The tablet shows them as an administrator. */
+    SETTING_PREVIOUS(AccessLevel.ADMIN),
+    SETTING_NEXT(AccessLevel.ADMIN);
 
     private final AccessLevel required;
     @Nullable
@@ -88,6 +93,11 @@ public enum TabletAction {
 
     public AccessLevel required() {
         return required;
+    }
+
+    /** Whether it works without anything being selected. */
+    public boolean isGeneral() {
+        return this == CLEAR_REPORTS || this == SUPPLY_CALL;
     }
 
     /** Whether it only changes what the client shows. */

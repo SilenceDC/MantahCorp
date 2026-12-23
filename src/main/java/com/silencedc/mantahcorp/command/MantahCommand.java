@@ -22,7 +22,9 @@ import com.silencedc.mantahcorp.dome.DomeWeather;
 import com.silencedc.mantahcorp.facility.Domes;
 import com.silencedc.mantahcorp.facility.Facility;
 import com.silencedc.mantahcorp.facility.FacilityEvents;
+import com.silencedc.mantahcorp.facility.FacilitySettings.Setting;
 import com.silencedc.mantahcorp.facility.Tracking;
+import com.silencedc.mantahcorp.infrastructure.DeviceRecord;
 import com.silencedc.mantahcorp.infrastructure.BuilderToolItem;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.SharedSuggestionProvider;
@@ -125,6 +127,8 @@ public final class MantahCommand {
                                 .executes(c -> medical(c, id -> FacilityEvents.facility().medical().release(id, c.getSource().getTextName())))))
                         .then(literal("automatic").executes(c -> setMedicine(c, true)))
                         .then(literal("manual").executes(c -> setMedicine(c, false))))
+                .then(literal("supply").then(literal("call").executes(MantahCommand::callPlane)))
+                .then(settings())
                 .then(literal("lockdown")
                         .then(literal("start").executes(c -> setLockdown(c, true)))
                         .then(literal("end").executes(c -> setLockdown(c, false))))
@@ -234,7 +238,8 @@ public final class MantahCommand {
                 f.data().areas().size(), f.security().incidents().size(), f.mindControl().chips().size(),
                 Component.translatable("command.mantahcorp.response." + (f.security().automaticResponse() ? "automatic" : "manual")),
                 f.data().cases().size(), f.data().bays().size(), Component.translatable("command.mantahcorp.response." + (f.data().automaticMedicine() ? "automatic" : "manual")),
-                f.data().cameras().size(), f.center().screens().size(), f.data().reports().size());
+                f.data().cameras().size(), f.center().screens().size(), f.data().reports().size(),
+                f.data().devices(DeviceRecord.Type.DEPOT).size(), f.data().settings().value(Setting.FEEDING), f.data().settings().supplyDays());
         return 1;
     }
 
@@ -315,6 +320,27 @@ public final class MantahCommand {
             return 0;
         }
         context.getSource().sendSuccess(() -> message, true);
+        return 1;
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> settings() {
+        var setting = literal("setting");
+        for (Setting one : Setting.values()) {
+            setting.then(literal(one.key()).then(literal("next").executes(c -> turn(c, one, true))).then(literal("previous").executes(c -> turn(c, one, false))));
+        }
+        return setting;
+    }
+
+    private static int turn(CommandContext<CommandSourceStack> context, Setting setting, boolean forward) {
+        Facility f = FacilityEvents.facility();
+        f.change(setting, forward, context.getSource().getTextName());
+        reply(context, "setting", Component.translatable("tablet.mantahcorp.setting." + setting.key()), f.data().settings().value(setting));
+        return 1;
+    }
+
+    private static int callPlane(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        Component answer = Component.translatable("message.mantahcorp.flight." + FacilityEvents.facility().flights().call(context.getSource().getPlayerOrException()).name().toLowerCase(Locale.ROOT));
+        context.getSource().sendSuccess(() -> answer, true);
         return 1;
     }
 
