@@ -31,6 +31,10 @@ public class MonitorBlockEntity extends BlockEntity {
         }
     }
 
+    /** In blocks. The height is two thirds of it. */
+    private static final int[] WIDTHS = {3, 6, 9};
+
+    private int size = 1;
     private Shown shown = Shown.idle("", "no_bay");
 
     public MonitorBlockEntity(BlockPos pos, BlockState state) {
@@ -41,19 +45,33 @@ public class MonitorBlockEntity extends BlockEntity {
         return shown;
     }
 
+    public int width() {
+        return WIDTHS[size];
+    }
+
+    void nextSize() {
+        size = (size + 1) % WIDTHS.length;
+        send();
+    }
+
     public void show(Shown now) {
         if (!now.equals(shown)) {
             shown = now;
-            setChanged();
-            if (level != null) {
-                level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
-            }
+            send();
+        }
+    }
+
+    private void send() {
+        setChanged();
+        if (level != null) {
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
         }
     }
 
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
+        tag.putInt("Size", size);
         tag.putString("Bay", shown.bay);
         tag.putString("State", shown.state);
         tag.putString("Name", shown.name);
@@ -66,6 +84,9 @@ public class MonitorBlockEntity extends BlockEntity {
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
+        if (tag.contains("Size")) {
+            size = Math.clamp(tag.getInt("Size"), 0, WIDTHS.length - 1);
+        }
         if (tag.contains("State")) {
             shown = new Shown(tag.getString("Bay"), tag.getString("State"), tag.getString("Name"), tag.getString("Species"),
                     tag.getFloat("Health"), tag.getFloat("MaxHealth"), tag.getInt("Supplies"));
