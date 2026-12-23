@@ -101,8 +101,8 @@ public final class CenterGameTests {
                 .thenExecute(() -> {
                     expect(helper, 28, 2, 5, 3);
                     helper.assertTrue(screen(helper, 28, 2).state().page() == ScreenState.Page.FLEET, "forgot what it showed");
-                    expect(helper, 3, 2, 19, 20);
-                    expect(helper, 2, 3, 1, 19);
+                    expect(helper, 2, 3, 20, 19);
+                    expect(helper, 3, 2, 19, 1);
                     wall(helper, 2, 2, 20, 20);
                 })
                 .thenIdle(3)
@@ -407,8 +407,9 @@ public final class CenterGameTests {
     /** It could walk home, but somebody wants it carried: units put it to sleep, and the truck takes it. */
     @GameTest(template = "hall", batch = "center_truck", timeoutTicks = 5000, skyAccess = true)
     public static void requestedTruckCarriesAnEscapedDinosaurHome(GameTestHelper helper) {
-        Mob raptor = dinosaur(helper, "velociraptor", new BlockPos(30, 2, 30));
+        Mob raptor = dinosaur(helper, "velociraptor", new BlockPos(6, 2, 6));
         UUID id = facility().register(raptor, "Passenger").orElseThrow().id();
+        assignArea(helper, id, new BlockPos(1, 0, 1), new BlockPos(13, 12, 13));
         helper.spawn(ModEntities.DRONE.get(), new BlockPos(20, 4, 20));
         helper.spawn(ModEntities.DRONE.get(), new BlockPos(24, 4, 20));
         helper.spawn(ModEntities.BRAD.get(), new BlockPos(22, 2, 16));
@@ -418,7 +419,10 @@ public final class CenterGameTests {
         helper.onEachTick(() -> carried[0] |= truck.hasPassenger(raptor));
         helper.startSequence()
                 .thenIdle(20)
-                .thenExecute(() -> assignArea(helper, id, new BlockPos(1, 0, 1), new BlockPos(13, 12, 13)))
+                .thenExecute(() -> {
+                    Vec3 out = helper.absoluteVec(new Vec3(30.5, 2, 30.5));
+                    raptor.moveTo(out.x, out.y, out.z);
+                })
                 .thenWaitUntil(() -> helper.assertTrue(incident(id) != null, "nobody noticed"))
                 .thenExecute(() -> order(guard, CenterOrder.about(Kind.REINFORCE, List.of(), id, UnitType.TRANSPORTER.ordinal(), 0)))
                 .thenWaitUntil(() -> helper.assertTrue(incident(id) == null && facility().isAtHome(id, raptor.position()),

@@ -33,6 +33,7 @@ Jurassic Reborn dinosaurs
 | `tracking` | Transmitters, and what clients are told: profiles, map, borders and holograms. The rules are in `facility.Tracking`, `facility.Areas` and `facility.Displays`. |
 | `containment` | Areas, the boundary tool, and the rule for when a dinosaur counts as escaped. |
 | `medical` | What a scan says, treatment bays, equipment, and what is saved about a case. The rules are in `facility.Medical` and `facility.Bays`. |
+| `center` | The security command center: monitor blocks, console, cameras, and what is recorded for later. The rules are in `facility.CommandCenter`, `facility.Cameras`, `facility.CameraFeeds` and `facility.Archive`, the interface in `client.center`. |
 | `access` | Who may do what. |
 | `tablet`, `network` | Pages built on the server, and the packets that carry them. |
 | `client` | Everything that draws. Never loaded on a dedicated server. |
@@ -264,6 +265,31 @@ above half of its health.
 quarantine need no rules of their own for escapes, drives and transfers.
 
 `ArmPose` solves the two joints of a treatment arm. The server only says where the patient is. Clients move the arm.
+
+## Security command center
+
+**A wall is one screen.** `ScreenShape` divides any shape of monitor blocks into the largest full rectangles, at most
+20 by 20. Placing or breaking a block schedules one look at the connected pieces. Only the lowest corner of a rectangle
+has a block entity. It knows the size and the `ScreenState`: page, map position, camera.
+
+**One picture per wall.** `WallScreens` paints the interface off screen into one texture of at most 1920 pixels and
+only when something on it changed: at most four times a second for a wall, and at most one wall per frame. In between, a wall of 400 blocks costs one
+rectangle. `CenterView` draws both that picture and the window of whoever sits at the console, so both always agree.
+
+**One overview for everybody.** `OverviewBuilder` makes a snapshot per dimension, at most once a second, only for people at
+a console or within 64 blocks of a screen, and only if a `Topic` changed. Orders go back as `CenterOrder`, or as the
+same `TabletAction`s the tablet uses. The server checks access every time. A map has no height, so the server looks up the ground.
+
+**Orders join the network, they do not bypass it.** `SecurityNetwork.dispatch` puts chosen units on an incident and
+keeps them there when surplus units are sent home. `recall` takes one off and leaves it alone for 30 seconds.
+`reinforce` raises how many are wanted, or asks for a truck, and then the existing drive puts the dinosaur to sleep first.
+
+**Cameras do not film.** `Cameras` checks once a second which of the known dinosaurs, units and players are in the cone
+of a camera, in range, and not behind a wall. For a picture, `CameraFeeds` follows 144 by 81 lines of sight through the
+loaded blocks and notes the map color each one meets, plus simple boxes for creatures. All watched cameras share 900 lines per
+tick; cameras nobody watches cost nothing. A camera in an unloaded chunk is offline.
+
+**Saving.** The save file's first part is full at 16 fields, so `CenterRecord` stands beside it. Older files simply lack it.
 
 ## Models and animations
 
