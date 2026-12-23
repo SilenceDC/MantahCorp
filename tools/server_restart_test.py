@@ -86,6 +86,8 @@ RUN.mkdir(exist_ok=True)
 first = Server()
 first.expect(r"Facility online: 0 dinosaurs", timeout=900)
 first.command("setworldspawn 0 -60 0", "spawn")
+# Without players, Minecraft stops moving everything after 15 seconds, unless a chunk is kept loaded by hand.
+first.command("forceload add 0 0", "force loaded|force load")
 # This one starves without its AI, and nobody shall help it here.
 first.command("mantah medical manual", "Medical response")
 first.command("summon jurassicreborn:velociraptor 4 -60 4 {NoAI:1b}", "Summoned")

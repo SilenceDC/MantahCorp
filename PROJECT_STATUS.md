@@ -181,7 +181,7 @@ Version 0.11.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 
 - Blocks with contents, such as chests, cannot ride in an elevator. Neither can connected doors.
 - An elevator car keeps its passengers inside its outline, and does not know inner walls.
 - Once released, or while nobody drives it, a dinosaur sleeps at its usual hours.
-- Two more failures were seen once each in CI and are not explained: a raptor that jumped down from an upper floor and was not brought home within five minutes (120 repeats passed), and a controlled raptor that did not reach the cow it was told to attack (200 repeats passed).
+- Three failures were seen once each in CI and are not explained: a drone that followed a raptor for more than a minute without putting it to sleep; a raptor that jumped down from an upper floor and was not brought home within five minutes (120 repeats passed), and a controlled raptor that did not reach the cow it was told to attack (200 repeats passed).
 - The winch reaches dinosaurs up to eight blocks above the truck, for example on a wall, and three below.
 - The barrier works on the dinosaur's mind, not as a wall: the dinosaur inside goes where the drones drive it. People and other animals can walk through it.
 - Drones are two blocks wide with their rotors and need openings of that size.
