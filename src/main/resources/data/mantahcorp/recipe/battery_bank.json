@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "WCW",
+    "RRR",
+    "WCW"
+  ],
+  "key": {
+    "W": {
+      "item": "mantahcorp:wall_panel"
+    },
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "R": {
+      "item": "minecraft:redstone_block"
+    }
+  },
+  "result": {
+    "id": "mantahcorp:battery_bank",
+    "count": 1
+  }
+}

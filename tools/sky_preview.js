@@ -5,13 +5,13 @@ const {chromium}=require('playwright');const fs=require('fs');
 const path=require('path');const ASSETS=path.join(__dirname,'../src/main/resources/assets/mantahcorp/');const S=ASSETS+'shaders/core/';
 const pictures=process.argv[2]==='pictures',out=pictures?ASSETS+'textures/gui':process.argv[2]||'.';
 const still=(name,preset,time,yaw,pitch,weather='clear')=>({name,a:[preset,weather],b:[preset,weather],time,yaw,pitch});
-const SHOTS=[still('climate_tropical','tropical',4,20,9),still('climate_rainforest','rainforest',5,60,8),still('climate_desert','desert',3,-100,7),still('climate_arctic','arctic',4,140,7),
+const SHOTS=[still('climate_tropical','tropical',4,20,9),still('climate_rainforest','rainforest',5,60,8),still('climate_desert','desert',3,-100,7),still('climate_arctic','arctic',4,140,7),still('climate_swamp','swamp',4,60,7,'fog'),still('climate_redwood','redwood',3.4,75,16),still('redwood_dusk','redwood',11.5,-60,16),still('swamp_clear','swamp',6,-120,10),
  {...still('storm_front','tropical',5,20,28),b:['tropical','thunder'],change:.5},{...still('lightning','rainforest',6,0,20,'thunder'),flash:.9},still('dusk','desert',11.6,-80,12),still('night','desert',17,0,30),{...still('panels_start','arctic',6,0,25),power:.55}];
 const es=f=>fs.readFileSync(S+f,'utf8').replace('#version 150','#version 300 es\nprecision highp float;precision highp int;');
 (async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage();
 p.on('console',m=>console.log(m.text()));p.on('pageerror',e=>console.log('ERR',e.message));
 await p.setContent('<canvas id=c width=960 height=540></canvas>');
-fs.mkdirSync(out,{recursive:true});const shots=pictures?SHOTS.slice(0,4):SHOTS;
+fs.mkdirSync(out,{recursive:true});const shots=pictures?SHOTS.slice(0,6):SHOTS;
 for(const s of shots){const u=await p.evaluate(run,{s:{...s,w:pictures?320:960},v:es('dome_sky.vsh'),f:es('dome_sky.fsh'),cv:es('dome_clouds.vsh'),cf:es('dome_clouds.fsh')});
  if(u)fs.writeFileSync(path.join(out,s.name+'.png'),Buffer.from(u.split(',')[1],'base64'));}
 await b.close();})();
@@ -19,13 +19,13 @@ function run({s,v,f,cv,cf}){
 const gl=document.getElementById('c').getContext('webgl2',{preserveDrawingBuffer:true,alpha:false});
 const prog=(v,f)=>{const g=gl.createProgram();for(const[t,x]of[[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const h=gl.createShader(t);gl.shaderSource(h,x);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))console.log('COMPILE',gl.getShaderInfoLog(h));gl.attachShader(g,h);}gl.bindAttribLocation(g,0,'Position');gl.linkProgram(g);if(!gl.getProgramParameter(g,gl.LINK_STATUS))console.log('LINK',gl.getProgramInfoLog(g));return g;};
 const col=h=>[(h>>16&255)/255,(h>>8&255)/255,(h&255)/255],lerp=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t),mul=(a,k)=>a.map(x=>x*k),cl=(x,a,b)=>Math.min(b,Math.max(a,x));
-const P={tropical:[0x2F86EC,0xAFDDF8,0x4E8A4C,70],rainforest:[0x4C8FBE,0xBBD8D4,0x3E6B43,95],desert:[0x3A7BD0,0xF0DCB4,0xB26A44,8],arctic:[0x5C9BDA,0xDDEDF8,0xDCE8F2,45]};
-const W={clear:null,rain:[0x59646F,0x8C979E,.75,0x9AA3AB,.8,.82,.3],thunder:[0x232932,0x4A535D,.92,0x565E68,.95,.95,.35],snow:[0x9FAEBC,0xD3DCE4,.8,0xDDE4EA,.7,.8,.4],blizzard:[0xAAB6C2,0xCBD5DE,.95,0xC6D0DA,.9,1,.86],sand:[0x9A6A38,0xC99A5E,.95,0xB98A52,.95,1,.86]};
+const P={tropical:[0x2F86EC,0xAFDDF8,0x4E8A4C,70],rainforest:[0x4C8FBE,0xBBD8D4,0x3E6B43,95],desert:[0x3A7BD0,0xF0DCB4,0xB26A44,8],arctic:[0x5C9BDA,0xDDEDF8,0xDCE8F2,45],swamp:[0x7C9A9B,0xB9C4AE,0x3F4F33,92],redwood:[0x5E9DB4,0xECE3C4,0x2F5B40,60]};
+const W={clear:null,rain:[0x59646F,0x8C979E,.75,0x9AA3AB,.8,.82,.3],thunder:[0x232932,0x4A535D,.92,0x565E68,.95,.95,.35],snow:[0x9FAEBC,0xD3DCE4,.8,0xDDE4EA,.7,.8,.4],blizzard:[0xAAB6C2,0xCBD5DE,.95,0xC6D0DA,.9,1,.86],sand:[0x9A6A38,0xC99A5E,.95,0xB98A52,.95,1,.86],fog:[0xA9B5AE,0xBCC5BB,.6,0xC3CCC4,.8,.75,.42]};
 const look=(k,w,sun)=>{let[z,h,g,d]=P[k];z=col(z);h=col(h);g=col(g);let c=[1,1,1];d/=100;let cover=.12+.42*d,haze=.25*d*d;const q=W[w];if(q){z=lerp(z,col(q[0]),q[2]);h=lerp(h,col(q[1]),q[2]);c=lerp(c,col(q[3]),q[4]);cover=q[5];haze=q[6];}
 const day=cl((sun+.12)/.34,0,1),dusk=Math.max(0,1-Math.abs(sun-.02)/.24)*(1-.75*haze)*(1-.6*Math.max(0,cover-.55)/.45);const nt=mul(z,.05);
-z=lerp(lerp([.012,.02,.06].map((x,i)=>x+nt[i]),z,day),[.22,.2,.45],dusk*.6);h=lerp(lerp([.05,.08,.17],h,day),[.95,.46,.26],dusk*.8);c=lerp(mul(c,.1+.9*day),[.98,.6,.55],dusk*.5);g=lerp(mul(g,.12+.88*day),h,.35);return{z,h,c,g,air:[cover,haze]};};
+z=lerp(lerp([.012,.02,.06].map((x,i)=>x+nt[i]),z,day),k==="redwood"?[.1,.24,.32]:[.22,.2,.45],dusk*(k==="redwood"?.85:.6));h=lerp(lerp([.05,.08,.17],h,day),k==="redwood"?[.98,.64,.3]:[.95,.46,.26],dusk*.8);c=lerp(mul(c,.1+.9*day),[.98,.6,.55],dusk*.5);g=lerp(mul(g,.12+.88*day),h,.35);return{z,h,c,g,air:[cover,haze]};};
 const a=s.time*Math.PI*2/24;let sun=[Math.cos(a),Math.sin(a),.28];const l=Math.hypot(...sun);sun=sun.map(x=>x/l);
-const A=look(s.a[0],s.a[1],sun[1]),B=look(s.b[0],s.b[1],sun[1]),kinds={tropical:0,rainforest:1,desert:2,arctic:3};
+const A=look(s.a[0],s.a[1],sun[1]),B=look(s.b[0],s.b[1],sun[1]),kinds={tropical:0,rainforest:1,desert:2,arctic:3,swamp:4,redwood:5};
 const R=s.r||32,H=s.h||22,cam=s.cam||[0,1.6,0],yaw=(s.yaw||0)*Math.PI/180,pit=(s.pitch||0)*Math.PI/180;
 const fwd=[Math.cos(pit)*Math.sin(yaw),Math.sin(pit),Math.cos(pit)*Math.cos(yaw)],right=[-Math.cos(yaw),0,Math.sin(yaw)],up=[right[1]*fwd[2]-right[2]*fwd[1],right[2]*fwd[0]-right[0]*fwd[2],right[0]*fwd[1]-right[1]*fwd[0]];
 const fo=1/Math.tan(35*Math.PI/180),n=.05,fa=400,proj=[fo*540/960,0,0,0,0,fo,0,0,0,0,(fa+n)/(n-fa),-1,0,0,2*fa*n/(n-fa),0];

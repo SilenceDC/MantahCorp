@@ -216,7 +216,7 @@ public final class WallPointer {
             return null;
         }
         ScreenBlockEntity found = WallScreens.screenAt(hit.getBlockPos());
-        if (found == null || hit.getDirection() != found.facing()) {
+        if (found == null || !found.isPowered() || hit.getDirection() != found.facing()) {
             return null;
         }
         if (!found.getBlockPos().equals(screen)) {

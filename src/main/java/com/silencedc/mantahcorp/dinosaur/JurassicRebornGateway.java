@@ -3,6 +3,7 @@ package com.silencedc.mantahcorp.dinosaur;
 import com.silencedc.mantahcorp.MantahCorp;
 import com.silencedc.mantahcorp.core.FacilityPos;
 import com.silencedc.mantahcorp.medical.Vitals;
+import com.silencedc.mantahcorp.supply.Ration;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.util.Mth;
@@ -13,11 +14,14 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import net.vit.jurassicreborn.common.entities.DinosaurEntity;
+import net.vit.jurassicreborn.common.entities.EntityUtils.FoodType;
 import net.vit.jurassicreborn.common.entities.FlyingDinosaurEntity;
 
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Stream;
 
 /** The only class that may import Jurassic Reborn. Enforced by tools/validate_assets.py. */
@@ -107,6 +111,34 @@ public final class JurassicRebornGateway implements DinosaurGateway {
         DinosaurEntity dinosaur = (DinosaurEntity) entity;
         harmful(dinosaur).toList().forEach(dinosaur::removeEffect);
         dinosaur.clearFire();
+    }
+
+    @Override
+    public Set<Ration> diet(Entity entity) {
+        DinosaurEntity dinosaur = (DinosaurEntity) entity;
+        Set<Ration> eaten = EnumSet.noneOf(Ration.class);
+        for (FoodType type : FoodType.values()) {
+            if (dinosaur.getDinosaur().getDiet().canEat(dinosaur, type)) {
+                eaten.add(switch (type) {
+                    case PLANT -> Ration.PLANT;
+                    case FISH, FILTER -> Ration.FISH;
+                    default -> Ration.MEAT;
+                });
+            }
+        }
+        return eaten.isEmpty() ? EnumSet.of(Ration.MEAT) : eaten;
+    }
+
+    @Override
+    public void feed(Entity entity, int percent) {
+        var metabolism = ((DinosaurEntity) entity).getMetabolism();
+        metabolism.setEnergy(Math.max(metabolism.getEnergy(), metabolism.getMaxEnergy() * percent / 100));
+    }
+
+    @Override
+    public void water(Entity entity, int percent) {
+        var metabolism = ((DinosaurEntity) entity).getMetabolism();
+        metabolism.setWater(Math.max(metabolism.getWater(), metabolism.getMaxWater() * percent / 100));
     }
 
     @Override

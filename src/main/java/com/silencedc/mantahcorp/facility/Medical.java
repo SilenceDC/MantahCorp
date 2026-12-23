@@ -531,6 +531,10 @@ public final class Medical {
         }
         float amount = Math.max(LEAST_HEALING, entity.getMaxHealth() * HEALING) * (1 + (arms - 1) * 0.5F);
         Vitals vitals = facility.gateway().vitals(entity);
+        if (facility.bays().devices(bay, DeviceRecord.Type.ARM).stream().noneMatch(facility.power()::isOn)) {
+            hold(c, "no_power");
+            return; // The dinosaur keeps sleeping on the table.
+        }
         float left = doseLeft.getOrDefault(bay.id(), 0F);
         if (left <= 0 && facility.bays().takeDose(bay)) {
             left += HEALTH_PER_DOSE;

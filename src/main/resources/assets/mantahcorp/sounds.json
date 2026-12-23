@@ -35,6 +35,13 @@
       "mantahcorp:brad_x_step_4"
     ]
   },
+  "cargo": {
+    "subtitle": "subtitles.mantahcorp.cargo",
+    "sounds": [
+      "mantahcorp:cargo_1",
+      "mantahcorp:cargo_2"
+    ]
+  },
   "console_on": {
     "subtitle": "subtitles.mantahcorp.console_on",
     "sounds": [
@@ -65,10 +72,24 @@
       "mantahcorp:door_open"
     ]
   },
+  "drink": {
+    "subtitle": "subtitles.mantahcorp.drink",
+    "sounds": [
+      "mantahcorp:drink_1",
+      "mantahcorp:drink_2"
+    ]
+  },
   "drone_rotors": {
     "subtitle": "subtitles.mantahcorp.drone_rotors",
     "sounds": [
       "mantahcorp:drone_rotors"
+    ]
+  },
+  "eat": {
+    "subtitle": "subtitles.mantahcorp.eat",
+    "sounds": [
+      "mantahcorp:eat_1",
+      "mantahcorp:eat_2"
     ]
   },
   "elevator_arrive": {
@@ -120,6 +141,12 @@
       "mantahcorp:gate_open"
     ]
   },
+  "generator": {
+    "subtitle": "subtitles.mantahcorp.generator",
+    "sounds": [
+      "mantahcorp:generator"
+    ]
+  },
   "implant": {
     "subtitle": "subtitles.mantahcorp.implant",
     "sounds": [
@@ -130,6 +157,30 @@
     "subtitle": "subtitles.mantahcorp.inject",
     "sounds": [
       "mantahcorp:inject"
+    ]
+  },
+  "plane_engine": {
+    "subtitle": "subtitles.mantahcorp.plane_engine",
+    "sounds": [
+      "mantahcorp:plane_engine"
+    ]
+  },
+  "plane_hatch": {
+    "subtitle": "subtitles.mantahcorp.plane_hatch",
+    "sounds": [
+      "mantahcorp:plane_hatch"
+    ]
+  },
+  "power_down": {
+    "subtitle": "subtitles.mantahcorp.power_down",
+    "sounds": [
+      "mantahcorp:power_down"
+    ]
+  },
+  "power_up": {
+    "subtitle": "subtitles.mantahcorp.power_up",
+    "sounds": [
+      "mantahcorp:power_up"
     ]
   },
   "robot_alert": {

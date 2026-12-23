@@ -77,7 +77,7 @@ for text in sources.values():
             for clip, data in clips["animations"].items():
                 for bone in data["bones"]:
                     check(bone in names, f"entity {name}: animation {clip} moves unknown bone {bone}")
-            own = {"drone": "DroneEntity.java", "transporter": "TransporterEntity.java"}
+            own = {"drone": "DroneEntity.java", "transporter": "TransporterEntity.java", "seaplane": "SeaplaneEntity.java"}
             users = [t for p, t in sources.items() if (p.name == own[name] if name in own else p.name not in own.values())]
             for clip in re.findall(r'thenLoop\("(\w+)"\)', "".join(users)):
                 check(clip in clips["animations"], f"entity {name}: missing animation {clip}")
@@ -120,7 +120,7 @@ prefixes = ("tablet.mantahcorp.", "command.mantahcorp.", "log.mantahcorp.", "ite
 for path, text in sources.items():
     for key in re.findall(r'translatable\("([\w.]+)"\s*[,)]', text):
         check(key in lang or not key.startswith(prefixes), f"{path.name}: missing translation {key}")
-    if path.name in ("Facility.java", "MindControl.java", "Doors.java", "Elevators.java", "Tracking.java", "Areas.java", "DinosaurTracker.java", "Domes.java", "Bays.java", "Medical.java", "Cameras.java", "CommandCenter.java", "Archive.java", "Storage.java"):
+    if path.name in ("Facility.java", "MindControl.java", "Doors.java", "Elevators.java", "Tracking.java", "Areas.java", "DinosaurTracker.java", "Domes.java", "Bays.java", "Medical.java", "Cameras.java", "CommandCenter.java", "Archive.java", "Storage.java", "Flights.java", "Power.java"):
         for key in re.findall(r'[^\w]log\(Severity\.\w+,\s*"(\w+)"\s*,', text):
             check(f"log.mantahcorp.{key}" in lang, f"{path.name}: missing translation log.mantahcorp.{key}")
     if path.name == "CenterView.java":

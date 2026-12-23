@@ -40,6 +40,7 @@ import com.silencedc.mantahcorp.dome.DomeShape;
 import com.silencedc.mantahcorp.dome.DomeWeather;
 import com.silencedc.mantahcorp.facility.Facility;
 import com.silencedc.mantahcorp.facility.FacilityEvents;
+import com.silencedc.mantahcorp.facility.FacilitySettings;
 import com.silencedc.mantahcorp.infrastructure.BuilderToolItem;
 import com.silencedc.mantahcorp.infrastructure.DoorBlockEntity;
 import com.silencedc.mantahcorp.infrastructure.DoorMode;
@@ -61,6 +62,8 @@ import com.silencedc.mantahcorp.robot.SecurityRobot;
 import com.silencedc.mantahcorp.robot.TransporterEntity;
 import com.silencedc.mantahcorp.security.Incident;
 import com.silencedc.mantahcorp.security.UnitType;
+import com.silencedc.mantahcorp.supply.SeaplaneEntity;
+import com.silencedc.mantahcorp.supply.SupplyBlock;
 import com.silencedc.mantahcorp.tablet.TabletSection;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
@@ -80,8 +83,10 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -195,6 +200,8 @@ public final class ScreenshotTour {
         photographInfrastructure();
         photographTransporter();
         photographMedical();
+        photographSupplies();
+        photographPower();
         photographDomes();
         photographHolograms();
         photographUndergroundDome();
@@ -965,6 +972,130 @@ public final class ScreenshotTour {
     }
 
     /** On the server. */
+    /** A harbour: the plane comes in, lands, unloads and leaves, and behind it a paddock is fed. */
+    private static void photographSupplies() {
+        add("find the harbour", () -> true, () -> {
+            minecraft().options.fov().set(60);
+            minecraft().options.hideGui = true;
+            onServer(player -> {
+                studio = home.offset(0, 0, -1700);
+                player.teleportTo(player.serverLevel(), studio.getX() + 0.5, studio.getY() + 6, studio.getZ() + 0.5, 0, 20);
+            });
+            wait = 80;
+        });
+        add("build the harbour", () -> true, () -> {
+            onServer(player -> {
+                ServerLevel level = player.serverLevel();
+                Facility facility = FacilityEvents.facility();
+                BlockPos.betweenClosed(studio.offset(-14, -1, -2), studio.offset(70, -1, 24)).forEach(pos -> level.setBlockAndUpdate(pos, Blocks.WATER.defaultBlockState()));
+                fill(level, studio.offset(-14, -1, 6), studio.offset(-4, -1, 16), "facility_floor");
+                level.setBlockAndUpdate(studio.offset(-5, 0, 8), block("landing_beacon").defaultBlockState());
+                device(level, studio.offset(-9, 0, 8), "supply_depot");
+                device(level, studio.offset(-10, 0, 8), "supply_depot");
+                level.setBlockAndUpdate(studio.offset(-22, 0, 10), block("feeding_station").defaultBlockState());
+                level.setBlockAndUpdate(studio.offset(-22, 0, 12), block("water_trough").defaultBlockState());
+                ContainmentArea pen = ContainmentArea.between(UUID.randomUUID(), "Harbour Paddock", level.dimension().location().toString(),
+                        studio.getX() - 34, studio.getY() - 2, studio.getZ() + 2, studio.getX() - 18, studio.getY() + 12, studio.getZ() + 20);
+                facility.addArea(pen);
+                dinosaur(facility, level, "triceratops", "Rosie", studio.offset(-26, 0, 11), pen);
+                BradEntity brad = new BradEntity(ModEntities.BRAD.get(), level);
+                brad.moveTo(studio.getX() - 12, studio.getY(), studio.getZ() + 12, 90, 0);
+                level.addFreshEntity(brad);
+            });
+            wait = 40;
+            stand(-12, 5, 26, 215, 12);
+        });
+        add("photograph the harbour", () -> true, () -> {
+            photograph("supply_harbour");
+            onServer(player -> MantahCorp.LOGGER.info("Supply plane: {}", FacilityEvents.facility().flights().call(player)));
+            wait = 20;
+        });
+        for (int i = 0; i < 3; i++) {
+            int out = 80 - 30 * i;
+            String name = "supply_plane_" + new String[]{"air", "low", "water"}[i];
+            add("wait for " + name, () -> plane() != null && plane().getX() < studio.getX() + out && plane().getX() > studio.getX() - 20, () -> photograph(name));
+        }
+        add("wait for the plane to stop", () -> plane() != null && plane().phase() == SeaplaneEntity.Phase.UNLOADING, () -> {
+            onServer(player -> {
+                SeaplaneEntity plane = FacilityEvents.facility().flights().plane().orElseThrow();
+                player.teleportTo(player.serverLevel(), plane.getX() - 9, plane.getY() + 2.5, plane.getZ() + 9, 225, 14);
+            });
+            wait = 50;
+        });
+        add("photograph the plane from ahead", () -> true, () -> {
+            photograph("supply_plane_unloading");
+            onServer(player -> {
+                SeaplaneEntity plane = FacilityEvents.facility().flights().plane().orElseThrow();
+                player.teleportTo(player.serverLevel(), plane.getX() + 7, plane.getY() + 3.5, plane.getZ() - 10, 35, 16);
+            });
+            wait = 30;
+        });
+        add("photograph the plane from behind", () -> true, () -> {
+            photograph("supply_plane_back");
+            stand(-12, 6, 24, 225, 14);
+        });
+        add("wait for it to leave", () -> plane() != null && plane().phase() == SeaplaneEntity.Phase.LEAVING && !plane().isAfloat(), () -> {
+            photograph("supply_plane_leaving");
+            stand(-16, 2.6, 5, 60, 18);
+            wait = 100;
+        });
+        add("wait for the feed", () -> minecraft().level.getBlockState(studio.offset(-22, 0, 10)).getOptionalValue(SupplyBlock.FILL).orElse(0) > 0, () -> photograph("supply_feeding"));
+    }
+
+    /** The same corner of a facility with power and in a blackout. */
+    private static void photographPower() {
+        add("find the power station", () -> true, () -> {
+            onServer(player -> {
+                studio = home.offset(0, 0, -2100);
+                player.teleportTo(player.serverLevel(), studio.getX() + 0.5, studio.getY() + 6, studio.getZ() + 0.5, 0, 20);
+            });
+            wait = 80;
+        });
+        add("build the power station", () -> true, () -> {
+            onServer(player -> {
+                ServerLevel level = player.serverLevel();
+                Facility facility = FacilityEvents.facility();
+                facility.change(FacilitySettings.Setting.POWER, true, "Tour");
+                fill(level, studio.offset(-8, -1, 0), studio.offset(10, -1, 10), "facility_floor");
+                fill(level, studio.offset(-8, 0, 0), studio.offset(10, 4, 0), "wall_panel");
+                monitors(level, studio.offset(5, 1, 1), 5, 3);
+                fill(level, studio.offset(-6, 0, 4), studio.offset(3, 0, 4), "power_cable");
+                device(level, studio.offset(-7, 0, 4), "power_generator");
+                device(level, studio.offset(-5, 0, 3), "power_generator");
+                for (int x : new int[]{-7, -5}) {
+                    BlockPos at = studio.offset(x, 0, x == -7 ? 4 : 3);
+                    ((Container) level.getBlockEntity(at)).setItem(0, new ItemStack(Items.COAL, 40));
+                }
+                level.setBlockAndUpdate(studio.offset(-2, 0, 3), block("battery_bank").defaultBlockState());
+                level.setBlockAndUpdate(studio.offset(-1, 0, 3), block("battery_bank").defaultBlockState());
+                level.setBlockAndUpdate(studio.offset(3, 0, 4), block("power_distributor").defaultBlockState());
+                fill(level, studio.offset(4, 0, 4), studio.offset(9, 0, 6), "solar_panel");
+            });
+            stand(0, 2.2, 13, 180, 12);
+            wait = 200;
+        });
+        add("photograph the power station", () -> true, () -> {
+            photograph("power_on");
+            onServer(player -> FacilityEvents.facility().power().grids().forEach(grid -> FacilityEvents.facility().power().blackout(grid.id(), "Tour")));
+            wait = 60;
+        });
+        add("photograph the blackout", () -> true, () -> {
+            photograph("power_blackout");
+            // The rest of the tour has no cables.
+            onServer(player -> FacilityEvents.facility().change(FacilitySettings.Setting.POWER, true, "Tour"));
+            wait = 20;
+        });
+    }
+
+    private static SeaplaneEntity plane() {
+        for (Entity entity : minecraft().level.entitiesForRendering()) {
+            if (entity instanceof SeaplaneEntity plane) {
+                return plane;
+            }
+        }
+        return null;
+    }
+
     private static Mob patient() {
         Facility facility = FacilityEvents.facility();
         return (Mob) facility.data().dinosaurs().stream().filter(record -> record.name().equals("Trixie")).findFirst()
@@ -1509,6 +1640,9 @@ public final class ScreenshotTour {
         climate("sandstorm", climate -> climate.with(DomeWeather.SANDSTORM).withClock(false, 5000), 190);
         climate("arctic", climate -> climate.with(ClimatePreset.ARCTIC), 190);
         climate("blizzard", climate -> climate.with(DomeWeather.BLIZZARD), 190);
+        climate("swamp", climate -> climate.with(ClimatePreset.SWAMP).withClock(false, 5000), 190);
+        climate("redwood", climate -> climate.with(ClimatePreset.REDWOOD), 190);
+        climate("redwood_dusk", climate -> climate.withClock(false, 11500), 190);
         climate("night", climate -> climate.with(ClimatePreset.TROPICAL).withClock(false, 18000), 190);
         climate("ceiling", climate -> climate.withClock(false, 5000), 190);
         add("use the planner in the dome", () -> true, () -> {

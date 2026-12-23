@@ -63,6 +63,7 @@ public class BradEntity extends SecurityRobot {
     @Override
     protected void registerGoals() {
         super.registerGoals();
+        goalSelector.addGoal(3, new SupplyGoal(this));
         goalSelector.addGoal(1, new DriveGoal(this));
     }
 

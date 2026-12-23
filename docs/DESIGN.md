@@ -18,5 +18,7 @@ from the show is copied, and the references themselves are not stored in this re
 | Climate control | A temperature bar beside a column of biome pictures, with gauges for the rest. The pictures are drawn by our own sky shader. |
 | Dome sky | Looks real until something gives it away. Hexagonal panels with thin light seams show only while the climate changes or near a hidden door. Weather changes panel by panel, so a storm visibly spreads across the ceiling. Near the ground each climate has its own landscape: islands, forest, mesas, mountains. |
 | Domes as built | Clear glass with a sheen on the outside, grey metal ribs and rings if wanted, and white tunnels with a gate at each end. |
+| Supply plane | An original high-wing seaplane: cream hull with a teal band, two engines, two floats with struts, tall teal fin, and a hatch in the left side that opens over the float. |
+| Swamp and redwoods | Rows of single trees instead of an outline, with mist between them. Cypresses with spread feet and hanging moss in dark water. Redwoods with bare red trunks and shelves of needles; pale gold mist under a soft green blue sky, with shafts of sunlight between the trunks. The evening is amber. |
 | Hologram | Cyan framed panel with bars and a turning figure. Grey when inactive. |
 | Transport | Low, wide, many-wheeled flatbed for a sleeping dinosaur. As built: dark chassis under a grey deck with hazard edges, five axles, pale skirts with amber lights, and a control unit in front with room for a B.R.A.D. beside the console. |

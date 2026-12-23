@@ -302,7 +302,18 @@ public final class Domes {
     }
 
     /** Clients know every dome, because only they draw the skies. */
+    /** What clients are told. Without power the sky goes out, but nobody has to switch it on again afterwards. */
+    public List<DomeRecord> shown() {
+        return data.domes().stream().map(dome -> dome.sky() && !facility.power().isOn(dome) ? dome.withSky(false) : dome).toList();
+    }
+
+    void powerChanged() {
+        if (!data.domes().isEmpty()) {
+            tellClients();
+        }
+    }
+
     private void tellClients() {
-        DomePayloads.sendToAll(facility.server(), data.domes());
+        DomePayloads.sendToAll(facility.server(), shown());
     }
 }

@@ -7,6 +7,7 @@ import com.silencedc.mantahcorp.robot.DroneEntity;
 import com.silencedc.mantahcorp.robot.RobotStance;
 import com.silencedc.mantahcorp.robot.SecurityRobot;
 import com.silencedc.mantahcorp.robot.TransporterEntity;
+import com.silencedc.mantahcorp.supply.SeaplaneEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
@@ -79,6 +80,23 @@ public final class MachineSounds {
                 return machine instanceof SecurityRobot robot && robot.stance() == RobotStance.CHARGING ? 0.6F : 0;
             }
         },
+        PLANE(ModSounds.PLANE_ENGINE::get) {
+            @Override
+            float volume(Entity machine) {
+                return machine instanceof SeaplaneEntity plane ? 2.6F * plane.power() : 0;
+            }
+
+            @Override
+            float pitch(Entity machine) {
+                return 0.75F + 0.4F * ((SeaplaneEntity) machine).power();
+            }
+
+            /** Heard long before it lands. */
+            @Override
+            double reach() {
+                return 130;
+            }
+        },
         ELEVATOR(ModSounds.ELEVATOR_RUN::get) {
             @Override
             float volume(Entity machine) {
@@ -98,6 +116,10 @@ public final class MachineSounds {
         float pitch(Entity machine) {
             return 1;
         }
+
+        double reach() {
+            return REACH;
+        }
     }
 
     private record Key(int machine, Loop loop) {}
@@ -107,7 +129,7 @@ public final class MachineSounds {
 
     @SubscribeEvent
     static void onJoin(EntityJoinLevelEvent event) {
-        if (event.getLevel().isClientSide() && (event.getEntity() instanceof SecurityRobot || event.getEntity() instanceof ElevatorCarEntity)) {
+        if (event.getLevel().isClientSide() && (event.getEntity() instanceof SecurityRobot || event.getEntity() instanceof ElevatorCarEntity || event.getEntity() instanceof SeaplaneEntity)) {
             MACHINES.add(event.getEntity());
         }
     }
@@ -132,12 +154,12 @@ public final class MachineSounds {
             return;
         }
         PLAYING.values().removeIf(Playing::isStopped);
-        List<Entity> near = MACHINES.stream().filter(machine -> machine.level() == minecraft.level && machine.distanceToSqr(minecraft.player) < REACH * REACH)
+        List<Entity> near = MACHINES.stream().filter(machine -> machine.level() == minecraft.level)
                 .sorted(Comparator.comparingDouble(machine -> machine.distanceToSqr(minecraft.player))).toList();
         for (Loop loop : Loop.values()) {
             int heard = 0;
             for (Entity machine : near) {
-                if (loop.volume(machine) <= 0) {
+                if (machine.distanceToSqr(minecraft.player) >= loop.reach() * loop.reach() || loop.volume(machine) <= 0) {
                     continue;
                 }
                 if (++heard > MOST) {
@@ -179,7 +201,7 @@ public final class MachineSounds {
         @Override
         public void tick() {
             LocalPlayer player = Minecraft.getInstance().player;
-            float goal = machine.isRemoved() || player == null || machine.distanceToSqr(player) > REACH * REACH * 1.3 ? 0 : loop.volume(machine);
+            float goal = machine.isRemoved() || player == null || machine.distanceToSqr(player) > loop.reach() * loop.reach() * 1.3 ? 0 : loop.volume(machine);
             volume = Mth.lerp(FADE, volume, goal);
             if (goal > 0) {
                 pitch = Mth.lerp(FADE, pitch, loop.pitch(machine));

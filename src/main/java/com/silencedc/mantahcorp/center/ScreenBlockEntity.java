@@ -16,6 +16,7 @@ public class ScreenBlockEntity extends BlockEntity {
     private int width = 1;
     private int height = 1;
     private ScreenState state;
+    private boolean powered = true;
 
     public ScreenBlockEntity(BlockPos pos, BlockState blockState) {
         super(ModBlocks.SCREEN_ENTITY.get(), pos, blockState);
@@ -55,6 +56,18 @@ public class ScreenBlockEntity extends BlockEntity {
         }
     }
 
+    /** A screen without power is dark and does not react. */
+    public boolean isPowered() {
+        return powered;
+    }
+
+    public void power(boolean powered) {
+        if (this.powered != powered) {
+            this.powered = powered;
+            send();
+        }
+    }
+
     public void show(ScreenState now) {
         become(width, height, now);
     }
@@ -72,6 +85,7 @@ public class ScreenBlockEntity extends BlockEntity {
         tag.putInt("Width", width);
         tag.putInt("Height", height);
         tag.put("Shown", state.save());
+        tag.putBoolean("Dark", !powered);
     }
 
     @Override
@@ -79,6 +93,7 @@ public class ScreenBlockEntity extends BlockEntity {
         super.loadAdditional(tag, registries);
         width = Math.clamp(tag.getInt("Width"), 1, ScreenShape.MOST);
         height = Math.clamp(tag.getInt("Height"), 1, ScreenShape.MOST);
+        powered = !tag.getBoolean("Dark");
         if (tag.contains("Shown")) {
             state = ScreenState.load(tag.getCompound("Shown"));
         }

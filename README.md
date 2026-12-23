@@ -61,6 +61,33 @@ the sky: blue when they are there, grey with a red sign when they are not. The *
 page or the climate screen switches the panels on and off.
 Operators can use `/mantah dome build|climate|supports|remove`.
 
+There are six climates: tropical, rainforest, desert, arctic, foggy swamp and redwood forest. Fog is also a kind of
+weather, so any dome can have it.
+
+## Feeding and supplies
+
+1. Put a **Feeding Station** and a **Water Trough** into a paddock or dome. Hungry and thirsty dinosaurs of that area go there by themselves. No gate opens for them on the way.
+2. Place a **Supply Depot** within 96 blocks. B.R.A.D.s and drones that stay, patrol or make rounds bring feed from it to the stations, medicine to the cabinets, and coal to generators. They bring only what the dinosaurs there eat.
+3. Place a **Landing Beacon** beside open water, with a depot within 64 blocks. The **supply plane** needs a straight stretch about 42 blocks long and 7 wide, and free air behind it. It brings feed, medicine, repair parts, and coal if power is on.
+4. It comes by itself when it is due. Use the beacon, or **Call the supply plane** on the Supplies page, to call it at once.
+
+**Repair Parts** used on a robot repair it.
+
+## Facility power (off unless you want it)
+
+Switch it on under **Settings**. Then connect **Power Generators** and **Battery Banks** with **Power Cable** to a **Power Distributor**.
+A distributor supplies everything within 32 blocks: doors, elevators, cameras, screens, chargers, treatment arms and domes. Any furnace fuel works.
+**Solar Panels** need no fuel. They connect to each other and to cable, and need the open sky: 10 of them equal one generator around
+noon, a third of that in rain, and nothing at night. With panels in a grid, generators fill the batteries only halfway and leave the rest to the sun.
+
+In a blackout doors stay shut until somebody with access opens them by hand, energy barriers fall, elevators wait, and screens and dome
+skies go dark. The **Power** page can switch a grid off for a minute to try that.
+
+## Settings
+
+The last page of the tablet belongs to this world: feeding, how much food is used, supply flights, the days between them, and power.
+Administrators can change it, and in creative mode anybody on the staff. Operators can use `/mantah setting <name> next|previous`.
+
 ## Tracking and paddocks
 
 1. Mark two opposite corners with the **Boundary Tool**, then choose a name and a height. While you hold it, all borders nearby are visible.

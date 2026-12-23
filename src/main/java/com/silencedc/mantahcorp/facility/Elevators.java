@@ -200,7 +200,7 @@ public final class Elevators {
             offer(player, elevator);
         } else {
             call(elevator.id(), here.pos().getY());
-            tell(player, "coming", elevator.name());
+            tell(player, facility.power().isOn(elevator) ? "coming" : "no_power", elevator.name());
         }
     }
 
@@ -347,6 +347,9 @@ public final class Elevators {
             ServerLevel level = facility.levelOf(elevator.car().dimension());
             if (t == null || elevator.moving().isPresent() || level == null || !level.isLoaded(elevator.car().min()) || !level.isLoaded(elevator.car().max())) {
                 continue;
+            }
+            if (!facility.power().isOn(elevator)) {
+                continue; // Whoever called has to wait. A car on its way still arrives.
             }
             if (t.calls.remove(elevator.y())) {
                 t.stayUntil = now + DWELL;

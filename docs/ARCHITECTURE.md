@@ -281,6 +281,26 @@ quarantine need no rules of their own for escapes, drives and transfers.
 
 `ArmPose` solves the two joints of a treatment arm. The server only says where the patient is. Clients move the arm.
 
+## Supplies
+
+`Supplies` knows the depots and who runs short: stations, medical cabinets and generators. `SupplyGoal` asks it for a job
+when a robot has nothing better to do, and claims keep two robots from bringing the same thing. What a robot carries is saved
+with it, so an incident only interrupts the errand. `Feeding` leads a hungry dinosaur with `DinosaurGateway.drive`, like a robot
+would. Gates open for driven dinosaurs, so `Doors.isGuided` leaves out everybody `Feeding.isEating` names.
+
+**The plane flies by the clock.** `FlightPath` gives its place for every tick, on the server and on every client, like `Trip` does
+for elevators. `LandingSite` looks for water with the height map of loaded chunks. The plane is never saved: the next flight
+counts from the last delivery, so one that got lost is sent again.
+
+## Power
+
+Without the setting `Power.isOn` is always true and nothing is calculated. With it, `Power` follows the cables whenever one was laid or cut,
+and every ten seconds, because chunks come and go. Parts it cannot see stay as they were. Each grid is a saved `GridRecord`;
+`PowerBalance` works out one second of it and has no world, so unit tests cover it. Everything that needs power asks `isOn`
+where it already decides something: doors, elevators, cameras, screens, chargers, arms, holograms. Clients simply get domes with their sky switched off.
+
+`FacilitySettings` is what a world wants. Anything that can cause trouble has to be off by default.
+
 ## Security command center
 
 **A wall is one screen.** `ScreenShape` divides any shape of monitor blocks into the largest full rectangles, at most
@@ -314,7 +334,7 @@ the result into a texture. One camera per frame at most, each at most 20 times a
 camera has its own `SectionOcclusionGraph` and list of visible sections, swapped in for that moment, or the main view would
 lose its place. A camera beyond the render distance has no blocks on this client, so there the server's picture stays.
 
-**Saving.** The save file's first part is full at 16 fields, so `CenterRecord` stands beside it. Older files simply lack it.
+**Saving.** The save file's first part is full at 16 fields, so `CenterRecord` stands beside it, and `OperationsRecord` for what came with 1.1. Older files simply lack them.
 
 ## Models and animations
 

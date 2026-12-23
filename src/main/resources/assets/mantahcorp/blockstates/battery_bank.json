@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "charge=0": {
+      "model": "mantahcorp:block/battery_bank_0"
+    },
+    "charge=1": {
+      "model": "mantahcorp:block/battery_bank_1"
+    },
+    "charge=2": {
+      "model": "mantahcorp:block/battery_bank_2"
+    },
+    "charge=3": {
+      "model": "mantahcorp:block/battery_bank_3"
+    }
+  }
+}

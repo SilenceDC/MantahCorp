@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "HAH"
+  ],
+  "key": {
+    "H": {
+      "item": "minecraft:wheat"
+    },
+    "A": {
+      "tag": "minecraft:leaves"
+    }
+  },
+  "result": {
+    "id": "mantahcorp:plant_feed",
+    "count": 4
+  }
+}

@@ -74,6 +74,8 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
     /** Two minutes from empty to full. */
     static final float CHARGE_RATE = 1F / 2400;
     private static final float REDSTONE_CHARGE = 0.1F;
+    /** Health from one set of repair parts. */
+    private static final float REPAIRED = 12;
 
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("idle");
     private static final RawAnimation IDLE_CHECK = RawAnimation.begin().thenLoop("idle_check");
@@ -106,6 +108,8 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
     private Incident mission;
     private boolean connected;
     private String shownActivity = "";
+    /** Supplies on their way from a depot. */
+    private ItemStack cargo = ItemStack.EMPTY;
     private final AnimatableInstanceCache animations = GeckoLibUtil.createInstanceCache(this);
     /** Client only: smoothed, because positions arrive unevenly over the network. */
     private static final int GROWL_PAUSE = 400;
@@ -347,6 +351,16 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
         return false;
     }
 
+    // --- Supplies ---
+
+    public ItemStack carried() {
+        return cargo;
+    }
+
+    void setCarried(ItemStack cargo) {
+        this.cargo = cargo;
+    }
+
     // --- Battery ---
 
     @Override
@@ -447,6 +461,10 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
     @Override
     public void die(DamageSource source) {
         super.die(source);
+        if (!level().isClientSide && !cargo.isEmpty()) {
+            spawnAtLocation(cargo);
+            cargo = ItemStack.EMPTY;
+        }
         goalSelector.getAvailableGoals().forEach(WrappedGoal::stop);
     }
 
@@ -475,6 +493,13 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
                 setBattery(battery + REDSTONE_CHARGE);
                 held.consume(1, player);
                 tell(player, "charged", Math.round(battery * 100));
+                return InteractionResult.CONSUME;
+            }
+            if (held.is(ModItems.REPAIR_PARTS.get()) && getHealth() < getMaxHealth()) {
+                heal(REPAIRED);
+                held.consume(1, player);
+                playSound(ModSounds.CARGO.get(), 0.7F, 1.3F);
+                tell(player, "repaired", Math.round(100 * getHealth() / getMaxHealth()));
                 return InteractionResult.CONSUME;
             }
             if (!hasPower()) {
@@ -615,6 +640,9 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putFloat("Battery", battery);
+        if (!cargo.isEmpty()) {
+            tag.put("Cargo", cargo.save(registryAccess()));
+        }
         tag.putString("Order", order.name());
         if (leader != null) {
             tag.putUUID("Leader", leader);
@@ -632,6 +660,7 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
         if (tag.contains("Battery")) {
             setBattery(tag.getFloat("Battery"));
         }
+        cargo = ItemStack.parseOptional(registryAccess(), tag.getCompound("Cargo"));
         leader = tag.hasUUID("Leader") ? tag.getUUID("Leader") : null;
         post = tag.contains("Post") ? BlockPos.of(tag.getLong("Post")) : null;
         List<BlockPos> points = new ArrayList<>();
@@ -680,6 +709,9 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
         }
         if (battery < LOW_BATTERY) {
             return "low_battery";
+        }
+        if (!cargo.isEmpty()) {
+            return "supplying";
         }
         return switch (order) {
             case STAY -> "guarding";

@@ -100,7 +100,7 @@ public final class Cameras {
     /** Without the chunks around it there is no signal. Nothing is loaded for a camera. */
     public boolean isOnline(CameraRecord camera) {
         ServerLevel level = facility.levelOf(camera.dimension());
-        return level != null && level.isLoaded(camera.pos());
+        return level != null && level.isLoaded(camera.pos()) && facility.power().isOn(camera);
     }
 
     public List<Contact> contacts(UUID camera) {
@@ -113,7 +113,7 @@ public final class Cameras {
         }
         for (CameraRecord camera : List.copyOf(data.cameras())) {
             ServerLevel level = facility.levelOf(camera.dimension());
-            List<Contact> visible = level != null && level.isLoaded(camera.pos()) ? look(level, camera, now) : List.of();
+            List<Contact> visible = isOnline(camera) ? look(level, camera, now) : List.of();
             if (!visible.equals(contacts.put(camera.id(), visible))) {
                 data.changed(Topic.CAMERAS);
             }

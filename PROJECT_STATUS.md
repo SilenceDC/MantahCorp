@@ -1,6 +1,6 @@
 # Project status
 
-Version 1.0.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (mind control), 5 (containment drones), 6 (facility infrastructure), 7 (autonomous security network), 8 (artificial biome domes), 9 (tracking and paddocks), 9.5 (dinosaur medical care), 10 (complete command tablet and security command center), 11 (quality improvements) and 12 (final testing) are complete.**
+Version 1.1.0. **Phase 13 (settings, feeding, supply plane, power, two more climates) is complete.** So are **phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (mind control), 5 (containment drones), 6 (facility infrastructure), 7 (autonomous security network), 8 (artificial biome domes), 9 (tracking and paddocks), 9.5 (dinosaur medical care), 10 (complete command tablet and security command center), 11 (quality improvements) and 12 (final testing).**
 
 "Verified" below means CI checked it in a running game or server, not just that it compiled.
 
@@ -152,8 +152,23 @@ Version 1.0.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (
 | A sleeping pteranodon is fetched and brought home by truck | In-game test |
 | More detailed robots with light strips, a look around while idle, and leaning into turns | Inspected in game |
 | 39 original sounds in 53 files made by `tools/make_sounds.py` | Checked by script, not by ear |
+| Hungry dinosaurs go to a station and a trough of their own area, eat only what their species eats, and use up portions by size | In-game tests with a raptor; diets of a triceratops and a tyrannosaurus read from Jurassic Reborn; unit test for portions |
+| No gate opens for a dinosaur on its way to a meal, even with the station right beside it | In-game test, checked every tick |
+| B.R.A.D.s fill stations, cabinets and generators from a depot, and nothing gets lost | In-game tests |
+| Supply plane: finds water, flies in, lands, unloads, leaves, and refuses dry land, strangers and full depots | In-game tests; unit test for every tick of the way at 23 distances; inspected in game |
+| Settings: who may change them, saved, and every value reachable | In-game test, unit test, dedicated server test |
+| Power grids: cables cut and joined, fuel, batteries, blackouts | In-game tests, unit tests, dedicated server test |
+| Solar panels: together without cable, by the height of the sun, not under a roof, not at night | In-game test, unit test |
+| In a blackout doors open only by hand, barriers fall, chargers stop | In-game tests with a simulated player and a B.R.A.D. |
+| Foggy swamp and redwood forest, fog as weather | Inspected in game |
 
 ## Works, but not verified in game
+
+- Drones carrying supplies. They use the same code as the B.R.A.D.s.
+- Feeding of swimmers and flyers, which get their food thrown within 20 blocks, and of very large dinosaurs in tight pens.
+- In a blackout: elevators, treatment arms, holograms and dome skies.
+- The supply plane on waves of real terrain, between cliffs, and with real network delay.
+- Repair parts.
 
 - In the command center: right-click and right-drag on the map, scrolling, search, the buttons for climate, lockdown, sealing, bringing and sedating, and turning a camera by its page. They send orders whose server side is tested.
 - The command center on a server with real network delay. Two people at two consoles were tested on one machine.
@@ -194,6 +209,11 @@ Version 1.0.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (
 - From the infrastructure list: laboratory equipment other than the research terminal.
 
 ## Known limits
+
+- The supply plane needs loaded chunks around the beacon. It appears where the loaded world ends, at most 150 blocks away.
+- What a robot carries cannot be seen on its body, only on the tablet.
+- Generators far from all players go on as they were last seen, without using fuel.
+- Without power a robot plans its way through a door that will not open, and gives up after some seconds.
 
 - Live camera pictures need the camera within the render distance of the player who watches. Farther away the picture is simple, 144 by 81 dots, about two a second. The same goes for games with Sodium, Embeddium, Iris or Oculus.
 - Every live camera costs about as much as drawing the world 20 times a second more. That was not measured on a real graphics card.

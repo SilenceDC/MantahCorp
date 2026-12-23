@@ -4,7 +4,7 @@ import com.mojang.serialization.Codec;
 import com.silencedc.mantahcorp.core.MoreCodecs;
 
 public enum DomeWeather {
-    CLEAR, RAIN, THUNDERSTORM, SNOW, BLIZZARD, SANDSTORM;
+    CLEAR, RAIN, THUNDERSTORM, SNOW, BLIZZARD, SANDSTORM, FOG;
 
     public static final Codec<DomeWeather> CODEC = MoreCodecs.enumByName(DomeWeather.class);
 

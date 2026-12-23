@@ -2,6 +2,8 @@ package com.silencedc.mantahcorp.test;
 
 import com.silencedc.mantahcorp.facility.Facility;
 import com.silencedc.mantahcorp.facility.FacilityEvents;
+import com.silencedc.mantahcorp.facility.FacilitySettings;
+import com.silencedc.mantahcorp.facility.FacilitySettings.Setting;
 import com.silencedc.mantahcorp.infrastructure.DoorRecord;
 import com.silencedc.mantahcorp.infrastructure.ElevatorRecord;
 import com.silencedc.mantahcorp.robot.SecurityRobot;
@@ -447,6 +449,11 @@ public final class BatchCleanup {
         facility.elevators().all().stream().map(ElevatorRecord::id).toList().forEach(facility.elevators()::disconnect);
         facility.doors().all().stream().map(DoorRecord::id).toList().forEach(facility.doors()::disconnect);
         facility.setAutomaticResponse(true, "Test");
+        for (Setting setting : new Setting[]{Setting.FEEDING, Setting.POWER}) {
+            if (!facility.data().settings().value(setting).equals(FacilitySettings.DEFAULT.value(setting))) {
+                facility.change(setting, true, "Test");
+            }
+        }
         List<Entity> robots = new ArrayList<>();
         level.getAllEntities().forEach(entity -> {
             if (entity instanceof SecurityRobot) {

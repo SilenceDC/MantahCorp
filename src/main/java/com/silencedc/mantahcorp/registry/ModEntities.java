@@ -7,6 +7,7 @@ import com.silencedc.mantahcorp.robot.BradXEntity;
 import com.silencedc.mantahcorp.robot.DroneEntity;
 import com.silencedc.mantahcorp.robot.EmpPulseEntity;
 import com.silencedc.mantahcorp.robot.TransporterEntity;
+import com.silencedc.mantahcorp.supply.SeaplaneEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -41,6 +42,11 @@ public final class ModEntities {
     public static final DeferredHolder<EntityType<?>, EntityType<TransporterEntity>> TRANSPORTER = TYPES.register("transporter",
             () -> EntityType.Builder.of(TransporterEntity::new, MobCategory.MISC)
                     .sized(2.9F, 1.3F).eyeHeight(1.2F).clientTrackingRange(10).updateInterval(2).build("transporter"));
+
+    /** Wider than this; it has nothing to collide with on its way. */
+    public static final DeferredHolder<EntityType<?>, EntityType<SeaplaneEntity>> SEAPLANE = TYPES.register("seaplane",
+            () -> EntityType.Builder.<SeaplaneEntity>of(SeaplaneEntity::new, MobCategory.MISC)
+                    .sized(3, 3).clientTrackingRange(12).updateInterval(20).fireImmune().noSave().noSummon().build("seaplane"));
 
     /** The shape comes from the blocks it carries. */
     public static final DeferredHolder<EntityType<?>, EntityType<ElevatorCarEntity>> ELEVATOR_CAR = TYPES.register("elevator_car",

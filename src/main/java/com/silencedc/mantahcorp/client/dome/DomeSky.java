@@ -192,6 +192,8 @@ public final class DomeSky {
             case RAINFOREST -> 1;
             case DESERT -> 2;
             case ARCTIC -> 3;
+            case SWAMP -> 4;
+            case REDWOOD -> 5;
         };
     }
 

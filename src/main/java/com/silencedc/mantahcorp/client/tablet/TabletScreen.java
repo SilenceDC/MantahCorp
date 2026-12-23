@@ -120,8 +120,8 @@ public final class TabletScreen extends Screen {
 
     private int footerRows() {
         return switch (section) {
-            case CONTROL -> 3;
-            case MEDICAL, UNITS, INFRASTRUCTURE, DOMES, PADDOCKS, DINOSAURS, MAP -> 2;
+            case CONTROL, DOMES -> 3;
+            case MEDICAL, UNITS, INFRASTRUCTURE, PADDOCKS, DINOSAURS, MAP -> 2;
             default -> 1;
         };
     }
@@ -145,6 +145,12 @@ public final class TabletScreen extends Screen {
             }
             case RECORDS -> {
                 addAction(0, 0, 1, TabletAction.CLEAR_REPORTS);
+            }
+            case SUPPLY -> addAction(0, 0, 1, TabletAction.SUPPLY_CALL);
+            case POWER -> addAction(0, 0, 1, TabletAction.POWER_TEST);
+            case SETTINGS -> {
+                addAction(0, 0, 2, TabletAction.SETTING_PREVIOUS);
+                addAction(1, 0, 2, TabletAction.SETTING_NEXT);
             }
             case PERSONNEL -> {
                 addAction(0, 0, 2, TabletAction.PERSON_ACCESS);
@@ -192,14 +198,15 @@ public final class TabletScreen extends Screen {
                 lockdown.alarm = true;
             }
             case DOMES -> {
-                addAction(0, 0, 4, TabletAction.DOME_TROPICAL);
-                addAction(1, 0, 4, TabletAction.DOME_RAINFOREST);
-                addAction(2, 0, 4, TabletAction.DOME_DESERT);
-                addAction(3, 0, 4, TabletAction.DOME_ARCTIC);
-                addAction(0, 1, 4, TabletAction.DOME_WEATHER);
-                addAction(1, 1, 4, TabletAction.DOME_SKY);
-                addAction(2, 1, 4, TabletAction.DOME_HOLOGRAMS);
-                addAction(3, 1, 4, TabletAction.DOME_PANEL);
+                TabletAction[] climates = {TabletAction.DOME_TROPICAL, TabletAction.DOME_RAINFOREST, TabletAction.DOME_DESERT,
+                        TabletAction.DOME_ARCTIC, TabletAction.DOME_SWAMP, TabletAction.DOME_REDWOOD};
+                for (int i = 0; i < climates.length; i++) {
+                    addAction(i % 3, i / 3, 3, climates[i]);
+                }
+                addAction(0, 2, 4, TabletAction.DOME_WEATHER);
+                addAction(1, 2, 4, TabletAction.DOME_SKY);
+                addAction(2, 2, 4, TabletAction.DOME_HOLOGRAMS);
+                addAction(3, 2, 4, TabletAction.DOME_PANEL);
             }
             case UNITS -> {
                 addSelectAll();
@@ -223,7 +230,7 @@ public final class TabletScreen extends Screen {
         Component label = Component.translatable("tablet.mantahcorp.action." + action.name().toLowerCase(Locale.ROOT));
         actionButtons.put(addRenderableWidget(new TabletButton(layout.footerCell(column, row, columns), label,
                 () -> {
-                    if (action == TabletAction.CLEAR_REPORTS) {
+                    if (action.isGeneral()) {
                         send(action, Util.NIL_UUID);
                     } else if (action.isScreen()) {
                         selected.stream().findFirst().ifPresent(target -> openScreen(action, target));
@@ -372,7 +379,7 @@ public final class TabletScreen extends Screen {
         boolean dashboard = section == TabletSection.DASHBOARD;
         search.visible = !dashboard;
         search.active = !dashboard;
-        actionButtons.forEach((button, action) -> button.active = (!selected.isEmpty() || action == TabletAction.CLEAR_REPORTS) && permits(action)
+        actionButtons.forEach((button, action) -> button.active = (!selected.isEmpty() || action.isGeneral()) && permits(action)
                 && (section != TabletSection.MAP || selectedMarker().filter(marker -> marker.kind() == MapData.Kind.DINOSAUR).isPresent()));
         actionButtons.forEach((button, action) -> button.selected = action == TabletAction.DINOSAUR_BRING && bringing != null);
         if (selectAll != null) {

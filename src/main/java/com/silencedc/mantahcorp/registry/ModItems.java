@@ -133,6 +133,21 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> RESEARCH_TERMINAL = ITEMS.registerSimpleBlockItem(ModBlocks.RESEARCH_TERMINAL);
     public static final DeferredItem<BlockItem> SECURITY_CAMERA = ITEMS.registerSimpleBlockItem(ModBlocks.SECURITY_CAMERA);
 
+    public static final DeferredItem<Item> MEAT_FEED = ITEMS.registerSimpleItem("meat_feed");
+    public static final DeferredItem<Item> PLANT_FEED = ITEMS.registerSimpleItem("plant_feed");
+    public static final DeferredItem<Item> FISH_FEED = ITEMS.registerSimpleItem("fish_feed");
+    public static final DeferredItem<Item> REPAIR_PARTS = ITEMS.registerSimpleItem("repair_parts");
+    public static final DeferredItem<BlockItem> SUPPLY_DEPOT = ITEMS.registerSimpleBlockItem(ModBlocks.SUPPLY_DEPOT);
+    public static final DeferredItem<BlockItem> FEEDING_STATION = ITEMS.registerSimpleBlockItem(ModBlocks.FEEDING_STATION);
+    public static final DeferredItem<BlockItem> WATER_TROUGH = ITEMS.registerSimpleBlockItem(ModBlocks.WATER_TROUGH);
+    public static final DeferredItem<BlockItem> LANDING_BEACON = ITEMS.registerSimpleBlockItem(ModBlocks.LANDING_BEACON);
+
+    public static final DeferredItem<BlockItem> POWER_GENERATOR = ITEMS.registerSimpleBlockItem(ModBlocks.POWER_GENERATOR);
+    public static final DeferredItem<BlockItem> BATTERY_BANK = ITEMS.registerSimpleBlockItem(ModBlocks.BATTERY_BANK);
+    public static final DeferredItem<BlockItem> POWER_DISTRIBUTOR = ITEMS.registerSimpleBlockItem(ModBlocks.POWER_DISTRIBUTOR);
+    public static final DeferredItem<BlockItem> SOLAR_PANEL = ITEMS.registerSimpleBlockItem(ModBlocks.SOLAR_PANEL);
+    public static final DeferredItem<BlockItem> POWER_CABLE = ITEMS.registerSimpleBlockItem(ModBlocks.POWER_CABLE);
+
     static {
         ModBlocks.BUILDING_BLOCKS.forEach(ITEMS::registerSimpleBlockItem);
     }

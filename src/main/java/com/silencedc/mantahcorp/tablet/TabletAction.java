@@ -59,12 +59,21 @@ public enum TabletAction {
     DOME_RAINFOREST(AccessLevel.STAFF),
     DOME_DESERT(AccessLevel.STAFF),
     DOME_ARCTIC(AccessLevel.STAFF),
+    DOME_SWAMP(AccessLevel.STAFF),
+    DOME_REDWOOD(AccessLevel.STAFF),
     /** The next kind of weather. */
     DOME_WEATHER(AccessLevel.STAFF),
     DOME_SKY(AccessLevel.STAFF),
     DOME_HOLOGRAMS(AccessLevel.STAFF),
     /** Opens another screen on the client, which sends its own messages. */
-    DOME_PANEL(AccessLevel.STAFF);
+    DOME_PANEL(AccessLevel.STAFF),
+    /** Calls the supply plane. */
+    SUPPLY_CALL(AccessLevel.STAFF),
+    /** Whoever may change settings is checked separately, see Facility.maySet. The tablet shows them as an administrator. */
+    SETTING_PREVIOUS(AccessLevel.ADMIN),
+    SETTING_NEXT(AccessLevel.ADMIN),
+    /** Switches a grid off for a minute, or on again. */
+    POWER_TEST(AccessLevel.ADMIN);
 
     private final AccessLevel required;
     @Nullable
@@ -88,6 +97,11 @@ public enum TabletAction {
 
     public AccessLevel required() {
         return required;
+    }
+
+    /** Whether it works without anything being selected. */
+    public boolean isGeneral() {
+        return this == CLEAR_REPORTS || this == SUPPLY_CALL;
     }
 
     /** Whether it only changes what the client shows. */
