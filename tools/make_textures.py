@@ -603,6 +603,35 @@ def supplies():
     image.save(item / "repair_parts.png")
 
 
+def laboratory():
+    """A kit for samples, and a tube of blood."""
+    item, dark = OUT / "item", "#15191f"
+    image = Image.new("RGBA", (32, 32))
+    d = ImageDraw.Draw(image)
+    d.rounded_rectangle((3, 9, 28, 28), radius=3, fill="#dcd6c8", outline=dark)
+    d.rectangle((4, 20, 27, 22), fill="#a9a496")
+    d.arc((11, 3, 20, 14), 180, 360, fill=dark, width=3)
+    d.rectangle((13, 12, 18, 18), fill="#0c2350", outline="#6fe3fb")
+    d.ellipse((14, 13, 17, 17), fill="#c8323c")
+    for x in (6, 22):
+        d.rectangle((x, 18, x + 3, 24), fill="#8d99a3", outline=dark)
+    d.line([(5, 11), (26, 11)], fill="#f6f2e8")
+    image.save(item / "sample_kit.png")
+
+    image = Image.new("RGBA", (32, 32))
+    d = ImageDraw.Draw(image)
+    d.rounded_rectangle((11, 7, 20, 29), radius=4, fill="#cfe2ea", outline=dark)
+    d.rounded_rectangle((12, 15, 19, 28), radius=3, fill="#a51f2a")
+    d.rectangle((12, 15, 19, 16), fill="#d2434d")
+    d.line([(13, 9), (13, 26)], fill="#ffffff")
+    d.rounded_rectangle((9, 2, 22, 8), radius=1, fill="#7b4fb0", outline=dark)
+    d.line([(11, 4), (20, 4)], fill="#a77ed6")
+    d.rectangle((14, 18, 20, 24), fill="#f2efe6", outline=dark)
+    d.line([(16, 20), (18, 20)], fill="#5a6470")
+    d.line([(16, 22), (18, 22)], fill="#5a6470")
+    image.save(item / "blood_sample.png")
+
+
 if __name__ == "__main__":
     command_tablet()
     patrol_planner()
@@ -614,3 +643,4 @@ if __name__ == "__main__":
     domes()
     medical()
     supplies()
+    laboratory()

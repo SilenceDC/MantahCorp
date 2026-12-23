@@ -23,7 +23,10 @@ public enum TabletSection {
     /** Depots, stations and the supply plane. */
     SUPPLY(Topic.SUPPLY, Topic.INFRASTRUCTURE, Topic.SETTINGS),
     POWER(Topic.POWER, Topic.SETTINGS),
-    RESEARCH(Topic.ARCHIVE, Topic.DINOSAURS, Topic.SETTINGS),
+    /** Projects and species. */
+    RESEARCH(Topic.LAB, Topic.INFRASTRUCTURE, Topic.ARCHIVE, Topic.DINOSAURS, Topic.SETTINGS),
+    /** Repairs and upgrades of the robots. */
+    WORKSHOP(Topic.LAB, Topic.UNITS, Topic.SUPPLY, Topic.INFRASTRUCTURE, Topic.SETTINGS),
     /** Finished incidents, the service of the robots, and what adds up. */
     RECORDS(Topic.ARCHIVE, Topic.UNITS, Topic.DINOSAURS, Topic.INCIDENTS, Topic.CAMERAS, Topic.SETTINGS),
     PERSONNEL(Topic.SETTINGS),

@@ -8,6 +8,9 @@ import com.silencedc.mantahcorp.control.ControlChipItem;
 import com.silencedc.mantahcorp.control.ControlRemoteItem;
 import com.silencedc.mantahcorp.dome.DomePlannerItem;
 import com.silencedc.mantahcorp.infrastructure.BuilderToolItem;
+import com.silencedc.mantahcorp.lab.BloodSampleItem;
+import com.silencedc.mantahcorp.lab.Sample;
+import com.silencedc.mantahcorp.lab.SampleKitItem;
 import com.silencedc.mantahcorp.medical.MedicineInjectorItem;
 import com.silencedc.mantahcorp.medical.VeterinaryScannerItem;
 import com.silencedc.mantahcorp.robot.PatrolPlannerItem;
@@ -147,6 +150,13 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> POWER_DISTRIBUTOR = ITEMS.registerSimpleBlockItem(ModBlocks.POWER_DISTRIBUTOR);
     public static final DeferredItem<BlockItem> SOLAR_PANEL = ITEMS.registerSimpleBlockItem(ModBlocks.SOLAR_PANEL);
     public static final DeferredItem<BlockItem> POWER_CABLE = ITEMS.registerSimpleBlockItem(ModBlocks.POWER_CABLE);
+
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Sample>> SAMPLE =
+            COMPONENTS.registerComponentType("sample", builder -> builder.persistent(Sample.CODEC).networkSynchronized(Sample.STREAM_CODEC));
+    public static final DeferredItem<SampleKitItem> SAMPLE_KIT = ITEMS.registerItem("sample_kit", SampleKitItem::new, new Item.Properties().stacksTo(16));
+    public static final DeferredItem<BloodSampleItem> BLOOD_SAMPLE = ITEMS.registerItem("blood_sample", BloodSampleItem::new, new Item.Properties().stacksTo(16));
+    public static final DeferredItem<BlockItem> SAMPLE_ANALYZER = ITEMS.registerSimpleBlockItem(ModBlocks.SAMPLE_ANALYZER);
+    public static final DeferredItem<BlockItem> ROBOT_WORKBENCH = ITEMS.registerSimpleBlockItem(ModBlocks.ROBOT_WORKBENCH);
 
     static {
         ModBlocks.BUILDING_BLOCKS.forEach(ITEMS::registerSimpleBlockItem);

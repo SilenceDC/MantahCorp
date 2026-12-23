@@ -156,7 +156,7 @@ public class BradXEntity extends SecurityRobot {
     void shock(EmpPulseEntity pulse, LivingEntity target) {
         target.addEffect(new MobEffectInstance(ModEffects.ELECTRIFIED, ELECTRIFIED_TICKS, 0, false, false), this);
         if (FacilityEvents.GATEWAY.isDinosaur(target)) {
-            FacilityEvents.GATEWAY.tranquilize(target, SEDATION);
+            FacilityEvents.GATEWAY.tranquilize(target, sedation(SEDATION));
             facility().ifPresent(facility -> facility.warnAbout(this, "sedated", target.getDisplayName().getString()));
         } else {
             var type = level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(ModEffects.EMP_DAMAGE);

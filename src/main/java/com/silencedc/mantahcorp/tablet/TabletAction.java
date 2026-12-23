@@ -75,6 +75,14 @@ public enum TabletAction {
     DOME_PANEL(AccessLevel.STAFF),
     /** Calls the supply plane. */
     SUPPLY_CALL(AccessLevel.STAFF),
+    RESEARCH_START(AccessLevel.SECURITY),
+    /** Built in at a workbench. The robot goes there by itself. */
+    UPGRADE_BATTERY(AccessLevel.SECURITY),
+    UPGRADE_ARMOR(AccessLevel.SECURITY),
+    UPGRADE_SERVOS(AccessLevel.SECURITY),
+    UPGRADE_SENSORS(AccessLevel.SECURITY),
+    UNIT_SERVICE(AccessLevel.STAFF),
+    UPGRADE_CANCEL(AccessLevel.STAFF),
     /** Whoever may change settings is checked separately, see Facility.maySet. The tablet shows them as an administrator. */
     SETTING_PREVIOUS(AccessLevel.ADMIN),
     SETTING_NEXT(AccessLevel.ADMIN),

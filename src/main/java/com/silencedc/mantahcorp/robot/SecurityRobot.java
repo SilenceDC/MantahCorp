@@ -1,9 +1,13 @@
 package com.silencedc.mantahcorp.robot;
 
+import com.silencedc.mantahcorp.MantahCorp;
 import com.silencedc.mantahcorp.access.AccessLevel;
 import com.silencedc.mantahcorp.core.FacilityPos;
 import com.silencedc.mantahcorp.facility.Facility;
 import com.silencedc.mantahcorp.facility.FacilityEvents;
+import com.silencedc.mantahcorp.lab.MachineRecord;
+import com.silencedc.mantahcorp.lab.Project;
+import com.silencedc.mantahcorp.lab.Upgrade;
 import com.silencedc.mantahcorp.registry.ModItems;
 import com.silencedc.mantahcorp.registry.ModSounds;
 import com.silencedc.mantahcorp.security.Incident;
@@ -11,13 +15,16 @@ import com.silencedc.mantahcorp.security.ReleaseReason;
 import com.silencedc.mantahcorp.security.SecurityUnit;
 import com.silencedc.mantahcorp.security.UnitOrder;
 import com.silencedc.mantahcorp.security.UnitRecord;
+import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.LongArrayTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Mth;
@@ -28,6 +35,9 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
@@ -90,12 +100,22 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
     private static final RawAnimation JAW_OPEN = RawAnimation.begin().thenLoop("alert");
 
     private static final double SIGHT = 24;
+    private static final double SIGHT_WITH_SENSORS = 40;
+    private static final float SERVOS = 1.2F;
+    private static final float TIRED = 0.8F;
+    private static final float SMOOTHED = 0.25F;
+    private static final ResourceLocation UPGRADED = MantahCorp.id("upgrade");
     private static final int UPDATE_INTERVAL = 20;
 
     private static final EntityDataAccessor<Byte> STANCE = SynchedEntityData.defineId(SecurityRobot.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Boolean> ALERT = SynchedEntityData.defineId(SecurityRobot.class, EntityDataSerializers.BOOLEAN);
 
     private float battery = 1;
+    /** From 0 to 1, if this world wants robots to wear out. */
+    private float wear;
+    private float wearPerCharge;
+    private MachineRecord machine = MachineRecord.fresh(Util.NIL_UUID);
+    private boolean inWorkshop;
     private UnitOrder order = UnitOrder.STAY;
     @Nullable
     private UUID leader;
@@ -214,6 +234,7 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
         goalSelector.addGoal(1, new ClearShaftGoal(this));
         goalSelector.addGoal(2, missionGoal());
         goalSelector.addGoal(3, new ChargeGoal(this));
+        goalSelector.addGoal(3, new WorkshopGoal(this));
         goalSelector.addGoal(4, new StandbyGoal(this));
         goalSelector.addGoal(4, new FollowLeaderGoal(this));
         goalSelector.addGoal(4, new PatrolGoal(this));
@@ -406,7 +427,66 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
             case SITTING, OFF -> STANDBY_DRAIN;
             case STANDING -> pace < 0.01 ? WAITING_DRAIN : pace > (walkPace() + runPace()) / 2 ? RUNNING_DRAIN : WALKING_DRAIN;
         };
-        setBattery(battery - drain);
+        setBattery(battery - (machine.has(Upgrade.BATTERY) ? drain / 2 : drain));
+        wear = Math.min(1, wear + drain * wearPerCharge);
+    }
+
+    // --- Workshop ---
+
+    public float wear() {
+        return wear;
+    }
+
+    public void setWear(float wear) {
+        this.wear = Mth.clamp(wear, 0, 1);
+    }
+
+    /** How fast it is, compared with a new one. */
+    public float vigor() {
+        return (machine.has(Upgrade.SERVOS) ? SERVOS : 1) * (wear > MachineRecord.TIRED ? TIRED : 1);
+    }
+
+    void setInWorkshop(boolean inWorkshop) {
+        this.inWorkshop = inWorkshop;
+    }
+
+    /** As good as new. */
+    public void repair() {
+        wear = 0;
+        setHealth(getMaxHealth());
+        playSound(ModSounds.TOOL_DONE.get(), 1, 1);
+    }
+
+    /** Applies what is built in. It is as healthy afterwards as before, in proportion. */
+    public void refit(MachineRecord machine) {
+        this.machine = machine;
+        float health = getHealth() / getMaxHealth();
+        float before = getMaxHealth();
+        boost(Attributes.MAX_HEALTH, machine.has(Upgrade.ARMOR) ? 0.5 : 0, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+        boost(Attributes.ARMOR, machine.has(Upgrade.ARMOR) ? 4 : 0, AttributeModifier.Operation.ADD_VALUE);
+        // See attributeFor: twice the attribute is four times the pace.
+        boost(Attributes.MOVEMENT_SPEED, Math.sqrt(vigor()) - 1, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+        if (before != getMaxHealth()) {
+            setHealth(health * getMaxHealth());
+        }
+    }
+
+    private void boost(Holder<Attribute> attribute, double by, AttributeModifier.Operation operation) {
+        AttributeInstance instance = getAttribute(attribute);
+        if (instance == null) {
+            return;
+        }
+        AttributeModifier now = instance.getModifier(UPGRADED);
+        if (Math.abs(by) < 1e-6) {
+            instance.removeModifier(UPGRADED);
+        } else if (now == null || Math.abs(now.amount() - by) > 1e-6) {
+            instance.addOrReplacePermanentModifier(new AttributeModifier(UPGRADED, by, operation));
+        }
+    }
+
+    /** Gas and pulses work longer if the laboratory found out how. */
+    int sedation(int ticks) {
+        return facility().filter(facility -> facility.laboratory().knows(Project.SEDATION)).isPresent() ? 2 * ticks : ticks;
     }
 
     // --- Life in the world ---
@@ -452,9 +532,16 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
             shownActivity = activity();
             facility.unitChanged();
         }
+        wearPerCharge = facility.data().settings().lab().wear().perCharge;
+        if (wearPerCharge == 0) {
+            wear = 0;
+        }
+        refit(facility.workshop().machine(getUUID()));
+        facility.workshop().observe(this);
+        double sight = machine.has(Upgrade.SENSORS) ? SIGHT_WITH_SENSORS : SIGHT;
         if (stance() == RobotStance.STANDING) {
             for (Entity dinosaur : facility.liveDinosaurs().all()) {
-                if (dinosaur.level() == level() && distanceToSqr(dinosaur) < SIGHT * SIGHT) {
+                if (dinosaur.level() == level() && distanceToSqr(dinosaur) < sight * sight) {
                     facility.reportStray(this, dinosaur, () -> hasLineOfSight(dinosaur));
                 }
             }
@@ -518,8 +605,9 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
                 tell(player, "charged", Math.round(battery * 100));
                 return InteractionResult.CONSUME;
             }
-            if (held.is(ModItems.REPAIR_PARTS.get()) && getHealth() < getMaxHealth()) {
+            if (held.is(ModItems.REPAIR_PARTS.get()) && (getHealth() < getMaxHealth() || wear > 0.01F)) {
                 heal(REPAIRED);
+                setWear(wear - SMOOTHED);
                 held.consume(1, player);
                 playSound(ModSounds.CARGO.get(), 0.7F, 1.3F);
                 tell(player, "repaired", Math.round(100 * getHealth() / getMaxHealth()));
@@ -663,6 +751,7 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putFloat("Battery", battery);
+        tag.putFloat("Wear", wear);
         if (!cargo.isEmpty()) {
             tag.put("Cargo", cargo.save(registryAccess()));
         }
@@ -686,6 +775,7 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
         if (tag.contains("Battery")) {
             setBattery(tag.getFloat("Battery"));
         }
+        setWear(tag.getFloat("Wear"));
         cargo = ItemStack.parseOptional(registryAccess(), tag.getCompound("Cargo"));
         leader = tag.hasUUID("Leader") ? tag.getUUID("Leader") : null;
         beat = tag.hasUUID("Beat") ? tag.getUUID("Beat") : null;
@@ -733,6 +823,9 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
         }
         if (stance() == RobotStance.CHARGING) {
             return "charging";
+        }
+        if (inWorkshop) {
+            return "in_workshop";
         }
         if (battery < LOW_BATTERY) {
             return "low_battery";

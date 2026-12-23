@@ -282,7 +282,7 @@ final class FormationGoal extends Goal {
         if (++sprayed >= 20 + 10 * Math.max(reading.width(), reading.height())) {
             sprayed = 0;
             drone.spraying = false;
-            facility.gateway().tranquilize(dinosaur, SEDATION);
+            facility.gateway().tranquilize(dinosaur, drone.sedation(SEDATION));
             facility.warnAbout(drone, "sedated", dinosaur.getDisplayName().getString());
         }
     }

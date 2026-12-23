@@ -1,5 +1,6 @@
 package com.silencedc.mantahcorp.robot;
 
+import com.silencedc.mantahcorp.lab.Project;
 import com.silencedc.mantahcorp.security.UnitOrder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -111,7 +112,8 @@ final class ChargeGoal extends Goal {
         if (!robot.facility().map(facility -> facility.power().isOn(robot.level(), station)).orElse(true)) {
             return; // It waits on the pad until the power is back.
         }
-        robot.setBattery(robot.batteryLevel() + SecurityRobot.CHARGE_RATE);
+        boolean fast = robot.facility().filter(facility -> facility.laboratory().knows(Project.CHARGING)).isPresent();
+        robot.setBattery(robot.batteryLevel() + (fast ? 2 : 1) * SecurityRobot.CHARGE_RATE);
         if (robot.tickCount % REPAIR_INTERVAL == 0) {
             robot.heal(1);
         }

@@ -41,6 +41,9 @@ import com.silencedc.mantahcorp.dome.DomeWeather;
 import com.silencedc.mantahcorp.facility.Facility;
 import com.silencedc.mantahcorp.facility.FacilityEvents;
 import com.silencedc.mantahcorp.facility.FacilitySettings;
+import com.silencedc.mantahcorp.facility.LabSettings;
+import com.silencedc.mantahcorp.lab.Project;
+import com.silencedc.mantahcorp.lab.Sample;
 import com.silencedc.mantahcorp.infrastructure.BuilderToolItem;
 import com.silencedc.mantahcorp.infrastructure.DoorBlockEntity;
 import com.silencedc.mantahcorp.infrastructure.DoorMode;
@@ -202,6 +205,7 @@ public final class ScreenshotTour {
         photographMedical();
         photographSupplies();
         photographPower();
+        photographLaboratory();
         photographDomes();
         photographHolograms();
         photographUndergroundDome();
@@ -1084,6 +1088,59 @@ public final class ScreenshotTour {
             // The rest of the tour has no cables.
             onServer(player -> FacilityEvents.facility().change(FacilitySettings.Setting.POWER, true, "Tour"));
             wait = 20;
+        });
+    }
+
+    /** An analyzer at work, and a B.R.A.D. at the workbench. */
+    private static void photographLaboratory() {
+        add("find the laboratory", () -> true, () -> {
+            onServer(player -> {
+                studio = home.offset(0, 0, -2500);
+                player.teleportTo(player.serverLevel(), studio.getX() + 0.5, studio.getY() + 6, studio.getZ() + 0.5, 0, 20);
+            });
+            wait = 80;
+        });
+        add("build the laboratory", () -> true, () -> {
+            onServer(player -> {
+                ServerLevel level = player.serverLevel();
+                fill(level, studio.offset(-8, -1, 0), studio.offset(10, -1, 10), "facility_floor");
+                fill(level, studio.offset(-8, 0, 0), studio.offset(10, 4, 0), "wall_panel");
+                fill(level, studio.offset(-8, 5, 0), studio.offset(10, 5, 6), "ceiling_light");
+                device(level, studio.offset(-5, 0, 1), "sample_analyzer");
+                device(level, studio.offset(-3, 0, 1), "sample_analyzer");
+                device(level, studio.offset(-1, 0, 1), "research_terminal");
+                device(level, studio.offset(5, 0, 2), "robot_workbench");
+                Container analyzer = (Container) level.getBlockEntity(studio.offset(-5, 0, 1));
+                for (int i = 0; i < 6; i++) {
+                    ItemStack tube = new ItemStack(ModItems.BLOOD_SAMPLE.get());
+                    tube.set(ModItems.SAMPLE.get(), new Sample("jurassicreborn:" + (i < 3 ? "velociraptor" : "triceratops"), i < 3 ? "Velociraptor" : "Triceratops", "Tour"));
+                    analyzer.setItem(i, tube);
+                }
+                ((Container) level.getBlockEntity(studio.offset(5, 0, 2))).setItem(0, new ItemStack(ModItems.REPAIR_PARTS.get(), 40));
+                BradEntity brad = new BradEntity(ModEntities.BRAD.get(), level);
+                brad.moveTo(studio.getX() + 5, studio.getY(), studio.getZ() + 8, 180, 0);
+                level.addFreshEntity(brad);
+                brad.setHealth(10);
+                if (FacilityEvents.facility().data().settings().lab().speed() != LabSettings.Speed.FAST) {
+                    FacilityEvents.facility().change(FacilitySettings.Setting.RESEARCH_SPEED, true, "Tour");
+                }
+            });
+            stand(-3.5, 0.6, 4, 180, 22);
+            wait = 60;
+        });
+        add("photograph the analyzers", () -> true, () -> {
+            photograph("lab_analyzers");
+            stand(1, 1.6, 7.5, 215, 18);
+        });
+        add("wait for the B.R.A.D. at the bench", () -> minecraft().level.getEntitiesOfClass(BradEntity.class, new AABB(studio).inflate(12)).stream().anyMatch(brad -> brad.position().closerThan(studio.offset(5, 0, 2).getCenter(), 2.6)), () -> wait = 40);
+        add("photograph the workshop", () -> true, () -> {
+            photograph("lab_workshop");
+            stand(0.5, 2.4, 11, 180, 12);
+            wait = 20;
+        });
+        add("photograph the laboratory", () -> true, () -> {
+            photograph("lab_overview");
+            onServer(player -> FacilityEvents.facility().laboratory().start(Project.ANALYSIS, "Tour"));
         });
     }
 

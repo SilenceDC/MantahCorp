@@ -2,6 +2,7 @@ package com.silencedc.mantahcorp.facility;
 
 import com.silencedc.mantahcorp.containment.ContainmentArea;
 import com.silencedc.mantahcorp.core.FacilityPos;
+import com.silencedc.mantahcorp.dome.DomePrice;
 import com.silencedc.mantahcorp.infrastructure.DeviceRecord;
 import com.silencedc.mantahcorp.infrastructure.DeviceRecord.Type;
 import com.silencedc.mantahcorp.registry.ModItems;
@@ -42,6 +43,8 @@ public final class Supplies {
     /** How far from its post a robot works. */
     private static final double REACH = 96;
     private static final double GRAZES = 24;
+    /** A depot this close to a building site pays for it. */
+    private static final double PAYS = 128;
     private static final int REFRESH = 40;
     private static final long NEVER = -1_000_000;
     /** What a robot carries at once. */
@@ -55,9 +58,14 @@ public final class Supplies {
     private static final int GENERATOR_LOW = 8;
     private static final int GENERATOR_FULL = 24;
 
+    private static final int BENCH_LOW = 8;
+    private static final int BENCH_FULL = 24;
+
     private static final int DEPOT_FEED = 128;
     private static final int DEPOT_MEDICINE = 32;
     private static final int DEPOT_PARTS = 16;
+    private static final int DEPOT_PARTS_WORKSHOP = 64;
+    private static final int DEPOT_GLASS = 128;
     private static final int DEPOT_FUEL = 64;
 
     private record Claim(BlockPos target, Item item) {}
@@ -130,7 +138,7 @@ public final class Supplies {
     private List<Need> find() {
         List<Need> found = new ArrayList<>();
         for (DeviceRecord device : List.copyOf(data.devices())) {
-            if (device.type() != Type.FEEDER && device.type() != Type.CABINET && device.type() != Type.GENERATOR) {
+            if (device.type() != Type.FEEDER && device.type() != Type.CABINET && device.type() != Type.GENERATOR && device.type() != Type.WORKBENCH) {
                 continue;
             }
             Container box = box(device).orElse(null);
@@ -139,6 +147,8 @@ public final class Supplies {
             }
             if (device.type() == Type.CABINET) {
                 want(found, device, box, ModItems.DINOSAUR_MEDICINE.get(), CABINET_LOW, CABINET_FULL);
+            } else if (device.type() == Type.WORKBENCH) {
+                want(found, device, box, ModItems.REPAIR_PARTS.get(), BENCH_LOW, BENCH_FULL);
             } else if (device.type() == Type.GENERATOR) {
                 if (data.settings().power()) {
                     want(found, device, box, Items.COAL, GENERATOR_LOW, GENERATOR_FULL);
@@ -207,6 +217,33 @@ public final class Supplies {
         data.changed(Topic.SUPPLY);
     }
 
+    // --- What buildings cost ---
+
+    /** Takes glass and parts out of a player's pockets first, then out of the depots around a place. Takes nothing if there is not enough. */
+    public boolean pay(DomePrice price, Container pockets, ServerLevel level, BlockPos site) {
+        List<Container> boxes = new ArrayList<>();
+        boxes.add(pockets);
+        depotsNear(new DeviceRecord(Type.DEPOT, level.dimension().location().toString(), site, Optional.empty(), ""), PAYS).stream().map(this::box).flatMap(Optional::stream).forEach(boxes::add);
+        if (count(boxes, Items.GLASS) < price.glass() || count(boxes, ModItems.REPAIR_PARTS.get()) < price.parts()) {
+            return false;
+        }
+        take(boxes, Items.GLASS, price.glass());
+        take(boxes, ModItems.REPAIR_PARTS.get(), price.parts());
+        changed();
+        return true;
+    }
+
+    private static int count(List<Container> boxes, Item item) {
+        return boxes.stream().mapToInt(box -> box.countItem(item)).sum();
+    }
+
+    private static void take(List<Container> boxes, Item item, int count) {
+        int left = count;
+        for (Container box : boxes) {
+            left -= SupplyBlockEntity.take(box, item, left).getCount();
+        }
+    }
+
     // --- What the plane brings ---
 
     /** What the depots around a beacon lack: feed for those who live here, medicine, and parts. */
@@ -226,7 +263,10 @@ public final class Supplies {
             eaten.forEach(ration -> load(cargo, depots, ration.item(), DEPOT_FEED));
         }
         load(cargo, depots, ModItems.DINOSAUR_MEDICINE.get(), DEPOT_MEDICINE);
-        load(cargo, depots, ModItems.REPAIR_PARTS.get(), DEPOT_PARTS);
+        load(cargo, depots, ModItems.REPAIR_PARTS.get(), data.devices(Type.WORKBENCH).isEmpty() && !data.settings().lab().costs() ? DEPOT_PARTS : DEPOT_PARTS_WORKSHOP);
+        if (data.settings().lab().costs()) {
+            load(cargo, depots, Items.GLASS, DEPOT_GLASS);
+        }
         if (data.settings().power() && !data.devices(Type.GENERATOR).isEmpty()) {
             load(cargo, depots, Items.COAL, DEPOT_FUEL);
         }
@@ -245,7 +285,7 @@ public final class Supplies {
     /** Everything in a box that belongs to the supplies, by item, in a fixed order. */
     public static Map<Item, Integer> stock(Container box) {
         Map<Item, Integer> stock = new LinkedHashMap<>();
-        for (Item item : List.of(ModItems.MEAT_FEED.get(), ModItems.PLANT_FEED.get(), ModItems.FISH_FEED.get(), ModItems.DINOSAUR_MEDICINE.get(), ModItems.REPAIR_PARTS.get(), Items.COAL)) {
+        for (Item item : List.of(ModItems.MEAT_FEED.get(), ModItems.PLANT_FEED.get(), ModItems.FISH_FEED.get(), ModItems.DINOSAUR_MEDICINE.get(), ModItems.REPAIR_PARTS.get(), Items.COAL, Items.GLASS)) {
             int count = box.countItem(item);
             if (count > 0) {
                 stock.put(item, count);

@@ -38,6 +38,8 @@
     "mantahcorp:storage_bay",
     "mantahcorp:supply_depot",
     "mantahcorp:feeding_station",
+    "mantahcorp:sample_analyzer",
+    "mantahcorp:robot_workbench",
     "mantahcorp:water_trough",
     "mantahcorp:landing_beacon",
     "mantahcorp:power_generator",

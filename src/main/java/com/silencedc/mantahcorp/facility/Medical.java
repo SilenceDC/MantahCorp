@@ -8,6 +8,7 @@ import com.silencedc.mantahcorp.core.FacilityPos;
 import com.silencedc.mantahcorp.dinosaur.DinosaurRecord;
 import com.silencedc.mantahcorp.infrastructure.DeviceRecord;
 import com.silencedc.mantahcorp.infrastructure.DeviceRecord.Type;
+import com.silencedc.mantahcorp.lab.Project;
 import com.silencedc.mantahcorp.log.LogEntry.Severity;
 import com.silencedc.mantahcorp.medical.BayRecord;
 import com.silencedc.mantahcorp.medical.HistoryEntry;
@@ -529,7 +530,7 @@ public final class Medical {
             hold(c, "no_arm");
             return;
         }
-        float amount = Math.max(LEAST_HEALING, entity.getMaxHealth() * HEALING) * (1 + (arms - 1) * 0.5F);
+        float amount = Math.max(LEAST_HEALING, entity.getMaxHealth() * HEALING) * (1 + (arms - 1) * 0.5F) * (facility.laboratory().knows(Project.MEDICINE) ? 2 : 1);
         Vitals vitals = facility.gateway().vitals(entity);
         if (facility.bays().devices(bay, DeviceRecord.Type.ARM).stream().noneMatch(facility.power()::isOn)) {
             hold(c, "no_power");

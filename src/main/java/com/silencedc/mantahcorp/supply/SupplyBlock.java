@@ -3,12 +3,17 @@ package com.silencedc.mantahcorp.supply;
 import com.silencedc.mantahcorp.facility.FacilityEvents;
 import com.silencedc.mantahcorp.infrastructure.DeviceRecord;
 import com.silencedc.mantahcorp.power.PowerPart;
+import com.silencedc.mantahcorp.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Containers;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -26,7 +31,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** A box that robots fill and empty: the supply depot, the feeding station and the generator. How full it is can be seen. */
+/** A box that robots fill and empty: the supply depot, the feeding station, the generator, the workbench and the analyzer. How full it is can be seen. */
 public class SupplyBlock extends Block implements EntityBlock {
     public static final int FULL = 3;
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
@@ -71,6 +76,22 @@ public class SupplyBlock extends Block implements EntityBlock {
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new SupplyBlockEntity(pos, state);
+    }
+
+    /** Samples and parts go straight in. */
+    @Override
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if ((type == DeviceRecord.Type.ANALYZER || type == DeviceRecord.Type.WORKBENCH) && level.getBlockEntity(pos) instanceof SupplyBlockEntity box && box.canPlaceItem(0, stack)) {
+            if (!level.isClientSide) {
+                ItemStack left = SupplyBlockEntity.put(box, stack);
+                if (left.getCount() < stack.getCount()) {
+                    level.playSound(null, pos, ModSounds.CARGO.get(), SoundSource.BLOCKS, 0.6F, 1.2F);
+                    player.setItemInHand(hand, left);
+                }
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
+        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     }
 
     @Override

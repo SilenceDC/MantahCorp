@@ -7,7 +7,7 @@ package com.silencedc.mantahcorp.client.tablet;
 public record TabletLayout(Rect panel, Rect header, Rect nav, Rect search, Rect stats, Rect list, Rect footer) {
     /** At most. In small windows the rows of the navigation move closer together. */
     private static final int NAV_ROW = 17;
-    private static final int NAV_LEAST = 11;
+    private static final int NAV_LEAST = 10;
     static final int LIST_ROW = 24;
     private static final int FOOTER_ROW = 18;
     private static final int FOOTER_GAP = 2;

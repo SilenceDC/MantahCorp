@@ -25,7 +25,9 @@ public record DeviceRecord(Type type, String dimension, BlockPos pos, Optional<U
         /** Where supplies are kept, eaten and drunk, and where the seaplane lands. */
         DEPOT, FEEDER, TROUGH, BEACON,
         /** The parts of a power grid. */
-        GENERATOR, BATTERY, DISTRIBUTOR, PANEL_SOLAR;
+        GENERATOR, BATTERY, DISTRIBUTOR, PANEL_SOLAR,
+        /** Where samples are analyzed, and where robots are repaired and upgraded. */
+        ANALYZER, WORKBENCH;
 
         static final Codec<Type> CODEC = MoreCodecs.enumByName(Type.class);
     }

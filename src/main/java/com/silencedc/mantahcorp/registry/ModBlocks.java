@@ -122,6 +122,11 @@ public final class ModBlocks {
 
     public static final DeferredBlock<SupplyBlock> POWER_GENERATOR = BLOCKS.registerBlock("power_generator",
             properties -> new SupplyBlock(DeviceRecord.Type.GENERATOR, 1, 16, properties), solid().noOcclusion());
+
+    public static final DeferredBlock<SupplyBlock> SAMPLE_ANALYZER = BLOCKS.registerBlock("sample_analyzer",
+            properties -> new SupplyBlock(DeviceRecord.Type.ANALYZER, 1, 16, properties), solid().noOcclusion().lightLevel(state -> state.getValue(SupplyBlock.FILL) > 0 ? 6 : 2));
+    public static final DeferredBlock<SupplyBlock> ROBOT_WORKBENCH = BLOCKS.registerBlock("robot_workbench",
+            properties -> new SupplyBlock(DeviceRecord.Type.WORKBENCH, 1, 14, properties), solid().noOcclusion());
     public static final DeferredBlock<PowerNodeBlock> BATTERY_BANK = BLOCKS.registerBlock("battery_bank",
             properties -> new PowerNodeBlock(DeviceRecord.Type.BATTERY, 16, properties), solid().noOcclusion().lightLevel(state -> state.getValue(PowerNodeBlock.CHARGE)));
     public static final DeferredBlock<PowerNodeBlock> POWER_DISTRIBUTOR = BLOCKS.registerBlock("power_distributor",
@@ -159,7 +164,8 @@ public final class ModBlocks {
             () -> BlockEntityType.Builder.of(CameraBlockEntity::new, SECURITY_CAMERA.get()).build(null));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SupplyBlockEntity>> SUPPLY_ENTITY = BLOCK_ENTITIES.register("supplies",
-            () -> BlockEntityType.Builder.of(SupplyBlockEntity::new, SUPPLY_DEPOT.get(), FEEDING_STATION.get(), POWER_GENERATOR.get()).build(null));
+            () -> BlockEntityType.Builder.of(SupplyBlockEntity::new, SUPPLY_DEPOT.get(), FEEDING_STATION.get(), POWER_GENERATOR.get(),
+                    SAMPLE_ANALYZER.get(), ROBOT_WORKBENCH.get()).build(null));
 
     private static BlockBehaviour.Properties solid() {
         return BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3, 9).sound(SoundType.NETHERITE_BLOCK).requiresCorrectToolForDrops();
