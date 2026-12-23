@@ -158,8 +158,9 @@ public final class Guide {
                 tour.at = i;
             }
         }
-        if (nearest > 14) {
-            tour.route = null; // It got away from the route altogether.
+        if (nearest > 14 || isStuck(tour, dinosaur, now)) {
+            tour.route = null; // It got away from the route altogether, perhaps to the other side of a wall.
+            tour.stuckSince = 0;
             tour.askAt = 0;
             return dinosaur.position();
         }

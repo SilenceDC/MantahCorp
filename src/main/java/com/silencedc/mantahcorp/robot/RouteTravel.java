@@ -50,6 +50,7 @@ final class RouteTravel implements Travel {
     private int lookAt;
     private int failures;
     private int noWayUntil;
+    private int accompanyAt;
     private boolean noWay;
     /** The route only leads beside the goal, because nothing leads to it. */
     private boolean onlyNear;
@@ -105,9 +106,11 @@ final class RouteTravel implements Travel {
             return Status.ARRIVED;
         }
         if (robot.tickCount < guessUntil) {
+            accompany(facility);
             return guess.tick(target, within, run);
         }
         if (search != null) {
+            accompany(facility);
             answer(facility);
         }
         if (route != null) {
@@ -208,9 +211,7 @@ final class RouteTravel implements Travel {
 
     private Status follow(Facility facility, Vec3 target, double within, boolean run) {
         List<Route.Step> steps = route.steps();
-        if ((robot.tickCount + robot.getId()) % ACCOMPANY_INTERVAL == 0) {
-            facility.wayFinder().accompany(robot);
-        }
+        accompany(facility);
         for (int i = Math.min(steps.size() - 1, at + AHEAD * 2); i > at; i--) {
             if (isAt(steps.get(i).place(), 2) && steps.subList(at, i).stream().noneMatch(step -> step.ride() != null)) {
                 at = i;
@@ -255,6 +256,14 @@ final class RouteTravel implements Travel {
         return Status.MOVING;
     }
 
+    /** Goals may run only every other tick, so this must not wait for one certain tick. */
+    private void accompany(Facility facility) {
+        if (robot.tickCount >= accompanyAt) {
+            accompanyAt = robot.tickCount + ACCOMPANY_INTERVAL;
+            facility.wayFinder().accompany(robot);
+        }
+    }
+
     private boolean isAt(Vec3 place, double within) {
         Vec3 off = robot.workingPlace(place).subtract(robot.position());
         return off.horizontalDistance() < within && Math.abs(off.y) < SAME_FLOOR;
@@ -276,9 +285,7 @@ final class RouteTravel implements Travel {
     }
 
     private Status ride(Facility facility, Vec3 target, boolean run) {
-        if ((robot.tickCount + robot.getId()) % ACCOMPANY_INTERVAL == 0) {
-            facility.wayFinder().accompany(robot);
-        }
+        accompany(facility);
         // Whatever it was after is somewhere else by now, and it has not left yet.
         if (lift.isWaiting() && goal.distanceTo(target) > 8 && Math.abs(target.y - robot.getY()) < SAME_FLOOR) {
             lift.stop();

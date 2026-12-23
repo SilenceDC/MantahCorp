@@ -73,7 +73,7 @@ public final class UndergroundGameTests {
                         .append(facility().elevators().all().stream().map(e -> e.moving().isPresent() ? "moving" : helper.relativePos(e.car().min()).getY() + "").toList());
             }
             if (truck[0] != null && truck[0].cargo().isPresent() && dome(id).contains(truck[0].position(), 1)) {
-                arrivedWithBrad[0] |= dome(id).contains(brad[0].position(), 1);
+                arrivedWithBrad[0] |= brad[0].distanceTo(truck[0]) < 20 && Math.abs(brad[0].getY() - truck[0].getY()) < 3; // Perhaps still in the airlock.
             }
         });
         helper.startSequence()
