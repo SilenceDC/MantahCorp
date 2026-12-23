@@ -6,6 +6,9 @@ import com.silencedc.mantahcorp.client.dome.DomeSky;
 import com.silencedc.mantahcorp.client.infrastructure.DoorRenderer;
 import com.silencedc.mantahcorp.client.infrastructure.ElevatorCarRenderer;
 import com.silencedc.mantahcorp.client.robot.ArcParticle;
+import com.silencedc.mantahcorp.client.medical.BradRenderer;
+import com.silencedc.mantahcorp.client.medical.MonitorRenderer;
+import com.silencedc.mantahcorp.client.medical.TreatmentArmRenderer;
 import com.silencedc.mantahcorp.client.robot.DroneRenderer;
 import com.silencedc.mantahcorp.client.robot.EmpPulseRenderer;
 import com.silencedc.mantahcorp.client.robot.GasParticle;
@@ -30,20 +33,27 @@ import java.io.IOException;
 public final class ClientSetup {
     @SubscribeEvent
     static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerEntityRenderer(ModEntities.BRAD.get(), context -> new RobotRenderer<>(context, "brad", 0.7F));
+        event.registerEntityRenderer(ModEntities.BRAD.get(), BradRenderer::new);
         event.registerEntityRenderer(ModEntities.BRAD_X.get(), context -> new RobotRenderer<>(context, "brad_x", 0.6F));
         event.registerEntityRenderer(ModEntities.TRANSPORTER.get(), TransporterRenderer::new);
         event.registerEntityRenderer(ModEntities.DRONE.get(), DroneRenderer::new);
         event.registerEntityRenderer(ModEntities.ELEVATOR_CAR.get(), ElevatorCarRenderer::new);
         event.registerBlockEntityRenderer(ModBlocks.DOOR_ENTITY.get(), DoorRenderer::new);
+        event.registerBlockEntityRenderer(ModBlocks.ARM_ENTITY.get(), context -> new TreatmentArmRenderer());
+        event.registerBlockEntityRenderer(ModBlocks.MONITOR_ENTITY.get(), MonitorRenderer::new);
         event.registerEntityRenderer(ModEntities.EMP_PULSE.get(), EmpPulseRenderer::new);
     }
 
     /** Keycards of every level have their own picture. */
     @SubscribeEvent
     static void registerItemProperties(FMLClientSetupEvent event) {
-        event.enqueueWork(() -> ItemProperties.register(ModItems.KEYCARD.get(), MantahCorp.id("level"),
-                (stack, level, holder, seed) -> KeycardItem.level(stack).ordinal() / 10F));
+        event.enqueueWork(() -> {
+            ItemProperties.register(ModItems.KEYCARD.get(), MantahCorp.id("level"),
+                    (stack, level, holder, seed) -> KeycardItem.level(stack).ordinal() / 10F);
+            // Its screen is lit while it scans.
+            ItemProperties.register(ModItems.VETERINARY_SCANNER.get(), MantahCorp.id("scanning"),
+                    (stack, level, holder, seed) -> holder != null && holder.isUsingItem() && holder.getUseItem() == stack ? 1 : 0);
+        });
     }
 
     @SubscribeEvent

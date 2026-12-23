@@ -3,6 +3,8 @@ package com.silencedc.mantahcorp.infrastructure;
 import com.silencedc.mantahcorp.access.AccessLevel;
 import com.silencedc.mantahcorp.facility.Facility;
 import com.silencedc.mantahcorp.facility.FacilityEvents;
+import com.silencedc.mantahcorp.medical.BayRecord;
+import com.silencedc.mantahcorp.medical.MonitorBlock;
 import com.silencedc.mantahcorp.registry.ModBlocks;
 import com.silencedc.mantahcorp.registry.ModItems;
 import net.minecraft.ChatFormatting;
@@ -34,7 +36,7 @@ import java.util.UUID;
 
 /**
  * Connects what people build. Mark two corners of door blocks and they become a door; mark two corners
- * of an elevator car and it becomes an elevator. Mark two finished doors for an airlock, or a control
+ * of an elevator car and it becomes an elevator, or of a medical floor for a treatment bay. Mark two finished doors for an airlock, or a control
  * panel and what it should control. Sneaking takes connections apart.
  */
 public class BuilderToolItem extends Item {
@@ -71,6 +73,11 @@ public class BuilderToolItem extends Item {
     }
 
     private static void mark(ServerPlayer player, Facility facility, ServerLevel level, ItemStack stack, BlockPos pos) {
+        BlockState clicked = level.getBlockState(pos);
+        if (clicked.getBlock() instanceof MonitorBlock) {
+            MonitorBlock.resize(player, level, pos, clicked);
+            return;
+        }
         GlobalPos marked = stack.get(ModItems.MARKED.get());
         if (marked == null || !marked.dimension().equals(level.dimension())) {
             stack.set(ModItems.MARKED.get(), GlobalPos.of(level.dimension(), pos.immutable()));
@@ -110,6 +117,15 @@ public class BuilderToolItem extends Item {
             Connection result = facility.doors().connect(level, first, second);
             return result == Connection.CONNECTED ? "connected_door" : result.key();
         }
+        if (a.is(ModBlocks.MEDICAL_FLOOR.get()) && b.is(ModBlocks.MEDICAL_FLOOR.get())) {
+            BayRecord bay = facility.bays().at(level, first).orElse(null);
+            if (bay != null && bay.floor().contains(second)) {
+                facility.bays().turn(bay.id());
+                return "connected_bay_turned";
+            }
+            Connection result = facility.bays().connect(level, first, second);
+            return result == Connection.CONNECTED ? "connected_bay" : result.key();
+        }
         BlockPos low = BlockPos.min(first, second);
         if (level.getBlockState(low).is(ModBlocks.ELEVATOR_PLATFORM.get())) {
             Connection result = facility.elevators().connect(level, first, second);
@@ -126,7 +142,11 @@ public class BuilderToolItem extends Item {
     private static void takeApart(ServerPlayer player, Facility facility, ServerLevel level, BlockPos pos) {
         DoorRecord door = facility.doors().at(level, pos).orElse(null);
         ElevatorRecord elevator = facility.elevators().at(level, pos).orElse(null);
-        if (door != null) {
+        BayRecord bay = facility.bays().at(level, pos).orElse(null);
+        if (bay != null) {
+            facility.bays().disconnect(bay.id());
+            tell(player, "apart_bay");
+        } else if (door != null) {
             facility.doors().disconnect(door.id());
             tell(player, "apart_door");
         } else if (elevator != null) {
@@ -173,7 +193,7 @@ public class BuilderToolItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
-        for (int i = 1; i <= 4; i++) {
+        for (int i = 1; i <= 6; i++) {
             lines.add(Component.translatable("item.mantahcorp.builder_tool.help" + i).withStyle(ChatFormatting.GRAY));
         }
     }

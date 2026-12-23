@@ -1,6 +1,6 @@
 # Project status
 
-Version 0.10.1. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (mind control), 5 (containment drones), 6 (facility infrastructure), 7 (autonomous security network), 8 (artificial biome domes) and 9 (tracking and paddocks) are complete. Phases 10 to 12 have not been started.**
+Version 0.11.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (mind control), 5 (containment drones), 6 (facility infrastructure), 7 (autonomous security network), 8 (artificial biome domes), 9 (tracking and paddocks) and 9.5 (dinosaur medical care) are complete. Phases 10 to 12 have not been started.**
 
 "Verified" below means CI checked it in a running game or server, not just that it compiled.
 
@@ -111,8 +111,25 @@ Version 0.10.1. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 
 | The area of a dome ends at its glass | In-game test |
 | Holograms in domes: one panel for each dinosaur that lives there or is there, blue when present, grey with a red sign when not; they unfold one by one and can be switched off | Inspected in game, also in a thunderstorm; what they show in an in-game test |
 | Trackers, area lockdowns and linked doors survive a restart | In-game test, dedicated server test |
+| Veterinary scanner: health, food, water, age, growth, sleep, illnesses, tracker, chip, and what to do; a ring of light goes over the dinosaur | In-game test with a velociraptor and a triceratops against the real values; used by the game client the way a player does; result inspected at three window sizes, layout tested at all sizes |
+| Medicine injector: heals over 20 seconds, ends poison, needs staff access and medicine, wastes none on healthy dinosaurs | In-game test with simulated players |
+| Treatment bays of any size from 5 by 9 blocks, connected by marking two corners, turned around, and taken apart when the floor breaks | In-game test |
+| A hurt dinosaur is noticed, examined by a B.R.A.D. and treated on the spot if the wound is light | In-game test with a velociraptor |
+| A seriously hurt one is put to sleep, loaded, driven through a gate into the bay between platforms, treated slowly by the arms with medicine from the cabinet, and brought home; everybody goes back to their place | In-game tests with a velociraptor and a triceratops using their own AI; the whole way with a triceratops in the game client |
+| The bay on another floor, with the truck in the elevator both ways | In-game test with a velociraptor |
+| Several patients at once with one bay and one truck | In-game test with a velociraptor and a dilophosaurus |
+| Manual approval, calling it off, and the access rights | In-game test with simulated players |
+| Quarantine: transport into the area, doors only for security and robots, the panel, the note when it may leave, and the way home | In-game test with a velociraptor |
+| Chips and escapes come before medical care | In-game test |
+| Treatment arms that reach for the patient, the monitor with heartbeat, and the rest of the equipment | Inspected in game; the joints in a unit test |
+| Medical page | Inspected at three window sizes |
+| Cases, bays, history and the purpose of areas survive a restart | In-game test, dedicated server test |
 
 ## Works, but not verified in game
+
+- Treating very large dinosaurs such as a tyrannosaurus in a bay. It rides the same truck, but its head and tail reach over the platforms.
+- Recovery areas. They use the same code as quarantine, which is tested.
+- A swimming or flying patient. It cannot be transported, see below.
 
 - Driving species other than the velociraptor. Very large ones may struggle in tight spaces.
 - Several B.R.A.D.-Xs driving one dinosaur together.
@@ -146,9 +163,14 @@ Version 0.10.1. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 
 - Robot sounds are stand-ins from the base game.
 - The tablet shows only pages with real content. The other planned pages arrive with their features.
 - No original sounds.
-- From the infrastructure list: security barriers, robot storage bays, laboratory and research equipment. The medical bay from the reference pictures does not exist either; the transporter does the treating.
+- From the infrastructure list: security barriers, robot storage bays, laboratory and research equipment.
 
 ## Known limits
+
+- Jurassic Reborn has no illnesses of its own. "Ill" means poison and other harmful effects, hunger and thirst.
+- Only registered dinosaurs get help by themselves.
+- A treatment bay needs an arm to be used, about eight free blocks in front of it, and its floor on one level.
+- Two transporters in front of one bay can be in each other's way. The security network sends one per patient.
 
 - Only the middle of the transporter collides with the world, because Minecraft gives entities square outlines. It needs passages at least four blocks wide, and its ends can brush through corners.
 - For the transporter an elevator has to be at least 4 by 8 blocks, with room above for the dinosaur.

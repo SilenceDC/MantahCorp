@@ -12,6 +12,9 @@ import com.silencedc.mantahcorp.dinosaur.DinosaurRecord;
 import com.silencedc.mantahcorp.dinosaur.LiveDinosaurs;
 import com.silencedc.mantahcorp.log.LogEntry;
 import com.silencedc.mantahcorp.log.LogEntry.Severity;
+import com.silencedc.mantahcorp.medical.MedicalCase;
+import com.silencedc.mantahcorp.medical.ScanReport;
+import com.silencedc.mantahcorp.medical.Vitals;
 import com.silencedc.mantahcorp.security.Incident;
 import com.silencedc.mantahcorp.security.ReleaseReason;
 import com.silencedc.mantahcorp.security.SecurityListener;
@@ -65,6 +68,8 @@ public final class Facility {
     private final Tracking tracking;
     private final DomeRoutes routes = new DomeRoutes(this);
     private final Errands errands = new Errands(this);
+    private final Bays bays;
+    private final Medical medical;
     private final Displays displays;
     private final Map<UUID, Long> strayReports = new HashMap<>();
     private final TabletHub tablets = new TabletHub(this);
@@ -78,6 +83,8 @@ public final class Facility {
         this.areas = new Areas(this);
         this.tracking = new Tracking(this);
         this.displays = new Displays(this);
+        this.bays = new Bays(this);
+        this.medical = new Medical(this);
         this.mindControl = new MindControl(this);
         this.devices = new Devices(this);
         this.elevators = new Elevators(this);
@@ -90,6 +97,8 @@ public final class Facility {
         long now = now();
         tracker.tick(now);
         tracking.tick(now);
+        bays.tick(now);
+        medical.tick(now);
         security.tick(now);
         mindControl.tick(now);
         elevators.tick(now);
@@ -145,6 +154,14 @@ public final class Facility {
 
     public Tracking tracking() {
         return tracking;
+    }
+
+    public Bays bays() {
+        return bays;
+    }
+
+    public Medical medical() {
+        return medical;
     }
 
     public Errands errands() {
@@ -213,6 +230,7 @@ public final class Facility {
         }
         mindControl.remove(dinosaurId);
         tracking.stop(dinosaurId);
+        medical.forget(dinosaurId);
         security.close(dinosaurId);
         tracker.reset(dinosaurId);
         tracker.transfer(dinosaurId, false);
@@ -267,6 +285,7 @@ public final class Facility {
     }
 
     void dinosaurDied(DinosaurRecord record) {
+        medical.died(record);
         data.put(record.deceased());
         mindControl.remove(record.id());
         tracker.reset(record.id());
@@ -379,6 +398,28 @@ public final class Facility {
         return security.incident(dinosaurId).flatMap(Incident::destination);
     }
 
+    /** Everything known about a dinosaur, registered or not. */
+    public ScanReport scan(Entity dinosaur) {
+        DinosaurRecord record = data.dinosaur(dinosaur.getUUID());
+        DinosaurReading reading = gateway.read(dinosaur);
+        Vitals vitals = gateway.vitals(dinosaur);
+        String care = medical.caseOf(dinosaur.getUUID()).map(c -> c.stage().name().toLowerCase(Locale.ROOT)).orElse("");
+        return new ScanReport(dinosaur.getUUID(), record == null ? "" : record.name(), record == null ? "" : record.tag(), reading.speciesId(), reading.speciesName(),
+                reading.growthPercent(), reading.growthStage(), vitals, tracking.isTracked(dinosaur.getUUID()), displays.chip(dinosaur.getUUID()),
+                medical.caseOf(dinosaur.getUUID()).filter(MedicalCase::isActive).isPresent() ? "in_care" : Medical.advice(vitals), care);
+    }
+
+    /** Where a dinosaur has to be at the moment: its own area, or the one where it recovers. */
+    public Optional<ContainmentArea> areaOf(DinosaurRecord record) {
+        return medical.stay(record.id()).or(() -> record.areaId().map(data::area));
+    }
+
+    /** It is not where it belongs, but that is no escape. The units bring it. */
+    void expectTransfer(UUID dinosaurId) {
+        tracker.reset(dinosaurId);
+        tracker.transfer(dinosaurId, true);
+    }
+
     void forgetBoundary(UUID dinosaurId) {
         tracker.reset(dinosaurId);
         tracker.transfer(dinosaurId, false);
@@ -391,7 +432,7 @@ public final class Facility {
             return isNear(wanted, new FacilityPos(wanted.dimension(), place.x, place.y, place.z), PUT_DOWN_WITHIN - 0.5);
         }
         DinosaurRecord record = data.dinosaur(dinosaurId);
-        ContainmentArea area = record == null ? null : record.areaId().map(data::area).orElse(null);
+        ContainmentArea area = record == null ? null : areaOf(record).orElse(null);
         return area != null && areas.contains(area, new FacilityPos(area.dimension(), place.x, place.y, place.z));
     }
 
@@ -413,7 +454,7 @@ public final class Facility {
                     && d.level().isLoaded(BlockPos.containing(wanted.x(), wanted.y(), wanted.z()))).map(d -> new Vec3(wanted.x(), wanted.y(), wanted.z()));
         }
         ContainmentArea area = Optional.ofNullable(data.dinosaur(dinosaurId))
-                .flatMap(DinosaurRecord::areaId).map(data::area).orElse(null);
+                .flatMap(this::areaOf).orElse(null);
         Entity dinosaur = liveDinosaurs.find(dinosaurId).orElse(null);
         if (area == null || dinosaur == null || !dinosaur.level().dimension().location().toString().equals(area.dimension())) {
             return Optional.empty();
@@ -547,6 +588,9 @@ public final class Facility {
         @Override
         public void incidentOpened(Incident incident) {
             data.setIncidents(security.incidents());
+            if (incident.care().isPresent()) {
+                return; // Medical care keeps its own records.
+            }
             if (incident.errand()) {
                 if (incident.sedate()) {
                     log(Severity.INFO, "sedate_started", dinosaurName(incident));

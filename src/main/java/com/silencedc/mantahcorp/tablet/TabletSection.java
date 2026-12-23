@@ -10,15 +10,16 @@ import java.util.Set;
  * tablet never shows an empty promise. Topics decide when an open page is refreshed.
  */
 public enum TabletSection {
-    DASHBOARD(Topic.DINOSAURS, Topic.UNITS, Topic.INCIDENTS, Topic.AREAS, Topic.LOG, Topic.SETTINGS),
-    DINOSAURS(Topic.DINOSAURS, Topic.INCIDENTS, Topic.AREAS, Topic.CONTROL, Topic.SETTINGS),
+    DASHBOARD(Topic.MEDICAL, Topic.DINOSAURS, Topic.UNITS, Topic.INCIDENTS, Topic.AREAS, Topic.LOG, Topic.SETTINGS),
+    DINOSAURS(Topic.MEDICAL, Topic.DINOSAURS, Topic.INCIDENTS, Topic.AREAS, Topic.CONTROL, Topic.SETTINGS),
     MAP(Topic.DINOSAURS, Topic.UNITS, Topic.INCIDENTS, Topic.AREAS, Topic.SETTINGS),
     CONTROL(Topic.CONTROL, Topic.DINOSAURS, Topic.SETTINGS),
     UNITS(Topic.UNITS, Topic.SETTINGS),
     INFRASTRUCTURE(Topic.INFRASTRUCTURE, Topic.SETTINGS),
     DOMES(Topic.DOMES, Topic.SETTINGS),
-    ALERTS(Topic.INCIDENTS, Topic.DINOSAURS, Topic.SETTINGS),
-    PADDOCKS(Topic.AREAS, Topic.DINOSAURS, Topic.INCIDENTS, Topic.INFRASTRUCTURE, Topic.SETTINGS),
+    ALERTS(Topic.INCIDENTS, Topic.DINOSAURS, Topic.MEDICAL, Topic.SETTINGS),
+    MEDICAL(Topic.MEDICAL, Topic.DINOSAURS, Topic.INCIDENTS, Topic.AREAS, Topic.INFRASTRUCTURE, Topic.SETTINGS),
+    PADDOCKS(Topic.MEDICAL, Topic.AREAS, Topic.DINOSAURS, Topic.INCIDENTS, Topic.INFRASTRUCTURE, Topic.SETTINGS),
     ACTIVITY(Topic.LOG, Topic.SETTINGS);
 
     private final Set<Topic> topics;

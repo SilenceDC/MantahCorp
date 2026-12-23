@@ -10,6 +10,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.silencedc.mantahcorp.access.AccessLevel;
+import com.silencedc.mantahcorp.containment.AreaPurpose;
 import com.silencedc.mantahcorp.containment.ContainmentArea;
 import com.silencedc.mantahcorp.dinosaur.DinosaurRecord;
 import com.silencedc.mantahcorp.dome.Climate;
@@ -36,6 +37,7 @@ import net.minecraft.world.entity.Entity;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
 
 import static net.minecraft.commands.Commands.argument;
@@ -55,6 +57,7 @@ public final class MantahCommand {
     private static final SimpleCommandExceptionType UNKNOWN_AREA = error("unknown_area");
     private static final SimpleCommandExceptionType DOME_BUSY = error("dome_busy");
     private static final SimpleCommandExceptionType UNKNOWN_DOME = error("unknown_dome");
+    private static final SimpleCommandExceptionType MEDICAL_REFUSED = error("medical_refused");
     private static final SimpleCommandExceptionType AREA_EXISTS = error("area_exists");
 
     private static final SuggestionProvider<CommandSourceStack> AREAS = (context, builder) ->
@@ -90,6 +93,7 @@ public final class MantahCommand {
                                 .executes(MantahCommand::removeArea)))
                         .then(literal("seal").then(argument("area", StringArgumentType.string()).suggests(AREAS)
                                 .executes(c -> seal(c, true))))
+                        .then(purposeCommand())
                         .then(literal("unseal").then(argument("area", StringArgumentType.string()).suggests(AREAS)
                                 .executes(c -> seal(c, false)))))
                 .then(literal("tracker")
@@ -112,6 +116,15 @@ public final class MantahCommand {
                         .then(literal("supports").then(argument("dome", StringArgumentType.string()).suggests(DOMES)
                                 .then(literal("on").executes(c -> setSupports(c, true))).then(literal("off").executes(c -> setSupports(c, false)))))
                         .then(climateCommand()))
+                .then(literal("medical")
+                        .then(literal("help").then(argument("dinosaur", EntityArgument.entity())
+                                .executes(c -> medical(c, id -> FacilityEvents.facility().medical().dispatch(id, c.getSource().getTextName())))))
+                        .then(literal("quarantine").then(argument("dinosaur", EntityArgument.entity())
+                                .executes(c -> medical(c, id -> FacilityEvents.facility().medical().quarantine(id, c.getSource().getTextName())))))
+                        .then(literal("return").then(argument("dinosaur", EntityArgument.entity())
+                                .executes(c -> medical(c, id -> FacilityEvents.facility().medical().release(id, c.getSource().getTextName())))))
+                        .then(literal("automatic").executes(c -> setMedicine(c, true)))
+                        .then(literal("manual").executes(c -> setMedicine(c, false))))
                 .then(literal("lockdown")
                         .then(literal("start").executes(c -> setLockdown(c, true)))
                         .then(literal("end").executes(c -> setLockdown(c, false))))
@@ -124,6 +137,35 @@ public final class MantahCommand {
     private static LiteralArgumentBuilder<CommandSourceStack> entrances(DomeEntrances entrances) {
         return literal(entrances.name().toLowerCase(Locale.ROOT)).executes(c -> buildDome(c, entrances, false))
                 .then(literal("dig").executes(c -> buildDome(c, entrances, true)));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> purposeCommand() {
+        var area = argument("area", StringArgumentType.string()).suggests(AREAS);
+        for (AreaPurpose purpose : AreaPurpose.values()) {
+            String name = purpose.name().toLowerCase(Locale.ROOT);
+            area.then(literal(name).executes(c -> {
+                ContainmentArea found = area(c);
+                FacilityEvents.facility().areas().dedicate(found.id(), purpose);
+                reply(c, "area_purpose", found.name(), name);
+                return 1;
+            }));
+        }
+        return literal("purpose").then(area);
+    }
+
+    private static int medical(CommandContext<CommandSourceStack> context, Predicate<UUID> order) throws CommandSyntaxException {
+        Entity entity = EntityArgument.getEntity(context, "dinosaur");
+        if (!order.test(entity.getUUID())) {
+            throw MEDICAL_REFUSED.create();
+        }
+        reply(context, "medical_ordered", entity.getDisplayName());
+        return 1;
+    }
+
+    private static int setMedicine(CommandContext<CommandSourceStack> context, boolean automatic) {
+        FacilityEvents.facility().medical().setAutomatic(automatic, context.getSource().getTextName());
+        reply(context, "medical_mode", Component.translatable("command.mantahcorp.response." + (automatic ? "automatic" : "manual")));
+        return 1;
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> climateCommand() {
@@ -190,7 +232,8 @@ public final class MantahCommand {
         Facility f = FacilityEvents.facility();
         reply(context, "status", f.data().dinosaurs().size(), f.liveDinosaurs().all().size(), f.data().units().size(),
                 f.data().areas().size(), f.security().incidents().size(), f.mindControl().chips().size(),
-                Component.translatable("command.mantahcorp.response." + (f.security().automaticResponse() ? "automatic" : "manual")));
+                Component.translatable("command.mantahcorp.response." + (f.security().automaticResponse() ? "automatic" : "manual")),
+                f.data().cases().size(), f.data().bays().size(), Component.translatable("command.mantahcorp.response." + (f.data().automaticMedicine() ? "automatic" : "manual")));
         return 1;
     }
 

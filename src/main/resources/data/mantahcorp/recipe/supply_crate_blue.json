@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BPB",
+    "PRP",
+    "BPB"
+  ],
+  "key": {
+    "B": {
+      "item": "minecraft:iron_nugget"
+    },
+    "P": {
+      "item": "minecraft:oak_planks"
+    },
+    "R": {
+      "item": "minecraft:blue_dye"
+    }
+  },
+  "result": {
+    "id": "mantahcorp:supply_crate_blue",
+    "count": 4
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "parent": "mantahcorp:block/quarantine_panel_empty",
+  "display": {
+    "gui": {
+      "rotation": [
+        0,
+        180,
+        0
+      ],
+      "scale": [
+        1.05,
+        1.05,
+        1.05
+      ]
+    }
+  }
+}

@@ -68,7 +68,10 @@ class Server:
             if any("Test passed" in line for line in self.lines[since:]):
                 return
             time.sleep(1)
-        self.fail(f"Never passed: {test}")
+        since = len(self.lines)
+        self.command("execute as @e[type=mantahcorp:brad] run data get entity @s")
+        time.sleep(2)
+        self.fail(f"Never passed: {test}. Robot: {self.lines[since:]}")
 
     def stop(self):
         self.command("stop")
@@ -83,6 +86,10 @@ RUN.mkdir(exist_ok=True)
 first = Server()
 first.expect(r"Facility online: 0 dinosaurs", timeout=900)
 first.command("setworldspawn 0 -60 0", "spawn")
+# Without players, Minecraft stops moving everything after 15 seconds, unless a chunk is kept loaded by hand.
+first.command("forceload add 0 0", "force loaded|force load")
+# This one starves without its AI, and nobody shall help it here.
+first.command("mantah medical manual", "Medical response")
 first.command("summon jurassicreborn:velociraptor 4 -60 4 {NoAI:1b}", "Summoned")
 first.command(f"mantah dinosaur register {RAPTOR} Blue", "Registered Blue as D-001")
 first.command('mantah area add "North Paddock" 0 -62 0 10 -50 10', "Created containment area")
@@ -103,6 +110,13 @@ first.command("mantah lockdown start", "Lockdown started")
 first.command("setblock 6 -60 -6 mantahcorp:brad_station", "Changed the block")
 first.command("summon mantahcorp:brad 2 -60 -6 {Order:\"CHARGE\"}", "Summoned")
 first.until_status(r"Units: 1")
+first.command("mantah area add \"Ward\" 40 -62 0 50 -50 10", "Created containment area")
+first.command("mantah area purpose Ward quarantine", "is now used for")
+first.command("fill 40 -61 20 44 -61 30 mantahcorp:medical_floor", "filled")
+first.command("setblock 39 -60 25 mantahcorp:treatment_arm", "Changed the block")
+first.command("mantah connect 40 -61 20 44 -61 30", "Treatment bay connected")
+first.command(f"data modify entity {TRIKE} Health set value 5f", "Modified")
+first.until_status(r"Medical: 2 cases, 1 bays")
 first.command("mantah response manual", "ask first")
 first.command(f"tp {RAPTOR} 14 -60 14", "Teleported")
 first.until_status(r"Escapes: 1")
@@ -110,8 +124,9 @@ first.until_passed("execute if block 6 -60 -6 mantahcorp:brad_station[charging=t
 first.stop()
 
 second = Server()
-second.expect(r"Facility online: 2 dinosaurs, 1 units, 2 areas, 1 open incidents, 1 stations, 1 chips, 3 doors, 1 elevators, 1 domes, 2 trackers", timeout=600)
+second.expect(r"Facility online: 2 dinosaurs, 1 units, 3 areas, 1 open incidents, 1 stations, 1 chips, 3 doors, 1 elevators, 1 domes, 2 trackers", timeout=600)
 second.until_status(r"2 registered, 2 loaded.*Escapes: 1.*Chips: 1.*ask first")
+second.until_status(r"Medical: 2 cases, 1 bays, ask first")
 second.command(f"tp {RAPTOR} 4 -60 4", "Teleported")
 second.until_status(r"Escapes: 0")
 second.command("execute if block 6 -60 -6 mantahcorp:brad_station[charging=true]", "Test passed")

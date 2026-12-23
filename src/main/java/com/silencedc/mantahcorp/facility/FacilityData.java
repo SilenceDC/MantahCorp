@@ -13,6 +13,10 @@ import com.silencedc.mantahcorp.infrastructure.DoorRecord;
 import com.silencedc.mantahcorp.infrastructure.ElevatorRecord;
 import com.silencedc.mantahcorp.infrastructure.InfrastructureRecord;
 import com.silencedc.mantahcorp.log.LogEntry;
+import com.silencedc.mantahcorp.medical.BayRecord;
+import com.silencedc.mantahcorp.medical.HistoryEntry;
+import com.silencedc.mantahcorp.medical.MedicalCase;
+import com.silencedc.mantahcorp.medical.MedicalRecord;
 import com.silencedc.mantahcorp.security.Incident;
 import com.silencedc.mantahcorp.security.UnitRecord;
 import com.silencedc.mantahcorp.tracking.TrackerRecord;
@@ -51,7 +55,7 @@ public final class FacilityData extends SavedData {
                          List<DinosaurRecord> dinosaurs, List<UnitRecord> units, List<ContainmentArea> areas,
                          List<Incident> incidents, List<PersonnelRecord> personnel, List<LogEntry> log,
                          List<StationRecord> stations, List<ChipRecord> chips, InfrastructureRecord infrastructure,
-                         List<DomeRecord> domes, List<TrackerRecord> trackers) {
+                         List<DomeRecord> domes, List<TrackerRecord> trackers, MedicalRecord medical) {
         static final Codec<State> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.INT.fieldOf("format").forGetter(State::format),
                 Codec.INT.fieldOf("last_dinosaur_number").forGetter(State::lastDinosaurNumber),
@@ -71,8 +75,10 @@ public final class FacilityData extends SavedData {
                 InfrastructureRecord.CODEC.optionalFieldOf("infrastructure", InfrastructureRecord.EMPTY).forGetter(State::infrastructure),
                 // Added in 0.9.0.
                 DomeRecord.CODEC.listOf().optionalFieldOf("domes", List.of()).forGetter(State::domes),
-                // Added in 0.10.0. A codec takes 16 fields, so whatever comes next goes into a group.
-                TrackerRecord.CODEC.listOf().optionalFieldOf("trackers", List.of()).forGetter(State::trackers)
+                // Added in 0.10.0.
+                TrackerRecord.CODEC.listOf().optionalFieldOf("trackers", List.of()).forGetter(State::trackers),
+                // Added in 0.11.0. A codec takes 16 fields, so whatever comes next goes into one of the groups.
+                MedicalRecord.CODEC.optionalFieldOf("medical", MedicalRecord.EMPTY).forGetter(State::medical)
         ).apply(i, State::new));
     }
 
@@ -84,6 +90,10 @@ public final class FacilityData extends SavedData {
     private final Map<UUID, ElevatorRecord> elevators = new LinkedHashMap<>();
     private final Map<UUID, DomeRecord> domes = new LinkedHashMap<>();
     private final Map<UUID, TrackerRecord> trackers = new LinkedHashMap<>();
+    private final Map<UUID, MedicalCase> cases = new LinkedHashMap<>();
+    private final Map<UUID, BayRecord> bays = new LinkedHashMap<>();
+    private final Deque<HistoryEntry> history = new ArrayDeque<>();
+    private boolean automaticMedicine = true;
     private final List<DeviceRecord> devices = new ArrayList<>();
     private final Map<UUID, PersonnelRecord> personnel = new LinkedHashMap<>();
     private final List<StationRecord> stations = new ArrayList<>();
@@ -134,6 +144,10 @@ public final class FacilityData extends SavedData {
         devices.addAll(state.infrastructure().devices());
         state.domes().forEach(d -> domes.put(d.id(), d));
         state.trackers().forEach(t -> trackers.put(t.dinosaurId(), t));
+        automaticMedicine = state.medical().automatic();
+        state.medical().cases().forEach(c -> cases.put(c.dinosaurId(), c));
+        state.medical().bays().forEach(b -> bays.put(b.id(), b));
+        history.addAll(state.medical().history());
         log.addAll(state.log());
         incidents = state.incidents();
     }
@@ -144,7 +158,8 @@ public final class FacilityData extends SavedData {
                 List.copyOf(dinosaurs.values()), List.copyOf(units.values()), List.copyOf(areas.values()),
                 incidents, List.copyOf(personnel.values()), List.copyOf(log), List.copyOf(stations), List.copyOf(chips.values()),
                 new InfrastructureRecord(lockdown, List.copyOf(doors.values()), List.copyOf(elevators.values()), List.copyOf(devices)),
-                List.copyOf(domes.values()), List.copyOf(trackers.values()));
+                List.copyOf(domes.values()), List.copyOf(trackers.values()),
+                new MedicalRecord(automaticMedicine, List.copyOf(cases.values()), List.copyOf(bays.values()), List.copyOf(history)));
         Tag encoded = State.CODEC.encodeStart(NbtOps.INSTANCE, state).getOrThrow();
         tag.put(STATE_KEY, encoded);
         if (unreadable != null) {
@@ -246,6 +261,65 @@ public final class FacilityData extends SavedData {
     void removeTracker(UUID dinosaurId) {
         trackers.remove(dinosaurId);
         changed(Topic.DINOSAURS);
+    }
+
+    public Collection<MedicalCase> cases() {
+        return cases.values();
+    }
+
+    public MedicalCase medicalCase(UUID dinosaurId) {
+        return cases.get(dinosaurId);
+    }
+
+    void put(MedicalCase medicalCase) {
+        cases.put(medicalCase.dinosaurId(), medicalCase);
+        changed(Topic.MEDICAL);
+    }
+
+    void removeCase(UUID dinosaurId) {
+        if (cases.remove(dinosaurId) != null) {
+            changed(Topic.MEDICAL);
+        }
+    }
+
+    public Collection<BayRecord> bays() {
+        return bays.values();
+    }
+
+    public BayRecord bay(UUID id) {
+        return bays.get(id);
+    }
+
+    void put(BayRecord bay) {
+        bays.put(bay.id(), bay);
+        changed(Topic.MEDICAL);
+    }
+
+    void removeBay(UUID id) {
+        bays.remove(id);
+        changed(Topic.MEDICAL);
+    }
+
+    /** Oldest first. */
+    public Collection<HistoryEntry> medicalHistory() {
+        return history;
+    }
+
+    void append(HistoryEntry entry, int longest) {
+        history.addLast(entry);
+        while (history.size() > longest) {
+            history.removeFirst();
+        }
+        changed(Topic.MEDICAL);
+    }
+
+    public boolean automaticMedicine() {
+        return automaticMedicine;
+    }
+
+    void setAutomaticMedicine(boolean automaticMedicine) {
+        this.automaticMedicine = automaticMedicine;
+        changed(Topic.MEDICAL);
     }
 
     public Collection<DoorRecord> doors() {

@@ -1,5 +1,6 @@
 package com.silencedc.mantahcorp.dinosaur;
 
+import com.silencedc.mantahcorp.medical.Vitals;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
@@ -35,6 +36,15 @@ public interface DinosaurGateway {
      * stands calm for a few seconds and then does as it likes. False for a carcass.
      */
     boolean control(Entity entity, ControlCommand command);
+
+    /** Everything a scan shows. */
+    Vitals vitals(Entity entity);
+
+    /** Ends poison and other harmful effects. */
+    void cure(Entity entity);
+
+    /** Food and water through a tube. */
+    void nourish(Entity entity);
 
     /** Wakes the dinosaur. Drugged sleep is ended only when forced. */
     void wake(Entity entity, boolean force);

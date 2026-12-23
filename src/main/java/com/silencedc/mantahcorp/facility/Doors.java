@@ -241,7 +241,7 @@ public final class Doors {
     }
 
     /** During a lockdown of the facility, or of an area the door belongs to. */
-    boolean isRestricted(DoorRecord door) {
+    public boolean isRestricted(DoorRecord door) {
         return data.lockdown() || facility.areas().isSealed(door.id());
     }
 

@@ -262,12 +262,73 @@ public final class BatchCleanup {
         reset(level);
     }
 
+    @AfterBatch(batch = "medical_bay")
+    public static void afterMedicalBay(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "medical_chip")
+    public static void afterMedicalChip(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "medical_elevator")
+    public static void afterMedicalElevator(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "medical_first_aid")
+    public static void afterMedicalFirstAid(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "medical_injector")
+    public static void afterMedicalInjector(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "medical_manual")
+    public static void afterMedicalManual(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "medical_quarantine")
+    public static void afterMedicalQuarantine(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "medical_raptor")
+    public static void afterMedicalRaptor(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "medical_saving")
+    public static void afterMedicalSaving(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "medical_scanner")
+    public static void afterMedicalScanner(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "medical_trike")
+    public static void afterMedicalTrike(ServerLevel level) {
+        reset(level);
+    }
+
+    @AfterBatch(batch = "medical_two")
+    public static void afterMedicalTwo(ServerLevel level) {
+        reset(level);
+    }
+
     /** Also at the start of tests that are repeated, because their batch ends only after the last try. */
     static void reset(ServerLevel level) {
         Facility facility = FacilityEvents.facility();
         List.copyOf(facility.data().dinosaurs()).forEach(dinosaur -> facility.unregister(dinosaur.id()));
         List.copyOf(facility.data().domes()).forEach(dome -> facility.domes().forget(dome.id()));
         List.copyOf(facility.data().areas()).forEach(area -> facility.removeArea(area.id()));
+        List.copyOf(facility.data().bays()).forEach(bay -> facility.bays().disconnect(bay.id()));
         facility.elevators().all().stream().map(ElevatorRecord::id).toList().forEach(facility.elevators()::disconnect);
         facility.doors().all().stream().map(DoorRecord::id).toList().forEach(facility.doors()::disconnect);
         List<Entity> robots = new ArrayList<>();

@@ -9,12 +9,33 @@ final class TransporterMoveControl extends MoveControl {
     private static final float TURN = 4;
     private static final float DRIVE_WITHIN = 25;
 
+    private boolean creeping;
+    private float creepSpeed;
+    private float creepYaw;
+
     TransporterMoveControl(TransporterEntity transporter) {
         super(transporter);
     }
 
+    /** Straight ahead or backwards, for this tick only. */
+    void creep(float speed, float yaw) {
+        creeping = true;
+        creepSpeed = speed;
+        creepYaw = yaw;
+    }
+
     @Override
     public void tick() {
+        if (creeping) {
+            creeping = false;
+            operation = Operation.WAIT;
+            mob.setYRot(Mth.approachDegrees(mob.getYRot(), creepYaw, TURN / 2));
+            boolean straight = Math.abs(Mth.wrapDegrees(creepYaw - mob.getYRot())) < 3;
+            float speed = straight ? (float) (Math.abs(creepSpeed) * mob.getAttributeValue(Attributes.MOVEMENT_SPEED)) : 0;
+            mob.setSpeed(speed);
+            mob.setZza(Math.signum(creepSpeed) * speed);
+            return;
+        }
         if (operation != Operation.MOVE_TO) {
             mob.setSpeed(0);
             mob.setZza(0);

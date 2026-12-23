@@ -10,11 +10,23 @@ import com.silencedc.mantahcorp.infrastructure.DoorBlockEntity;
 import com.silencedc.mantahcorp.infrastructure.DoorKind;
 import com.silencedc.mantahcorp.infrastructure.ElevatorPlatformBlock;
 import com.silencedc.mantahcorp.infrastructure.FloorMarkerBlock;
+import com.silencedc.mantahcorp.medical.CeilingLampBlock;
+import com.silencedc.mantahcorp.medical.MedicalCabinetBlock;
+import com.silencedc.mantahcorp.medical.MedicalCabinetBlockEntity;
+import com.silencedc.mantahcorp.medical.MonitorBlock;
+import com.silencedc.mantahcorp.medical.MonitorBlockEntity;
+import com.silencedc.mantahcorp.medical.QuarantinePanelBlock;
+import com.silencedc.mantahcorp.medical.TreatmentArmBlock;
+import com.silencedc.mantahcorp.medical.TreatmentArmBlockEntity;
 import com.silencedc.mantahcorp.robot.ChargingStationBlock;
 import com.silencedc.mantahcorp.security.UnitType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FenceBlock;
+import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
@@ -57,16 +69,41 @@ public final class ModBlocks {
                     .isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos) -> false));
     public static final DeferredBlock<Block> DOME_FRAME = BLOCKS.registerSimpleBlock("dome_frame", solid().strength(5, 1200));
 
+    public static final DeferredBlock<Block> MEDICAL_FLOOR = BLOCKS.registerSimpleBlock("medical_floor", solid());
+    public static final DeferredBlock<TreatmentArmBlock> TREATMENT_ARM = BLOCKS.registerBlock("treatment_arm", TreatmentArmBlock::new,
+            solid().noOcclusion().lightLevel(state -> 4));
+    public static final DeferredBlock<MonitorBlock> MEDICAL_MONITOR = BLOCKS.registerBlock("medical_monitor", MonitorBlock::new,
+            solid().noOcclusion().noCollission().lightLevel(state -> 8));
+    public static final DeferredBlock<MedicalCabinetBlock> MEDICAL_CABINET = BLOCKS.registerBlock("medical_cabinet", MedicalCabinetBlock::new, solid());
+    public static final DeferredBlock<QuarantinePanelBlock> QUARANTINE_PANEL = BLOCKS.registerBlock("quarantine_panel", QuarantinePanelBlock::new,
+            solid().noOcclusion().noCollission().lightLevel(state -> 6));
+    public static final DeferredBlock<CeilingLampBlock> SURGICAL_LIGHT = BLOCKS.registerBlock("surgical_light", CeilingLampBlock::new,
+            solid().noOcclusion().lightLevel(state -> 15));
+    public static final DeferredBlock<IronBarsBlock> MEDICAL_CURTAIN = BLOCKS.registerBlock("medical_curtain", IronBarsBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.NONE).strength(0.5F).sound(SoundType.WOOL).noOcclusion());
+    public static final DeferredBlock<StairBlock> SERVICE_STAIRS = BLOCKS.registerBlock("service_stairs",
+            properties -> new StairBlock(Blocks.IRON_BLOCK.defaultBlockState(), properties), solid());
+    public static final DeferredBlock<FenceBlock> SERVICE_RAILING = BLOCKS.registerBlock("service_railing", FenceBlock::new, solid().noOcclusion());
+
     public static final List<DeferredBlock<Block>> BUILDING_BLOCKS = List.of(
             BLOCKS.registerSimpleBlock("wall_panel", solid()),
             BLOCKS.registerSimpleBlock("banded_wall_panel", solid()),
             BLOCKS.registerSimpleBlock("wall_vent", solid()),
             BLOCKS.registerSimpleBlock("facility_floor", solid()),
             BLOCKS.registerSimpleBlock("hazard_floor", solid()),
+            BLOCKS.registerSimpleBlock("supply_crate_red", solid()),
+            BLOCKS.registerSimpleBlock("supply_crate_blue", solid()),
             BLOCKS.registerSimpleBlock("ceiling_light", solid().lightLevel(state -> 15)));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DoorBlockEntity>> DOOR_ENTITY = BLOCK_ENTITIES.register("door",
             () -> BlockEntityType.Builder.of(DoorBlockEntity::new, SECURITY_DOOR.get(), CONTAINMENT_GATE.get()).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TreatmentArmBlockEntity>> ARM_ENTITY = BLOCK_ENTITIES.register("treatment_arm",
+            () -> BlockEntityType.Builder.of(TreatmentArmBlockEntity::new, TREATMENT_ARM.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MonitorBlockEntity>> MONITOR_ENTITY = BLOCK_ENTITIES.register("medical_monitor",
+            () -> BlockEntityType.Builder.of(MonitorBlockEntity::new, MEDICAL_MONITOR.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MedicalCabinetBlockEntity>> CABINET_ENTITY = BLOCK_ENTITIES.register("medical_cabinet",
+            () -> BlockEntityType.Builder.of(MedicalCabinetBlockEntity::new, MEDICAL_CABINET.get()).build(null));
 
     private static BlockBehaviour.Properties solid() {
         return BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3, 9).sound(SoundType.NETHERITE_BLOCK).requiresCorrectToolForDrops();

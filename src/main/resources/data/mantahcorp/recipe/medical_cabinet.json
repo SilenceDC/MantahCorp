@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "WGW",
+    "WCW",
+    "WWW"
+  ],
+  "key": {
+    "W": {
+      "item": "mantahcorp:wall_panel"
+    },
+    "G": {
+      "item": "minecraft:glass_pane"
+    },
+    "C": {
+      "item": "minecraft:chest"
+    }
+  },
+  "result": {
+    "id": "mantahcorp:medical_cabinet",
+    "count": 1
+  }
+}

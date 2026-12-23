@@ -8,7 +8,9 @@ import com.silencedc.mantahcorp.dinosaur.DinosaurReading;
 import com.silencedc.mantahcorp.dinosaur.DinosaurRecord;
 import com.silencedc.mantahcorp.log.LogEntry.Severity;
 import com.silencedc.mantahcorp.robot.TransporterEntity;
+import com.silencedc.mantahcorp.medical.MedicalCase.Stage;
 import com.silencedc.mantahcorp.security.Incident;
+import com.silencedc.mantahcorp.security.Incident.Care;
 import com.silencedc.mantahcorp.security.ResponsePlan;
 import com.silencedc.mantahcorp.security.UnitType;
 import net.minecraft.world.entity.Entity;
@@ -71,12 +73,18 @@ final class DinosaurTracker {
             return;
         }
         facility.tracking().observe(record);
+        facility.medical().observe(record, entity);
         facility.security().updatePosition(record.id(), record.lastPosition());
         checkContainment(record, reading, entity, now);
     }
 
     private void checkContainment(DinosaurRecord record, DinosaurReading reading, Entity entity, long now) {
-        ContainmentArea area = record.areaId().map(facility.data()::area).orElse(null);
+        ContainmentArea area = facility.areaOf(record).orElse(null);
+        Incident care = facility.security().incident(record.id()).filter(i -> i.care().isPresent()).orElse(null);
+        if (care != null) {
+            followCare(care, record, reading, entity, area);
+            return;
+        }
         Incident errand = facility.security().incident(record.id()).filter(Incident::errand).orElse(null);
         if (errand != null) {
             followErrand(errand, record, reading, entity, area);
@@ -155,6 +163,28 @@ final class DinosaurTracker {
             return;
         }
         followSleep(errand, record, reading, entity, false);
+    }
+
+    private void followCare(Incident care, DinosaurRecord record, DinosaurReading reading, Entity entity, ContainmentArea area) {
+        if (care.isCare(Care.EXAMINE)) {
+            if (area != null && !record.away() && !facility.areas().contains(area, record.lastPosition())) {
+                // It ran off. Catching it comes first.
+                facility.security().close(record.id());
+                reset(record.id());
+            }
+        } else if (entity.getVehicle() instanceof TransporterEntity) {
+            facility.security().setTransport(record.id(), true, true);
+        } else if (facility.medical().caseOf(record.id()).filter(c -> c.stage() == Stage.MOVING).isPresent()
+                && facility.isAtHome(record.id(), entity.position())) {
+            facility.security().close(record.id());
+            reset(record.id());
+            if (record.away()) {
+                facility.data().put(record.withAway(false));
+            }
+            facility.medical().arrived(record);
+        } else {
+            followSleep(care, record, reading, entity, false);
+        }
     }
 
     private boolean isAutomatic(ContainmentArea area) {

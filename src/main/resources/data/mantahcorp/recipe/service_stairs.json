@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "B  ",
+    "BB ",
+    "FBB"
+  ],
+  "key": {
+    "B": {
+      "item": "minecraft:iron_bars"
+    },
+    "F": {
+      "item": "mantahcorp:facility_floor"
+    }
+  },
+  "result": {
+    "id": "mantahcorp:service_stairs",
+    "count": 6
+  }
+}

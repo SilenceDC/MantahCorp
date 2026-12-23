@@ -4,6 +4,7 @@ import com.silencedc.mantahcorp.MantahCorp;
 import com.silencedc.mantahcorp.client.dome.ClientDomes;
 import com.silencedc.mantahcorp.client.dome.ClimateScreen;
 import com.silencedc.mantahcorp.client.dome.PlannerScreen;
+import com.silencedc.mantahcorp.client.medical.ScanScreen;
 import com.silencedc.mantahcorp.client.tablet.TabletButton;
 import com.silencedc.mantahcorp.dome.Climate;
 import com.silencedc.mantahcorp.dome.ClimatePreset;
@@ -13,7 +14,10 @@ import com.silencedc.mantahcorp.dome.DomeShape;
 import com.silencedc.mantahcorp.dome.DomeWeather;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FenceBlock;
+import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.phys.BlockHitResult;
 import com.silencedc.mantahcorp.client.tablet.TabletLayout;
 import com.silencedc.mantahcorp.client.tablet.TabletScreen;
@@ -33,6 +37,7 @@ import com.silencedc.mantahcorp.infrastructure.DoorBlockEntity;
 import com.silencedc.mantahcorp.infrastructure.DoorMode;
 import com.silencedc.mantahcorp.infrastructure.DoorRecord;
 import com.silencedc.mantahcorp.infrastructure.ElevatorCarEntity;
+import com.silencedc.mantahcorp.medical.MedicalCase;
 import com.silencedc.mantahcorp.registry.ModBlocks;
 import com.silencedc.mantahcorp.registry.ModEntities;
 import com.silencedc.mantahcorp.registry.ModItems;
@@ -59,6 +64,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
@@ -162,6 +168,7 @@ public final class ScreenshotTour {
         photographDrones();
         photographInfrastructure();
         photographTransporter();
+        photographMedical();
         photographDomes();
         photographHolograms();
         photographUndergroundDome();
@@ -712,6 +719,210 @@ public final class ScreenshotTour {
                 facility.areaByName("Ward").ifPresent(area -> facility.removeArea(area.id()));
             });
         });
+    }
+
+    /**
+     * A clinic: a hall with a bay between two platforms. A triceratops is found hurt outside, examined, put to
+     * sleep, driven into the bay, treated and brought home. Nobody helps.
+     */
+    private static void photographMedical() {
+        add("build the clinic", () -> true, () -> {
+            minecraft().options.fov().set(60);
+            minecraft().options.hideGui = true;
+            onServer(player -> {
+                ServerLevel level = player.serverLevel();
+                studio = home.offset(0, 0, -1300);
+                player.teleportTo(level, studio.getX() + 0.5, studio.getY() + 6, studio.getZ() + 0.5, 0, 20);
+            });
+            wait = 60;
+        });
+        add("furnish the clinic", () -> true, () -> {
+            onServer(ScreenshotTour::clinic);
+            wait = 60;
+            stand(-1.5, 4.2, -11, 6, 14);
+        });
+        add("photograph the empty bay", () -> true, () -> {
+            photograph("medical_bay_empty");
+            onServer(player -> {
+                ServerLevel level = player.serverLevel();
+                Facility facility = FacilityEvents.facility();
+                ContainmentArea pen = ContainmentArea.between(UUID.randomUUID(), "East Paddock", level.dimension().location().toString(),
+                        studio.getX() - 14, studio.getY() - 3, studio.getZ() - 62, studio.getX() + 14, studio.getY() + 20, studio.getZ() - 40);
+                facility.addArea(pen);
+                dinosaur(facility, level, "triceratops", "Trixie", studio.offset(0, 0, -50), pen);
+                level.addFreshEntity(robot(ModEntities.BRAD, level, studio.offset(-6, 0, -34), 180));
+                level.addFreshEntity(robot(ModEntities.BRAD_X, level, studio.offset(9, 0, -34), 180));
+                TransporterEntity truck = ModEntities.TRANSPORTER.get().create(level);
+                truck.moveTo(studio.getX() + 12.5, studio.getY(), studio.getZ() - 24.5, 90, 0);
+                level.addFreshEntity(truck);
+                patient().setHealth(patient().getMaxHealth() * 0.4F);
+            });
+            stand(-7, 0.6, -44, -128, 2);
+        });
+        add("wait for the examination", () -> minecraft().level.getEntitiesOfClass(BradEntity.class, minecraft().player.getBoundingBox().inflate(40)).stream()
+                .anyMatch(brad -> brad.scanned() != null), () -> wait = 25);
+        add("photograph the examination", () -> true, () -> {
+            photograph("medical_exam");
+            stand(-6, 3.6, -13, -24, 12);
+        });
+        add("wait for the truck", () -> onDeck() != null && onDeck().getZ() > studio.getZ() - 10, () -> { });
+        add("photograph the arrival", () -> true, () -> {
+            photograph("medical_arrival");
+            stand(-7.5, 4.6, -5, -50, 20);
+        });
+        add("wait for the treatment", () -> care() == MedicalCase.Stage.TREATMENT, () -> wait = 80);
+        for (String[] view : new String[][]{{"treatment", "-7.5", "4.6", "-5", "-50", "20"}, {"treatment_front", "0", "3.8", "-10", "0", "12"},
+                {"treatment_close", "3.4", "3.4", "-2.5", "28", "18"}, {"monitor", "0", "4.9", "2.2", "0", "0"}, {"treatment_above", "7.5", "6.4", "7", "140", "32"}}) {
+            add("stand at " + view[0], () -> true, () -> {
+                stand(Double.parseDouble(view[1]), Double.parseDouble(view[2]), Double.parseDouble(view[3]), Float.parseFloat(view[4]), Float.parseFloat(view[5]));
+                wait = 25;
+            });
+            add("photograph " + view[0], () -> true, () -> {
+                photograph("medical_" + view[0]);
+                MantahCorp.LOGGER.info("Screenshot tour: {} fps in the clinic", minecraft().getFps());
+            });
+        }
+        add("take the scanner", () -> true, () -> {
+            onServer(player -> {
+                player.setItemInHand(InteractionHand.MAIN_HAND, ModItems.VETERINARY_SCANNER.toStack());
+                player.setItemInHand(InteractionHand.OFF_HAND, ModItems.MEDICINE_INJECTOR.toStack());
+            });
+            minecraft().options.hideGui = false;
+            stand(-4.5, 1.1, -1, -75, 2);
+            wait = 25;
+        });
+        add("photograph the scanner", () -> true, () -> {
+            photograph("medical_scanner");
+            minecraft().gameMode.useItem(minecraft().player, InteractionHand.MAIN_HAND);
+            minecraft().options.keyUse.setDown(true);
+            wait = 14;
+        });
+        add("photograph scanning", () -> true, () -> photograph("medical_scanning"));
+        for (View view : VIEWS) {
+            add("scan result at " + view.name, () -> minecraft().screen instanceof ScanScreen, () -> {
+                minecraft().options.keyUse.setDown(false);
+                minecraft().options.guiScale().set(view.guiScale);
+                minecraft().getWindow().setWindowed(view.width, view.height);
+                wait = 10;
+            });
+            add("apply scale", () -> true, () -> {
+                minecraft().resizeDisplay();
+                wait = 5;
+            });
+            add("photograph the result", () -> true, () -> photograph("medical_scan_" + view.name));
+        }
+        add("close the result", () -> true, () -> {
+            minecraft().setScreen(null);
+            minecraft().getWindow().setWindowed(1280, 720);
+            minecraft().options.guiScale().set(2);
+            onServer(player -> player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY));
+            wait = 10;
+        });
+        add("apply scale", () -> true, () -> minecraft().resizeDisplay());
+        add("wait until it is home", () -> care() == null, () -> {
+            stand(8, 1.5, -44, 125, 6);
+            minecraft().options.hideGui = true;
+            wait = 40;
+        });
+        add("photograph it at home", () -> true, () -> {
+            photograph("medical_home");
+            onServer(player -> {
+                Facility facility = FacilityEvents.facility();
+                if (!facility.isAtHome(patient().getUUID(), patient().position()) || patient().getHealth() < patient().getMaxHealth() * 0.9F) {
+                    throw new IllegalStateException("Trixie is not home and well");
+                }
+                UUID id = patient().getUUID();
+                patient().discard();
+                facility.unregister(id);
+                facility.areaByName("East Paddock").ifPresent(area -> facility.removeArea(area.id()));
+                player.serverLevel().getEntitiesOfClass(SecurityRobot.class, player.getBoundingBox().inflate(90)).forEach(Entity::discard);
+                // Something for the tablet: hurt, but under the orders of its chip.
+                facility.data().dinosaurs().stream().filter(record -> record.name().equals("Harriet")).findFirst()
+                        .flatMap(record -> facility.liveDinosaurs().find(record.id())).ifPresent(harriet -> ((Mob) harriet).setHealth(((Mob) harriet).getMaxHealth() * 0.55F));
+            });
+        });
+    }
+
+    /** On the server. */
+    private static Mob patient() {
+        Facility facility = FacilityEvents.facility();
+        return (Mob) facility.data().dinosaurs().stream().filter(record -> record.name().equals("Trixie")).findFirst()
+                .flatMap(record -> facility.liveDinosaurs().find(record.id())).orElseThrow();
+    }
+
+    private static MedicalCase.Stage care() {
+        Facility facility = FacilityEvents.facility();
+        return facility.data().dinosaurs().stream().filter(record -> record.name().equals("Trixie")).findFirst()
+                .flatMap(record -> facility.medical().caseOf(record.id())).map(MedicalCase::stage).orElse(null);
+    }
+
+    /** The truck with somebody on it, as the client sees it. */
+    private static TransporterEntity onDeck() {
+        return minecraft().level.getEntitiesOfClass(TransporterEntity.class, minecraft().player.getBoundingBox().inflate(60)).stream()
+                .filter(truck -> truck.getPassengers().stream().anyMatch(passenger -> passenger.getBbWidth() > 1.5)).findFirst().orElse(null);
+    }
+
+    /** The bay's floor is 5 by 11, from (-2, -5) to (2, 5), open to the north, where the hall has no wall. */
+    private static void clinic(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        BlockPos at = studio.below();
+        fill(level, at.offset(-13, 0, -14), at.offset(13, 0, 11), "facility_floor");
+        fill(level, at.offset(-3, 0, -13), at.offset(-3, 0, -6), "hazard_floor");
+        fill(level, at.offset(3, 0, -13), at.offset(3, 0, -6), "hazard_floor");
+        fill(level, at.offset(-2, 0, -5), at.offset(2, 0, 5), "medical_floor");
+        fill(level, at.offset(-13, 1, 11), at.offset(13, 9, 11), "wall_panel");
+        fill(level, at.offset(-13, 3, 11), at.offset(13, 3, 11), "banded_wall_panel");
+        fill(level, at.offset(-13, 1, -14), at.offset(-13, 9, 11), "wall_panel");
+        fill(level, at.offset(13, 1, -14), at.offset(13, 9, 11), "wall_panel");
+        fill(level, at.offset(-13, 10, -14), at.offset(13, 10, 11), "wall_panel");
+        for (int x = -12; x <= 12; x += 3) {
+            for (int z = -13; z <= 11; z += 3) {
+                level.setBlockAndUpdate(at.offset(x, 10, z), block("ceiling_light").defaultBlockState());
+            }
+        }
+        // Platforms on both sides and at the head, as high as the deck, with stairs and railings.
+        fill(level, at.offset(-7, 1, -5), at.offset(-3, 1, 8), "facility_floor");
+        fill(level, at.offset(3, 1, -5), at.offset(7, 1, 8), "facility_floor");
+        fill(level, at.offset(-2, 1, 6), at.offset(2, 1, 8), "facility_floor");
+        for (int side : new int[]{-1, 1}) {
+            for (int x = 3; x <= 7; x++) {
+                level.setBlockAndUpdate(at.offset(side * x, 1, -6), ModBlocks.SERVICE_STAIRS.get().defaultBlockState().setValue(StairBlock.FACING, Direction.SOUTH));
+            }
+            for (int z = -5; z <= 8; z++) {
+                level.setBlock(at.offset(side * 7, 2, z), ModBlocks.SERVICE_RAILING.get().defaultBlockState().setValue(FenceBlock.NORTH, z > -5).setValue(FenceBlock.SOUTH, z < 8), 2);
+            }
+            for (int z : new int[]{-2, 3}) {
+                level.setBlockAndUpdate(at.offset(side * 4, 2, z), ModBlocks.TREATMENT_ARM.get().defaultBlockState());
+            }
+            for (int z = 4; z <= 8; z += 2) {
+                level.setBlockAndUpdate(at.offset(side * 6, 2, z), block(z == 6 ? "supply_crate_blue" : "supply_crate_red").defaultBlockState());
+            }
+            level.setBlockAndUpdate(at.offset(side * 6, 3, 6), block(side < 0 ? "supply_crate_red" : "supply_crate_blue").defaultBlockState());
+            for (int z = -5; z <= 9; z++) {
+                for (int y = 1; y <= 4; y++) {
+                    level.setBlock(at.offset(side * 10, y, z), ModBlocks.MEDICAL_CURTAIN.get().defaultBlockState()
+                            .setValue(IronBarsBlock.NORTH, z > -5).setValue(IronBarsBlock.SOUTH, z < 9), 2);
+                }
+            }
+        }
+        for (int x : new int[]{-5, -4, 4, 5}) {
+            level.setBlockAndUpdate(at.offset(x, 2, 8), ModBlocks.MEDICAL_CABINET.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.NORTH));
+            ((Container) level.getBlockEntity(at.offset(x, 2, 8))).setItem(0, ModItems.DINOSAUR_MEDICINE.toStack(48));
+        }
+        level.setBlockAndUpdate(at.offset(0, 6, 10), ModBlocks.MEDICAL_MONITOR.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.NORTH));
+        level.setBlockAndUpdate(at.offset(5, 4, 10), ModBlocks.QUARANTINE_PANEL.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.NORTH));
+        for (int x = -1; x <= 1; x++) {
+            for (int z : new int[]{-2, 1, 4}) {
+                level.setBlockAndUpdate(at.offset(x, 9, z), ModBlocks.SURGICAL_LIGHT.get().defaultBlockState());
+            }
+        }
+        String result = BuilderToolItem.connect(FacilityEvents.facility(), level, at.offset(-2, 0, -5), at.offset(2, 0, 5));
+        if (!result.equals("connected_bay")) {
+            throw new IllegalStateException("The bay was not connected: " + result);
+        }
+        if (FacilityEvents.facility().bays().at(level, at).orElseThrow().entry() != Direction.NORTH) {
+            throw new IllegalStateException("The entry of the bay is at the wrong end");
+        }
     }
 
     private static List<TransporterEntity> trucks(ServerPlayer player) {

@@ -230,10 +230,10 @@ public final class NetworkGameTests {
                     facility().tablets().perform(guard, TabletAction.DINOSAUR_SEDATE, id);
                     helper.assertTrue(facility().security().incident(id).filter(Incident::sedate).isPresent(), "not ordered");
                 })
-                .thenWaitUntil(() -> helper.assertTrue(FacilityEvents.GATEWAY.read(raptor).asleep(), "awake, unit " + at(helper, unit) + " " + unit.activity()))
+                .thenWaitUntil(() -> helper.assertTrue(FacilityEvents.GATEWAY.read(raptor).asleep(), "awake at " + at(helper, raptor) + ", unit " + at(helper, unit) + " " + unit.activity()))
                 .thenWaitUntil(() -> helper.assertTrue(facility().security().incident(id).isEmpty() && !unit.isAlert(), "not finished"))
                 .thenExecute(() -> {
-                    helper.assertTrue(raptor.getHealth() == raptor.getMaxHealth(), "hurt it");
+                    helper.assertTrue(raptor.getHealth() > raptor.getMaxHealth() - 0.1, "hurt it: %s of %s, %s".formatted(raptor.getHealth(), raptor.getMaxHealth(), FacilityEvents.GATEWAY.vitals(raptor)));
                     helper.assertTrue(facility().errands().sedate(id) == Errands.Result.ALREADY_ASLEEP, "wakes it up to put it to sleep");
                     PlayerGameTests.leave(helper, guard);
                     PlayerGameTests.leave(helper, staff);

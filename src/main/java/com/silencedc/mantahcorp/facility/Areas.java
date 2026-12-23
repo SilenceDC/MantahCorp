@@ -1,5 +1,6 @@
 package com.silencedc.mantahcorp.facility;
 
+import com.silencedc.mantahcorp.containment.AreaPurpose;
 import com.silencedc.mantahcorp.containment.ContainmentArea;
 import com.silencedc.mantahcorp.core.FacilityPos;
 import com.silencedc.mantahcorp.dinosaur.DinosaurRecord;
@@ -15,6 +16,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -29,7 +31,7 @@ public final class Areas {
 
     private final Facility facility;
     private final FacilityData data;
-    /** Doors of sealed areas. Doors ask several times a second, and it changes hardly ever. */
+    /** Doors of sealed areas and of quarantine. Doors ask several times a second, and it changes hardly ever. */
     private final Set<UUID> sealedDoors = new HashSet<>();
     private boolean anySealed;
     private int known = -1;
@@ -82,9 +84,9 @@ public final class Areas {
                 .min(Comparator.comparingDouble(area -> area.box().getXsize() * area.box().getYsize() * area.box().getZsize()));
     }
 
-    /** Living dinosaurs that belong here, wherever they are. */
+    /** Living dinosaurs that belong here for now, wherever they are. */
     public List<DinosaurRecord> residents(UUID areaId) {
-        return data.dinosaurs().stream().filter(d -> d.alive() && d.areaId().filter(areaId::equals).isPresent()).toList();
+        return data.dinosaurs().stream().filter(d -> d.alive() && facility.areaOf(d).filter(area -> area.id().equals(areaId)).isPresent()).toList();
     }
 
     // --- Names ---
@@ -150,6 +152,15 @@ public final class Areas {
                 && area.minZ() + 2 <= door.area().min().getZ() && door.area().max().getZ() <= area.maxZ() - 2);
     }
 
+    /** Whether an area is a paddock, or for dinosaurs that recover or are in quarantine. */
+    public void dedicate(UUID areaId, AreaPurpose purpose) {
+        ContainmentArea area = data.area(areaId);
+        if (area != null && area.purpose() != purpose) {
+            data.put(area.with(purpose));
+            facility.log(Severity.INFO, "area_purpose", area.name(), purpose.name().toLowerCase(Locale.ROOT));
+        }
+    }
+
     // --- Lockdown ---
 
     /** Shuts the doors of one area for everybody but security staff and the robots. */
@@ -181,7 +192,7 @@ public final class Areas {
         if (now != known) {
             known = now;
             sealedDoors.clear();
-            data.areas().stream().filter(ContainmentArea::sealed).forEach(area -> sealedDoors.addAll(area.doors()));
+            data.areas().stream().filter(area -> area.sealed() || area.purpose() == AreaPurpose.QUARANTINE).forEach(area -> sealedDoors.addAll(area.doors()));
             anySealed = data.areas().stream().anyMatch(ContainmentArea::sealed);
         }
     }

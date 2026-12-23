@@ -15,10 +15,11 @@ import java.util.UUID;
  *
  * @param sealed whether its doors are in lockdown
  * @param doors  the doors and gates that belong to it
+ * @param purpose whether dinosaurs live here or only stay for a while
  */
 public record ContainmentArea(UUID id, String name, String dimension,
                               int minX, int minY, int minZ, int maxX, int maxY, int maxZ, AreaResponse response,
-                              boolean sealed, List<UUID> doors) {
+                              boolean sealed, List<UUID> doors, AreaPurpose purpose) {
     public static final Codec<ContainmentArea> CODEC = RecordCodecBuilder.create(i -> i.group(
             MoreCodecs.UUID_STRING.fieldOf("id").forGetter(ContainmentArea::id),
             Codec.STRING.fieldOf("name").forGetter(ContainmentArea::name),
@@ -33,7 +34,9 @@ public record ContainmentArea(UUID id, String name, String dimension,
             AreaResponse.CODEC.optionalFieldOf("response", AreaResponse.FACILITY).forGetter(ContainmentArea::response),
             // Added in 0.10.0.
             Codec.BOOL.optionalFieldOf("sealed", false).forGetter(ContainmentArea::sealed),
-            MoreCodecs.UUID_STRING.listOf().optionalFieldOf("doors", List.of()).forGetter(ContainmentArea::doors)
+            MoreCodecs.UUID_STRING.listOf().optionalFieldOf("doors", List.of()).forGetter(ContainmentArea::doors),
+            // Added in 0.11.0.
+            AreaPurpose.CODEC.optionalFieldOf("purpose", AreaPurpose.PADDOCK).forGetter(ContainmentArea::purpose)
     ).apply(i, ContainmentArea::new));
 
     /** Accepts the corners in any order. */
@@ -41,19 +44,23 @@ public record ContainmentArea(UUID id, String name, String dimension,
                                           int x1, int y1, int z1, int x2, int y2, int z2) {
         return new ContainmentArea(id, name, dimension,
                 Math.min(x1, x2), Math.min(y1, y2), Math.min(z1, z2),
-                Math.max(x1, x2), Math.max(y1, y2), Math.max(z1, z2), AreaResponse.FACILITY, false, List.of());
+                Math.max(x1, x2), Math.max(y1, y2), Math.max(z1, z2), AreaResponse.FACILITY, false, List.of(), AreaPurpose.PADDOCK);
     }
 
     public ContainmentArea with(AreaResponse response) {
-        return new ContainmentArea(id, name, dimension, minX, minY, minZ, maxX, maxY, maxZ, response, sealed, doors);
+        return new ContainmentArea(id, name, dimension, minX, minY, minZ, maxX, maxY, maxZ, response, sealed, doors, purpose);
+    }
+
+    public ContainmentArea with(AreaPurpose purpose) {
+        return new ContainmentArea(id, name, dimension, minX, minY, minZ, maxX, maxY, maxZ, response, sealed, doors, purpose);
     }
 
     public ContainmentArea named(String name) {
-        return new ContainmentArea(id, name, dimension, minX, minY, minZ, maxX, maxY, maxZ, response, sealed, doors);
+        return new ContainmentArea(id, name, dimension, minX, minY, minZ, maxX, maxY, maxZ, response, sealed, doors, purpose);
     }
 
     public ContainmentArea withSeal(boolean sealed) {
-        return new ContainmentArea(id, name, dimension, minX, minY, minZ, maxX, maxY, maxZ, response, sealed, doors);
+        return new ContainmentArea(id, name, dimension, minX, minY, minZ, maxX, maxY, maxZ, response, sealed, doors, purpose);
     }
 
     public ContainmentArea withDoor(UUID door) {
@@ -62,12 +69,12 @@ public record ContainmentArea(UUID id, String name, String dimension,
         }
         List<UUID> more = new ArrayList<>(doors);
         more.add(door);
-        return new ContainmentArea(id, name, dimension, minX, minY, minZ, maxX, maxY, maxZ, response, sealed, List.copyOf(more));
+        return new ContainmentArea(id, name, dimension, minX, minY, minZ, maxX, maxY, maxZ, response, sealed, List.copyOf(more), purpose);
     }
 
     public ContainmentArea withoutDoor(UUID door) {
         return new ContainmentArea(id, name, dimension, minX, minY, minZ, maxX, maxY, maxZ, response, sealed,
-                doors.stream().filter(other -> !other.equals(door)).toList());
+                doors.stream().filter(other -> !other.equals(door)).toList(), purpose);
     }
 
     public AABB box() {

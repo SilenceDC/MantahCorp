@@ -50,9 +50,10 @@ for text in sources.values():
 # Every block has states, drops, an item and a name, and its states point at real models.
 for text in sources.values():
     for name in re.findall(r'(?:BLOCKS\.register\w*|= station)\("(\w+)"', text):
-        states = documents.get(ASSETS / f"blockstates/{name}.json", {}).get("variants", {})
+        definition = documents.get(ASSETS / f"blockstates/{name}.json", {})
+        states = list(definition.get("variants", {}).values()) + [part["apply"] for part in definition.get("multipart", [])]
         check(states, f"block {name}: missing states")
-        for state in states.values():
+        for state in states:
             check((ASSETS / f"models/{state['model'].split(':')[1]}.json").is_file(), f"block {name}: missing {state['model']}")
         check((ASSETS / f"models/item/{name}.json").is_file(), f"block {name}: missing item model")
         check((RES / f"data/mantahcorp/loot_table/blocks/{name}.json").is_file(), f"block {name}: drops nothing")
@@ -100,11 +101,11 @@ for path, text in sources.items():
         check((ASSETS / name).is_file(), f"{path.name}: missing {name}")
 
 # Literal translation keys exist.
-prefixes = ("tablet.mantahcorp.", "command.mantahcorp.", "log.mantahcorp.", "item.mantahcorp.", "itemGroup.mantahcorp", "message.mantahcorp.", "hologram.mantahcorp.")
+prefixes = ("tablet.mantahcorp.", "command.mantahcorp.", "log.mantahcorp.", "item.mantahcorp.", "itemGroup.mantahcorp", "message.mantahcorp.", "hologram.mantahcorp.", "monitor.mantahcorp.")
 for path, text in sources.items():
     for key in re.findall(r'translatable\("([\w.]+)"\s*[,)]', text):
         check(key in lang or not key.startswith(prefixes), f"{path.name}: missing translation {key}")
-    if path.name in ("Facility.java", "MindControl.java", "Doors.java", "Elevators.java", "Tracking.java", "Areas.java", "DinosaurTracker.java", "Domes.java"):
+    if path.name in ("Facility.java", "MindControl.java", "Doors.java", "Elevators.java", "Tracking.java", "Areas.java", "DinosaurTracker.java", "Domes.java", "Bays.java", "Medical.java"):
         for key in re.findall(r'[^\w]log\(Severity\.\w+,\s*"(\w+)"\s*,', text):
             check(f"log.mantahcorp.{key}" in lang, f"{path.name}: missing translation log.mantahcorp.{key}")
 

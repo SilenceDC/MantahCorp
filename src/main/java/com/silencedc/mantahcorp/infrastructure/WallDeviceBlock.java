@@ -18,7 +18,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 /** Something flat on a wall. */
-abstract class WallDeviceBlock extends Block {
+public abstract class WallDeviceBlock extends Block {
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
 
     /** Null if the facility does not have to know where it hangs. */
@@ -27,7 +27,7 @@ abstract class WallDeviceBlock extends Block {
     private final VoxelShape[] shapes = new VoxelShape[4];
 
     /** Width, height and depth in pixels. */
-    WallDeviceBlock(@Nullable DeviceRecord.Type type, int width, int height, int depth, Properties properties) {
+    protected WallDeviceBlock(@Nullable DeviceRecord.Type type, int width, int height, int depth, Properties properties) {
         super(properties);
         this.type = type;
         int side = (16 - width) / 2;

@@ -1,6 +1,7 @@
 package com.silencedc.mantahcorp.robot;
 
 import com.silencedc.mantahcorp.facility.FacilityEvents;
+import com.silencedc.mantahcorp.medical.BayRecord;
 import com.silencedc.mantahcorp.registry.ModItems;
 import com.silencedc.mantahcorp.security.UnitOrder;
 import com.silencedc.mantahcorp.security.UnitType;
@@ -15,6 +16,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -31,9 +33,12 @@ import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib.animation.AnimatableManager;
 
 import java.util.Comparator;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Predicate;
+import java.util.function.ToDoubleFunction;
+import java.util.stream.Stream;
 
 /**
  * The transporter: a flatbed that carries sleeping dinosaurs, keeps them asleep and treats their wounds.
@@ -63,6 +68,7 @@ public class TransporterEntity extends SecurityRobot {
     /** Long enough for the truck to be gone again. */
     private static final int SLEEP_AFTERWARDS = 600;
     private static final float TREATMENT = 1;
+    private static final float STABLE = 0.5F;
     private static final float STEER = 3;
 
     /**
@@ -176,11 +182,16 @@ public class TransporterEntity extends SecurityRobot {
 
     /** Puts the load down on free ground beside the truck. False if there is none that is allowed. */
     public boolean unload(Predicate<Vec3> allowed) {
+        return unload(allowed, place -> 0);
+    }
+
+    /** @param better the higher, the better the place. Among equals it is behind the truck, then beside it, then in front. */
+    boolean unload(Predicate<Vec3> allowed, ToDoubleFunction<Vec3> better) {
         LivingEntity cargo = cargo().orElse(null);
         if (cargo == null || isWinching()) {
             return false;
         }
-        Vec3 place = freePlace(cargo, allowed);
+        Vec3 place = freePlace(cargo, allowed, better);
         if (place == null) {
             return false;
         }
@@ -188,15 +199,15 @@ public class TransporterEntity extends SecurityRobot {
         return true;
     }
 
-    /** Behind the truck if possible, then beside it, then in front. */
     @Nullable
-    private Vec3 freePlace(LivingEntity cargo, Predicate<Vec3> allowed) {
+    private Vec3 freePlace(LivingEntity cargo, Predicate<Vec3> allowed, ToDoubleFunction<Vec3> better) {
         double half = cargo.getBbWidth() / 2;
         for (double gap = 0.6; gap < 4; gap += 1) {
             double back = LENGTH / 2 + half + gap;
             double side = WIDTH / 2 + half + gap;
-            for (Vec3 offset : new Vec3[]{new Vec3(0, 0, -back), new Vec3(side, 0, 0), new Vec3(-side, 0, 0), new Vec3(0, 0, back)}) {
-                Vec3 place = position().add(turned(offset));
+            List<Vec3> places = Stream.of(new Vec3(0, 0, -back), new Vec3(side, 0, 0), new Vec3(-side, 0, 0), new Vec3(0, 0, back))
+                    .map(offset -> position().add(turned(offset))).sorted(Comparator.comparingDouble(better).reversed()).toList();
+            for (Vec3 place : places) {
                 for (int step = 1; step >= -2; step--) {
                     Vec3 candidate = new Vec3(place.x, Math.floor(getY() + 0.5) + step, place.z);
                     AABB box = cargo.getDimensions(cargo.getPose()).makeBoundingBox(candidate).deflate(0.01);
@@ -258,9 +269,37 @@ public class TransporterEntity extends SecurityRobot {
         cargo().ifPresent(cargo -> {
             FacilityEvents.GATEWAY.tranquilize(cargo, KEEP_ASLEEP);
             if (cargo.getHealth() < cargo.getMaxHealth()) {
-                cargo.heal(TREATMENT);
+                if (cargo.getHealth() < cargo.getMaxHealth() * healsUpTo()) {
+                    cargo.heal(TREATMENT);
+                }
             }
         });
+    }
+
+    /** With a treatment bay in the facility it only keeps the patient alive, and the bay does the rest. */
+    float healsUpTo() {
+        return facility().filter(facility -> facility.bays().anyEquipped()).isPresent() ? STABLE : 1;
+    }
+
+    // --- Treatment bays ---
+
+    public boolean isDockedAt(BayRecord bay) {
+        Vec3 off = position().subtract(bay.dock());
+        return bay.floor().isIn(level()) && off.horizontalDistance() < 0.6 && Math.abs(off.y) < 1.2 && Math.abs(Mth.wrapDegrees(getYRot() - bay.yaw())) < 6;
+    }
+
+    /** Rolls straight ahead, or backwards with a negative speed. Has to be repeated every tick. */
+    void creep(float speed, float yaw) {
+        ((TransporterMoveControl) moveControl).creep(speed, yaw);
+    }
+
+    /** The last few centimeters, so the deck is where the bay expects it. */
+    void settle(Vec3 place, float yaw) {
+        Vec3 off = place.subtract(position());
+        if (off.horizontalDistanceSqr() > 1e-4) {
+            move(MoverType.SELF, new Vec3(off.x * 0.15, 0, off.z * 0.15));
+        }
+        setYRot(Mth.approachDegrees(getYRot(), yaw, 1));
     }
 
     // --- Seats ---

@@ -5,7 +5,7 @@ package com.silencedc.mantahcorp.client.tablet;
  * can prove at every window size that nothing overlaps or leaves the screen.
  */
 public record TabletLayout(Rect panel, Rect header, Rect nav, Rect search, Rect stats, Rect list, Rect footer) {
-    static final int NAV_ROW = 18;
+    static final int NAV_ROW = 17;
     static final int LIST_ROW = 24;
     private static final int FOOTER_ROW = 18;
     private static final int FOOTER_GAP = 2;

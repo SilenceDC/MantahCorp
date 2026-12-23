@@ -444,6 +444,126 @@ def infrastructure():
     tool.save(item / "builder_tool.png")
 
 
+def medical():
+    """Everything in a treatment bay that is not a model of its own, and what a vet carries."""
+    white, steel, dark, teal = (222, 228, 231), (150, 158, 166), (44, 49, 56), (44, 132, 152)
+    amber, block, item = (226, 172, 44), OUT / "block", OUT / "item"
+
+    def save(image, name):
+        image.convert("RGBA").save(block / f"{name}.png")
+
+    floor = grain(32, 32, (192, 202, 207), 3, 41)
+    d = ImageDraw.Draw(floor)
+    bevel(d, (0, 0, 31, 31), (202, 211, 215), (138, 148, 154))
+    d.rectangle((4, 4, 27, 27), outline=(186, 196, 201))
+    for x, y in ((15, 13), (13, 15), (15, 15), (17, 15), (15, 17)):
+        d.rectangle((x, y, x + 1, y + 1), fill=(112, 160, 172))
+    for x, y in ((3, 3), (28, 3), (3, 28), (28, 28)):
+        d.point([(x, y)], fill=(120, 130, 136))
+    save(floor, "medical_floor")
+
+    body = grain(32, 32, white, 3, 42)
+    bevel(ImageDraw.Draw(body), (0, 0, 31, 31), (246, 249, 250), (164, 172, 177))
+    save(body, "medical_shell")
+    front = body.resize((64, 64), Image.NEAREST)
+    d = ImageDraw.Draw(front)
+    for x in (5, 33):
+        d.rectangle((x, 6, x + 25, 57), fill=(58, 84, 98), outline=(122, 131, 138))
+        for y in (18, 31, 44):
+            d.line([(x + 1, y + 1), (x + 24, y + 1)], fill=(196, 206, 211), width=2)
+        for i, (color, tall) in enumerate(((teal, 8), ((214, 92, 74), 6), ((232, 238, 240), 9), ((88, 176, 128), 7))):
+            for row, y in enumerate((18, 31, 44, 57)):
+                left = x + 2 + (i * 6 + row * 5) % 22
+                d.rectangle((left, y - tall + (i + row) % 3, left + 3, y - 1), fill=color)
+        d.line([(x + 3, 8), (x + 12, 24)], fill=(128, 156, 170), width=1)
+    d.rectangle((29, 26, 30, 38), fill=dark)
+    d.rectangle((33, 26, 34, 38), fill=dark)
+    save(front, "medical_cabinet")
+
+    for name, color, light in (("red", (168, 52, 46), (206, 84, 74)), ("blue", (44, 92, 158), (82, 134, 202))):
+        crate = grain(32, 32, color, 4, 43)
+        d = ImageDraw.Draw(crate)
+        for x in range(6, 27, 5):
+            d.line([(x, 5), (x, 26)], fill=light)
+            d.line([(x + 1, 5), (x + 1, 26)], fill=tuple(int(c * .7) for c in color))
+        d.rectangle((0, 0, 31, 31), outline=dark, width=2)
+        for x, y in ((0, 0), (26, 0), (0, 26), (26, 26)):
+            d.rectangle((x, y, x + 5, y + 5), fill=dark)
+            d.point([(x + 2, y + 2)], fill=steel)
+        d.rectangle((9, 12, 22, 19), fill=white, outline=dark)
+        d.line([(11, 15), (18, 15)], fill=dark)
+        d.line([(11, 17), (15, 17)], fill=dark)
+        save(crate, f"supply_crate_{name}")
+
+    grate = grain(32, 32, (106, 114, 122), 3, 44)
+    d = ImageDraw.Draw(grate)
+    for y in range(3, 30, 4):
+        for x in range(2 + (y // 4 % 2) * 4, 30, 8):
+            d.line([(x, y), (x + 4, y)], fill=(48, 53, 60), width=2)
+    bevel(d, (0, 0, 31, 31), (142, 150, 158), (70, 76, 84))
+    save(grate, "service_grate")
+    edge = grate.copy()
+    d = ImageDraw.Draw(edge)
+    for x in range(32):
+        for y in range(6):
+            edge.putpixel((x, y), amber if (x + y) // 4 % 2 else (34, 35, 38))
+    save(edge, "service_edge")
+    rail = grain(16, 16, (226, 176, 52), 4, 45)
+    bevel(ImageDraw.Draw(rail), (0, 0, 15, 15), (250, 214, 110), (158, 116, 28))
+    save(rail, "service_rail")
+
+    curtain = Image.new("RGBA", (32, 32))
+    for x in range(32):
+        fold = .5 + .5 * math.sin(2 * math.pi * x / 8)
+        for y in range(32):
+            curtain.putpixel((x, y), (round(176 + 50 * fold), round(214 + 34 * fold), round(222 + 30 * fold), round(104 + 46 * fold)))
+    ImageDraw.Draw(curtain).rectangle((0, 0, 31, 1), fill=(150, 158, 166, 255))
+    curtain.save(block / "medical_curtain.png")
+
+    lamp = Image.new("RGB", (32, 32), "#dbe6ea")
+    d = ImageDraw.Draw(lamp)
+    for x, y in ((16, 16), (16, 6), (16, 26), (7, 11), (25, 11), (7, 21), (25, 21)):
+        d.ellipse((x - 4, y - 4, x + 4, y + 4), fill="#ffffff", outline="#9fdcec")
+    save(lamp, "surgical_light")
+
+    for name, back, line, sign in (("empty", "#1a4fb0", "#2f6fd6", "#dff3ff"), ("occupied", "#a5581a", "#cf7a2f", "#fff0dc"), ("ready", "#1f9a3c", "#36bd57", "#f2fff4")):
+        screen = Image.new("RGB", (64, 64), back)
+        d = ImageDraw.Draw(screen)
+        for i in range(8, 64, 8):
+            d.line([(i, 0), (i, 63)], fill=line)
+            d.line([(0, i), (63, i)], fill=line)
+        d.rectangle((2, 2, 61, 61), outline=sign)
+        # A pen seen from above: four walls, with somebody inside or a way out.
+        d.rectangle((16, 16, 47, 47), outline=sign, width=3)
+        if name == "occupied":
+            d.ellipse((25, 25, 38, 38), fill=sign)
+        elif name == "ready":
+            d.rectangle((44, 26, 48, 37), fill=back)
+            d.line([(26, 31), (54, 31)], fill=sign, width=3)
+            d.polygon([(52, 25), (60, 31), (52, 38)], fill=sign)
+        save(screen, f"screen_quarantine_{name}")
+    save(Image.new("RGB", (16, 16), "#0b2146"), "screen_medical")
+
+    vial = Image.new("RGBA", (32, 32))
+    d = ImageDraw.Draw(vial)
+    d.rounded_rectangle((9, 9, 22, 29), radius=3, fill="#d9f4f2", outline="#15191f")
+    d.rectangle((10, 16, 21, 27), fill="#35b7a4")
+    d.line([(11, 15), (20, 15)], fill="#8ff0dc")
+    d.rectangle((12, 3, 19, 8), fill="#c9d3d9", outline="#15191f")
+    d.rectangle((10, 19, 21, 24), fill="#f4f8f9")
+    d.rectangle((15, 19, 16, 24), fill="#2b8f86")
+    d.rectangle((13, 21, 18, 22), fill="#2b8f86")
+    d.line([(11, 11), (11, 14)], fill="#ffffff")
+    vial.save(item / "dinosaur_medicine.png")
+
+    effect = Image.new("RGBA", (18, 18))
+    d = ImageDraw.Draw(effect)
+    d.ellipse((1, 1, 16, 16), fill="#1f7f73", outline="#a8f5df")
+    d.rectangle((7, 4, 10, 13), fill="#e9fffa")
+    d.rectangle((4, 7, 13, 10), fill="#e9fffa")
+    effect.save(OUT / "mob_effect/mending.png")
+
+
 if __name__ == "__main__":
     command_tablet()
     patrol_planner()
@@ -453,3 +573,4 @@ if __name__ == "__main__":
     drone()
     infrastructure()
     domes()
+    medical()

@@ -1,16 +1,24 @@
 package com.silencedc.mantahcorp.dinosaur;
 
+import com.silencedc.mantahcorp.MantahCorp;
 import com.silencedc.mantahcorp.core.FacilityPos;
+import com.silencedc.mantahcorp.medical.Vitals;
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectCategory;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import net.vit.jurassicreborn.common.entities.DinosaurEntity;
 import net.vit.jurassicreborn.common.entities.FlyingDinosaurEntity;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /** The only class that may import Jurassic Reborn. Enforced by tools/validate_assets.py. */
 public final class JurassicRebornGateway implements DinosaurGateway {
@@ -71,6 +79,41 @@ public final class JurassicRebornGateway implements DinosaurGateway {
         }
         ControlledGoal.command(dinosaur, dinosaur instanceof FlyingDinosaurEntity flyer ? new Wings(flyer) : new Legs(dinosaur), command);
         return true;
+    }
+
+    @Override
+    public Vitals vitals(Entity entity) {
+        DinosaurEntity dinosaur = (DinosaurEntity) entity;
+        var metabolism = dinosaur.getMetabolism();
+        List<String> ailments = harmful(dinosaur).map(effect -> effect.value().getDescriptionId()).sorted().toList();
+        return new Vitals(dinosaur.getHealth(), dinosaur.getMaxHealth(), dinosaur.isSleeping(), dinosaur.getDaysExisted(), dinosaur.isMale(), dinosaur.isPregnant(),
+                percent(metabolism.getEnergy(), metabolism.getMaxEnergy()), percent(metabolism.getWater(), metabolism.getMaxWater()),
+                metabolism.isStarving(), metabolism.isDehydrated(), ailments);
+    }
+
+    private static int percent(int now, int most) {
+        return most <= 0 ? 100 : Mth.clamp(Math.round(now * 100F / most), 0, 100);
+    }
+
+    /** Not what our own units do to it on purpose. */
+    private static Stream<Holder<MobEffect>> harmful(DinosaurEntity dinosaur) {
+        return dinosaur.getActiveEffects().stream().map(MobEffectInstance::getEffect)
+                .filter(effect -> effect.value().getCategory() == MobEffectCategory.HARMFUL
+                        && effect.unwrapKey().filter(key -> key.location().getNamespace().equals(MantahCorp.MOD_ID)).isEmpty());
+    }
+
+    @Override
+    public void cure(Entity entity) {
+        DinosaurEntity dinosaur = (DinosaurEntity) entity;
+        harmful(dinosaur).toList().forEach(dinosaur::removeEffect);
+        dinosaur.clearFire();
+    }
+
+    @Override
+    public void nourish(Entity entity) {
+        var metabolism = ((DinosaurEntity) entity).getMetabolism();
+        metabolism.setEnergy(Math.max(metabolism.getEnergy(), metabolism.getMaxEnergy() * 3 / 4));
+        metabolism.setWater(Math.max(metabolism.getWater(), metabolism.getMaxWater() * 3 / 4));
     }
 
     @Override

@@ -20,6 +20,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.goal.WrappedGoal;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -81,7 +82,11 @@ public final class DomeTravelGameTests {
                     facility().assign(raptor.getUUID(), dome(id).area());
                 })
                 .thenWaitUntil(() -> helper.assertTrue(facility().security().incident(raptor.getUUID()).isPresent(), "no alarm"))
-                .thenWaitUntil(() -> helper.assertTrue(facility().security().incident(raptor.getUUID()).isEmpty(), "not home: " + at(helper, List.of(raptor, brad))))
+                .thenWaitUntil(() -> helper.assertTrue(facility().security().incident(raptor.getUUID()).isEmpty(), "not home: " + at(helper, List.of(raptor, brad)) + "asleep " + FacilityEvents.GATEWAY.read(raptor).asleep()
+                        + ", " + facility().security().incident(raptor.getUUID()).map(i -> i.crew().size() + " in the crew, " + i.state() + ", transport " + i.transportWanted()).orElse("") + ", robot " + brad.activity() + ", time " + helper.getLevel().getDayTime() % 24000 + ", " + FacilityEvents.GATEWAY.vitals(raptor)
+                        + ", target " + raptor.getTarget() + ", doing " + raptor.goalSelector.getAvailableGoals().stream().filter(WrappedGoal::isRunning)
+                                .map(goal -> goal.getGoal().getClass().getSimpleName()).toList() + ", path " + raptor.getNavigation().getPath() + ", doors open "
+                        + dome(id).doors().stream().map(door -> facility().doors().isOpen(door)).toList()))
                 .thenExecute(() -> {
                     helper.assertTrue(dome(id).contains(raptor.position(), 1), "not in the dome");
                     BatchCleanup.reset(helper.getLevel());

@@ -15,7 +15,9 @@ import java.util.UUID;
  */
 public record DeviceRecord(Type type, String dimension, BlockPos pos, Optional<UUID> target, String name) {
     public enum Type {
-        PANEL, FLOOR, ALARM;
+        PANEL, FLOOR, ALARM,
+        /** What a treatment bay works with, and the panel at a quarantine area. */
+        ARM, MONITOR, CABINET, QUARANTINE_PANEL;
 
         static final Codec<Type> CODEC = MoreCodecs.enumByName(Type.class);
     }

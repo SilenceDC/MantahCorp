@@ -18,6 +18,16 @@
     "mantahcorp:emergency_button",
     "mantahcorp:transporter_station",
     "mantahcorp:dome_frame",
-    "mantahcorp:climate_panel"
+    "mantahcorp:climate_panel",
+    "mantahcorp:medical_floor",
+    "mantahcorp:supply_crate_red",
+    "mantahcorp:supply_crate_blue",
+    "mantahcorp:treatment_arm",
+    "mantahcorp:medical_cabinet",
+    "mantahcorp:medical_monitor",
+    "mantahcorp:quarantine_panel",
+    "mantahcorp:surgical_light",
+    "mantahcorp:service_stairs",
+    "mantahcorp:service_railing"
   ]
 }

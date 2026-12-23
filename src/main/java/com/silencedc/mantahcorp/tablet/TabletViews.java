@@ -1,6 +1,7 @@
 package com.silencedc.mantahcorp.tablet;
 
 import com.silencedc.mantahcorp.access.AccessLevel;
+import com.silencedc.mantahcorp.containment.AreaPurpose;
 import com.silencedc.mantahcorp.containment.ContainmentArea;
 import com.silencedc.mantahcorp.control.ChipRecord;
 import com.silencedc.mantahcorp.core.FacilityPos;
@@ -10,10 +11,15 @@ import com.silencedc.mantahcorp.dome.DomeRecord;
 import com.silencedc.mantahcorp.dome.DomeWeather;
 import com.silencedc.mantahcorp.facility.Facility;
 import com.silencedc.mantahcorp.facility.FacilityData;
+import com.silencedc.mantahcorp.infrastructure.DeviceRecord;
 import com.silencedc.mantahcorp.infrastructure.DoorMode;
 import com.silencedc.mantahcorp.infrastructure.DoorRecord;
 import com.silencedc.mantahcorp.infrastructure.ElevatorRecord;
 import com.silencedc.mantahcorp.log.LogEntry;
+import com.silencedc.mantahcorp.medical.BayRecord;
+import com.silencedc.mantahcorp.medical.HistoryEntry;
+import com.silencedc.mantahcorp.medical.MedicalCase;
+import com.silencedc.mantahcorp.medical.MedicalCase.Stage;
 import com.silencedc.mantahcorp.security.Incident;
 import com.silencedc.mantahcorp.security.SecurityUnit;
 import com.silencedc.mantahcorp.security.UnitRecord;
@@ -32,12 +38,14 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /** Turns facility state into tablet pages. Runs on the server. */
 public final class TabletViews {
     private static final int DASHBOARD_LOG_ROWS = 20;
     /** Bounds the packet size on very large facilities. */
     private static final int MAX_ROWS = 500;
+    private static final int HISTORY_ROWS = 100;
     private static final int MAX_DOORS = 60;
     private static final int DOORS_NEARBY = 100;
 
@@ -55,13 +63,15 @@ public final class TabletViews {
             case INFRASTRUCTURE -> infrastructure(facility);
             case DOMES -> data.domes().stream().map(d -> dome(facility, d)).toList();
             case ALERTS -> alerts(facility);
+            case MEDICAL -> medical(facility);
             case PADDOCKS -> data.areas().stream().map(a -> area(facility, a)).toList();
             case ACTIVITY -> log(facility, MAX_ROWS);
         };
         if (rows.size() > MAX_ROWS) {
             rows = rows.subList(0, MAX_ROWS);
         }
-        return new TabletView(section, access, facility.security().automaticResponse(), data.lockdown(), data.dinosaurs().size(),
+        return new TabletView(section, access, 
+                section == TabletSection.MEDICAL ? data.automaticMedicine() : facility.security().automaticResponse(), data.lockdown(), data.dinosaurs().size(),
                 data.units().size(), data.areas().size(), (int) facility.security().incidents().stream().filter(i -> !i.ordered()).count(), rows,
                 section == TabletSection.MAP ? Optional.of(map(facility, dimension)) : Optional.empty());
     }
@@ -75,7 +85,13 @@ public final class TabletViews {
 
     private static List<TabletRow> alerts(Facility facility) {
         List<TabletRow> rows = new ArrayList<>();
-        facility.security().incidents().forEach(i -> rows.add(incident(facility, i)));
+        facility.security().incidents().stream().filter(i -> i.care().isEmpty()).forEach(i -> rows.add(incident(facility, i)));
+        for (MedicalCase c : facility.data().cases()) {
+            if (c.isActive() && !c.stage().isStay() || c.stage() == Stage.READY) {
+                TabletRow row = medicalCase(facility, c);
+                rows.add(new TabletRow(Optional.empty(), text("medical.alert", row.title()), row.detail(), row.status(), row.tone()));
+            }
+        }
         for (TrackerRecord tracker : facility.data().trackers()) {
             DinosaurRecord d = facility.data().dinosaur(tracker.dinosaurId());
             if (!tracker.signal() && d != null && d.alive()) {
@@ -88,6 +104,7 @@ public final class TabletViews {
 
     private static Status status(Facility facility, DinosaurRecord d) {
         Incident incident = facility.security().incident(d.id()).orElse(null);
+        MedicalCase care = facility.medical().caseOf(d.id()).filter(MedicalCase::isActive).orElse(null);
         String status;
         Tone tone;
         if (!d.alive()) {
@@ -96,6 +113,9 @@ public final class TabletViews {
         } else if (incident != null && incident.ordered()) {
             status = incident.sedate() ? "sedating" : "transfer";
             tone = Tone.WARNING;
+        } else if (care != null && (incident == null || incident.care().isPresent())) {
+            status = careStatus(care);
+            tone = tone(care);
         } else if (incident != null && incident.quiet()) {
             status = "transport";
             tone = Tone.WARNING;
@@ -229,13 +249,74 @@ public final class TabletViews {
                 text("incident." + (i.state() == Incident.State.RESPONDING && i.transportWanted() ? "transport" : i.state().name().toLowerCase(Locale.ROOT))), tone);
     }
 
+    // --- Medical care ---
+
+    /** Patients first, then the bays, then what happened. */
+    private static List<TabletRow> medical(Facility facility) {
+        List<TabletRow> rows = new ArrayList<>();
+        facility.data().cases().stream().sorted(Comparator.comparing((MedicalCase c) -> !c.isActive()).thenComparing(Comparator.comparing(MedicalCase::worst).reversed()))
+                .forEach(c -> rows.add(medicalCase(facility, c)));
+        for (BayRecord bay : facility.data().bays()) {
+            boolean equipped = facility.bays().isEquipped(bay);
+            String patient = facility.bays().patient(bay.id()).map(c -> facility.data().dinosaur(c.dinosaurId())).map(DinosaurRecord::name).orElse(null);
+            rows.add(new TabletRow(Optional.empty(), Component.literal(bay.name()),
+                    text("bay.detail", facility.bays().devices(bay, DeviceRecord.Type.ARM).size(), facility.bays().supplies(bay) < 0 ? "?" : facility.bays().supplies(bay), bay.floor().sizeX(), bay.floor().sizeZ()),
+                    patient != null ? text("bay.taken", patient) : text(equipped ? "bay.free" : "bay.no_arm"), patient != null ? Tone.WARNING : equipped ? Tone.GOOD : Tone.MUTED));
+        }
+        List<HistoryEntry> history = new ArrayList<>(facility.data().medicalHistory());
+        for (int i = history.size() - 1; i >= 0 && i >= history.size() - HISTORY_ROWS; i--) {
+            HistoryEntry entry = history.get(i);
+            rows.add(new TabletRow(Optional.empty(), Component.literal(entry.name()), text("history." + entry.event(), entry.args().toArray()),
+                    text("log.time", entry.gameTime() / 24000 + 1, clock(entry.gameTime())), Tone.MUTED));
+        }
+        return rows;
+    }
+
+    private static TabletRow medicalCase(Facility facility, MedicalCase c) {
+        DinosaurRecord d = facility.data().dinosaur(c.dinosaurId());
+        if (d == null) {
+            return new TabletRow(Optional.empty(), Component.literal("?"), Component.empty(), Component.empty(), Tone.MUTED);
+        }
+        Component place = c.bay().map(facility.data()::bay).map(bay -> (Component) Component.literal(bay.name()))
+                .or(() -> c.stay().map(facility.data()::area).map(area -> (Component) Component.literal(area.name())))
+                .orElseGet(() -> Component.literal(position(d.lastPosition())));
+        Component doing;
+        if (!c.hold().isEmpty()) {
+            doing = text("care.hold_" + c.hold());
+        } else if (c.stage() == Stage.RECOVERING || c.stage() == Stage.QUARANTINED) {
+            doing = text("care.time_left", facility.medical().secondsLeft(c));
+        } else {
+            String crew = facility.security().incident(c.dinosaurId()).filter(i -> i.care().isPresent() || i.sedate()).map(i -> facility.data().units().stream()
+                    .filter(u -> i.crew().contains(u.id())).map(UnitRecord::name).collect(Collectors.joining(", "))).orElse("");
+            doing = crew.isEmpty() ? text("triage." + c.worst().name().toLowerCase(Locale.ROOT)) : Component.literal(crew);
+        }
+        return new TabletRow(Optional.of(d.id()), Component.literal(d.name() + "  " + d.tag()),
+                text("care.detail", Math.round(d.health()), Math.round(d.maxHealth()), place, doing),
+                text("status." + careStatus(c)), tone(c));
+    }
+
+    /** Nobody examines it while it still waits for something. */
+    private static String careStatus(MedicalCase c) {
+        return c.stage() == Stage.EXAMINING && !c.hold().isEmpty() ? "care_needed" : "care_" + c.stage().name().toLowerCase(Locale.ROOT);
+    }
+
+    private static Tone tone(MedicalCase c) {
+        return switch (c.stage()) {
+            case WAITING -> Tone.ALERT;
+            case EXAMINING, FIRST_AID, TRANSPORT, MOVING -> Tone.WARNING;
+            case TREATMENT, RECOVERING, QUARANTINED -> Tone.NORMAL;
+            case READY -> Tone.GOOD;
+            case DISMISSED -> Tone.MUTED;
+        };
+    }
+
     private static TabletRow area(Facility facility, ContainmentArea a) {
         List<DinosaurRecord> assigned = facility.areas().residents(a.id());
         long loose = loose(facility, assigned);
         return new TabletRow(Optional.of(a.id()), Component.literal(a.name()),
                 text("area.detail", assigned.size(), a.maxX() - a.minX() + 1, a.maxZ() - a.minZ() + 1,
                         a.minX() + ", " + a.minY() + ", " + a.minZ(),
-                        text("response.area_" + a.response().name().toLowerCase(Locale.ROOT))),
+                        text(a.purpose() == AreaPurpose.PADDOCK ? "response.area_" + a.response().name().toLowerCase(Locale.ROOT) : "area.is_" + a.purpose().name().toLowerCase(Locale.ROOT))),
                 loose > 0 ? text("area.breach", loose) : text(a.sealed() ? "status.sealed" : "status.secure"), tone(a, loose));
     }
 
@@ -310,7 +391,7 @@ public final class TabletViews {
                 .sorted(Comparator.comparing((AreaProfile.DoorChoice door) -> !door.linked()).thenComparing(AreaProfile.DoorChoice::distance)
                         .thenComparing(AreaProfile.DoorChoice::name))
                 .limit(MAX_DOORS).toList();
-        return Optional.of(new AreaProfile(id, boundary(facility, a), a.response(), a.sealed(), residents, doors, access));
+        return Optional.of(new AreaProfile(id, boundary(facility, a), a.response(), a.sealed(), a.purpose(), residents, doors, access));
     }
 
     private static List<TabletRow> log(Facility facility, int limit) {

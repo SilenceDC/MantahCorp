@@ -49,6 +49,8 @@ public final class ProfileScreen extends Screen {
     private TabletButton move;
     private TabletButton bring;
     private TabletButton sedate;
+    private TabletButton medical;
+    private TabletButton quarantine;
     private boolean subscribed;
 
     ProfileScreen(UUID dinosaur, @Nullable Screen parent) {
@@ -70,15 +72,19 @@ public final class ProfileScreen extends Screen {
         });
         addRenderableWidget(name);
         save = addRenderableWidget(new TabletButton(layout.save(), text("rename"), () -> PacketDistributor.sendToServer(new Rename(false, dinosaur, typed))));
-        move = addRenderableWidget(new TabletButton(layout.button(0, 0, 2), text("move"), () -> {
+        move = addRenderableWidget(new TabletButton(layout.button(0, 0, 3), text("move"), () -> {
             choosing = !choosing;
             refresh();
         }));
-        addRenderableWidget(new TabletButton(layout.button(1, 1, 2), text("done"), this::onClose));
-        bring = addRenderableWidget(new TabletButton(layout.button(0, 1, 2), Component.translatable("tablet.mantahcorp.action.dinosaur_bring_me"),
+        addRenderableWidget(new TabletButton(layout.button(1, 2, 3), text("done"), this::onClose));
+        bring = addRenderableWidget(new TabletButton(layout.button(1, 0, 3), Component.translatable("tablet.mantahcorp.action.dinosaur_bring_me"),
                 () -> PacketDistributor.sendToServer(new Perform(TabletAction.DINOSAUR_BRING_ME, dinosaur))));
-        sedate = addRenderableWidget(new TabletButton(layout.button(1, 0, 2), Component.translatable("tablet.mantahcorp.action.dinosaur_sedate"),
+        sedate = addRenderableWidget(new TabletButton(layout.button(0, 1, 3), Component.translatable("tablet.mantahcorp.action.dinosaur_sedate"),
                 () -> PacketDistributor.sendToServer(new Perform(TabletAction.DINOSAUR_SEDATE, dinosaur))));
+        medical = addRenderableWidget(new TabletButton(layout.button(0, 2, 3), Component.translatable("tablet.mantahcorp.action.medical_dispatch"),
+                () -> PacketDistributor.sendToServer(new Perform(TabletAction.MEDICAL_DISPATCH, dinosaur))));
+        quarantine = addRenderableWidget(new TabletButton(layout.button(1, 1, 3), Component.empty(),
+                () -> PacketDistributor.sendToServer(new Perform(isStaying() ? TabletAction.MEDICAL_RETURN : TabletAction.MEDICAL_QUARANTINE, dinosaur))));
         if (map == null) {
             map = new MapView(layout.right());
             aim();
@@ -154,15 +160,23 @@ public final class ProfileScreen extends Screen {
     }
 
     private void refresh() {
-        if (sedate == null) {
+        if (quarantine == null) {
             return;
         }
         save.active = profile != null && !typed.isBlank() && !typed.equals(profile.name()) && profile.access().allows(AccessLevel.STAFF);
         move.active = profile != null && profile.body().alive() && profile.access().allows(AccessLevel.SECURITY);
         bring.active = move.active;
         sedate.active = move.active && !profile.body().asleep();
+        medical.active = move.active;
+        quarantine.active = move.active;
+        quarantine.setMessage(Component.translatable("tablet.mantahcorp.action." + (isStaying() ? "medical_return" : "medical_quarantine")));
         move.selected = choosing;
         move.setMessage(text(choosing ? "back_to_map" : "move"));
+    }
+
+    /** In recovery or quarantine. */
+    private boolean isStaying() {
+        return profile != null && (profile.status().equals("care_recovering") || profile.status().equals("care_quarantined") || profile.status().equals("care_ready"));
     }
 
     @Override

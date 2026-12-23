@@ -1,0 +1,8 @@
+{
+  "parent": "block/orientable",
+  "textures": {
+    "front": "mantahcorp:block/medical_cabinet",
+    "side": "mantahcorp:block/medical_shell",
+    "top": "mantahcorp:block/medical_shell"
+  }
+}

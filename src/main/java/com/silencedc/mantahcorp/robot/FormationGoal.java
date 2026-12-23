@@ -37,7 +37,8 @@ final class FormationGoal extends Goal {
     private static final double ARRIVED = 1.3;
     private static final double LOST = 3;
     private static final int SEDATION = 600;
-    private static final double GAS_RANGE = 2;
+    /** Enough to reach a dinosaur that runs in circles, which is faster than the drone can follow. */
+    private static final double GAS_RANGE = 4.5;
     private static final double OTHER_LEVEL = 4;
     private static final int HOME_INTERVAL = 100;
     private static final int PROGRESS_CHECK = 400;
