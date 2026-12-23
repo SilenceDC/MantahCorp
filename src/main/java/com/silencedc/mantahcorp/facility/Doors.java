@@ -413,7 +413,7 @@ public final class Doors {
         level.getEntitiesOfClass(LivingEntity.class, door.area().box().deflate(0.05)).forEach(e -> text.append(" in:").append(e.getType().toShortString()));
         AABB zone = around(door, GATE_REACH);
         facility.liveDinosaurs().all().stream().filter(d -> d.level() == level && around(door, DANGER + d.getBbWidth() / 2).intersects(d.getBoundingBox()))
-                .forEach(d -> text.append(isGuided(d) ? " guided:" : " loose:").append(d.getType().toShortString()));
+                .forEach(d -> text.append(!isGuided(d) ? " loose:" : isCloser(door, d) ? " guided:" : " passed:").append(d.getType().toShortString()));
         facility.security().units().stream().filter(unit -> unit instanceof SecurityRobot robot && robot.level() == level && robot.isTravelling() && isNear(door, zone, robot))
                 .forEach(unit -> text.append(" comes:").append(unit.unitType()));
         return text.toString();
@@ -466,7 +466,8 @@ public final class Doors {
             if (!isGuided(dinosaur)) {
                 return false;
             }
-            guided = true;
+            // In an airlock only the closer gate is for it, or the one behind it would never close.
+            guided |= isCloser(door, dinosaur);
         }
         if (guided && door.kind() != DoorKind.DOOR) {
             return true;
@@ -497,6 +498,11 @@ public final class Doors {
         if (!zone.intersects(entity.getBoundingBox())) {
             return false;
         }
+        return isCloser(door, entity);
+    }
+
+    /** Closer than the other door of its airlock, if it belongs to one. */
+    private boolean isCloser(DoorRecord door, Entity entity) {
         DoorRecord other = door.airlock().map(data::door).orElse(null);
         return other == null || distance(door, entity) <= distance(other, entity);
     }
