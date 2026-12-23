@@ -1,0 +1,26 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "mantahcorp:block/security_camera_wall",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "mantahcorp:block/security_camera_wall",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "mantahcorp:block/security_camera_wall",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "mantahcorp:block/security_camera_wall",
+      "y": 270
+    },
+    "facing=down": {
+      "model": "mantahcorp:block/security_camera_ceiling"
+    },
+    "facing=up": {
+      "model": "mantahcorp:block/security_camera_ceiling"
+    }
+  }
+}

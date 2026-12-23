@@ -49,6 +49,11 @@ public enum TabletAction {
     MEDICAL_RETURN(AccessLevel.SECURITY),
     MEDICAL_DISMISS(AccessLevel.SECURITY),
     TOGGLE_AUTOMATIC_MEDICINE(AccessLevel.ADMIN),
+    /** Takes finished incidents off the list of new ones. */
+    CLEAR_REPORTS(AccessLevel.SECURITY),
+    /** The next higher level of access for a person, and after the highest none. */
+    PERSON_ACCESS(AccessLevel.ADMIN),
+    PERSON_REVOKE(AccessLevel.ADMIN),
     DOME_TROPICAL(AccessLevel.STAFF),
     DOME_RAINFOREST(AccessLevel.STAFF),
     DOME_DESERT(AccessLevel.STAFF),

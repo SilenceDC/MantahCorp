@@ -5,6 +5,7 @@ import com.silencedc.mantahcorp.core.FacilityPos;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -171,6 +172,57 @@ public final class SecurityNetwork {
         return true;
     }
 
+    /** Somebody picked this unit for an incident. It leaves whatever it did, and the incident is approved with it. */
+    public boolean dispatch(UUID unitId, UUID dinosaurId) {
+        SecurityUnit unit = units.get(unitId);
+        Incident incident = incidents.get(dinosaurId);
+        if (unit == null || incident == null || !sameDimension(unit, incident) || !unit.isOperational() || unit.batteryLevel() < MIN_BATTERY_TO_CONTINUE) {
+            return false;
+        }
+        if (unit.unitType() == UnitType.TRANSPORTER && !incident.transportWanted()) {
+            return reinforce(dinosaurId, UnitType.TRANSPORTER); // It cannot carry one that is awake, so that comes first.
+        }
+        authorize(dinosaurId);
+        incident.retryAfter.remove(unitId);
+        if (assignments.get(unitId) != incident) {
+            release(unit, ReleaseReason.STOOD_DOWN);
+            incident.join(unit);
+            assignments.put(unitId, incident);
+            incident.choose(unitId);
+            unit.onAssigned(incident);
+            listener.unitAssigned(incident, unit);
+        }
+        incident.choose(unitId);
+        return true;
+    }
+
+    /** Takes one unit off its incident. The others go on, and it is not sent back there for a while. */
+    public boolean recall(UUID unitId, long now) {
+        SecurityUnit unit = units.get(unitId);
+        Incident incident = assignments.get(unitId);
+        if (unit == null || incident == null) {
+            return false;
+        }
+        incident.retryAfter.put(unitId, now + UNREACHABLE_COOLDOWN);
+        release(unit, ReleaseReason.STOOD_DOWN);
+        return true;
+    }
+
+    /** One more unit of a kind than the plan asks for. */
+    public boolean reinforce(UUID dinosaurId, UnitType type) {
+        Incident incident = incidents.get(dinosaurId);
+        if (incident == null) {
+            return false;
+        }
+        authorize(dinosaurId);
+        if (type == UnitType.TRANSPORTER) {
+            incident.requestTruck();
+        } else {
+            incident.reinforce(type);
+        }
+        return true;
+    }
+
     public boolean standDown(UUID dinosaurId) {
         Incident incident = incidents.get(dinosaurId);
         if (incident == null || incident.state() == Incident.State.STOOD_DOWN) {
@@ -274,7 +326,8 @@ public final class SecurityNetwork {
     private void dismissSurplus(Incident incident) {
         for (UnitType type : UnitType.values()) {
             int surplus = incident.crewCount(type) - incident.required(type);
-            for (UUID unitId : List.copyOf(incident.crew())) {
+            // Those somebody picked go last.
+            for (UUID unitId : incident.crew().stream().sorted(Comparator.comparing(incident::isChosen)).toList()) {
                 SecurityUnit unit = units.get(unitId);
                 if (surplus > 0 && unit != null && unit.unitType() == type) {
                     release(unit, ReleaseReason.NOT_NEEDED);

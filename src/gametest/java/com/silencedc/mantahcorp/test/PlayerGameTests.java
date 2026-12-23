@@ -150,7 +150,8 @@ public final class PlayerGameTests {
     @GameTest(template = "empty", batch = BATCH)
     public static void everyRecipeLoads(GameTestHelper helper) {
         for (String name : List.of("command_tablet", "brad", "brad_station", "brad_x", "brad_x_station", "patrol_planner", "control_chip", "control_remote", "drone", "drone_station", "transporter", "transporter_station", "security_door", "containment_gate", "elevator_platform", "floor_marker", "control_panel",
-                "warning_light", "emergency_button", "builder_tool", "keycard", "wall_panel", "banded_wall_panel", "wall_vent", "facility_floor", "hazard_floor", "ceiling_light")) {
+                "warning_light", "emergency_button", "builder_tool", "keycard", "wall_panel", "banded_wall_panel", "wall_vent", "facility_floor", "hazard_floor", "ceiling_light",
+                "command_screen", "command_console", "security_camera", "research_terminal")) {
             helper.assertTrue(helper.getLevel().getRecipeManager().byKey(MantahCorp.id(name)).isPresent(), "no recipe for " + name);
         }
         helper.succeed();

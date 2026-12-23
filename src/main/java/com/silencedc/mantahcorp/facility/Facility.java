@@ -71,6 +71,9 @@ public final class Facility {
     private final Bays bays;
     private final Medical medical;
     private final Displays displays;
+    private final Archive archive;
+    private final Cameras cameras;
+    private final CommandCenter center;
     private final Map<UUID, Long> strayReports = new HashMap<>();
     private final TabletHub tablets = new TabletHub(this);
 
@@ -86,6 +89,9 @@ public final class Facility {
         this.bays = new Bays(this);
         this.medical = new Medical(this);
         this.mindControl = new MindControl(this);
+        this.archive = new Archive(this);
+        this.cameras = new Cameras(this);
+        this.center = new CommandCenter(this);
         this.devices = new Devices(this);
         this.elevators = new Elevators(this);
         this.doors = new Doors(this);
@@ -109,6 +115,8 @@ public final class Facility {
             sampleUnits();
         }
         displays.tick(now);
+        cameras.tick(now);
+        center.tick(now);
         tablets.tick(now);
     }
 
@@ -158,6 +166,18 @@ public final class Facility {
 
     public Bays bays() {
         return bays;
+    }
+
+    public Archive archive() {
+        return archive;
+    }
+
+    public Cameras cameras() {
+        return cameras;
+    }
+
+    public CommandCenter center() {
+        return center;
     }
 
     public Medical medical() {
@@ -219,6 +239,7 @@ public final class Facility {
         String chosen = name.isBlank() ? "%s %d".formatted(reading.speciesName(), number) : name;
         DinosaurRecord record = DinosaurRecord.register(entity.getUUID(), number, chosen, reading, now());
         data.put(record);
+        archive.learn(reading, false);
         log(Severity.INFO, "registered", record.name(), record.tag());
         return Optional.of(record);
     }
@@ -403,6 +424,7 @@ public final class Facility {
         DinosaurRecord record = data.dinosaur(dinosaur.getUUID());
         DinosaurReading reading = gateway.read(dinosaur);
         Vitals vitals = gateway.vitals(dinosaur);
+        archive.learn(reading, true);
         String care = medical.caseOf(dinosaur.getUUID()).map(c -> c.stage().name().toLowerCase(Locale.ROOT)).orElse("");
         return new ScanReport(dinosaur.getUUID(), record == null ? "" : record.name(), record == null ? "" : record.tag(), reading.speciesId(), reading.speciesName(),
                 reading.growthPercent(), reading.growthStage(), vitals, tracking.isTracked(dinosaur.getUUID()), displays.chip(dinosaur.getUUID()),
@@ -614,6 +636,7 @@ public final class Facility {
 
         @Override
         public void incidentClosed(Incident incident) {
+            archive.closed(incident);
             data.setIncidents(security.incidents());
         }
 
@@ -621,6 +644,7 @@ public final class Facility {
         public void unitAssigned(Incident incident, SecurityUnit unit) {
             data.changed(Topic.INCIDENTS);
             data.changed(Topic.UNITS);
+            archive.joined(incident, unit.unitId());
             log(Severity.INFO, "unit_assigned", unitName(unit), dinosaurName(incident));
         }
 

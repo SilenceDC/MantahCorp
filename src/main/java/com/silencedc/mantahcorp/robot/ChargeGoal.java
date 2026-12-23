@@ -131,6 +131,7 @@ final class ChargeGoal extends Goal {
     private void connect() {
         robot.setStance(RobotStance.CHARGING);
         showCharging(true);
+        robot.facility().ifPresent(facility -> facility.archive().charged(robot.unitId()));
     }
 
     /** Glides onto the middle of the pad and lines up with it. */

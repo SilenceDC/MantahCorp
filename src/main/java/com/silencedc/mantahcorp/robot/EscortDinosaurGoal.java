@@ -92,7 +92,7 @@ final class EscortDinosaurGoal extends Goal {
             }
             return;
         }
-        if (home != null && (stuck || Math.abs(home.y - dinosaur.getY()) > OTHER_LEVEL)
+        if (home != null && (stuck || incident.truckRequested() || Math.abs(home.y - dinosaur.getY()) > OTHER_LEVEL)
                 && facility.security().canTransport(dinosaur.getUUID()) && putToSleep(dinosaur)) {
             return;
         }

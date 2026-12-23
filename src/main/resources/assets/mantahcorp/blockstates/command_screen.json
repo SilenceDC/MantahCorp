@@ -1,0 +1,36 @@
+{
+  "variants": {
+    "corner=false,facing=north": {
+      "model": "mantahcorp:block/command_screen",
+      "y": 0
+    },
+    "corner=true,facing=north": {
+      "model": "mantahcorp:block/command_screen",
+      "y": 0
+    },
+    "corner=false,facing=east": {
+      "model": "mantahcorp:block/command_screen",
+      "y": 90
+    },
+    "corner=true,facing=east": {
+      "model": "mantahcorp:block/command_screen",
+      "y": 90
+    },
+    "corner=false,facing=south": {
+      "model": "mantahcorp:block/command_screen",
+      "y": 180
+    },
+    "corner=true,facing=south": {
+      "model": "mantahcorp:block/command_screen",
+      "y": 180
+    },
+    "corner=false,facing=west": {
+      "model": "mantahcorp:block/command_screen",
+      "y": 270
+    },
+    "corner=true,facing=west": {
+      "model": "mantahcorp:block/command_screen",
+      "y": 270
+    }
+  }
+}

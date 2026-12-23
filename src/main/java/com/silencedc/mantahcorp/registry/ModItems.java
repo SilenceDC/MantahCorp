@@ -126,6 +126,11 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> SERVICE_STAIRS = ITEMS.registerSimpleBlockItem(ModBlocks.SERVICE_STAIRS);
     public static final DeferredItem<BlockItem> SERVICE_RAILING = ITEMS.registerSimpleBlockItem(ModBlocks.SERVICE_RAILING);
 
+    public static final DeferredItem<BlockItem> COMMAND_SCREEN = ITEMS.registerSimpleBlockItem(ModBlocks.COMMAND_SCREEN);
+    public static final DeferredItem<BlockItem> COMMAND_CONSOLE = ITEMS.registerSimpleBlockItem(ModBlocks.COMMAND_CONSOLE);
+    public static final DeferredItem<BlockItem> RESEARCH_TERMINAL = ITEMS.registerSimpleBlockItem(ModBlocks.RESEARCH_TERMINAL);
+    public static final DeferredItem<BlockItem> SECURITY_CAMERA = ITEMS.registerSimpleBlockItem(ModBlocks.SECURITY_CAMERA);
+
     static {
         ModBlocks.BUILDING_BLOCKS.forEach(ITEMS::registerSimpleBlockItem);
     }

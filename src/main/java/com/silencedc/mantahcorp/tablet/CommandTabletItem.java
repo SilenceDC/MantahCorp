@@ -27,7 +27,7 @@ public class CommandTabletItem extends Item implements ControlTool {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         if (player instanceof ServerPlayer serverPlayer) {
             if (FacilityEvents.facility().accessOf(serverPlayer).allows(AccessLevel.STAFF)) {
-                PacketDistributor.sendToPlayer(serverPlayer, TabletPayloads.OpenTablet.INSTANCE);
+                PacketDistributor.sendToPlayer(serverPlayer, new TabletPayloads.OpenTablet(TabletSection.DASHBOARD));
             } else {
                 serverPlayer.displayClientMessage(
                         Component.translatable("tablet.mantahcorp.access_denied").withStyle(ChatFormatting.RED), true);
