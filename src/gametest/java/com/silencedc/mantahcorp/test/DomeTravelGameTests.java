@@ -74,6 +74,13 @@ public final class DomeTravelGameTests {
         Mob raptor = raptor(helper, new BlockPos(12, 2, 40));
         raptor.setNoAi(true);
         helper.setDayTime(4000);
+        StringBuilder way = new StringBuilder();
+        helper.onEachTick(() -> {
+            if (raptor.tickCount % 200 == 0 && raptor.tickCount > 600) {
+                way.append(at(helper, List.of(raptor, brad)).replaceAll("[a-z_]+ ", "")).append(FacilityEvents.facility().guide().describe(raptor.getUUID())).append(raptor.getNavigation().getPath() == null ? "-"
+                        : raptor.getNavigation().getPath().getNextNodeIndex() + "/" + raptor.getNavigation().getPath()).append(dome(id).doors().stream().map(door -> facility().doors().isPassable(door) ? "O" : "x").toList()).append('\n');
+            }
+        });
         helper.startSequence()
                 .thenWaitUntil(() -> ready(helper, id))
                 .thenExecute(() -> {
@@ -82,7 +89,7 @@ public final class DomeTravelGameTests {
                     facility().assign(raptor.getUUID(), dome(id).area());
                 })
                 .thenWaitUntil(() -> helper.assertTrue(facility().security().incident(raptor.getUUID()).isPresent(), "no alarm"))
-                .thenWaitUntil(() -> helper.assertTrue(facility().security().incident(raptor.getUUID()).isEmpty(), "not home: " + at(helper, List.of(raptor, brad)) + "asleep " + FacilityEvents.GATEWAY.read(raptor).asleep()
+                .thenWaitUntil(() -> helper.assertTrue(facility().security().incident(raptor.getUUID()).isEmpty(), way + "not home: " + at(helper, List.of(raptor, brad)) + "asleep " + FacilityEvents.GATEWAY.read(raptor).asleep()
                         + ", " + facility().security().incident(raptor.getUUID()).map(i -> i.crew().size() + " in the crew, " + i.state() + ", transport " + i.transportWanted()).orElse("") + ", robot " + brad.activity() + ", time " + helper.getLevel().getDayTime() % 24000 + ", " + FacilityEvents.GATEWAY.vitals(raptor)
                         + ", target " + raptor.getTarget() + ", doing " + raptor.goalSelector.getAvailableGoals().stream().filter(WrappedGoal::isRunning)
                                 .map(goal -> goal.getGoal().getClass().getSimpleName()).toList() + ", path " + raptor.getNavigation().getPath() + ", doors open "

@@ -42,6 +42,7 @@ public final class Guide {
         long since;
         long seen;
         long stuckSince;
+        Vec3 last;
         long askAt;
         long accompanyAt;
         /** Asked, and there is none. */
@@ -74,6 +75,15 @@ public final class Guide {
 
     /** Where it should walk now to get to a place in the end. The very same place means that it is close by. */
     public Vec3 lead(Entity dinosaur, Vec3 to) {
+        Vec3 next = next(dinosaur, to);
+        Tour tour = tours.get(dinosaur.getUUID());
+        if (tour != null) {
+            tour.last = next;
+        }
+        return next;
+    }
+
+    private Vec3 next(Entity dinosaur, Vec3 to) {
         DinosaurReading reading = facility.gateway().read(dinosaur);
         if (reading.flying() || reading.marine()) {
             return facility.routes().lead(dinosaur, to);
@@ -214,6 +224,13 @@ public final class Guide {
     public boolean isUnderWay(UUID dinosaur) {
         Tour tour = tours.get(dinosaur);
         return tour != null && (tour.ride != null || tour.rode);
+    }
+
+    /** For tests and for looking into a problem: how far along it is. */
+    public String describe(UUID dinosaur) {
+        Tour tour = tours.get(dinosaur);
+        return tour == null ? "[none]" : "[%s, step %d of %d%s%s]".formatted(tour.noWay ? "no way" : tour.unknown ? "unknown" : tour.search != null ? "searching" : "led",
+                tour.at, tour.route == null ? 0 : tour.route.steps().size(), tour.ride == null ? "" : ", riding", tour.last == null ? "" : ", to " + tour.last);
     }
 
     /** Whether it can get there on its own feet, as far as anybody knows yet. */
