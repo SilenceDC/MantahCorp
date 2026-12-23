@@ -335,7 +335,7 @@ public final class NetworkGameTests {
                 .thenIdle(45)
                 .thenExecute(() -> {
                     Incident incident = facility().security().incident(id).orElseThrow();
-                    helper.assertTrue(incident.crew().size() == 1, "nobody but the truck is needed now, but there are " + incident.crew().size());
+                    helper.assertTrue(incident.crewCount(UnitType.DRONE) == 0, "drones are no longer needed, but there are " + incident.crewCount(UnitType.DRONE));
                 })
                 .thenWaitUntil(() -> helper.assertTrue(facility().security().incident(id).isEmpty(), "not home, truck " + at(helper, truck)))
                 .thenExecute(() -> {

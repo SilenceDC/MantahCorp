@@ -10,6 +10,8 @@ import java.util.EnumSet;
 final class ClearShaftGoal extends Goal {
     private static final int LOOK_INTERVAL = 10;
     private static final int LONG_ENOUGH = 200;
+    /** After this it is lifted out, because the pit is deeper than it can climb. */
+    private static final int CLIMB = 50;
 
     private final SecurityRobot robot;
     private final Travel feet;
@@ -58,6 +60,11 @@ final class ClearShaftGoal extends Goal {
     public void tick() {
         if (out == null) {
             return; // Goals are asked whether they go on only every other tick.
+        }
+        if (robot.tickCount - since > CLIMB && out.y > robot.getY() + 0.9) {
+            robot.moveTo(out.x, out.y, out.z);
+            out = null;
+            return;
         }
         if (feet.tick(out, 0.8, false) != Travel.Status.MOVING || robot.tickCount % LOOK_INTERVAL == 0
                 && robot.facility().flatMap(facility -> facility.elevators().wayOut(robot)).isEmpty()) {

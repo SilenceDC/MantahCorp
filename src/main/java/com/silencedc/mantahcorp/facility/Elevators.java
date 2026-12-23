@@ -383,14 +383,17 @@ public final class Elevators {
         return body.maxX > shaft.minX && body.minX < shaft.maxX && body.maxZ > shaft.minZ && body.minZ < shaft.maxZ;
     }
 
-    /** Where to go for somebody in a shaft whose car is on its way, or is wanted on another floor. Empty if nobody has to move. */
+    /**
+     * Where to go for somebody in a shaft whose car is on its way, or is wanted on another floor. Empty if nobody
+     * has to move. Whoever cannot fly has no business in an empty shaft at all: its bottom is a pit.
+     */
     public Optional<Vec3> wayOut(Entity who) {
         if (!(who.level() instanceof ServerLevel level)) {
             return Optional.empty();
         }
         for (ElevatorRecord elevator : data.elevators()) {
             Traffic t = traffic.get(elevator.id());
-            if (!elevator.car().isIn(level) || elevator.moving().isEmpty() && (t == null || t.calls.isEmpty()) || !isInTheWay(elevator.id(), who) || isCarrying(who)) {
+            if (!elevator.car().isIn(level) || who.isNoGravity() && elevator.moving().isEmpty() && (t == null || t.calls.isEmpty()) || !isInTheWay(elevator.id(), who) || isCarrying(who)) {
                 continue;
             }
             DeviceRecord here = closest(elevator, who.getY());
