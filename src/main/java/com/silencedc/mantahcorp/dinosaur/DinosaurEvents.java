@@ -32,7 +32,7 @@ public final class DinosaurEvents {
         if (!event.getLevel().isClientSide() && FacilityEvents.GATEWAY.isDinosaur(event.getEntity())) {
             LIVE.remove(event.getEntity());
             Entity.RemovalReason reason = event.getEntity().getRemovalReason();
-            if (reason != null && reason.shouldDestroy()) {
+            if (reason == Entity.RemovalReason.KILLED) {
                 FacilityEvents.running().ifPresent(facility -> facility.dinosaurGone(event.getEntity().getUUID()));
             }
         }

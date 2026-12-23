@@ -22,6 +22,8 @@ public final class Guide {
     /** Nobody has led it for this long. */
     private static final int FORGET = 1200;
     private static final int AHEAD = 7;
+    /** Farther from the route than this it comes back to it first, or it would cut a corner and get caught there. */
+    private static final double ASIDE = 3;
     private static final double SAME_FLOOR = 2.5;
     /** It is asked for a way at once if home is farther than this, and otherwise if it gets no further. */
     private static final double CLOSE_BY = 12;
@@ -182,7 +184,7 @@ public final class Guide {
         if (!rides && stop - tour.at <= AHEAD) {
             return to;
         }
-        return steps.get(Math.min(rides ? stop - clear : stop, tour.at + AHEAD)).place();
+        return steps.get(Math.min(rides ? stop - clear : stop, tour.at + (nearest > ASIDE ? 1 : AHEAD))).place();
     }
 
     /** Null once it is out of the elevator. */
