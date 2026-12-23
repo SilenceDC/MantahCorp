@@ -147,6 +147,7 @@ public final class TabletScreen extends Screen {
                 addAction(0, 0, 1, TabletAction.CLEAR_REPORTS);
             }
             case SUPPLY -> addAction(0, 0, 1, TabletAction.SUPPLY_CALL);
+            case POWER -> addAction(0, 0, 1, TabletAction.POWER_TEST);
             case SETTINGS -> {
                 addAction(0, 0, 2, TabletAction.SETTING_PREVIOUS);
                 addAction(1, 0, 2, TabletAction.SETTING_NEXT);

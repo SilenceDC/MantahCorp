@@ -70,7 +70,7 @@ public final class FacilityEvents {
     @SubscribeEvent
     static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            running().ifPresent(f -> DomePayloads.send(player, f.data().domes()));
+            running().ifPresent(f -> DomePayloads.send(player, f.domes().shown()));
         }
     }
 

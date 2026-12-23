@@ -33,10 +33,13 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> GAS = register("gas");
     public static final DeferredHolder<SoundEvent, SoundEvent> GATE_CLOSE = register("gate_close");
     public static final DeferredHolder<SoundEvent, SoundEvent> GATE_OPEN = register("gate_open");
+    public static final DeferredHolder<SoundEvent, SoundEvent> GENERATOR = register("generator");
     public static final DeferredHolder<SoundEvent, SoundEvent> IMPLANT = register("implant");
     public static final DeferredHolder<SoundEvent, SoundEvent> INJECT = register("inject");
     public static final DeferredHolder<SoundEvent, SoundEvent> PLANE_ENGINE = register("plane_engine");
     public static final DeferredHolder<SoundEvent, SoundEvent> PLANE_HATCH = register("plane_hatch");
+    public static final DeferredHolder<SoundEvent, SoundEvent> POWER_DOWN = register("power_down");
+    public static final DeferredHolder<SoundEvent, SoundEvent> POWER_UP = register("power_up");
     public static final DeferredHolder<SoundEvent, SoundEvent> ROBOT_ALERT = register("robot_alert");
     public static final DeferredHolder<SoundEvent, SoundEvent> ROBOT_CHARGING = register("robot_charging");
     public static final DeferredHolder<SoundEvent, SoundEvent> ROBOT_DESTROYED = register("robot_destroyed");

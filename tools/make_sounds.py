@@ -467,6 +467,27 @@ def plane_hatch(t, i):
     t.add(decay(t.metal(0.3, 150, PLATE, 1.4), 12), 0.86, 0.8)
 
 
+@sound("generator", 2.4, 0.5)
+def generator(t, i):
+    n = np.arange(len(t.wave)) / RATE
+    hum = 0.5 * t.tone(2.4, 50, "saw") + 0.35 * t.tone(2.4, 75, "saw") + 0.5 * t.noise(2.4, 60, 500) * (0.6 + 0.4 * np.sin(TAU * 12.5 * n))
+    t.add(fade(hum, 0.4, 0.4), 0)  # One fades out while the next fades in.
+
+
+@sound("power_down", 2.0, 0.75)
+def power_down(t, i):
+    t.add(decay(t.metal(0.3, 90, PLATE, 1.2), 12), 0, 0.8)
+    t.add(fade(t.tone(1.8, (220, 28), "saw"), 0.01, 0.9), 0.05, 0.6)
+    t.add(fade(t.noise(1.4, 80, 500), 0.02, 1.2), 0.05, 0.4)
+
+
+@sound("power_up", 1.8, 0.7)
+def power_up(t, i):
+    t.add(decay(t.metal(0.3, 120, PLATE, 1.2), 14), 0, 0.7)
+    t.add(fade(t.tone(1.5, (40, 200), "saw"), 0.3, 0.5), 0.1, 0.5)
+    t.add(decay(t.tone(0.5, 880), 7), 1.1, 0.25)
+
+
 def main(wanted):
     folder = ASSETS / "sounds"
     folder.mkdir(exist_ok=True)

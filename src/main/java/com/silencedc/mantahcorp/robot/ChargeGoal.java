@@ -108,6 +108,9 @@ final class ChargeGoal extends Goal {
             }
             connect();
         }
+        if (!robot.facility().map(facility -> facility.power().isOn(robot.level(), station)).orElse(true)) {
+            return; // It waits on the pad until the power is back.
+        }
         robot.setBattery(robot.batteryLevel() + SecurityRobot.CHARGE_RATE);
         if (robot.tickCount % REPAIR_INTERVAL == 0) {
             robot.heal(1);

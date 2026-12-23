@@ -22,6 +22,7 @@ public enum TabletSection {
     PADDOCKS(Topic.MEDICAL, Topic.AREAS, Topic.DINOSAURS, Topic.INCIDENTS, Topic.INFRASTRUCTURE, Topic.SETTINGS),
     /** Depots, stations and the supply plane. */
     SUPPLY(Topic.SUPPLY, Topic.INFRASTRUCTURE, Topic.SETTINGS),
+    POWER(Topic.POWER, Topic.SETTINGS),
     RESEARCH(Topic.ARCHIVE, Topic.DINOSAURS, Topic.SETTINGS),
     /** Finished incidents, the service of the robots, and what adds up. */
     RECORDS(Topic.ARCHIVE, Topic.UNITS, Topic.DINOSAURS, Topic.INCIDENTS, Topic.CAMERAS, Topic.SETTINGS),

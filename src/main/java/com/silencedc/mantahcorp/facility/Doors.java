@@ -260,7 +260,7 @@ public final class Doors {
 
     /** A person puts a hand on a door. Empty if it is not one that waits for that. */
     public Optional<String> touch(ServerPlayer player, UUID id) {
-        if (door(id).filter(facility.domes()::waitsForHand).isEmpty()) {
+        if (door(id).filter(door -> facility.domes().waitsForHand(door) || !facility.power().isOn(door)).isEmpty()) {
             return Optional.empty();
         }
         return Optional.of(isOpen(id) ? "opening" : press(player, id));
@@ -403,9 +403,15 @@ public final class Doors {
     // --- Who may pass ---
 
     private boolean isWanted(ServerLevel level, DoorRecord door, Motion motion, long now) {
+        if (door.kind() == DoorKind.BARRIER && !facility.power().isOn(door)) {
+            return true; // A field without power is no field, locked or not.
+        }
         Landing landing = facility.elevators().landing(door);
         if (door.mode() == DoorMode.LOCKED || landing == Landing.SHUT || now < motion.shutUntil) {
             return false;
+        }
+        if (!facility.power().isOn(door)) {
+            return now < motion.heldUntil; // Motors stand still, and only hands move what is left.
         }
         if (door.kind() == DoorKind.BARRIER && !isNeeded(door)) {
             return true;

@@ -141,6 +141,12 @@
       "mantahcorp:gate_open"
     ]
   },
+  "generator": {
+    "subtitle": "subtitles.mantahcorp.generator",
+    "sounds": [
+      "mantahcorp:generator"
+    ]
+  },
   "implant": {
     "subtitle": "subtitles.mantahcorp.implant",
     "sounds": [
@@ -163,6 +169,18 @@
     "subtitle": "subtitles.mantahcorp.plane_hatch",
     "sounds": [
       "mantahcorp:plane_hatch"
+    ]
+  },
+  "power_down": {
+    "subtitle": "subtitles.mantahcorp.power_down",
+    "sounds": [
+      "mantahcorp:power_down"
+    ]
+  },
+  "power_up": {
+    "subtitle": "subtitles.mantahcorp.power_up",
+    "sounds": [
+      "mantahcorp:power_up"
     ]
   },
   "robot_alert": {

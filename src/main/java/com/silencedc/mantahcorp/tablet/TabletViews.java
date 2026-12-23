@@ -35,6 +35,7 @@ import com.silencedc.mantahcorp.tracking.Boundary;
 import com.silencedc.mantahcorp.tracking.DinosaurProfile;
 import com.silencedc.mantahcorp.tracking.MapData;
 import com.silencedc.mantahcorp.tracking.TrackerRecord;
+import com.silencedc.mantahcorp.power.GridRecord;
 import com.silencedc.mantahcorp.supply.SeaplaneEntity;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -78,6 +79,7 @@ public final class TabletViews {
             case MEDICAL -> medical(facility);
             case PADDOCKS -> data.areas().stream().map(a -> area(facility, a)).toList();
             case SUPPLY -> supply(facility);
+            case POWER -> power(facility);
             case SETTINGS -> settings(facility);
             case RESEARCH -> facility.data().species().stream().sorted(Comparator.comparing(SpeciesRecord::name)).map(s -> species(facility, s)).toList();
             case RECORDS -> records(facility);
@@ -424,7 +426,7 @@ public final class TabletViews {
     private static List<TabletRow> supply(Facility facility) {
         List<TabletRow> rows = new ArrayList<>();
         rows.add(plane(facility));
-        for (DeviceRecord.Type type : List.of(DeviceRecord.Type.DEPOT, DeviceRecord.Type.FEEDER, DeviceRecord.Type.CABINET, DeviceRecord.Type.TROUGH, DeviceRecord.Type.BEACON)) {
+        for (DeviceRecord.Type type : List.of(DeviceRecord.Type.DEPOT, DeviceRecord.Type.FEEDER, DeviceRecord.Type.CABINET, DeviceRecord.Type.GENERATOR, DeviceRecord.Type.TROUGH, DeviceRecord.Type.BEACON)) {
             int number = 0;
             for (DeviceRecord device : facility.data().devices(type)) {
                 number++;
@@ -464,6 +466,25 @@ public final class TabletViews {
         }
         return new TabletRow(Optional.empty(), text("supply.plane"), when, text("supply.plane_" + (plane == null ? "away" : plane.phase().name().toLowerCase(Locale.ROOT))),
                 plane == null ? Tone.MUTED : Tone.NORMAL);
+    }
+
+    private static List<TabletRow> power(Facility facility) {
+        boolean wanted = facility.data().settings().power();
+        List<TabletRow> rows = new ArrayList<>();
+        rows.add(new TabletRow(Optional.empty(), text("power.title"), text(wanted ? "power.wanted" : "power.not_wanted"), text(wanted ? "setting.value_on" : "setting.value_off"), wanted ? Tone.GOOD : Tone.MUTED));
+        for (GridRecord grid : facility.power().grids()) {
+            GridRecord.State state = grid.state();
+            String status = !wanted ? "idle" : state.on() ? state.supply() < state.demand() ? "on_battery" : "on" : "dark";
+            rows.add(new TabletRow(Optional.of(grid.id()), text("power.grid", grid.number()),
+                    text("power.detail", state.supply(), state.demand(), grid.percent(), state.fuelled(), grid.generators().size(), grid.distributors().size()),
+                    text("power." + status), switch (status) {
+                        case "on" -> Tone.GOOD;
+                        case "on_battery" -> Tone.WARNING;
+                        case "dark" -> Tone.ALERT;
+                        default -> Tone.MUTED;
+                    }));
+        }
+        return rows;
     }
 
     private static List<TabletRow> settings(Facility facility) {

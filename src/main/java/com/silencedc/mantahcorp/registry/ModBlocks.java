@@ -27,6 +27,8 @@ import com.silencedc.mantahcorp.medical.MonitorBlockEntity;
 import com.silencedc.mantahcorp.medical.QuarantinePanelBlock;
 import com.silencedc.mantahcorp.medical.TreatmentArmBlock;
 import com.silencedc.mantahcorp.medical.TreatmentArmBlockEntity;
+import com.silencedc.mantahcorp.power.PowerCableBlock;
+import com.silencedc.mantahcorp.power.PowerNodeBlock;
 import com.silencedc.mantahcorp.robot.ChargingStationBlock;
 import com.silencedc.mantahcorp.security.UnitType;
 import com.silencedc.mantahcorp.supply.LandingBeaconBlock;
@@ -118,6 +120,15 @@ public final class ModBlocks {
     public static final DeferredBlock<LandingBeaconBlock> LANDING_BEACON = BLOCKS.registerBlock("landing_beacon", LandingBeaconBlock::new,
             solid().noOcclusion().lightLevel(state -> 12));
 
+    public static final DeferredBlock<SupplyBlock> POWER_GENERATOR = BLOCKS.registerBlock("power_generator",
+            properties -> new SupplyBlock(DeviceRecord.Type.GENERATOR, 1, 16, properties), solid().noOcclusion());
+    public static final DeferredBlock<PowerNodeBlock> BATTERY_BANK = BLOCKS.registerBlock("battery_bank",
+            properties -> new PowerNodeBlock(DeviceRecord.Type.BATTERY, properties), solid().noOcclusion().lightLevel(state -> state.getValue(PowerNodeBlock.CHARGE)));
+    public static final DeferredBlock<PowerNodeBlock> POWER_DISTRIBUTOR = BLOCKS.registerBlock("power_distributor",
+            properties -> new PowerNodeBlock(DeviceRecord.Type.DISTRIBUTOR, properties), solid().noOcclusion().lightLevel(state -> state.getValue(PowerNodeBlock.CHARGE) * 2));
+    public static final DeferredBlock<PowerCableBlock> POWER_CABLE = BLOCKS.registerBlock("power_cable", PowerCableBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(1, 6).sound(SoundType.WOOL).noOcclusion());
+
     public static final List<DeferredBlock<Block>> BUILDING_BLOCKS = List.of(
             BLOCKS.registerSimpleBlock("wall_panel", solid()),
             BLOCKS.registerSimpleBlock("banded_wall_panel", solid()),
@@ -146,7 +157,7 @@ public final class ModBlocks {
             () -> BlockEntityType.Builder.of(CameraBlockEntity::new, SECURITY_CAMERA.get()).build(null));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SupplyBlockEntity>> SUPPLY_ENTITY = BLOCK_ENTITIES.register("supplies",
-            () -> BlockEntityType.Builder.of(SupplyBlockEntity::new, SUPPLY_DEPOT.get(), FEEDING_STATION.get()).build(null));
+            () -> BlockEntityType.Builder.of(SupplyBlockEntity::new, SUPPLY_DEPOT.get(), FEEDING_STATION.get(), POWER_GENERATOR.get()).build(null));
 
     private static BlockBehaviour.Properties solid() {
         return BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3, 9).sound(SoundType.NETHERITE_BLOCK).requiresCorrectToolForDrops();

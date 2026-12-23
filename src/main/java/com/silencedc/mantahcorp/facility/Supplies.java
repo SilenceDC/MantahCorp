@@ -14,6 +14,7 @@ import net.minecraft.world.Container;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -51,9 +52,13 @@ public final class Supplies {
     private static final int CABINET_LOW = 8;
     private static final int CABINET_FULL = 16;
 
+    private static final int GENERATOR_LOW = 8;
+    private static final int GENERATOR_FULL = 24;
+
     private static final int DEPOT_FEED = 128;
     private static final int DEPOT_MEDICINE = 32;
     private static final int DEPOT_PARTS = 16;
+    private static final int DEPOT_FUEL = 64;
 
     private record Claim(BlockPos target, Item item) {}
 
@@ -125,7 +130,7 @@ public final class Supplies {
     private List<Need> find() {
         List<Need> found = new ArrayList<>();
         for (DeviceRecord device : List.copyOf(data.devices())) {
-            if (device.type() != Type.FEEDER && device.type() != Type.CABINET) {
+            if (device.type() != Type.FEEDER && device.type() != Type.CABINET && device.type() != Type.GENERATOR) {
                 continue;
             }
             Container box = box(device).orElse(null);
@@ -134,6 +139,10 @@ public final class Supplies {
             }
             if (device.type() == Type.CABINET) {
                 want(found, device, box, ModItems.DINOSAUR_MEDICINE.get(), CABINET_LOW, CABINET_FULL);
+            } else if (device.type() == Type.GENERATOR) {
+                if (data.settings().power()) {
+                    want(found, device, box, Items.COAL, GENERATOR_LOW, GENERATOR_FULL);
+                }
             } else if (data.settings().feeding()) {
                 wanted(device).forEach(ration -> want(found, device, box, ration.item(), STATION_LOW, STATION_FULL));
             }
@@ -218,6 +227,9 @@ public final class Supplies {
         }
         load(cargo, depots, ModItems.DINOSAUR_MEDICINE.get(), DEPOT_MEDICINE);
         load(cargo, depots, ModItems.REPAIR_PARTS.get(), DEPOT_PARTS);
+        if (data.settings().power() && !data.devices(Type.GENERATOR).isEmpty()) {
+            load(cargo, depots, Items.COAL, DEPOT_FUEL);
+        }
         return cargo;
     }
 
@@ -233,7 +245,7 @@ public final class Supplies {
     /** Everything in a box that belongs to the supplies, by item, in a fixed order. */
     public static Map<Item, Integer> stock(Container box) {
         Map<Item, Integer> stock = new LinkedHashMap<>();
-        for (Item item : List.of(ModItems.MEAT_FEED.get(), ModItems.PLANT_FEED.get(), ModItems.FISH_FEED.get(), ModItems.DINOSAUR_MEDICINE.get(), ModItems.REPAIR_PARTS.get())) {
+        for (Item item : List.of(ModItems.MEAT_FEED.get(), ModItems.PLANT_FEED.get(), ModItems.FISH_FEED.get(), ModItems.DINOSAUR_MEDICINE.get(), ModItems.REPAIR_PARTS.get(), Items.COAL)) {
             int count = box.countItem(item);
             if (count > 0) {
                 stock.put(item, count);

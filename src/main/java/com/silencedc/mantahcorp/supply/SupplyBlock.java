@@ -2,6 +2,7 @@ package com.silencedc.mantahcorp.supply;
 
 import com.silencedc.mantahcorp.facility.FacilityEvents;
 import com.silencedc.mantahcorp.infrastructure.DeviceRecord;
+import com.silencedc.mantahcorp.power.PowerPart;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.Containers;
@@ -25,7 +26,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** A box that robots fill and empty: the supply depot and the feeding station. How full it is can be seen. */
+/** A box that robots fill and empty: the supply depot, the feeding station and the generator. How full it is can be seen. */
 public class SupplyBlock extends Block implements EntityBlock {
     public static final int FULL = 3;
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
@@ -95,6 +96,7 @@ public class SupplyBlock extends Block implements EntityBlock {
         super.onPlace(state, level, pos, oldState, moved);
         if (!level.isClientSide && !oldState.is(this) && !moved) {
             FacilityEvents.running().ifPresent(facility -> facility.devices().add(type, level, pos, ""));
+            wire(level);
         }
     }
 
@@ -104,6 +106,13 @@ public class SupplyBlock extends Block implements EntityBlock {
         super.onRemove(state, level, pos, newState, moved);
         if (!level.isClientSide && !newState.is(this) && !moved) {
             FacilityEvents.running().ifPresent(facility -> facility.devices().remove(level, pos));
+            wire(level);
+        }
+    }
+
+    private void wire(Level level) {
+        if (type == DeviceRecord.Type.GENERATOR) {
+            PowerPart.changed(level);
         }
     }
 

@@ -1,5 +1,6 @@
 package com.silencedc.mantahcorp.supply;
 
+import com.silencedc.mantahcorp.infrastructure.DeviceRecord;
 import com.silencedc.mantahcorp.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -56,10 +57,14 @@ public class SupplyBlockEntity extends BaseContainerBlockEntity {
         return rows() * 9;
     }
 
-    /** Hoppers do not put anything else into a feeding station. */
+    /** Hoppers put only feed into a feeding station, and only fuel into a generator. */
     @Override
     public boolean canPlaceItem(int slot, ItemStack stack) {
-        return rows() > 1 || Ration.of(stack).isPresent();
+        return switch (getBlockState().getBlock() instanceof SupplyBlock block ? block.type() : DeviceRecord.Type.DEPOT) {
+            case FEEDER -> Ration.of(stack).isPresent();
+            case GENERATOR -> stack.getBurnTime(null) > 0;
+            default -> true;
+        };
     }
 
     /** Shows how full it is. */

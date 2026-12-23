@@ -142,6 +142,11 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> WATER_TROUGH = ITEMS.registerSimpleBlockItem(ModBlocks.WATER_TROUGH);
     public static final DeferredItem<BlockItem> LANDING_BEACON = ITEMS.registerSimpleBlockItem(ModBlocks.LANDING_BEACON);
 
+    public static final DeferredItem<BlockItem> POWER_GENERATOR = ITEMS.registerSimpleBlockItem(ModBlocks.POWER_GENERATOR);
+    public static final DeferredItem<BlockItem> BATTERY_BANK = ITEMS.registerSimpleBlockItem(ModBlocks.BATTERY_BANK);
+    public static final DeferredItem<BlockItem> POWER_DISTRIBUTOR = ITEMS.registerSimpleBlockItem(ModBlocks.POWER_DISTRIBUTOR);
+    public static final DeferredItem<BlockItem> POWER_CABLE = ITEMS.registerSimpleBlockItem(ModBlocks.POWER_CABLE);
+
     static {
         ModBlocks.BUILDING_BLOCKS.forEach(ITEMS::registerSimpleBlockItem);
     }

@@ -69,7 +69,9 @@ public enum TabletAction {
     SUPPLY_CALL(AccessLevel.STAFF),
     /** Whoever may change settings is checked separately, see Facility.maySet. The tablet shows them as an administrator. */
     SETTING_PREVIOUS(AccessLevel.ADMIN),
-    SETTING_NEXT(AccessLevel.ADMIN);
+    SETTING_NEXT(AccessLevel.ADMIN),
+    /** Switches a grid off for a minute, or on again. */
+    POWER_TEST(AccessLevel.ADMIN);
 
     private final AccessLevel required;
     @Nullable

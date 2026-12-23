@@ -106,6 +106,10 @@ public final class CommandCenter {
             return;
         }
         ServerLevel level = player.serverLevel();
+        if (!facility.power().isOn(level, console)) {
+            player.displayClientMessage(Component.translatable("message.mantahcorp.center.no_power"), true);
+            return;
+        }
         ScreenBlockEntity screen = screenOf(level, console).orElse(null);
         if (screen == null) {
             player.displayClientMessage(Component.translatable("message.mantahcorp.center.no_screen"), true);
@@ -141,7 +145,7 @@ public final class CommandCenter {
     /** Somebody changed a screen by pointing at it. The client is never trusted, so all of it is checked. */
     public void touch(ServerPlayer player, BlockPos screen, ScreenState state) {
         if (facility.accessOf(player).allows(AccessLevel.STAFF) && player.distanceToSqr(screen.getCenter()) < TOUCHED_FROM * TOUCHED_FROM
-                && player.serverLevel().isLoaded(screen) && player.serverLevel().getBlockEntity(screen) instanceof ScreenBlockEntity shown) {
+                && player.serverLevel().isLoaded(screen) && player.serverLevel().getBlockEntity(screen) instanceof ScreenBlockEntity shown && shown.isPowered()) {
             shown.show(state.checked());
             watch(player, shown.state());
         }
@@ -170,7 +174,7 @@ public final class CommandCenter {
             ServerPlayer player = session.player;
             return player.isRemoved() || !player.isAlive() || player.serverLevel() != session.level
                     || player.distanceToSqr(session.console.getCenter()) > CONSOLE_REACH * CONSOLE_REACH
-                    || !(session.level.getBlockState(session.console).getBlock() instanceof ConsoleBlock);
+                    || !(session.level.getBlockState(session.console).getBlock() instanceof ConsoleBlock) || !facility.power().isOn(session.level, session.console);
         });
         Map<String, Overview> made = new HashMap<>();
         Set<UUID> looking = new HashSet<>();

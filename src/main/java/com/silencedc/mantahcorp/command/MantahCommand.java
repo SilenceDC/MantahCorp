@@ -239,7 +239,8 @@ public final class MantahCommand {
                 Component.translatable("command.mantahcorp.response." + (f.security().automaticResponse() ? "automatic" : "manual")),
                 f.data().cases().size(), f.data().bays().size(), Component.translatable("command.mantahcorp.response." + (f.data().automaticMedicine() ? "automatic" : "manual")),
                 f.data().cameras().size(), f.center().screens().size(), f.data().reports().size(),
-                f.data().devices(DeviceRecord.Type.DEPOT).size(), f.data().settings().value(Setting.FEEDING), f.data().settings().supplyDays());
+                f.data().devices(DeviceRecord.Type.DEPOT).size(), f.data().settings().value(Setting.FEEDING), f.data().settings().supplyDays(),
+                f.data().settings().value(Setting.POWER), f.data().grids().size(), f.data().grids().stream().filter(grid -> grid.state().on()).count());
         return 1;
     }
 

@@ -25,7 +25,7 @@ public final class ScreenRenderer implements BlockEntityRenderer<ScreenBlockEnti
         if (screen.getLevel() == null || !screen.getBlockState().getValue(ScreenBlock.CORNER)) {
             return;
         }
-        ResourceLocation picture = WallScreens.picture(screen);
+        ResourceLocation picture = screen.isPowered() ? WallScreens.picture(screen) : null;
         pose.pushPose();
         pose.translate(0.5, 0, 0.5);
         pose.mulPose(Axis.YP.rotationDegrees(-screen.facing().toYRot()));

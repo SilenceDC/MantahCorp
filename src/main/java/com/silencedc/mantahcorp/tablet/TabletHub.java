@@ -102,7 +102,7 @@ public final class TabletHub {
 
     /** Applies a button press. The client is never trusted: access is checked here, every time. */
     public void perform(ServerPlayer player, TabletAction action, UUID target) {
-        boolean setting = action == TabletAction.SETTING_NEXT || action == TabletAction.SETTING_PREVIOUS;
+        boolean setting = action == TabletAction.SETTING_NEXT || action == TabletAction.SETTING_PREVIOUS || action == TabletAction.POWER_TEST;
         if (setting ? !facility.maySet(player) : !facility.accessOf(player).allows(action.required())) {
             return;
         }
@@ -177,6 +177,11 @@ public final class TabletHub {
             case SUPPLY_CALL -> player.sendSystemMessage(Component.translatable("message.mantahcorp.flight." + facility.flights().call(player).name().toLowerCase(Locale.ROOT)));
             case SETTING_NEXT, SETTING_PREVIOUS -> FacilitySettings.Setting.of(target)
                     .ifPresent(s -> facility.change(s, action == TabletAction.SETTING_NEXT, player.getGameProfile().getName()));
+            case POWER_TEST -> {
+                if (!facility.power().blackout(target, player.getGameProfile().getName())) {
+                    player.sendSystemMessage(Component.translatable("message.mantahcorp.power.off"));
+                }
+            }
             case LOCKDOWN -> facility.requestLockdown(player, !facility.data().lockdown());
             default -> {
                 // An order to a robot in storage calls it out first.
@@ -244,7 +249,7 @@ public final class TabletHub {
     private void send(ServerPlayer player, Session session, long now) {
         session.sentAt = now;
         session.sentRevision = revision(session.section);
-        AccessLevel access = session.section == TabletSection.SETTINGS && facility.maySet(player) ? AccessLevel.ADMIN : facility.accessOf(player);
+        AccessLevel access = (session.section == TabletSection.SETTINGS || session.section == TabletSection.POWER) && facility.maySet(player) ? AccessLevel.ADMIN : facility.accessOf(player);
         if (session.subject == null) {
             PacketDistributor.sendToPlayer(player, new TabletPayloads.ShowView(
                     TabletViews.build(facility, session.section, access, player.level().dimension().location().toString())));

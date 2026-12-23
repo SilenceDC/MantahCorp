@@ -70,7 +70,7 @@ public final class Displays {
 
     /** One panel for every dinosaur that lives in the dome or is in it right now, as far as there is room. */
     public List<Hologram> holograms(DomeRecord dome) {
-        if (!dome.holograms() || !dome.stands()) {
+        if (!dome.holograms() || !dome.stands() || !facility.power().isOn(dome)) {
             return List.of();
         }
         List<Hologram> all = new ArrayList<>();

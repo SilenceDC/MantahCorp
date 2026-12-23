@@ -23,6 +23,7 @@ import com.silencedc.mantahcorp.medical.BayRecord;
 import com.silencedc.mantahcorp.medical.HistoryEntry;
 import com.silencedc.mantahcorp.medical.MedicalCase;
 import com.silencedc.mantahcorp.medical.MedicalRecord;
+import com.silencedc.mantahcorp.power.GridRecord;
 import com.silencedc.mantahcorp.security.Incident;
 import com.silencedc.mantahcorp.security.UnitRecord;
 import com.silencedc.mantahcorp.tracking.TrackerRecord;
@@ -128,6 +129,7 @@ public final class FacilityData extends SavedData {
     private boolean lockdown;
     private FacilitySettings settings = FacilitySettings.DEFAULT;
     private long nextFlight;
+    private List<GridRecord> grids = List.of();
     private CompoundTag unreadable;
 
     public static FacilityData get(MinecraftServer server) {
@@ -146,6 +148,7 @@ public final class FacilityData extends SavedData {
                     data.restore(saved.center());
                     data.settings = saved.operations().settings();
                     data.nextFlight = saved.operations().nextFlight();
+                    data.grids = saved.operations().grids();
                 })
                 .ifError(error -> {
                     // Never silently replace a facility: keep the original beside the fresh state.
@@ -198,7 +201,7 @@ public final class FacilityData extends SavedData {
                 new MedicalRecord(automaticMedicine, List.copyOf(cases.values()), List.copyOf(bays.values()), List.copyOf(history)));
         Tag encoded = Saved.CODEC.encodeStart(NbtOps.INSTANCE, new Saved(state,
                 new CenterRecord(List.copyOf(cameras.values()), List.copyOf(reports), List.copyOf(species.values()), List.copyOf(service.values())),
-                new OperationsRecord(settings, nextFlight))).getOrThrow();
+                new OperationsRecord(settings, nextFlight, grids))).getOrThrow();
         tag.put(STATE_KEY, encoded);
         if (unreadable != null) {
             tag.put(UNREADABLE_KEY, unreadable);
@@ -501,6 +504,16 @@ public final class FacilityData extends SavedData {
         this.settings = settings;
         changed(Topic.SETTINGS);
         changed(Topic.SUPPLY);
+    }
+
+    public List<GridRecord> grids() {
+        return grids;
+    }
+
+    /** They change every second. {@link Power} says when that is worth telling. */
+    void setGrids(List<GridRecord> grids) {
+        this.grids = List.copyOf(grids);
+        setDirty();
     }
 
     /** The game time from which on the supply plane is due. */

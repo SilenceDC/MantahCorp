@@ -23,7 +23,9 @@ public record DeviceRecord(Type type, String dimension, BlockPos pos, Optional<U
         /** A storage bay for robots. Its name lists who is inside. */
         STORAGE,
         /** Where supplies are kept, eaten and drunk, and where the seaplane lands. */
-        DEPOT, FEEDER, TROUGH, BEACON;
+        DEPOT, FEEDER, TROUGH, BEACON,
+        /** The parts of a power grid. */
+        GENERATOR, BATTERY, DISTRIBUTOR;
 
         static final Codec<Type> CODEC = MoreCodecs.enumByName(Type.class);
     }

@@ -125,6 +125,7 @@ public final class Devices {
             return;
         }
         boolean escape = data.incidents().stream().anyMatch(Incident::alarming);
+        boolean blackout = facility.power().anyBlackout();
         boolean siren = now % SIREN_INTERVAL == 0 && (data.lockdown()
                 || data.incidents().stream().anyMatch(incident -> incident.alarming() && now - incident.openedAt() < SIREN_FOR_ESCAPE));
         for (DeviceRecord device : List.copyOf(data.devices())) {
@@ -137,7 +138,7 @@ public final class Devices {
             if (state.getBlock() instanceof ControlPanelBlock) {
                 shown = state.setValue(ControlPanelBlock.SCREEN, screen(device));
             } else if (state.getBlock() instanceof AlarmBlock) {
-                shown = state.setValue(AlarmBlock.LIT, data.lockdown() || escape || facility.areas().anySealed());
+                shown = state.setValue(AlarmBlock.LIT, data.lockdown() || escape || blackout || facility.areas().anySealed());
                 if (siren) {
                     level.playSound(null, device.pos(), ModSounds.SIREN.get(), SoundSource.BLOCKS, 2, 1);
                 }

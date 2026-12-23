@@ -1,4 +1,4 @@
-"""The supply depot, the feeding station, the water trough and the landing beacon.
+"""The supply depot, the feeding station, the water trough, the landing beacon, and the parts of a power grid.
 
     python3 tools/models/supply_blocks.py            writes models, textures and block states
     python3 tools/models/supply_blocks.py <folder>   also draws previews there
@@ -135,6 +135,89 @@ def beacon():
     return m
 
 
+def generator(fill):
+    m = Model("generator")
+    m.bone("all", None, (0, 0, 0))
+    m.bone("lamp", "all", (0, 0, 0))
+    shell, dark, steel = armor(SHELL, rivets=True), metal(DARK), metal(STEEL)
+
+    def grille(art, face, w, h):
+        if face in ("east", "west", "north", "south"):
+            for y in range(2, h - 2, 3):
+                art[y, 2:-2, :3] *= .4
+    m.box("all", (-8, 0, -7), (8, 2, 7), rubber(DARK))
+    m.box("all", (-7.5, 2, -6.5), (3, 11, 6.5), shell)
+    m.box("all", (3, 2, -6), (7.5, 12.5, 6), metal((84, 90, 98), detail=grille))
+    m.box("all", (-6.5, 3.5, -7), (-.5, 9.5, -6.5), dark)
+    m.box("all", (-8, 4, -4), (-7.5, 9, 4), metal((84, 90, 98), detail=grille))
+    m.box("all", (-5.5, 11, -4), (1, 12.5, 4), dark)
+    m.box("all", (-3, 12.5, 1), (-1, 16, 3), steel)
+    m.box("all", (4, 12.5, -4), (6.5, 13.5, 4), hazard_paint())
+    for i in range(3):
+        color = ((206, 60, 44), (236, 172, 40), (86, 200, 96))[i] if i < fill else (40, 44, 50)
+        m.box("lamp" if i < fill else "all", (-5.8, 4.3 + 1.7 * i, -7.3), (-1.2, 5.4 + 1.7 * i, -7), flat(color))
+    m.bake()
+    return m
+
+
+def battery(charge):
+    m = Model("battery")
+    m.bone("all", None, (0, 0, 0))
+    m.bone("lamp", "all", (0, 0, 0))
+    shell, dark, steel = armor(SHELL, rivets=True), metal(DARK), metal(STEEL)
+    m.box("all", (-8, 0, -8), (8, 2, 8), rubber(DARK))
+    m.box("all", (-6.5, 2, -6.5), (6.5, 14, 6.5), metal((70, 76, 86)))
+    for x in (-8, 5.5):
+        for z in (-8, 5.5):
+            m.box("all", (x, 2, z), (x + 2.5, 14, z + 2.5), shell)
+    m.box("all", (-8, 14, -8), (8, 16, 8), shell)
+    for i in range(3):
+        lit = i < charge
+        for low, high in (((-4.5, 0, -7), (4.5, 0, 7)), ((-7, 0, -4.5), (7, 0, 4.5))):
+            y = 3.6 + 3.4 * i
+            m.box("lamp" if lit else "all", (low[0], y, low[2]), (high[0], y + 2, high[2]), flat((74, 196, 236) if lit else (34, 40, 48)))
+    m.bake()
+    return m
+
+
+def distributor(on):
+    m = Model("distributor")
+    m.bone("all", None, (0, 0, 0))
+    m.bone("lamp", "all", (0, 0, 0))
+    shell, dark, steel = armor(SHELL), metal(DARK), metal(STEEL)
+    m.box("all", (-7, 0, -7), (7, 3, 7), dark)
+    m.box("all", (-5, 3, -5), (5, 5, 5), shell)
+    m.box("all", (-2, 5, -2), (2, 15, 2), steel)
+    for y in (6, 9, 12):
+        m.box("all", (-4, y, -4), (4, y + 1.2, 4), rubber((128, 84, 48)))
+    m.box("lamp" if on else "all", (-2.6, 14, -2.6), (2.6, 16, 2.6), flat((74, 196, 236) if on else (34, 40, 48)))
+    m.box("lamp" if on else "all", (-5.3, 3.6, -5.3), (5.3, 4.4, 5.3), flat((74, 196, 236) if on else (34, 40, 48)))
+    m.bake()
+    return m
+
+
+def cable():
+    """Block models by hand: a core, and an arm to the north that the block state turns."""
+    from PIL import Image
+    rng = np.random.default_rng(5)
+    art = np.ones((16, 16, 4)) * 255
+    art[..., :3] = np.array((44, 48, 54)) * (1 + rng.normal(0, .06, (16, 16, 1)))
+    art[:, [5, 10], :3] = (186, 134, 44)
+    path = kit.RESOURCES / "textures/block/power_cable.png"
+    Image.fromarray(np.clip(art, 0, 255).astype(np.uint8)).save(path)
+    base = {"textures": {"all": "mantahcorp:block/power_cable", "particle": "mantahcorp:block/power_cable"}}
+
+    def box(low, high, faces):
+        return {"from": low, "to": high, "faces": {f: {"uv": [5, 0, 11, 6], "texture": "#all"} for f in faces}}
+    every = ("north", "south", "east", "west", "up", "down")
+    save("models/block/power_cable_core.json", {**base, "elements": [box([5, 5, 5], [11, 11, 11], every)]})
+    save("models/block/power_cable_arm.json", {**base, "elements": [box([5.5, 5.5, 0], [10.5, 10.5, 5], ("north", "east", "west", "up", "down"))]})
+    save("models/item/power_cable.json", {"parent": "minecraft:block/block", **base, "elements": [box([5, 5, 0], [11, 11, 16], every)]})
+    arms = {"north": {}, "east": {"y": 90}, "south": {"y": 180}, "west": {"y": 270}, "up": {"x": 270}, "down": {"x": 90}}
+    save("blockstates/power_cable.json", {"multipart": [{"apply": {"model": "mantahcorp:block/power_cable_core"}}] + [
+        {"when": {side: "true"}, "apply": {"model": "mantahcorp:block/power_cable_arm", **turn}} for side, turn in arms.items()]})
+
+
 def save(path, data):
     path = kit.RESOURCES / path
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -161,3 +244,24 @@ if __name__ == "__main__":
         save(f"models/item/{name}.json", {"parent": f"mantahcorp:block/{name}"})
         if out:
             model.preview(out / f"{name}.png", yaw=35, pitch=28, size=(400, 400), scale=13, center=(0, 7, 0))
+    for fill in range(4):
+        model = generator(fill)
+        model.write_block(f"power_generator_{fill}", ("lamp",))
+        if out:
+            model.preview(out / f"power_generator_{fill}.png", yaw=35, pitch=28, size=(400, 400), scale=13, center=(0, 7, 0))
+        model = battery(fill)
+        model.write_block(f"battery_bank_{fill}", ("lamp",))
+        if out:
+            model.preview(out / f"battery_bank_{fill}.png", yaw=35, pitch=28, size=(400, 400), scale=13, center=(0, 7, 0))
+    for on in (0, 1):
+        model = distributor(on)
+        model.write_block(f"power_distributor_{on}", ("lamp",))
+        if out:
+            model.preview(out / f"power_distributor_{on}.png", yaw=35, pitch=28, size=(400, 400), scale=13, center=(0, 7, 0))
+    save("blockstates/power_generator.json", {"variants": {f"facing={side},fill={fill}": {"model": f"mantahcorp:block/power_generator_{fill}", "y": turn} for side, turn in turns.items() for fill in range(4)}})
+    save("blockstates/battery_bank.json", {"variants": {f"charge={i}": {"model": f"mantahcorp:block/battery_bank_{i}"} for i in range(4)}})
+    save("blockstates/power_distributor.json", {"variants": {f"charge={i}": {"model": f"mantahcorp:block/power_distributor_{min(i, 1)}"} for i in range(4)}})
+    save("models/item/power_generator.json", {"parent": "mantahcorp:block/power_generator_3"})
+    save("models/item/battery_bank.json", {"parent": "mantahcorp:block/battery_bank_3"})
+    save("models/item/power_distributor.json", {"parent": "mantahcorp:block/power_distributor_1"})
+    cable()

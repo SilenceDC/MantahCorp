@@ -83,6 +83,7 @@ public final class Facility {
     private final Supplies supplies;
     private final Feeding feeding;
     private final Flights flights;
+    private final Power power;
     private final Map<UUID, Long> strayReports = new HashMap<>();
     private final TabletHub tablets = new TabletHub(this);
 
@@ -104,6 +105,7 @@ public final class Facility {
         this.rounds = new Rounds(this);
         this.storage = new Storage(this);
         this.fences = new Fences(this);
+        this.power = new Power(this);
         this.supplies = new Supplies(this);
         this.feeding = new Feeding(this);
         this.flights = new Flights(this);
@@ -122,6 +124,7 @@ public final class Facility {
         medical.tick(now);
         security.tick(now);
         mindControl.tick(now);
+        power.tick(now);
         elevators.tick(now);
         doors.tick(now);
         domes.tick(now);
@@ -201,6 +204,10 @@ public final class Facility {
 
     public Fences fences() {
         return fences;
+    }
+
+    public Power power() {
+        return power;
     }
 
     public Supplies supplies() {

@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "charge=0": {
+      "model": "mantahcorp:block/power_distributor_0"
+    },
+    "charge=1": {
+      "model": "mantahcorp:block/power_distributor_1"
+    },
+    "charge=2": {
+      "model": "mantahcorp:block/power_distributor_1"
+    },
+    "charge=3": {
+      "model": "mantahcorp:block/power_distributor_1"
+    }
+  }
+}

@@ -40,6 +40,7 @@ import com.silencedc.mantahcorp.dome.DomeShape;
 import com.silencedc.mantahcorp.dome.DomeWeather;
 import com.silencedc.mantahcorp.facility.Facility;
 import com.silencedc.mantahcorp.facility.FacilityEvents;
+import com.silencedc.mantahcorp.facility.FacilitySettings;
 import com.silencedc.mantahcorp.infrastructure.BuilderToolItem;
 import com.silencedc.mantahcorp.infrastructure.DoorBlockEntity;
 import com.silencedc.mantahcorp.infrastructure.DoorMode;
@@ -82,6 +83,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -199,6 +201,7 @@ public final class ScreenshotTour {
         photographTransporter();
         photographMedical();
         photographSupplies();
+        photographPower();
         photographDomes();
         photographHolograms();
         photographUndergroundDome();
@@ -1037,6 +1040,50 @@ public final class ScreenshotTour {
             wait = 100;
         });
         add("wait for the feed", () -> minecraft().level.getBlockState(studio.offset(-22, 0, 10)).getOptionalValue(SupplyBlock.FILL).orElse(0) > 0, () -> photograph("supply_feeding"));
+    }
+
+    /** The same corner of a facility with power and in a blackout. */
+    private static void photographPower() {
+        add("find the power station", () -> true, () -> {
+            onServer(player -> {
+                studio = home.offset(0, 0, -2100);
+                player.teleportTo(player.serverLevel(), studio.getX() + 0.5, studio.getY() + 6, studio.getZ() + 0.5, 0, 20);
+            });
+            wait = 80;
+        });
+        add("build the power station", () -> true, () -> {
+            onServer(player -> {
+                ServerLevel level = player.serverLevel();
+                Facility facility = FacilityEvents.facility();
+                facility.change(FacilitySettings.Setting.POWER, true, "Tour");
+                fill(level, studio.offset(-8, -1, 0), studio.offset(10, -1, 10), "facility_floor");
+                fill(level, studio.offset(-8, 0, 0), studio.offset(10, 4, 0), "wall_panel");
+                monitors(level, studio.offset(5, 1, 1), 5, 3);
+                fill(level, studio.offset(-6, 0, 4), studio.offset(3, 0, 4), "power_cable");
+                device(level, studio.offset(-7, 0, 4), "power_generator");
+                device(level, studio.offset(-5, 0, 3), "power_generator");
+                for (int x : new int[]{-7, -5}) {
+                    BlockPos at = studio.offset(x, 0, x == -7 ? 4 : 3);
+                    ((Container) level.getBlockEntity(at)).setItem(0, new ItemStack(Items.COAL, 40));
+                }
+                level.setBlockAndUpdate(studio.offset(-2, 0, 3), block("battery_bank").defaultBlockState());
+                level.setBlockAndUpdate(studio.offset(-1, 0, 3), block("battery_bank").defaultBlockState());
+                level.setBlockAndUpdate(studio.offset(3, 0, 4), block("power_distributor").defaultBlockState());
+            });
+            stand(0, 2.2, 13, 180, 12);
+            wait = 200;
+        });
+        add("photograph the power station", () -> true, () -> {
+            photograph("power_on");
+            onServer(player -> FacilityEvents.facility().power().grids().forEach(grid -> FacilityEvents.facility().power().blackout(grid.id(), "Tour")));
+            wait = 60;
+        });
+        add("photograph the blackout", () -> true, () -> {
+            photograph("power_blackout");
+            // The rest of the tour has no cables.
+            onServer(player -> FacilityEvents.facility().change(FacilitySettings.Setting.POWER, true, "Tour"));
+            wait = 20;
+        });
     }
 
     private static SeaplaneEntity plane() {
