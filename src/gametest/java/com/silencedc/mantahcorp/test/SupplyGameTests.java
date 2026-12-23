@@ -268,9 +268,10 @@ public final class SupplyGameTests {
 
     // --- Helpers ---
 
+    /** Up to the ceiling, because raptors jump onto anything lower and then sulk up there. */
     private static void walls(GameTestHelper helper) {
         for (int i = 0; i < 16; i++) {
-            for (int y = 2; y < 6; y++) {
+            for (int y = 2; y < 8; y++) {
                 for (BlockPos pos : new BlockPos[]{new BlockPos(i, y, 0), new BlockPos(i, y, 15), new BlockPos(0, y, i), new BlockPos(15, y, i)}) {
                     helper.setBlock(pos, Blocks.STONE);
                 }

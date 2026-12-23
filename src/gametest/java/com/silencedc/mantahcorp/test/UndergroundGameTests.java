@@ -202,7 +202,8 @@ public final class UndergroundGameTests {
         List<BlockPos> tube = new ArrayList<>();
         for (int i = 0; i <= length; i++) {
             int bend = i < length / 2 ? 0 : 6;
-            for (BlockPos pos : BlockPos.betweenClosed(start.offset(i, -1, -2 + (i == length / 2 ? 0 : bend)), start.offset(i, 3, 2 + bend))) {
+            boolean chamber = Math.abs(i - length / 2) <= 4;
+            for (BlockPos pos : BlockPos.betweenClosed(start.offset(i, -1, chamber ? -2 : bend - 2), start.offset(i, 3, chamber ? 8 : bend + 2))) {
                 tube.add(pos.immutable());
             }
         }
