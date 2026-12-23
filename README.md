@@ -84,7 +84,7 @@ The rest happens by itself: a B.R.A.D. goes to a hurt or ill dinosaur and scans 
 Serious ones are put to sleep, driven to the next free bay, treated, and brought home. On the **Medical** page of the tablet
 you can switch to **Help: ask first**, send help, choose another bay, bring a patient home, or call it all off.
 
-For **quarantine** open an area on the Paddocks page and press **Use** until it says quarantine or recovery. Doors of a
+For **quarantine** mark an area with the Boundary Tool, hang a **Quarantine Panel** beside it and right-click the panel. In the window that opens, press **Use** until it says quarantine. That needs administrator access. It also works on the Command Tablet: Paddocks, Manage, Use. A recovery area is made the same way. Doors of a
 quarantine area only open for security staff and robots. A dinosaur leaves quarantine only when somebody says so; the
 **Quarantine Panel** next to the area turns green when it may. A recovery area is used after critical cases.
 
@@ -94,14 +94,16 @@ Commands for operators: `/mantah medical help|quarantine|return|automatic|manual
 
 1. Hang **Command Screens** on a wall, side by side. They join by themselves to one large screen, from 1 by 1 up to 20 by 20 blocks, in any rectangle. Other shapes are divided into the largest rectangles.
 2. Put a **Command Console** within 32 blocks. It works the nearest screen. To choose another one, use the Builder's Tool on the console and then on the screen.
-3. Right-click the console to sit down. **Shift** or Esc ends it, unless you are typing a name. Everybody in the room sees the same page on the wall.
+3. **Work right on the wall**: look at it from up to 24 blocks away and the crosshair is your mouse. Left-click, drag, scroll and type, without a window. Sneak, or hold the Builder's Tool or a screen, to build instead.
+   Or right-click the console: now the mouse moves a pointer on the wall and the keyboard types there, until **Shift**. Sneak and right-click the console for the same in a window of its own.
+   Everybody in the room sees the same page.
 4. **Live map**: drag to move, scroll to zoom. Click a unit to choose it, hold Ctrl or drag with the right button to choose several. **Move**, **Patrol** and **Dispatch** wait for a click on the map, and a right-click sends whoever is chosen. Units, dinosaurs, cameras and gates can be hidden.
 5. **Fleet**: choose units, send them, call them back, charge or rename them. **Emergency**: approve an incident, send chosen units, ask for one more of a kind or for a truck, start a lockdown, and clear finished incidents.
 
 **Security Cameras** hang on walls or under ceilings. Right-click turns one, sneak and right-click tilts it, and a name tag names it. All of
 that also works on the **Cameras** page, together with range and alerts: for no dinosaur, for those outside their area, or for all.
-The picture is drawn by the server from the real blocks and creatures in front of the lens, about twice a second, and only
-while somebody watches.
+Within your render distance the picture is live: the game really looks through the camera, up to 20 times a second. Farther
+away, or with Sodium, Embeddium, Iris or Oculus, you see a simple picture that the server draws from the real blocks and creatures.
 
 A **Research Terminal** in a laboratory opens the research database, which is also a page of the tablet. **Records** lists finished
 incidents and the service of every robot, and on **Personnel** administrators give and take access.

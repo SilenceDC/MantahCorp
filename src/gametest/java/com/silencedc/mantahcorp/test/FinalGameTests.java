@@ -25,6 +25,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -198,6 +199,10 @@ public final class FinalGameTests {
         Mob prey = (Mob) helper.spawn(BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.fromNamespaceAndPath("jurassicreborn", "triceratops")), new BlockPos(14, 2, 26));
         Mob hunter = (Mob) helper.spawn(BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.fromNamespaceAndPath("jurassicreborn", "velociraptor")), new BlockPos(14, 2, 18));
         prey.setNoAi(true);
+        // It cannot run or fight back here, so it gets time instead. What counts is how soon the hunt is over.
+        prey.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
+        prey.setHealth(1000);
+        long began = facility().now();
         facility().register(prey, "Prey");
         facility().register(hunter, "Hunter");
         UUID id = hunter.getUUID();
@@ -212,7 +217,7 @@ public final class FinalGameTests {
         });
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(FacilityEvents.GATEWAY.read(hunter).asleep(), "it still hunts"))
-                .thenExecute(() -> helper.assertTrue(prey.isAlive(), "too late"))
+                .thenExecute(() -> helper.assertTrue(prey.isAlive() && facility().now() - began < 600, "it took " + (facility().now() - began) / 20 + " seconds"))
                 .thenExecute(() -> BatchCleanup.reset(helper.getLevel()))
                 .thenSucceed();
     }

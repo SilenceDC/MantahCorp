@@ -141,6 +141,13 @@ Version 0.13.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 
 | Storage bays: robots keep name, number, battery and orders, also when saved; the tablet calls them out; nobody is lost if the bay is broken | In-game tests |
 | Storage bays send help by themselves when an incident is short of units, and take it back afterwards | In-game test with a raptor |
 | Walls of drones: any open or closed shape with up to 20 drones, stop dinosaurs and their bites, let robots and people through, close the gap when a drone is lost | Unit tests; in-game tests with a raptor pushed against it and one hunting inside it; inspected in game |
+| Working the wall without a window: pointer from a console, crosshair, clicking and typing | Done in the game client; server checks in an in-game test; two real players at once |
+| Live camera pictures | Inspected in game |
+| Finished jar on a normal NeoForge server with two real players: access, tablets, two consoles, wall of drones, elevator, leaving and coming back, restart | `tools/multiplayer_test.py` in CI |
+| All 112 species can be registered, put to sleep and chipped | In-game test |
+| Four escapes at once with 25 robots, repeated 13 times | In-game test |
+| Server load with 3 domes, 30 dinosaurs, 25 patrolling robots and 20 drones in a wall | About 2 ms of 50 ms per tick (CI machine) |
+| Robots stop a loose dinosaur that hunts another one, if they can reach it | In-game test |
 | Rounds: robots look after doors, cameras, consoles and paddocks by themselves and share the places | In-game test with two B.R.A.D.s |
 | A sleeping pteranodon is fetched and brought home by truck | In-game test |
 | More detailed robots with light strips, a look around while idle, and leaning into turns | Inspected in game |
@@ -149,7 +156,7 @@ Version 0.13.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 
 ## Works, but not verified in game
 
 - In the command center: right-click and right-drag on the map, scrolling, search, the buttons for climate, lockdown, sealing, bringing and sedating, and turning a camera by its page. They send orders whose server side is tested.
-- Two people at two consoles, and the command center on a server with real network delay.
+- The command center on a server with real network delay. Two people at two consoles were tested on one machine.
 - The research terminal. It opens a tablet page that is inspected.
 
 - Treating very large dinosaurs such as a tyrannosaurus in a bay. It rides the same truck, but its head and tail reach over the platforms.
@@ -190,7 +197,9 @@ Version 0.13.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 
 
 ## Known limits
 
-- Camera pictures are drawn from map colors and simple shapes, 144 by 81 dots, about two a second. They are no film: the game cannot render a second view of the world without a large cost.
+- Live camera pictures need the camera within the render distance of the player who watches. Farther away the picture is simple, 144 by 81 dots, about two a second. The same goes for games with Sodium, Embeddium, Iris or Oculus.
+- Every live camera costs about as much as drawing the world 20 times a second more. That was not measured on a real graphics card.
+- A loose predator can kill another dinosaur before any robot gets there.
 - Cameras, and orders to units, need loaded chunks. A camera elsewhere shows "No signal".
 - The live map shows only ground the client has seen, one dimension at a time.
 - Sleeping dinosaurs of Jurassic Reborn heal quickly by themselves, so a patient may no longer need the bay when help arrives.

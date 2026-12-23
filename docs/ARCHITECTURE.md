@@ -291,6 +291,11 @@ has a block entity. It knows the size and the `ScreenState`: page, map position,
 only when something on it changed: at most four times a second for a wall, and at most one wall per frame. In between, a wall of 400 blocks costs one
 rectangle. `CenterView` draws both that picture and the window of whoever sits at the console, so both always agree.
 
+**The wall is worked where it hangs.** `WallPointer` turns the crosshair into a place on the wall, or at a console the
+movement of the mouse, and hands clicks, scrolling and letters to the wall's own `CenterView`. Two small mixins keep the
+mouse from turning the head at a console, and letters from walking while somebody types. What changed goes to the server
+as `Touch` or `Working`. Until it comes back, the player who changed it sees his own version.
+
 **One overview for everybody.** `OverviewBuilder` makes a snapshot per dimension, at most once a second, only for people at
 a console or within 64 blocks of a screen, and only if a `Topic` changed. Orders go back as `CenterOrder`, or as the
 same `TabletAction`s the tablet uses. The server checks access every time. A map has no height, so the server looks up the ground.
@@ -303,6 +308,11 @@ keeps them there when surplus units are sent home. `recall` takes one off and le
 of a camera, in range, and not behind a wall. For a picture, `CameraFeeds` follows 144 by 81 lines of sight through the
 loaded blocks and notes the map color each one meets, plus simple boxes for creatures. All watched cameras share 900 lines per
 tick; cameras nobody watches cost nothing. A camera in an unloaded chunk is offline.
+
+**Live pictures.** `LiveFeeds` lets the game draw the world once more from the lens, before the main view, and copies
+the result into a texture. One camera per frame at most, each at most 20 times a second, only while a screen shows it. Every
+camera has its own `SectionOcclusionGraph` and list of visible sections, swapped in for that moment, or the main view would
+lose its place. A camera beyond the render distance has no blocks on this client, so there the server's picture stays.
 
 **Saving.** The save file's first part is full at 16 fields, so `CenterRecord` stands beside it. Older files simply lack it.
 
