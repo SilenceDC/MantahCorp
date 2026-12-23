@@ -418,6 +418,9 @@ public final class RouteSearch {
             Vec3 middle = new Vec3((lift.minX() + lift.maxX() + 1) / 2.0, lift.floors()[floor(place)], (lift.minZ() + lift.maxZ() + 1) / 2.0);
             Ride ride = last == i ? null : new Ride(lift.id(), lift.floors()[floor(place)], lift.floors()[floor(places.get(last))]);
             steps.add(new Step(middle, ride));
+            if (ride != null && last == places.size() - 1) {
+                steps.add(new Step(new Vec3(middle.x, ride.to(), middle.z), null)); // The goal is in the car.
+            }
             i = last;
         }
         return new Route(List.copyOf(steps));

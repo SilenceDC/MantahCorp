@@ -124,6 +124,14 @@ class RouteSearchTest {
         assertEquals(2, search.route().rides());
     }
 
+    /** After every ride there is somewhere to go. */
+    @Test
+    void theGoalMayBeInTheCar() {
+        Route route = search(MEDBAY, new Vec3(-10, GROUND, -150), 1, 2).route();
+        assertEquals(1, route.rides());
+        assertTrue(route.steps().getLast().ride() == null && route.end().y == GROUND, "ends at " + route.end());
+    }
+
     @Test
     void fromOutsideItGoesInThroughTheCellar() {
         Vec3 beside = new Vec3(0.5, GROUND, -158.5);
