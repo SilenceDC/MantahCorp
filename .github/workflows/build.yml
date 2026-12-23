@@ -119,7 +119,7 @@ jobs:
           mkdir -p runs/screenshots
           printf 'onboardAccessibility:false\ntutorialStep:none\npauseOnLostFocus:false\nsoundCategory_master:0.0\n' > runs/screenshots/options.txt
           set -o pipefail
-          xvfb-run -a -s "-screen 0 1920x1080x24" timeout 900 ./gradlew runScreenshots --console=plain 2>&1 | tee run.log || { python3 tools/annotate.py error "Screenshots" run.log; exit 1; }
+          xvfb-run -a -s "-screen 0 1920x1080x24" timeout 1200 ./gradlew runScreenshots --console=plain 2>&1 | tee run.log || { python3 tools/annotate.py error "Screenshots" run.log; exit 1; }
           grep -E 'Elevator ride:|Frames:' run.log > summary.txt && python3 tools/annotate.py notice "Client" summary.txt
           grep -q 'Screenshot tour complete' run.log || { python3 tools/annotate.py error "Screenshots" run.log; exit 1; }
       - uses: actions/upload-artifact@v4

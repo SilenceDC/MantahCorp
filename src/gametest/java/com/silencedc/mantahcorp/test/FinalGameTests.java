@@ -26,8 +26,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -141,6 +139,7 @@ public final class FinalGameTests {
         Mob[] loose = new Mob[4];
         Set<UUID> noticed = new HashSet<>();
         Set<UUID> home = new HashSet<>();
+        Set<UUID> reported = new HashSet<>();
         for (int i = 0; i < 4; i++) {
             helper.setDayTime(4000);
             loose[i] = (Mob) helper.spawn(BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.fromNamespaceAndPath("jurassicreborn", species[i])), new BlockPos(places[i][0], 2, places[i][1]));
@@ -158,6 +157,10 @@ public final class FinalGameTests {
             for (Mob dinosaur : loose) {
                 UUID id = dinosaur.getUUID();
                 boolean open = facility().security().incident(id).isPresent();
+                if (dinosaur.getHealth() <= 0 && reported.add(id)) {
+                    MantahCorp.LOGGER.info("Breach: {} died after {} ticks, last hurt by {}", dinosaur.getType().toShortString(), facility().now() - start,
+                            dinosaur.getLastHurtByMob() == null ? dinosaur.getLastDamageSource() : dinosaur.getLastHurtByMob().getType().toShortString());
+                }
                 if (open) {
                     noticed.add(id);
                 } else if (noticed.contains(id) && facility().isAtHome(id, dinosaur.position())) {
@@ -241,18 +244,6 @@ public final class FinalGameTests {
                     BatchCleanup.reset(helper.getLevel());
                 })
                 .thenSucceed();
-    }
-
-    /** Says what killed a dinosaur or a robot, because Minecraft only does that for some. */
-    private static void onDeath(LivingDeathEvent event) {
-        if (!event.getEntity().level().isClientSide && (event.getEntity() instanceof SecurityRobot || FacilityEvents.GATEWAY.isDinosaur(event.getEntity()))) {
-            Entity killer = event.getSource().getEntity();
-            MantahCorp.LOGGER.info("Killed: {} by {} of {}", event.getEntity().getType().toShortString(), event.getSource().getMsgId(), killer == null ? "nobody" : killer.getType().toShortString());
-        }
-    }
-
-    static {
-        NeoForge.EVENT_BUS.addListener(FinalGameTests::onDeath);
     }
 
     private static Facility facility() {

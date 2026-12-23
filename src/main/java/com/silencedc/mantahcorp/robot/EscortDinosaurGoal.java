@@ -86,7 +86,8 @@ final class EscortDinosaurGoal extends Goal {
         robot.getLookControl().setLookAt(dinosaur, 30, robot.getMaxHeadXRot());
 
         // The normal B.R.A.D. has nothing to put it to sleep with, so it goes on as usual.
-        if (incident.sedate() || robot instanceof BradXEntity && incident.truckRequested() && facility.security().canTransport(incident.dinosaurId())) {
+        if (incident.sedate() || robot instanceof BradXEntity
+                && (facility.isHunting(dinosaur) || incident.truckRequested() && facility.security().canTransport(incident.dinosaurId()))) {
             // Closer if there is no clear shot from here.
             if (!facility.gateway().read(dinosaur).asleep() && !putToSleep(dinosaur)) {
                 go(facility, dinosaur.position(), 4 + dinosaur.getBbWidth() / 2);

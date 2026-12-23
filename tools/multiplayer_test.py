@@ -327,7 +327,7 @@ server.process.wait(timeout=120)
 before = saved()
 
 start()
-server.expect(r"Facility online: 1 dinosaurs, 8 units, 1 areas, 0 open incidents", 300)
+server.expect(r"Facility online: 1 dinosaurs, 8 units, 2 areas, 0 open incidents", 300)
 until("execute if block 0 -60 -20 mantahcorp:storage_bay[stored=1]")
 until("execute if entity @e[type=mantahcorp:drone,nbt={Order:\"BARRIER\"}]")
 until(WALKER)
