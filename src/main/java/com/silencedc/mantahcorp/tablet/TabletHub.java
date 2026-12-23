@@ -173,7 +173,12 @@ public final class TabletHub {
             case DINOSAUR_BRING_ME -> bring(player, target, player.position());
             case DINOSAUR_SEDATE -> answer(player, "sedate", target, facility.errands().sedate(target));
             case LOCKDOWN -> facility.requestLockdown(player, !facility.data().lockdown());
-            default -> facility.order(target, action.order(), player.getUUID());
+            default -> {
+                // An order to a robot in storage calls it out first.
+                if (!facility.order(target, action.order(), player.getUUID()) && facility.storage().deploy(target)) {
+                    facility.order(target, action.order(), player.getUUID());
+                }
+            }
         }
     }
 

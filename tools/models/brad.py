@@ -70,7 +70,8 @@ def seam(art, face, w, h):
 
 def build():
     m = Model("brad")
-    cream = armor(CREAM)
+    cream, riveted = armor(CREAM), armor(CREAM, rivets=True)
+    chrome, white = metal((128, 130, 136)), flat((255, 255, 255))
     black, ribbed = rubber(BLACK), rubber(BLACK, ribs=4, direction="x")
     steel, joint = metal(STEEL), metal(STEEL, bolt)
 
@@ -82,6 +83,7 @@ def build():
     m.bone("head_look", "head", (0, 18.2, -13.0))
     m.bone("jaw", "head_look", (0, 18.0, -13.8))
     m.bone("eyes", "head_look", (0, 19.4, -18.5))
+    m.bone("lights", "body", (0, 18, 0))  # In the color of the eyes, so its state can be seen from every side.
 
     # Torso: black segments with cut corners, seen between the plates.
     for z0, z1, top, bottom, half in ((-9.5, -5.8, 20.0, 12.2, 3.0), (-5.8, -.8, 20.4, 11.4, 3.5), (-.8, 4.2, 20.2, 12.1, 3.3),
@@ -90,18 +92,35 @@ def build():
         m.box("body", (-half + 1.2, bottom, z0 + .05), (half - 1.2, top, z1 - .05), ribbed)
 
     # Back plates, stepping down toward the tail.
-    m.box("body", (-2.9, 20.2, -4.6), (2.9, 21.5, 3.6), armor(CREAM, detail=seam), (-1, 0, 0))
+    m.box("body", (-2.9, 20.2, -4.6), (2.9, 21.5, 3.6), armor(CREAM, detail=seam, rivets=True), (-1, 0, 0))
     m.box("body", (-1.7, 21.3, -3.4), (1.7, 21.95, 3.8), cream, (-1, 0, 0))
-    m.box("body", (-2.6, 19.8, 3.4), (2.6, 21.2, 9.0), cream, (-6, 0, 0))
+    m.box("body", (-2.6, 19.8, 3.4), (2.6, 21.2, 9.0), riveted, (-6, 0, 0))
     m.box("body", (-1.5, 20.9, 3.6), (1.5, 21.55, 9.2), cream, (-6, 0, 0))
     m.box("body", (-2.1, 18.9, 8.6), (2.1, 20.3, 13.2), cream, (-13, 0, 0))
 
     # Flank plates: a broad curved shell, a forward point, and a lower lip.
-    m.pair("body", (3.3, 16.2, -3.6), (4.5, 19.7, 5.2), armor(CREAM, detail=seam))
+    m.pair("body", (3.3, 16.2, -3.6), (4.5, 19.7, 5.2), armor(CREAM, detail=seam, rivets=True))
     m.pair("body", (2.35, 19.4, -4.4), (4.35, 20.6, 5.0), cream, (0, 0, 32))
     m.pair("body", (3.2, 17.7, -6.8), (4.2, 19.9, -3.3), cream, (4, 0, 0))
     m.pair("body", (2.9, 18.6, -9.0), (3.7, 19.8, -6.5), cream, (4, 0, 0))
     m.pair("body", (3.2, 14.9, .4), (4.2, 16.4, 4.6), cream, (0, 0, -8))
+
+    # Light strips along the flanks and one at the back of the spine.
+    m.pair("body", (4.3, 18.05, -2.9), (4.62, 18.75, 1.9), flat(DARK))
+    m.pair("lights", (4.35, 18.25, -2.6), (4.7, 18.55, 1.6), white)
+    m.box("body", (-.9, 20.9, 7.9), (.9, 21.75, 9.5), flat(DARK), (-6, 0, 0))
+    m.box("lights", (-.6, 21.2, 9.2), (.6, 21.55, 9.65), white, (-6, 0, 0))
+    # Cooling fins on the back, and a short antenna.
+    for z in (-2.4, -1.2, 0, 1.2, 2.4):
+        m.box("body", (-1.15, 21.85, z - .22), (1.15, 22.25, z + .22), black, (-1, 0, 0))
+    m.box("body", (1.75, 20.9, 6.2), (2.15, 23.4, 6.6), black, (-18, 0, 0))
+    m.box("body", (1.65, 23.1, 6.95), (2.25, 23.6, 7.5), chrome, (-18, 0, 0))
+    # Belly: a keel plate and hoses that run back to the hips.
+    m.box("body", (-1.9, 11.0, -5.2), (1.9, 11.9, 1.0), cream, (-3, 0, 0))
+    m.pair("body", (1.9, 12.2, -5.0), (2.5, 12.8, 5.4), black, (6, 0, 0))
+    m.pair("body", (2.6, 13.3, -2.4), (3.1, 13.8, 6.8), black, (8, 0, 0))
+    # Collar where the neck leaves the shoulders.
+    m.pair("body", (1.2, 19.9, -8.6), (3.0, 20.7, -4.8), cream, (6, 0, 24))
 
     # Neck: tapering black core, tendons along the sides, ridge on top.
     for z0, z1, top, bottom, half in ((-10.2, -7.0, 20.0, 13.2, 2.7), (-12.0, -9.8, 19.8, 14.8, 2.3), (-13.9, -11.7, 19.6, 16.6, 1.8)):
@@ -118,6 +137,13 @@ def build():
     m.box("head_look", (-1.7, 20.2, -18.6), (1.7, 20.8, -13.4), cream, (3, 0, 0))
     m.box("head_look", (-2.1, 18.0, -19.4), (2.1, 19.0, -13.2), black)
     m.box("head_look", (-1.3, 17.3, -13.9), (1.3, 19.4, -12.6), joint)
+    # Brow, cheek guards, a crest and sensors behind the eyes.
+    m.pair("head_look", (1.2, 19.95, -20.2), (2.95, 20.5, -17.6), cream, (6, 0, -10))
+    m.pair("head_look", (2.35, 17.6, -16.6), (2.95, 19.2, -13.4), cream, (4, 0, 6))
+    m.pair("head_look", (.35, 20.7, -17.6), (.9, 21.15, -13.6), black, (3, 0, 0))
+    m.pair("head_look", (2.4, 19.2, -13.6), (3.0, 20.2, -12.4), chrome)
+    for y in (17.7, 18.3):
+        m.box("head_look", (-1.5, y + .55, -20.6), (1.5, y + .85, -20.2), black)
     m.pair("head_look", (1.75, 18.75, -20.55), (2.75, 19.85, -18.5), flat(DARK))
     m.pair("eyes", (1.95, 19.0, -20.7), (2.85, 19.6, -18.9), flat((255, 255, 255)))
     m.box("jaw", (-2.3, 16.7, -19.4), (2.3, 18.1, -13.4), cream, (-2, 0, 0))
@@ -148,6 +174,7 @@ def build():
         m.bone(f"front_{s}_foot", f"front_{s}_lower", (x, *ankle))
     m.pair("front_#_upper", (2.9, 13.2, -4.3), (4.6, 15.8, -1.5), joint)
     m.beam("front_#_upper", hip, knee, (3.2, 4.7), 2.1, steel)
+    m.beam("front_#_upper", (12.4, -4.4), (8.5, -3.3), (3.6, 4.1), .55, chrome)
     pod(m, "front_#_upper", (13.5, -2.9), 3.0, (7.9, -1.9), 4.4, rim, shell, armor(CREAM, edge=False, detail=slots(3, False), wear=0, shade=False))
     m.pair("front_#_lower", (2.95, 7.2, -3.4), (4.95, 9.3, -1.3), joint)
     m.beam("front_#_lower", knee, ankle, (3.3, 4.7), 1.5, steel)
@@ -164,15 +191,26 @@ def build():
         m.bone(f"rear_{s}_foot", f"rear_{s}_hock", (x, *ankle))
     m.pair("rear_#_upper", (2.3, 14.2, 7.4), (4.4, 17.0, 10.2), joint)
     m.beam("rear_#_upper", hip, knee, (3.1, 4.7), 2.4, steel)
+    m.beam("rear_#_upper", (14.0, 11.2), (10.0, 10.2), (3.5, 4.1), .6, chrome)
+    hub(m, "rear_#_upper", (15.63, 9.1), 5.8, black, chrome)
     pod(m, "rear_#_upper", (16.0, 9.1), 3.7, (10.4, 9.4), 4.2, rim, shell)
     m.pair("rear_#_lower", (2.95, 9.0, 7.5), (4.95, 11.1, 9.7), joint)
     m.beam("rear_#_lower", knee, hock, (3.25, 4.75), 1.9, steel)
     m.beam("rear_#_lower", (9.0, 9.4), (6.3, 12.0), (3.0, 5.0), 2.5, metal((52, 54, 60)))
     m.pair("rear_#_hock", (3.05, 4.4, 12.1), (4.95, 6.2, 13.9), joint)
     m.beam("rear_#_hock", hock, ankle, (3.4, 4.6), 1.4, steel)
+    m.beam("rear_#_hock", (5.6, 14.0), (2.4, 12.7), (3.8, 4.2), .4, chrome)
     foot(m, "rear_#_foot", ankle, steel, joint)
     m.bake()
     return m
+
+
+def hub(m, bone, center, x, dark, bright):
+    """The bearing a leg turns on: a dark ring with a bright cap."""
+    y, z = center
+    for turn in (0, 45):
+        m.pair(bone, (x, y - 1.15, z - 1.15), (x + .22, y + 1.15, z + 1.15), dark, (turn, 0, 0))
+    m.pair(bone, (x + .1, y - .6, z - .6), (x + .42, y + .6, z + .6), bright, (45, 0, 0))
 
 
 def foot(m, bone, ankle, steel, joint):
@@ -267,25 +305,30 @@ def animations():
     # Charging: crouched low and still, with a slow pulse.
     charge = breathing((-6.6, 0, 0, -2.2, 1.0), 3.2, .18, 1, lambda p: {
         **tail(p, 0, -5), "neck": {"rotation": (17, 0, 0)}, "head": {"rotation": (-10 + 1.0 * WAVE(p, .25), 0, 0)}})
+    # Now and then it puts its nose to the ground and follows a trace from side to side.
+    down = lambda p: smooth(p * 6) - smooth(p * 6 - 5)
+    sniff = breathing((-.25, 0), 5.0, .12, 2, lambda p: {
+        **tail(p, 7, 3, 2), "neck": {"rotation": (34 * down(p), 16 * WAVE(p * 2) * down(p), 0)}, "head": {"rotation": (-6 * down(p) + 3 * WAVE(p * 5) * down(p), 12 * WAVE(p * 2, .06) * down(p), 0)},
+        "jaw": {"rotation": (2 + 2 * WAVE(p * 5), 0, 0)}})
     alert = {"loop": True, "animation_length": .8, "bones": {
         "jaw": {"rotation": {"0.0": [22, 0, 0], "0.4": [26, 0, 0], "0.8": [22, 0, 0]}}}}
-    return {"walk": walk, "run": run, "turn": turn, "idle": idle, "sit": sit, "charge": charge, "alert": alert}
+    return {"walk": walk, "run": run, "turn": turn, "idle": idle, "idle_check": sniff, "sit": sit, "charge": charge, "alert": alert}
 
 
 if __name__ == "__main__":
     model, clips = build(), animations()
     model.write(clips)
-    model.icon("brad", {"eyes": (90, 225, 255)})
+    model.icon("brad", {"eyes": (90, 225, 255), "lights": (90, 225, 255)})
     print(f"brad: {model.cube_count()} cubes, texture {model.texture.shape[1]}x{model.texture.shape[0]}, bounds {[a.round(1).tolist() for a in model.bounds()]}")
     print(f"ground speed: walk {ground_speed(WALK):.4f}, run {ground_speed(RUN):.4f} blocks/tick")
     if len(sys.argv) > 1:
         out = Path(sys.argv[1])
         out.mkdir(parents=True, exist_ok=True)
-        eyes = {"eyes": (90, 225, 255)}
+        eyes = {"eyes": (90, 225, 255), "lights": (90, 225, 255)}
         for name, yaw, pitch in (("side", 90, 0), ("front", 0, 5), ("quarter", 40, 18), ("back", 215, 25)):
             model.preview(out / f"{name}.png", yaw=yaw, pitch=pitch, tint=eyes)
         for clip in ("walk", "run"):
             for i in range(4):
                 model.preview(out / f"{clip}{i}.png", pose_at(clips[clip], clips[clip]["animation_length"] * i / 4), 90, 0, (560, 330), 11, tint=eyes)
-        for clip in ("idle", "sit", "charge", "alert"):
-            model.preview(out / f"{clip}.png", pose_at(clips[clip], .3), 65, 10, (560, 330), 11, tint=eyes)
+        for clip in ("idle", "idle_check", "sit", "charge", "alert"):
+            model.preview(out / f"{clip}.png", pose_at(clips[clip], 1.6 if clip == "idle_check" else .3), 65, 10, (560, 330), 11, tint=eyes)

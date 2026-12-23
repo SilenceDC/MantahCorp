@@ -1,11 +1,14 @@
 package com.silencedc.mantahcorp.robot;
 
+import com.silencedc.mantahcorp.facility.FacilityEvents;
+import com.silencedc.mantahcorp.facility.Fences;
 import com.silencedc.mantahcorp.registry.ModItems;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -22,6 +25,7 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
 import java.util.List;
+import java.util.Locale;
 
 /** Marks waypoints on the ground and hands the finished route to a robot. The route stays on the item. */
 public class PatrolPlannerItem extends Item {
@@ -79,7 +83,12 @@ public class PatrolPlannerItem extends Item {
         if (player instanceof ServerPlayer serverPlayer && robot.obeys(serverPlayer)) {
             // Creative mode hands over a copy, so read the route from what the player really holds.
             PatrolRoute route = route(player.getItemInHand(hand));
-            if (route.waypoints().size() < 2) {
+            if (player.isSecondaryUseActive() && robot instanceof DroneEntity && robot.level() instanceof ServerLevel level
+                    && route.waypoints().size() > 1 && route.dimension().equals(dimension(level))) {
+                List<Vec3> line = route.waypoints().stream().map(Vec3::atBottomCenterOf).toList();
+                Fences.Answer answer = FacilityEvents.facility().fences().raise(level, line, List.of(), robot.position());
+                player.displayClientMessage(Component.translatable("message.mantahcorp.barrier." + answer.result().name().toLowerCase(Locale.ROOT), answer.drones()), true);
+            } else if (route.waypoints().size() < 2) {
                 tell(player, "too_short");
             } else if (!route.dimension().equals(dimension(robot.level()))) {
                 robot.tell(player, "route_dimension");
@@ -122,6 +131,7 @@ public class PatrolPlannerItem extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
         lines.add(Component.translatable("item.mantahcorp.patrol_planner.count", route(stack).waypoints().size()).withStyle(ChatFormatting.AQUA));
         lines.add(Component.translatable("item.mantahcorp.patrol_planner.help").withStyle(ChatFormatting.GRAY));
+        lines.add(Component.translatable("item.mantahcorp.patrol_planner.help2").withStyle(ChatFormatting.GRAY));
     }
 
     private static void tell(Player player, String key, Object... args) {

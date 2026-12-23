@@ -225,8 +225,9 @@ public final class CenterGameTests {
         brad.setNoAi(true);
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(contact(id, raptor.getUUID()).filter(Contact::alarming).isPresent(), "the raptor is not seen: " + facility().cameras().contacts(id)))
+                // It reports for duty in its first tick, which can be just after the camera looked.
+                .thenWaitUntil(() -> helper.assertTrue(contact(id, brad.unitId()).isPresent(), "the B.R.A.D. is not seen"))
                 .thenExecute(() -> {
-                    helper.assertTrue(contact(id, brad.unitId()).isPresent(), "the B.R.A.D. is not seen");
                     helper.assertTrue(logged("camera_stranger", "Gate watch") == 1, "alerts: " + logged("camera_stranger", "Gate watch"));
                     BlockPos.betweenClosed(new BlockPos(12, 2, 9), new BlockPos(28, 9, 9)).forEach(pos -> helper.setBlock(pos.immutable(), Blocks.STONE));
                 })

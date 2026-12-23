@@ -19,7 +19,9 @@ public record DeviceRecord(Type type, String dimension, BlockPos pos, Optional<U
         /** What a treatment bay works with, and the panel at a quarantine area. */
         ARM, MONITOR, CABINET, QUARANTINE_PANEL,
         /** The corner of a wall of monitors, and a console. The name of a console is the place of its screen, if it was chosen. */
-        SCREEN, CONSOLE;
+        SCREEN, CONSOLE,
+        /** A storage bay for robots. Its name lists who is inside. */
+        STORAGE;
 
         static final Codec<Type> CODEC = MoreCodecs.enumByName(Type.class);
     }

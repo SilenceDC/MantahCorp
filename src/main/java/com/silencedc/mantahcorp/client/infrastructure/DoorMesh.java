@@ -23,6 +23,18 @@ final class DoorMesh {
     private List<Face> target = faces;
 
     DoorMesh(DoorKind kind, float width, float height) {
+        if (kind == DoorKind.BARRIER) {
+            // Only the outer post and half of the rail. The field between the posts is drawn by the renderer.
+            box(Material.DARK, 0, 0, width, 0.06F, 0.16F);
+            box(Material.PLATE, width - 0.22F, 0, width, height, 0.2F);
+            box(Material.STRIPES, width - 0.24F, 0, width, 0.4F, 0.23F);
+            box(Material.STEEL, width - 0.26F, height - 0.16F, width, height, 0.24F);
+            for (float y = 0.7F; y < height - 0.3F; y += 0.5F) {
+                disc(Material.STEEL, width - 0.11F, y, 0.08F, 0.22F, false);
+                disc(Material.LAMP, width - 0.11F, y, 0.05F, 0.24F, false);
+            }
+            return;
+        }
         boolean gate = kind == DoorKind.GATE;
         float edge = gate ? 0.35F : 0.18F;
         float depth = gate ? 0.32F : 0.22F;

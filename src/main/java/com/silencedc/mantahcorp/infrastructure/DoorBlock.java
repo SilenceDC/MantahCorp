@@ -50,6 +50,9 @@ public class DoorBlock extends Block implements EntityBlock {
     private static final VoxelShape ALONG_X = Block.box(0, 0, 4, 16, 16, 12);
     private static final VoxelShape ALONG_Z = Block.box(4, 0, 0, 12, 16, 16);
 
+    private static final VoxelShape RAIL_X = Block.box(0, 0, 6, 16, 1, 10);
+    private static final VoxelShape RAIL_Z = Block.box(6, 0, 0, 10, 1, 16);
+
     private final DoorKind kind;
 
     public DoorBlock(DoorKind kind, Properties properties) {
@@ -76,7 +79,8 @@ public class DoorBlock extends Block implements EntityBlock {
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         if (state.getValue(PHASE) == DoorPhase.OPEN) {
-            return Shapes.empty();
+            // The rail on the floor stays, so a barrier that is down can still be found and broken.
+            return kind != DoorKind.BARRIER || level.getBlockState(pos.below()).is(this) ? Shapes.empty() : state.getValue(AXIS) == Direction.Axis.X ? RAIL_X : RAIL_Z;
         }
         return state.getValue(AXIS) == Direction.Axis.X ? ALONG_X : ALONG_Z;
     }

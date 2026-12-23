@@ -205,9 +205,10 @@ public final class TabletScreen extends Screen {
                 addSelectAll();
                 addAction(1, 0, 3, TabletAction.ORDER_FOLLOW);
                 addAction(2, 0, 3, TabletAction.ORDER_STAY);
-                addAction(0, 1, 3, TabletAction.ORDER_PATROL);
-                addAction(1, 1, 3, TabletAction.ORDER_CHARGE);
-                addAction(2, 1, 3, TabletAction.ORDER_STANDBY);
+                addAction(0, 1, 4, TabletAction.ORDER_PATROL);
+                addAction(1, 1, 4, TabletAction.ORDER_ROUNDS);
+                addAction(2, 1, 4, TabletAction.ORDER_CHARGE);
+                addAction(3, 1, 4, TabletAction.ORDER_STANDBY);
             }
             default -> { }
         }

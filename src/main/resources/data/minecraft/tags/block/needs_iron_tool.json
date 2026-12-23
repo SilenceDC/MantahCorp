@@ -32,6 +32,8 @@
     "mantahcorp:command_screen",
     "mantahcorp:command_console",
     "mantahcorp:security_camera",
-    "mantahcorp:research_terminal"
+    "mantahcorp:research_terminal",
+    "mantahcorp:security_barrier",
+    "mantahcorp:storage_bay"
   ]
 }

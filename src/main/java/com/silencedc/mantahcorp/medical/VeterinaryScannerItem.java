@@ -5,12 +5,12 @@ import com.silencedc.mantahcorp.control.ControlTool;
 import com.silencedc.mantahcorp.facility.Facility;
 import com.silencedc.mantahcorp.facility.FacilityEvents;
 import com.silencedc.mantahcorp.network.MedicalPayloads;
+import com.silencedc.mantahcorp.registry.ModSounds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
@@ -76,7 +76,7 @@ public class VeterinaryScannerItem extends Item implements ControlTool {
             player.displayClientMessage(Component.translatable("message.mantahcorp.medical.no_target"), true);
         } else {
             player.startUsingItem(hand);
-            player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 0.4F, 1.8F);
+            player.serverLevel().playSound(null, player.blockPosition(), ModSounds.TOOL_MARK.get(), SoundSource.PLAYERS, 1, 1);
         }
     }
 
@@ -103,7 +103,7 @@ public class VeterinaryScannerItem extends Item implements ControlTool {
         if (dinosaur != null) {
             sweep(serverLevel, dinosaur, 1 - (double) left / DURATION);
             if (left % 8 == 0) {
-                level.playSound(null, player.blockPosition(), SoundEvents.NOTE_BLOCK_BIT.value(), SoundSource.PLAYERS, 0.25F, 1.9F - left / 40F);
+                level.playSound(null, player.blockPosition(), ModSounds.SCAN_TICK.get(), SoundSource.PLAYERS, 0.8F, 1.3F - left / 80F);
             }
         }
     }
@@ -125,7 +125,7 @@ public class VeterinaryScannerItem extends Item implements ControlTool {
             if (dinosaur == null) {
                 player.displayClientMessage(Component.translatable("message.mantahcorp.medical.lost"), true);
             } else {
-                level.playSound(null, player.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.4F, 2);
+                level.playSound(null, player.blockPosition(), ModSounds.SCAN_DONE.get(), SoundSource.PLAYERS, 1, 1);
                 scan(player, dinosaur);
             }
         }

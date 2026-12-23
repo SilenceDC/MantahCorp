@@ -6,11 +6,11 @@ import com.silencedc.mantahcorp.facility.Facility;
 import com.silencedc.mantahcorp.facility.FacilityEvents;
 import com.silencedc.mantahcorp.registry.ModEffects;
 import com.silencedc.mantahcorp.registry.ModItems;
+import com.silencedc.mantahcorp.registry.ModSounds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Inventory;
@@ -56,7 +56,7 @@ public class MedicineInjectorItem extends Item implements ControlTool {
         }
         medicine.consume(1, player);
         player.getCooldowns().addCooldown(this, COOLDOWN);
-        player.serverLevel().playSound(null, entity.blockPosition(), SoundEvents.BOTTLE_EMPTY, player.getSoundSource(), 0.8F, 1.5F);
+        player.serverLevel().playSound(null, entity.blockPosition(), ModSounds.INJECT.get(), player.getSoundSource(), 1, 1);
         player.serverLevel().sendParticles(ParticleTypes.HAPPY_VILLAGER, entity.getX(), entity.getY(0.6), entity.getZ(), 10,
                 entity.getBbWidth() * 0.35, entity.getBbHeight() * 0.25, entity.getBbWidth() * 0.35, 0);
         return "injected";

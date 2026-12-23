@@ -95,6 +95,21 @@ for text in sources.values():
         for ref in textures:
             check((ASSETS / f"textures/particle/{ref.split(':')[1]}.png").is_file(), f"particle {name}: missing {ref}")
 
+# Every sound is registered, used, has its files, a subtitle, and nothing comes from the base game but rain and thunder.
+sounds = documents.get(ASSETS / "sounds.json", {})
+registered = set(re.findall(r'= register\("(\w+)"\)', "".join(t for p, t in sources.items() if p.name == "ModSounds.java")))
+check(registered == set(sounds), f"sounds: code and sounds.json differ in {registered ^ set(sounds)}")
+everything = "".join(t for p, t in sources.items() if p.name != "ModSounds.java")
+for name, entry in sounds.items():
+    check(entry.get("subtitle") in lang, f"sound {name}: missing subtitle")
+    check(f"ModSounds.{name.upper()}" in everything, f"sound {name}: never played")
+    for ref in entry["sounds"]:
+        file = ASSETS / f"sounds/{ref.split(':')[1]}.ogg"
+        check(file.is_file() and file.read_bytes()[:4] == b"OggS", f"sound {name}: missing {ref}")
+for path, text in sources.items():
+    for name in re.findall(r"\bSoundEvents\.(\w+)", text):
+        check(name in ("LIGHTNING_BOLT_THUNDER", "WEATHER_RAIN", "WEATHER_RAIN_ABOVE"), f"{path.name}: plays {name} of the base game")
+
 # Textures named in code exist.
 for path, text in sources.items():
     for name in re.findall(r'id\("(textures/[\w/]+\.png)"\)', text):
@@ -105,7 +120,7 @@ prefixes = ("tablet.mantahcorp.", "command.mantahcorp.", "log.mantahcorp.", "ite
 for path, text in sources.items():
     for key in re.findall(r'translatable\("([\w.]+)"\s*[,)]', text):
         check(key in lang or not key.startswith(prefixes), f"{path.name}: missing translation {key}")
-    if path.name in ("Facility.java", "MindControl.java", "Doors.java", "Elevators.java", "Tracking.java", "Areas.java", "DinosaurTracker.java", "Domes.java", "Bays.java", "Medical.java", "Cameras.java", "CommandCenter.java", "Archive.java"):
+    if path.name in ("Facility.java", "MindControl.java", "Doors.java", "Elevators.java", "Tracking.java", "Areas.java", "DinosaurTracker.java", "Domes.java", "Bays.java", "Medical.java", "Cameras.java", "CommandCenter.java", "Archive.java", "Storage.java"):
         for key in re.findall(r'[^\w]log\(Severity\.\w+,\s*"(\w+)"\s*,', text):
             check(f"log.mantahcorp.{key}" in lang, f"{path.name}: missing translation log.mantahcorp.{key}")
     if path.name == "CenterView.java":

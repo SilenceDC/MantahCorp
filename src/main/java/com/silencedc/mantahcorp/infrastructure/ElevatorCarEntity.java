@@ -3,6 +3,7 @@ package com.silencedc.mantahcorp.infrastructure;
 import com.silencedc.mantahcorp.core.BlockArea;
 import com.silencedc.mantahcorp.facility.FacilityEvents;
 import com.silencedc.mantahcorp.registry.ModEntities;
+import com.silencedc.mantahcorp.registry.ModSounds;
 import com.silencedc.mantahcorp.robot.SecurityRobot;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -13,7 +14,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -83,6 +83,11 @@ public class ElevatorCarEntity extends Entity implements IEntityWithComplexSpawn
         entity.entityData.set(TO, (float) to);
         entity.setPos(car.min().getX() + car.sizeX() / 2.0, elevator.y(), car.min().getZ() + car.sizeZ() / 2.0);
         return entity;
+    }
+
+    /** False while something is in the way, and once it has arrived. */
+    public boolean isMoving() {
+        return tickCount > OVERLAP && !entityData.get(WAITING);
     }
 
     public CarBlocks blocks() {
@@ -195,9 +200,6 @@ public class ElevatorCarEntity extends Entity implements IEntityWithComplexSpawn
         setPos(getX(), trip.height(elapsed), getZ());
         carry(getY() - before);
         if (level() instanceof ServerLevel level) {
-            if (tickCount % 20 == 0 && elapsed < trip.duration()) {
-                level.playSound(null, getX(), getY() + 1, getZ(), SoundEvents.MINECART_RIDING, SoundSource.BLOCKS, 0.12F, 0.5F);
-            }
             if (elapsed >= trip.duration()) {
                 land(level);
             }
@@ -381,7 +383,7 @@ public class ElevatorCarEntity extends Entity implements IEntityWithComplexSpawn
             level.setBlock(pos, state, SILENTLY);
         });
         landedFor = 1;
-        level.playSound(null, getX(), getY() + 1, getZ(), SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.BLOCKS, 0.7F, 1.2F);
+        level.playSound(null, getX(), getY() + 1, getZ(), ModSounds.ELEVATOR_ARRIVE.get(), SoundSource.BLOCKS, 0.8F, 1);
         FacilityEvents.running().ifPresent(facility -> facility.elevators().arrived(elevatorId, y));
     }
 

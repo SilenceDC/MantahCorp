@@ -1,6 +1,6 @@
 # Project status
 
-Version 0.12.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (mind control), 5 (containment drones), 6 (facility infrastructure), 7 (autonomous security network), 8 (artificial biome domes), 9 (tracking and paddocks), 9.5 (dinosaur medical care) and 10 (complete command tablet and security command center) are complete. Phases 11 and 12 have not been started.**
+Version 0.13.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (mind control), 5 (containment drones), 6 (facility infrastructure), 7 (autonomous security network), 8 (artificial biome domes), 9 (tracking and paddocks), 9.5 (dinosaur medical care), 10 (complete command tablet and security command center) and 11 (quality improvements) are complete. Phase 12 has not been started.**
 
 "Verified" below means CI checked it in a running game or server, not just that it compiled.
 
@@ -137,6 +137,14 @@ Version 0.12.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 
 | Camera pictures show what is really there, and cost nothing when nobody watches | In-game test that looks for a triceratops in the picture; inspected in game |
 | Incident history, species database, robot service records, and access given on the tablet | In-game test; pages inspected at three window sizes |
 | Cameras, screens and records survive a restart, and older save files can still be read | In-game test, dedicated server test |
+| Security barriers: down in daily use, up for an escape or a lockdown, hold a loose raptor back, let robots through | In-game tests |
+| Storage bays: robots keep name, number, battery and orders, also when saved; the tablet calls them out; nobody is lost if the bay is broken | In-game tests |
+| Storage bays send help by themselves when an incident is short of units, and take it back afterwards | In-game test with a raptor |
+| Walls of drones: any open or closed shape with up to 20 drones, stop dinosaurs and their bites, let robots and people through, close the gap when a drone is lost | Unit tests; in-game tests with a raptor pushed against it and one hunting inside it; inspected in game |
+| Rounds: robots look after doors, cameras, consoles and paddocks by themselves and share the places | In-game test with two B.R.A.D.s |
+| A sleeping pteranodon is fetched and brought home by truck | In-game test |
+| More detailed robots with light strips, a look around while idle, and leaning into turns | Inspected in game |
+| 39 original sounds in 53 files made by `tools/make_sounds.py` | Checked by script, not by ear |
 
 ## Works, but not verified in game
 
@@ -164,7 +172,8 @@ Version 0.12.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 
 - Holograms of most species. The three in the pictures work; one that cannot be drawn leaves its panel without a figure.
 - The map in mountains, in the Nether and with hundreds of dinosaurs.
 - Domes larger than a radius of 24, and domes on hills and in forests. The rules are tested with one tree and on flat ground.
-- Weather sounds. CI has no sound.
+- All sounds. CI has no sound, so nobody has listened to them in the game yet. A script checks that every file has the right length, does not clip, and loops without a gap.
+- Weather sounds, which come from the base game.
 - The climate panel block, the sliders and the temperature bar. They send the same message as the buttons.
 - Several players in one dome. Everything needed is the same for all, and thunder follows the world's clock.
 - Shader packs. They replace how the game draws light and sky, so domes may look wrong with them.
@@ -176,10 +185,8 @@ Version 0.12.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 
 
 ## Not built yet
 
-- Swimming and flying dinosaurs cannot be driven. Drones put them to sleep inside the ring, and a transporter can then fetch them. Transporting them has not been tested.
-- Robot sounds are stand-ins from the base game.
-- No original sounds.
-- From the infrastructure list: security barriers, robot storage bays, and laboratory equipment other than the research terminal.
+- Swimming and flying dinosaurs cannot be driven. Drones put them to sleep inside the ring, and a transporter can then fetch them. Transport has been tested with a pteranodon, not with a swimming dinosaur.
+- From the infrastructure list: laboratory equipment other than the research terminal.
 
 ## Known limits
 
@@ -204,7 +211,11 @@ Version 0.12.0. **Phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 
 - Once released, or while nobody drives it, a dinosaur sleeps at its usual hours.
 - Two more failures were seen once each in CI and are not explained: a raptor that jumped down from an upper floor and was not brought home within five minutes (120 repeats passed), and a controlled raptor that did not reach the cow it was told to attack (200 repeats passed).
 - The winch reaches dinosaurs up to eight blocks above the truck, for example on a wall, and three below.
-- The barrier works on the dinosaur's mind, not as a wall: the dinosaur inside goes where the drones drive it. People and other animals can walk through it.
+- A security barrier rises for an escape within 96 blocks. That takes a moment, so a fast dinosaur right beside it can slip through. It goes down for staff and robots unless a loose dinosaur is close.
+- A wall of drones is about four blocks high for fliers, which can pass above it, and an open one can be walked around. Its drones ignore incidents until they get another order. A dinosaur on a truck passes, but one that drones or people lead does not.
+- A storage bay holds four robots and no trucks. It needs loaded chunks to send them out.
+- A robot on its rounds stays within 80 blocks of the place where it got the order.
+- The barrier between drones works on the dinosaur's mind, not as a wall: the dinosaur inside goes where the drones drive it. People and other animals can walk through it.
 - Drones are two blocks wide with their rotors and need openings of that size.
 - A ring needs at least three drones.
 - A controlled dinosaur stops where its chunk unloads and continues when it loads again. No chunks are force-loaded.

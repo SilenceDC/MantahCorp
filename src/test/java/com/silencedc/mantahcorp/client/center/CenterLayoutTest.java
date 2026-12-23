@@ -17,7 +17,7 @@ class CenterLayoutTest {
                 assertFalse(layout.compact());
                 check(layout, width + "x" + height);
                 // Sixteen buttons are the most a page has, and there must be a map left above them.
-                int buttons = CenterLayout.gridHeight(layout.body(), 16);
+                int buttons = CenterLayout.gridHeight(layout.body(), 18);
                 assertTrue(layout.body().height() - buttons > 100, width + "x" + height + " leaves " + (layout.body().height() - buttons));
                 for (int i = 0; i < 16; i++) {
                     Rect cell = CenterLayout.cell(layout.body(), i);

@@ -226,9 +226,9 @@ public final class TabletViews {
 
     private static TabletRow unit(Facility facility, UnitRecord u) {
         SecurityUnit live = live(facility, u);
-        String activity = activity(facility, live);
-        // Orders only reach loaded units, so the others cannot be selected.
-        return new TabletRow(Optional.ofNullable(live).map(SecurityUnit::unitId), Component.literal(u.name()),
+        String activity = activity(facility, u, live);
+        // Orders only reach units that are loaded or in storage, so the others cannot be selected.
+        return new TabletRow(live != null || activity.equals("stored") ? Optional.of(u.id()) : Optional.empty(), Component.literal(u.name()),
                 text("unit.detail", Math.round(u.battery() * 100), position(u.lastPosition())),
                 text("status." + activity), tone(activity));
     }
@@ -242,9 +242,13 @@ public final class TabletViews {
         return live == null ? "out_of_range" : facility.security().assignmentOf(live.unitId()).isPresent() ? "responding" : live.activity();
     }
 
+    static String activity(Facility facility, UnitRecord unit, @Nullable SecurityUnit live) {
+        return live == null && facility.storage().isStored(unit.id()) ? "stored" : activity(facility, live);
+    }
+
     static Tone tone(String activity) {
         return switch (activity) {
-            case "out_of_range", "standby" -> Tone.MUTED;
+            case "out_of_range", "standby", "stored" -> Tone.MUTED;
             case "responding", "low_battery" -> Tone.WARNING;
             case "no_power" -> Tone.ALERT;
             case "charging", "returning", "following", "driven", "driving", "transporting" -> Tone.NORMAL;
@@ -350,7 +354,7 @@ public final class TabletViews {
         for (UnitRecord u : facility.data().units()) {
             if (u.lastPosition().dimension().equals(dimension)) {
                 SecurityUnit live = live(facility, u);
-                String activity = activity(facility, live);
+                String activity = activity(facility, u, live);
                 markers.add(marker(u.id(), MapData.Kind.UNIT, u.name(), Math.round(u.battery() * 100) + "%", activity, u.lastPosition(), tone(activity), live != null));
             }
         }
@@ -440,7 +444,7 @@ public final class TabletViews {
         }
         for (UnitRecord u : data.units()) {
             ServiceRecord s = facility.archive().service(u.id());
-            String activity = activity(facility, live(facility, u));
+            String activity = activity(facility, u, live(facility, u));
             Component last = s.lastCharge() == 0 ? text("service.never") : text("log.time", s.lastCharge() / 24000 + 1, clock(s.lastCharge()));
             rows.add(new TabletRow(Optional.empty(), text("service.title", u.name()), text("service.detail", s.missions(), s.charges(), last, Math.round(u.battery() * 100)),
                     text("status." + activity), tone(activity)));

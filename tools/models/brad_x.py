@@ -53,7 +53,7 @@ def ribs(art, face, w, h):
 
 def build():
     m = Model("brad_x")
-    plate, rim = armor(PLATE), armor(RIM)
+    plate, rim = armor(PLATE, rivets=True), armor(RIM)
     shell = armor(PLATE, edge=False, wear=0, shade=False)
     edge = armor(RIM, edge=False, wear=0, shade=False)
     black, ribbed = rubber(BLACK), rubber(BLACK, ribs=4)
@@ -69,6 +69,7 @@ def build():
     m.bone("jaw", "head_look", (0, 35.7, -7.6))
     m.bone("eyes", "head_look", (0, 37.4, -9.4))
     m.bone("mouth", "head_look", MOUTH)
+    m.bone("lights", "chest", (0, 29, 0))  # In the color of the eyes, so its state can be seen from every side.
 
     # Pelvis and waist.
     m.box("body", (-2.6, 18.6, -1.8), (2.6, 22.0, 2.4), steel)
@@ -93,6 +94,23 @@ def build():
     m.pair("chest", (2.2, 27.0, 3.6), (2.9, 30.8, 4.4), bronze, (4, 0, 0))
     m.box("chest", (-2.6, 31.4, -1.8), (2.6, 33.0, 2.6), rim, (8, 0, 0))
 
+    # Light strips: one down the pack, one on each side of the chest.
+    white, chrome = flat((255, 255, 255)), metal((138, 142, 150))
+    m.box("chest", (-.6, 27.6, 4.7), (.6, 30.7, 4.95), flat(DARK), (4, 0, 0))
+    m.box("lights", (-.25, 27.9, 4.75), (.25, 30.4, 5.1), white, (4, 0, 0))
+    m.pair("chest", (4.35, 28.3, -1.9), (4.75, 29.1, 1.7), flat(DARK), (4, 0, 0))
+    m.pair("lights", (4.4, 28.55, -1.6), (4.85, 28.85, 1.4), white, (4, 0, 0))
+    # Exhausts and hoses.
+    m.pair("chest", (2.0, 31.2, 2.6), (3.0, 33.3, 3.7), rim, (-14, 0, 0))
+    m.pair("chest", (2.2, 33.1, 3.0), (2.8, 33.6, 3.6), flat(DARK), (-14, 0, 0))
+    m.pair("chest", (2.4, 22.0, -1.9), (3.0, 26.4, -1.3), black, (-6, 0, -8))
+    m.pair("chest", (.9, 21.8, 2.3), (1.5, 26.8, 2.9), bronze, (4, 0, 0))
+    # Abdominal plates that slide over each other when it bends.
+    for y, half in ((21.7, 1.5), (23.1, 1.8), (24.5, 2.1)):
+        m.box("chest", (-half, y, -2.6 - (y - 21.6) * .2), (half, y + 1.1, -1.5), plate, (-10, 0, 0))
+    # Hip guards.
+    m.pair("body", (2.3, 19.8, -2.6), (3.1, 22.4, -.6), plate, (6, 0, -8))
+
     # Neck: as wide as the head, rising out of a collar.
     for y, z, half, tall in ((31.8, -2.4, 3.0, 4.6), (33.4, -4.0, 2.9, 4.6), (35.0, -5.6, 2.75, 4.2)):
         m.box("neck_look", (-half, y - tall / 2, z - 1.6), (half, y + tall / 2, z + 1.6), ribbed, (42, 0, 0))
@@ -112,6 +130,10 @@ def build():
     m.pair("head_look", (1.9, 35.8, -14.3), (3.0, 37.05, -11.4), plate, (9, 14, 0))
     m.box("head_look", (-.35, 38.9, -8.6), (.35, 40.1, -5.2), rim, (8, 0, 0))
     m.pair("head_look", (.9, 39.0, -8.2), (1.5, 39.5, -5.2), bronze, (5, 0, 0))
+    # Cheek plates over the hinge of the jaw, and tendons behind them.
+    m.pair("head_look", (2.9, 34.4, -8.2), (3.4, 37.0, -5.2), rim, (4, 0, 5))
+    m.pair("head_look", (3.25, 35.2, -7.4), (3.6, 36.2, -6.4), chrome, (45, 0, 0))
+    m.pair("neck_look", (2.7, 32.4, -5.4), (3.2, 35.6, -4.8), chrome, (42, 0, 0))
     # Eyes sit high at the outer corners, in round housings that look ahead and sideways.
     for turn in (0, 45):
         m.pair("head_look", (2.35, 37.75, -10.3), (3.65, 39.05, -8.2), metal(RIM), (0, 0, turn))
@@ -168,6 +190,8 @@ def build():
     m.beam("arm_#_lower", ELBOW, WRIST, (5.7, 6.9), 1.4, steel)
     m.beam("arm_#_lower", (22.2, -.9), (18.4, -2.4), (5.2, 7.5), 2.5, bronze)
     m.beam("arm_#_lower", (22.6, .6), (18.8, -.8), (5.8, 6.8), .9, plate)
+    m.beam("arm_#_upper", (29.6, -3.3), (25.0, -2.0), (6.0, 6.5), .5, chrome)
+    m.pair("arm_#_lower", (7.3, 19.4, -2.9), (7.75, 21.6, -.9), plate, (12, 0, 0))
     m.pair("arm_#_hand", (5.4, 15.2, -4.1), (7.2, 17.3, -2.2), joint)
     for x, z in ((5.3, -4.4), (6.1, -4.6), (6.9, -4.4)):
         m.pair("arm_#_hand", (x, 13.2, z), (x + .55, 15.5, z + .7), steel, (-8, 0, 0))
@@ -191,6 +215,10 @@ def build():
     m.pair("leg_#_hock", (2.7, 6.1, 2.7), (4.5, 7.9, 4.5), joint)
     m.beam("leg_#_hock", LEG["hock"], LEG["ankle"], (3.0, 4.2), 1.5, steel)
     m.beam("leg_#_hock", (6.4, 4.1), (3.6, 2.4), (2.8, 4.4), 1.3, rim)
+    # Knee caps, thigh pistons and a guard on the shin.
+    m.pair("leg_#_lower", (2.8, 12.5, -4.7), (4.4, 14.6, -3.7), plate, (-10, 0, 0))
+    m.beam("leg_#_upper", (17.4, 2.0), (13.9, -.6), (3.3, 3.9), .6, chrome)
+    m.beam("leg_#_hock", (6.9, 4.9), (3.4, 2.2), (3.4, 3.8), .45, chrome)
     foot(m, steel, joint, rim)
     m.bake()
     return m
@@ -311,6 +339,13 @@ def animations():
     idle = still(-.7, 1, 6.4, .12, lambda p: {
         "chest": {"rotation": (1.0 * WAVE(p * 2, .1), scan(p) * .15, 0)}, "neck": {"rotation": (0, scan(p) * .4, 0)},
         "head": {"rotation": (-1.2 * WAVE(p * 2), scan(p) * .5, 0)}, **arms(1.5 * WAVE(p * 2), -1.5 * WAVE(p * 2), 18, 4), **tail(p, 4)}, 1.2)
+    # Now and then it raises a hand and looks at it while the fingers are tested.
+    up = lambda p: smooth(p * 6) - smooth(p * 6 - 5)
+    check = still(-.7, 1, 5.0, .10, lambda p: {
+        "chest": {"rotation": (0, 6 * up(p), 0)}, "neck": {"rotation": (6 * up(p), 12 * up(p), 0)}, "head": {"rotation": (12 * up(p), 14 * up(p) + 2 * WAVE(p * 3), 0)},
+        "arm_l_upper": {"rotation": (-24 * up(p), 0, -4)}, "arm_r_upper": {"rotation": (0, 0, 4)},
+        "arm_l_lower": {"rotation": (-18 - 72 * up(p), 0, 0)}, "arm_r_lower": {"rotation": (-18, 0, 0)},
+        "arm_l_hand": {"rotation": (14 * WAVE(p * 4) * up(p), 40 * WAVE(p * 2) * up(p), 0)}, **tail(p, 4)}, 1.2)
     # Standby: folded into a low crouch, hands almost on the ground.
     sit = still(-8.2, 16, 4.0, .08, lambda p: {
         "chest": {"rotation": (12, 0, 0)}, "neck": {"rotation": (-6, 0, 0)}, "head": {"rotation": (4 + WAVE(p), 0, 0)}, **arms(8, 8, 30, 8)}, 1.0)
@@ -336,7 +371,7 @@ def animations():
                           (0.85, -5.6, 67,  9, -30, -44, 60, 1.6, 0),
                           (1.05, -5.9, 64,  7, -34, -36, 34,  .4, 0),
                           (1.40, -6.0, 62,  5, -37, -28, 14,  .2, 0)), True)
-    return {"walk": walk, "run": run, "turn": turn, "idle": idle, "sit": sit, "charge": charge, "alert": alert, "blast": blast, "blast_low": blast_low}
+    return {"walk": walk, "run": run, "turn": turn, "idle": idle, "idle_check": check, "sit": sit, "charge": charge, "alert": alert, "blast": blast, "blast_low": blast_low}
 
 
 def check_feet(model, clips):
@@ -366,7 +401,7 @@ if __name__ == "__main__":
         print(f"{name}: pulse leaves at (up, ahead) {((turn @ np.array(MOUTH) + move)[1:] * (1, -1) / 16).round(2).tolist()} blocks")
     for name in lit:
         model.bones[name].cubes = []  # Off in portraits.
-    cyan = {"eyes": (90, 225, 255)}
+    cyan = {"eyes": (90, 225, 255), "lights": (90, 225, 255)}
     model.icon("brad_x", cyan, 14, (0, 19.5, -4), 1.6)
     print(f"brad_x: {model.cube_count()} cubes, texture {model.texture.shape[1]}x{model.texture.shape[0]}, bounds {[a.round(1).tolist() for a in model.bounds()]}")
     print(f"ground speed: walk {ground_speed(WALK):.4f}, run {ground_speed(RUN):.4f} blocks/tick")
@@ -382,9 +417,9 @@ if __name__ == "__main__":
                 part = 8 if clip == "walk" else 4
                 model.preview(out / f"{clip}{i}.png", pose_at(clips[clip], clips[clip]["animation_length"] * i / part), 90, 0, **view)
         model.preview(out / "face.png", pose_at(clips["idle"], 0), 25, 8, **{**view, "scale": 40, "center": (0, 36, -9)})
-        for clip, time in (("sit", .3), ("charge", .3), ("alert", .3), ("blast", .8), ("blast_low", .8)):
+        for clip, time in (("idle_check", 1.6), ("sit", .3), ("charge", .3), ("alert", .3), ("blast", .8), ("blast_low", .8)):
             for name in lit:
                 model.bones[name].cubes = hidden[name] if clip.startswith("blast") else []
-            view["tint"] = {"eyes": (255, 50, 40), "mouth": (190, 245, 255), "mouth_lining": (40, 130, 190), "jaw_lining": (40, 130, 190)}
+            view["tint"] = {"eyes": (255, 50, 40), "lights": (255, 50, 40), "mouth": (190, 245, 255), "mouth_lining": (40, 130, 190), "jaw_lining": (40, 130, 190)}
             pose = {**pose_at(clips["idle"], 0), **pose_at(clips[clip], time)}
             model.preview(out / f"{clip}.png", pose, 65, 8, **view)

@@ -11,6 +11,7 @@ public enum TabletAction {
     ORDER_FOLLOW(UnitOrder.FOLLOW),
     ORDER_STAY(UnitOrder.STAY),
     ORDER_PATROL(UnitOrder.PATROL),
+    ORDER_ROUNDS(UnitOrder.ROUNDS),
     ORDER_CHARGE(UnitOrder.CHARGE),
     ORDER_STANDBY(UnitOrder.STANDBY),
     CONTROL_FOLLOW(AccessLevel.SECURITY),

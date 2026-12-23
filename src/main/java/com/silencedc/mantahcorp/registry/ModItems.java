@@ -95,6 +95,8 @@ public final class ModItems {
 
     public static final DeferredItem<BlockItem> SECURITY_DOOR = ITEMS.registerSimpleBlockItem(ModBlocks.SECURITY_DOOR);
     public static final DeferredItem<BlockItem> CONTAINMENT_GATE = ITEMS.registerSimpleBlockItem(ModBlocks.CONTAINMENT_GATE);
+    public static final DeferredItem<BlockItem> SECURITY_BARRIER = ITEMS.registerSimpleBlockItem(ModBlocks.SECURITY_BARRIER);
+    public static final DeferredItem<BlockItem> STORAGE_BAY = ITEMS.registerSimpleBlockItem(ModBlocks.STORAGE_BAY);
     public static final DeferredItem<BlockItem> ELEVATOR_PLATFORM = ITEMS.registerSimpleBlockItem(ModBlocks.ELEVATOR_PLATFORM);
     public static final DeferredItem<BlockItem> FLOOR_MARKER = ITEMS.registerSimpleBlockItem(ModBlocks.FLOOR_MARKER);
     public static final DeferredItem<BlockItem> CONTROL_PANEL = ITEMS.registerSimpleBlockItem(ModBlocks.CONTROL_PANEL);

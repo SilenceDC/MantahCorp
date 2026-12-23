@@ -11,7 +11,9 @@ import com.silencedc.mantahcorp.control.ControlTool;
 import com.silencedc.mantahcorp.infrastructure.DeviceRecord;
 import com.silencedc.mantahcorp.infrastructure.DeviceRecord.Type;
 import com.silencedc.mantahcorp.network.CenterPayloads;
+import com.silencedc.mantahcorp.registry.ModSounds;
 import com.silencedc.mantahcorp.security.SecurityUnit;
+import com.silencedc.mantahcorp.robot.DroneEntity;
 import com.silencedc.mantahcorp.security.UnitOrder;
 import com.silencedc.mantahcorp.security.UnitType;
 import com.silencedc.mantahcorp.tablet.OverviewBuilder;
@@ -19,6 +21,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -29,6 +32,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -106,6 +110,7 @@ public final class CommandCenter {
         }
         sessions.put(player.getUUID(), new Session(player, console.immutable(), level));
         sent.remove(player.getUUID());
+        level.playSound(null, console, ModSounds.CONSOLE_ON.get(), SoundSource.BLOCKS, 0.7F, 1);
         PacketDistributor.sendToPlayer(player, new CenterPayloads.OpenCenter(console, screen.width(), screen.height(), screen.state()));
         send(player, level);
     }
@@ -216,6 +221,8 @@ public final class CommandCenter {
         if (!facility.accessOf(player).allows(order.kind().required()) || order.units().size() > CenterOrder.MOST_UNITS || order.points().size() > CenterOrder.MOST_POINTS) {
             return;
         }
+        // An order to a robot in storage calls it out first.
+        order.units().forEach(facility.storage()::deploy);
         List<SecurityUnit> units = new ArrayList<>();
         for (SecurityUnit unit : facility.security().units()) {
             if (order.units().contains(unit.unitId())) {
@@ -226,7 +233,9 @@ public final class CommandCenter {
         switch (order.kind()) {
             case MOVE -> answer(player, "moved", move(player.serverLevel(), units, order.points()), units.size());
             case PATROL -> answer(player, "patrol", patrol(player.serverLevel(), units, order.points()), units.size());
+            case BARRIER -> barrier(player, units, order.points());
             case STAY -> stand(player, units, UnitOrder.STAY);
+            case ROUNDS -> stand(player, units, UnitOrder.ROUNDS);
             case CHARGE -> stand(player, units, UnitOrder.CHARGE);
             case STANDBY -> stand(player, units, UnitOrder.STANDBY);
             case DISPATCH -> order.subject().ifPresent(dinosaur -> answer(player, "dispatched",
@@ -262,6 +271,19 @@ public final class CommandCenter {
                     entity.setCustomName(Component.literal(name));
                 }
             });
+        }
+    }
+
+    private void barrier(ServerPlayer player, List<SecurityUnit> units, List<BlockPos> points) {
+        List<Vec3> line = points.stream().map(point -> facility.errands().ground(player.serverLevel(), point.getX(), point.getZ())).flatMap(Optional::stream).toList();
+        List<DroneEntity> drones = units.stream().filter(DroneEntity.class::isInstance).map(DroneEntity.class::cast).toList();
+        if (line.size() < points.size()) {
+            player.sendSystemMessage(Component.translatable("message.mantahcorp.barrier.not_loaded"));
+        } else if (drones.isEmpty() && !units.isEmpty()) {
+            player.sendSystemMessage(Component.translatable("message.mantahcorp.barrier.no_drones"));
+        } else if (!line.isEmpty()) {
+            Fences.Answer answer = facility.fences().raise(player.serverLevel(), line, drones, line.getFirst());
+            player.sendSystemMessage(Component.translatable("message.mantahcorp.barrier." + answer.result().name().toLowerCase(Locale.ROOT), answer.drones()));
         }
     }
 

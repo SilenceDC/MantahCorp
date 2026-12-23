@@ -10,6 +10,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import com.silencedc.mantahcorp.MantahCorp;
 import com.silencedc.mantahcorp.dome.DomeRecord;
 import com.silencedc.mantahcorp.registry.ModBlocks;
+import com.silencedc.mantahcorp.registry.ModSounds;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.GameRenderer;
@@ -278,11 +279,11 @@ final class DomeWeatherEffects {
     /** One long sound that follows the storm. */
     private static final class Wind extends AbstractTickableSoundInstance {
         private Wind() {
-            super(SoundEvents.ELYTRA_FLYING, SoundSource.WEATHER, SoundInstance.createUnseededRandom());
+            super(ModSounds.DOME_WIND.get(), SoundSource.WEATHER, SoundInstance.createUnseededRandom());
             looping = true;
             delay = 0;
             volume = 0.01F;
-            pitch = 0.6F;
+            pitch = 0.9F;
             relative = true;
             attenuation = Attenuation.NONE;
         }
@@ -292,7 +293,7 @@ final class DomeWeatherEffects {
             DomeView view = ClientDomes.inside();
             float goal = view == null ? 0 : Mth.clamp((view.look(1).wind() - 0.3F) / 0.7F, 0, 1) * 0.45F;
             volume += (goal - volume) * 0.05F;
-            pitch = 0.6F + volume * 0.35F;
+            pitch = 0.9F + volume * 0.35F;
             if (volume < 0.01F && goal == 0) {
                 stop();
             }

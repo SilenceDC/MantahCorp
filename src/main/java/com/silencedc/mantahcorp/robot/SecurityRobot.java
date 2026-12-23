@@ -5,6 +5,7 @@ import com.silencedc.mantahcorp.core.FacilityPos;
 import com.silencedc.mantahcorp.facility.Facility;
 import com.silencedc.mantahcorp.facility.FacilityEvents;
 import com.silencedc.mantahcorp.registry.ModItems;
+import com.silencedc.mantahcorp.registry.ModSounds;
 import com.silencedc.mantahcorp.security.Incident;
 import com.silencedc.mantahcorp.security.ReleaseReason;
 import com.silencedc.mantahcorp.security.SecurityUnit;
@@ -19,7 +20,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -76,6 +76,10 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
     private static final float REDSTONE_CHARGE = 0.1F;
 
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("idle");
+    private static final RawAnimation IDLE_CHECK = RawAnimation.begin().thenLoop("idle_check");
+    /** The clip lasts five seconds. */
+    private static final int CHECK_TICKS = 100;
+    private static final int CHECK_EVERY = 900;
     private static final RawAnimation WALK = RawAnimation.begin().thenLoop("walk");
     private static final RawAnimation RUN = RawAnimation.begin().thenLoop("run");
     private static final RawAnimation TURN = RawAnimation.begin().thenLoop("turn");
@@ -104,8 +108,14 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
     private String shownActivity = "";
     private final AnimatableInstanceCache animations = GeckoLibUtil.createInstanceCache(this);
     /** Client only: smoothed, because positions arrive unevenly over the network. */
+    private static final int GROWL_PAUSE = 400;
+    private static final int SETTLED = 40;
+    private int growlAt;
     private double shownPace;
     private float shownTurn;
+    private static final float MOST_LEAN = 9;
+    private float lean;
+    private float oldLean;
 
     protected SecurityRobot(EntityType<? extends SecurityRobot> type, Level level) {
         super(type, level);
@@ -199,6 +209,7 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
         goalSelector.addGoal(4, new StandbyGoal(this));
         goalSelector.addGoal(4, new FollowLeaderGoal(this));
         goalSelector.addGoal(4, new PatrolGoal(this));
+        goalSelector.addGoal(4, new RoundsGoal(this));
         goalSelector.addGoal(4, new KeepPostGoal(this));
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8));
         goalSelector.addGoal(7, new RandomLookAroundGoal(this));
@@ -224,8 +235,8 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
         }
         this.order = order;
         leader = order == UnitOrder.FOLLOW ? issuedBy : null;
-        if (order == UnitOrder.STAY) {
-            post = postHere();
+        if (order == UnitOrder.STAY || order == UnitOrder.ROUNDS) {
+            post = postHere(); // Rounds go around it.
         }
         return true;
     }
@@ -294,6 +305,17 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
     }
 
     public void setStance(RobotStance stance) {
+        RobotStance before = stance();
+        // Not for what it was doing before the world was saved.
+        if (stance != before && !level().isClientSide && tickCount > SETTLED) {
+            if (stance == RobotStance.OFF) {
+                playSound(ModSounds.ROBOT_POWER_DOWN.get(), 1, 1);
+            } else if (stance == RobotStance.CHARGING) {
+                playSound(ModSounds.ROBOT_DOCK.get(), 0.8F, 1);
+            } else if (before == RobotStance.OFF || before == RobotStance.CHARGING) {
+                playSound(ModSounds.ROBOT_POWER_UP.get(), 0.8F, 1);
+            }
+        }
         entityData.set(STANCE, (byte) stance.ordinal());
     }
 
@@ -303,7 +325,21 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
     }
 
     public void setAlert(boolean alert) {
+        if (alert && !isAlert() && growls() && !level().isClientSide && tickCount >= growlAt) {
+            growlAt = tickCount + GROWL_PAUSE;
+            playSound(ModSounds.ROBOT_ALERT.get(), 1, stepPitch());
+        }
         entityData.set(ALERT, alert);
+    }
+
+    /** Client only: degrees, to the side it turns to. */
+    public float lean(float partialTick) {
+        return Mth.lerp(partialTick, oldLean, lean);
+    }
+
+    /** Client only: blocks per tick, smoothed. */
+    public double shownPace() {
+        return shownPace;
     }
 
     /** True while something glows inside its mouth. */
@@ -322,7 +358,7 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
         battery = Mth.clamp(level, 0, 1);
     }
 
-    boolean hasPower() {
+    public boolean hasPower() {
         return battery > 0;
     }
 
@@ -343,19 +379,16 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
         super.tick();
         if (level().isClientSide) {
             shownPace = Mth.lerp(0.4, shownPace, Math.hypot(getX() - xo, getZ() - zo));
-            shownTurn = Mth.lerp(0.4F, shownTurn, Math.abs(Mth.wrapDegrees(yBodyRot - yBodyRotO)));
+            float turned = Mth.wrapDegrees(yBodyRot - yBodyRotO);
+            shownTurn = Mth.lerp(0.4F, shownTurn, Math.abs(turned));
+            oldLean = lean;
+            lean = Mth.lerp(0.15F, lean, Mth.clamp(turned * (float) (shownPace / runPace()) * 1.1F, -MOST_LEAN, MOST_LEAN));
             return;
         }
         if (isRemoved()) {
             return;
         }
-        if (!connected) {
-            // Robots can load before the facility has started, so this is retried until it works.
-            FacilityEvents.running().ifPresent(facility -> {
-                connected = true;
-                setCustomName(Component.literal(facility.connect(this).name()));
-            });
-        }
+        connect();
         if (!isNoAi()) {
             drainBattery();
         }
@@ -389,6 +422,25 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
                 }
             }
         }
+    }
+
+    /** Robots can load before the facility has started, so this is retried until it works. */
+    public void connect() {
+        if (!connected) {
+            FacilityEvents.running().ifPresent(facility -> {
+                connected = true;
+                setCustomName(Component.literal(facility.connect(this).name()));
+            });
+        }
+    }
+
+    /** Before it is put into storage. */
+    public void pack() {
+        goalSelector.getAvailableGoals().forEach(WrappedGoal::stop);
+        getNavigation().stop();
+        setDeltaMovement(Vec3.ZERO);
+        setStance(RobotStance.STANDING);
+        setAlert(false);
     }
 
     /** Lets running goals clean up, for example switching off the station it was charging on. */
@@ -465,16 +517,43 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
         return false;
     }
 
-    // Stand-ins from the base game until the original sounds are made.
+    // --- Sound ---
+
+    /** No two steps sound the same. */
+    protected final float stepPitch() {
+        return 0.92F + random.nextFloat() * 0.16F;
+    }
+
+    /** Whether it can be heard when it goes after a dinosaur. */
+    protected boolean growls() {
+        return true;
+    }
+
+    /** Small motors, now and then. */
+    @Nullable
+    @Override
+    protected SoundEvent getAmbientSound() {
+        return stance() == RobotStance.STANDING ? ModSounds.ROBOT_SERVO.get() : null;
+    }
+
+    @Override
+    public int getAmbientSoundInterval() {
+        return 300;
+    }
+
+    @Override
+    protected float getSoundVolume() {
+        return 0.6F;
+    }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.IRON_GOLEM_HURT;
+        return ModSounds.ROBOT_HURT.get();
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.IRON_GOLEM_DEATH;
+        return ModSounds.ROBOT_DESTROYED.get();
     }
 
     /** Heads and tails reach past the hitbox and must not vanish at the edge of the view. */
@@ -487,9 +566,28 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "body", 5, state -> state.setAndContinue(bodyAnimation())));
+        controllers.add(new AnimationController<>(this, "body", 5, state -> state.setAndContinue(bodyAnimation())).setAnimationSpeedHandler(robot -> gaitSpeed()));
         controllers.add(new AnimationController<>(this, "jaw", 4,
                 state -> isAlert() ? state.setAndContinue(JAW_OPEN) : PlayState.STOP));
+    }
+
+    /** Legs keep pace with the ground, so feet do not slide when it goes slower or faster than usual. */
+    private double gaitSpeed() {
+        if (stance() != RobotStance.STANDING || shownPace <= walkPace() * 0.25) {
+            return 1;
+        }
+        double pace = shownPace > (walkPace() + runPace()) / 2 ? runPace() : walkPace();
+        return Mth.clamp(shownPace / pace, 0.5, 1.6);
+    }
+
+    /** Every robot has its own rhythm of looking around and of checking itself. */
+    private boolean isChecking() {
+        return checkingFor() < CHECK_TICKS;
+    }
+
+    /** Ticks since its last check of itself began. */
+    public int checkingFor() {
+        return isAlert() ? CHECK_EVERY : (tickCount + getId() * 173) % CHECK_EVERY;
     }
 
     private RawAnimation bodyAnimation() {
@@ -503,7 +601,7 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
         if (shownPace > walkPace() * 0.25) {
             return WALK;
         }
-        return stance == RobotStance.SITTING ? SIT : shownTurn > 1.5F ? TURN : IDLE;
+        return stance == RobotStance.SITTING ? SIT : shownTurn > 1.5F ? TURN : isChecking() ? IDLE_CHECK : IDLE;
     }
 
     @Override
@@ -566,7 +664,7 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
     /** Escorting a person and standing by are orders that incidents do not override. */
     @Override
     public boolean isOperational() {
-        return isAlive() && !isNoAi() && hasPower() && !isPassenger() && order != UnitOrder.FOLLOW && order != UnitOrder.STANDBY;
+        return isAlive() && !isNoAi() && hasPower() && !isPassenger() && order != UnitOrder.FOLLOW && order != UnitOrder.STANDBY && order != UnitOrder.BARRIER;
     }
 
     @Override
@@ -587,6 +685,8 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
             case STAY -> "guarding";
             case FOLLOW -> "following";
             case PATROL -> "patrolling";
+            case ROUNDS -> "rounds";
+            case BARRIER -> "barrier";
             case CHARGE -> "returning";
             case STANDBY -> "standby";
         };

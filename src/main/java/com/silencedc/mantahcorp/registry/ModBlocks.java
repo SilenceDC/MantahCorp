@@ -16,6 +16,8 @@ import com.silencedc.mantahcorp.infrastructure.DoorBlockEntity;
 import com.silencedc.mantahcorp.infrastructure.DoorKind;
 import com.silencedc.mantahcorp.infrastructure.ElevatorPlatformBlock;
 import com.silencedc.mantahcorp.infrastructure.FloorMarkerBlock;
+import com.silencedc.mantahcorp.infrastructure.StorageBayBlock;
+import com.silencedc.mantahcorp.infrastructure.StorageBayBlockEntity;
 import com.silencedc.mantahcorp.medical.CeilingLampBlock;
 import com.silencedc.mantahcorp.medical.MedicalCabinetBlock;
 import com.silencedc.mantahcorp.medical.MedicalCabinetBlockEntity;
@@ -57,6 +59,9 @@ public final class ModBlocks {
             properties -> new DoorBlock(DoorKind.DOOR, properties), solid().strength(5, 30).noOcclusion());
     public static final DeferredBlock<DoorBlock> CONTAINMENT_GATE = BLOCKS.registerBlock("containment_gate",
             properties -> new DoorBlock(DoorKind.GATE, properties), solid().strength(8, 60).noOcclusion());
+    public static final DeferredBlock<DoorBlock> SECURITY_BARRIER = BLOCKS.registerBlock("security_barrier",
+            properties -> new DoorBlock(DoorKind.BARRIER, properties), solid().strength(6, 60).noOcclusion());
+    public static final DeferredBlock<StorageBayBlock> STORAGE_BAY = BLOCKS.registerBlock("storage_bay", StorageBayBlock::new, solid().noOcclusion().lightLevel(state -> 4));
     public static final DeferredBlock<ElevatorPlatformBlock> ELEVATOR_PLATFORM = BLOCKS.registerBlock("elevator_platform", ElevatorPlatformBlock::new, solid());
     public static final DeferredBlock<FloorMarkerBlock> FLOOR_MARKER = BLOCKS.registerBlock("floor_marker", FloorMarkerBlock::new, solid().lightLevel(state -> 5));
     public static final DeferredBlock<ControlPanelBlock> CONTROL_PANEL = BLOCKS.registerBlock("control_panel", ControlPanelBlock::new,
@@ -111,7 +116,7 @@ public final class ModBlocks {
             BLOCKS.registerSimpleBlock("ceiling_light", solid().lightLevel(state -> 15)));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DoorBlockEntity>> DOOR_ENTITY = BLOCK_ENTITIES.register("door",
-            () -> BlockEntityType.Builder.of(DoorBlockEntity::new, SECURITY_DOOR.get(), CONTAINMENT_GATE.get()).build(null));
+            () -> BlockEntityType.Builder.of(DoorBlockEntity::new, SECURITY_DOOR.get(), CONTAINMENT_GATE.get(), SECURITY_BARRIER.get()).build(null));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TreatmentArmBlockEntity>> ARM_ENTITY = BLOCK_ENTITIES.register("treatment_arm",
             () -> BlockEntityType.Builder.of(TreatmentArmBlockEntity::new, TREATMENT_ARM.get()).build(null));
@@ -120,6 +125,8 @@ public final class ModBlocks {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MedicalCabinetBlockEntity>> CABINET_ENTITY = BLOCK_ENTITIES.register("medical_cabinet",
             () -> BlockEntityType.Builder.of(MedicalCabinetBlockEntity::new, MEDICAL_CABINET.get()).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<StorageBayBlockEntity>> STORAGE_ENTITY = BLOCK_ENTITIES.register("storage_bay",
+            () -> BlockEntityType.Builder.of(StorageBayBlockEntity::new, STORAGE_BAY.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ScreenBlockEntity>> SCREEN_ENTITY = BLOCK_ENTITIES.register("command_screen",
             () -> BlockEntityType.Builder.of(ScreenBlockEntity::new, COMMAND_SCREEN.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CameraBlockEntity>> CAMERA_ENTITY = BLOCK_ENTITIES.register("security_camera",

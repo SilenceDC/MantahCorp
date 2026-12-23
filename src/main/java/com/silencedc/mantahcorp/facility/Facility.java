@@ -74,6 +74,9 @@ public final class Facility {
     private final Archive archive;
     private final Cameras cameras;
     private final CommandCenter center;
+    private final Rounds rounds;
+    private final Storage storage;
+    private final Fences fences;
     private final Map<UUID, Long> strayReports = new HashMap<>();
     private final TabletHub tablets = new TabletHub(this);
 
@@ -92,6 +95,9 @@ public final class Facility {
         this.archive = new Archive(this);
         this.cameras = new Cameras(this);
         this.center = new CommandCenter(this);
+        this.rounds = new Rounds(this);
+        this.storage = new Storage(this);
+        this.fences = new Fences(this);
         this.devices = new Devices(this);
         this.elevators = new Elevators(this);
         this.doors = new Doors(this);
@@ -111,6 +117,8 @@ public final class Facility {
         doors.tick(now);
         domes.tick(now);
         devices.tick(now);
+        storage.tick(now);
+        fences.tick(now);
         if (now % UNIT_SAMPLE_INTERVAL == 0) {
             sampleUnits();
         }
@@ -174,6 +182,18 @@ public final class Facility {
 
     public Cameras cameras() {
         return cameras;
+    }
+
+    public Rounds rounds() {
+        return rounds;
+    }
+
+    public Fences fences() {
+        return fences;
+    }
+
+    public Storage storage() {
+        return storage;
     }
 
     public CommandCenter center() {
