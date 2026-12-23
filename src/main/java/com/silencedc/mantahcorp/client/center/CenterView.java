@@ -351,7 +351,7 @@ public final class CenterView {
             lines = parts[1];
         }
         Rect[] halves = lines.height() > 90 ? CenterLayout.stack(lines, lines.height() / 2) : new Rect[]{lines};
-        list("incidents", p.panel(halves[0], t("incidents")), 21, o.incidents(), t("none_open"), this::incidentRow);
+        list("incidents", p.panel(halves[0], t("incidents")), 22, o.incidents(), t("none_open"), this::incidentRow);
         if (halves.length > 1) {
             list("notes", p.panel(halves[1], t("notes")), 12, o.notes(), t("none_notes"), this::noteRow);
         }
@@ -541,7 +541,7 @@ public final class CenterView {
             }
             room = new Rect(room.x(), room.y() + 15, room.width(), room.height() - 15);
         }
-        list("fleet", room, 21, shownUnits(), t("no_units"), (u, at) -> {
+        list("fleet", room, 22, shownUnits(), t("no_units"), (u, at) -> {
             int color = u.live() ? CenterStyle.color(u.tone()) : CenterStyle.MUTED;
             row(at, color, units.contains(u.id()), add -> toggle(u.id(), add));
             CenterMap.glyph(p, u.type(), at.x() + 8, at.y() + 9, color);
@@ -593,7 +593,7 @@ public final class CenterView {
         Rect picture = body;
         if (!compact) {
             Rect[] parts = CenterLayout.split(body, 0.3, 220);
-            list("cameras", p.panel(parts[0], t("cameras", o.totals().online(), o.totals().cameras())), 21, o.cameras(), Component.empty(), (camera, at) -> {
+            list("cameras", p.panel(parts[0], t("cameras", o.totals().online(), o.totals().cameras())), 22, o.cameras(), Component.empty(), (camera, at) -> {
                 boolean alarm = camera.contacts().stream().anyMatch(Contact::alarming);
                 int color = !camera.online() ? CenterStyle.MUTED : alarm ? CenterStyle.RED : camera.contacts().isEmpty() ? CenterStyle.CYAN : CenterStyle.GREEN;
                 row(at, color, camera.record().id().equals(c.id()), add -> watch(camera.record().id()));
@@ -749,7 +749,7 @@ public final class CenterView {
                 new Command(t(o.lockdown() ? "lockdown_end" : "lockdown_start"), can(o.lockdown() ? AccessLevel.SECURITY : AccessLevel.STAFF), false, true,
                         () -> perform(TabletAction.LOCKDOWN, Util.NIL_UUID))));
         Rect[] sides = CenterLayout.split(room, 0.55, 330);
-        list("incidents", p.panel(sides[0], t("incidents")), 21, o.incidents(), t("none_open"), this::incidentRow);
+        list("incidents", p.panel(sides[0], t("incidents")), 22, o.incidents(), t("none_open"), this::incidentRow);
         List<Overview.Area> affected = o.areas().stream().filter(a -> a.loose() > 0 || a.sealed()).toList();
         Set<UUID> crew = new HashSet<>();
         o.incidents().forEach(i -> crew.addAll(i.crew()));
@@ -770,7 +770,7 @@ public final class CenterView {
                 });
             }
         }
-        list("reports", p.panel(parts[parts.length - 1], t("reports")), 21, o.reports(), t("none_reports"), this::reportRow);
+        list("reports", p.panel(parts[parts.length - 1], t("reports")), 22, o.reports(), t("none_reports"), this::reportRow);
     }
 
     private void reportRow(IncidentReport r, Rect at) {
@@ -795,7 +795,7 @@ public final class CenterView {
         if (p.interactive) {
             room = searchBar(room);
         }
-        list("domes", room, 21, o.areas().stream().filter(x -> matches(x.boundary().name())).toList(), t("no_areas"), (x, at) -> {
+        list("domes", room, 22, o.areas().stream().filter(x -> matches(x.boundary().name())).toList(), t("no_areas"), (x, at) -> {
             int color = CenterStyle.color(x.boundary().tone());
             row(at, color, x.id().equals(area), add -> area = x.id());
             Component state = x.loose() > 0 ? t("area.breach", x.loose()) : t(x.sealed() ? "area.sealed" : "area.secure");
@@ -823,7 +823,7 @@ public final class CenterView {
         if (p.interactive) {
             room = searchBar(room);
         }
-        list("dinosaurs", room, 21, o.dinosaurs().stream().filter(x -> matches(x.name() + " " + x.tag() + " " + x.species() + " " + status(x.status()).getString())).toList(),
+        list("dinosaurs", room, 22, o.dinosaurs().stream().filter(x -> matches(x.name() + " " + x.tag() + " " + x.species() + " " + status(x.status()).getString())).toList(),
                 t("no_dinosaurs"), (x, at) -> {
             int color = CenterStyle.color(x.tone());
             row(at, color, x.id().equals(dinosaur), add -> dinosaur = x.id());
@@ -952,7 +952,7 @@ public final class CenterView {
         }
         lists.forEach((key, room) -> {
             if (room.contains(x, y)) {
-                scrolls.merge(key, -steps * 21, Double::sum);
+                scrolls.merge(key, -steps * 22, Double::sum);
             }
         });
     }

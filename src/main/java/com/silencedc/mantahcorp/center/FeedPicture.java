@@ -17,6 +17,7 @@ public final class FeedPicture {
 
     /** Color 0 stands for nothing, so its four lights are free for what is no block. */
     public static final int SKY = 0;
+    /** Haze, where the camera sees no farther. */
     public static final int FAR = 1;
     private static final int NOBODY = 2;
     /** Minecraft uses the numbers up to 61. Two are left, each with three lights. */
@@ -48,7 +49,7 @@ public final class FeedPicture {
         int packed = dot & 0xFF;
         int light = packed & 3;
         int base = switch (packed >> 2) {
-            case 0 -> packed == SKY ? 0x7FA6C8 : packed == FAR ? 0x0A0E12 : NOBODY;
+            case 0 -> packed == SKY ? 0x7FA6C8 : packed == FAR ? 0x6E8596 : NOBODY;
             case FIRST_FREE -> light == 3 ? 0x58E08A : 0xFF7A3C;
             case FIRST_FREE + 1 -> light == 3 ? 0xE8E2C0 : 0x4FD8FF;
             default -> MapColor.byId(packed >> 2).col;

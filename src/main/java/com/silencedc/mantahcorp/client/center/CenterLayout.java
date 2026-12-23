@@ -12,7 +12,7 @@ public record CenterLayout(int width, int height, boolean compact, Rect bar, Rec
     static final int BAR = 15;
     static final int GAP = 4;
     static final int BUTTON = 14;
-    private static final int RAIL = 60;
+    private static final int RAIL = 64;
 
     public static CenterLayout compute(int width, int height) {
         boolean compact = width < 300 || height < 170;

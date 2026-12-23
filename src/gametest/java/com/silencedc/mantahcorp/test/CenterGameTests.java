@@ -354,6 +354,7 @@ public final class CenterGameTests {
 
     @GameTest(template = "hall", batch = "center_dispatch", timeoutTicks = 900, skyAccess = true)
     public static void chosenUnitsAreDispatchedAndCalledBack(GameTestHelper helper) {
+        BatchCleanup.reset(helper.getLevel()); // Repeated tests leave their robots behind.
         facility().setAutomaticResponse(false, "Test");
         Mob raptor = dinosaur(helper, "velociraptor", new BlockPos(5, 2, 5));
         raptor.setNoAi(true);
@@ -407,6 +408,7 @@ public final class CenterGameTests {
     /** It could walk home, but somebody wants it carried: units put it to sleep, and the truck takes it. */
     @GameTest(template = "hall", batch = "center_truck", timeoutTicks = 5000, skyAccess = true)
     public static void requestedTruckCarriesAnEscapedDinosaurHome(GameTestHelper helper) {
+        BatchCleanup.reset(helper.getLevel()); // Repeated tests leave their robots behind.
         Mob raptor = dinosaur(helper, "velociraptor", new BlockPos(6, 2, 6));
         UUID id = facility().register(raptor, "Passenger").orElseThrow().id();
         assignArea(helper, id, new BlockPos(1, 0, 1), new BlockPos(13, 12, 13));
@@ -414,7 +416,6 @@ public final class CenterGameTests {
         helper.spawn(ModEntities.DRONE.get(), new BlockPos(24, 4, 20));
         helper.spawn(ModEntities.BRAD.get(), new BlockPos(22, 2, 16));
         TransporterEntity truck = helper.spawn(ModEntities.TRANSPORTER.get(), new BlockPos(30, 2, 10));
-        ServerPlayer guard = PlayerGameTests.player(helper, AccessLevel.SECURITY);
         boolean[] carried = {false};
         helper.onEachTick(() -> carried[0] |= truck.hasPassenger(raptor));
         helper.startSequence()
@@ -424,12 +425,16 @@ public final class CenterGameTests {
                     raptor.moveTo(out.x, out.y, out.z);
                 })
                 .thenWaitUntil(() -> helper.assertTrue(incident(id) != null, "nobody noticed"))
-                .thenExecute(() -> order(guard, CenterOrder.about(Kind.REINFORCE, List.of(), id, UnitType.TRANSPORTER.ordinal(), 0)))
+                .thenExecute(() -> {
+                    // Only now, because the raptor would run after somebody who stands there.
+                    ServerPlayer guard = PlayerGameTests.player(helper, AccessLevel.SECURITY);
+                    order(guard, CenterOrder.about(Kind.REINFORCE, List.of(), id, UnitType.TRANSPORTER.ordinal(), 0));
+                    PlayerGameTests.leave(helper, guard);
+                })
                 .thenWaitUntil(() -> helper.assertTrue(incident(id) == null && facility().isAtHome(id, raptor.position()),
                         "not home, carried %s, asleep %s, at %s".formatted(carried[0], FacilityEvents.GATEWAY.read(raptor).asleep(), helper.relativePos(raptor.blockPosition()))))
                 .thenExecute(() -> {
                     helper.assertTrue(carried[0], "it walked");
-                    PlayerGameTests.leave(helper, guard);
                     raptor.discard();
                 })
                 .thenSucceed();
