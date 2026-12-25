@@ -1,10 +1,12 @@
 package com.silencedc.mantahcorp.robot;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Flies straight when nothing is in the way, and plans a path around obstacles when something is. A
+ * Flies straight when nothing is in the way, over buildings under the open sky, and plans a path around obstacles anywhere else. A
  * drone that makes no progress tries a random step aside, and gives up after about nine seconds.
  */
 final class FlightTravel implements Travel {
@@ -15,6 +17,10 @@ final class FlightTravel implements Travel {
     private static final int GIVE_UP_AFTER = 18;
     /** Beyond this the way is not checked, because a drone looks again long before it gets there. */
     private static final double LOOK_AHEAD = 24;
+    private static final double ABOVE_ROOFS = 2.5;
+    private static final double HIGHEST_CLIMB = 80;
+    /** Flying over something is not tried forever, in checks. */
+    private static final int MOST_OVER = 200;
 
     private final DroneEntity drone;
     private Vec3 aim;
@@ -25,6 +31,7 @@ final class FlightTravel implements Travel {
     private int stalled;
     private int checkIn;
     private int planIn;
+    private int over;
 
     FlightTravel(DroneEntity drone) {
         this.drone = drone;
@@ -40,6 +47,7 @@ final class FlightTravel implements Travel {
         stalled = 0;
         checkIn = 0;
         planIn = 0;
+        over = 0;
     }
 
     @Override
@@ -76,8 +84,8 @@ final class FlightTravel implements Travel {
         boolean targetMoved = lastTarget != null && lastTarget.distanceToSqr(target) > 1;
         // On a complete path, moving is progress even when a detour leads away from the target.
         Path path = drone.getNavigation().getPath();
-        boolean onDetour = aim == null && path != null && path.canReach()
-                && lastPosition != null && drone.position().distanceTo(lastPosition) > 0.5;
+        boolean moved = lastPosition != null && drone.position().distanceTo(lastPosition) > 0.5;
+        boolean onDetour = moved && (over > 0 && over < MOST_OVER && aim != null && aim != target || aim == null && path != null && path.canReach());
         lastPosition = drone.position();
         if (distance < bestDistance - 0.3 || targetMoved || onDetour) {
             bestDistance = targetMoved ? distance : Math.min(bestDistance, distance);
@@ -102,6 +110,14 @@ final class FlightTravel implements Travel {
             aim = target;
             return true;
         }
+        Vec3 above = over < MOST_OVER ? overRoofs(target) : null;
+        if (above != null) {
+            over++;
+            drone.getNavigation().stop();
+            plannedFor = null;
+            aim = above;
+            return true;
+        }
         aim = null;
         planIn--;
         if (plannedFor == null || planIn <= 0 && (plannedFor.distanceToSqr(target) > 1 || drone.getNavigation().isDone())) {
@@ -112,6 +128,34 @@ final class FlightTravel implements Travel {
             drone.getNavigation().setSpeedModifier(speed);
         }
         return true;
+    }
+
+    /** Up first, and then along above whatever stands between. Null if one of the two is not under the open sky. */
+    private Vec3 overRoofs(Vec3 target) {
+        Vec3 here = drone.position();
+        Vec3 way = target.subtract(here).multiply(1, 0, 1);
+        if (roof(here) > here.y + 0.5 || roof(target) > target.y + 0.5) {
+            return null;
+        }
+        double length = Math.min(way.length(), LOOK_AHEAD);
+        Vec3 step = way.length() < 0.01 ? Vec3.ZERO : way.normalize();
+        Vec3 side = new Vec3(-step.z, 0, step.x);
+        double top = target.y;
+        for (double gone = 0; gone <= length; gone++) {
+            Vec3 at = here.add(step.scale(gone));
+            top = Math.max(top, Math.max(roof(at), Math.max(roof(at.add(side)), roof(at.subtract(side)))) + ABOVE_ROOFS);
+        }
+        if (top - here.y > HIGHEST_CLIMB) {
+            return null;
+        }
+        Vec3 next = here.y < top - 0.7 ? new Vec3(here.x, top, here.z) : new Vec3(here.x + step.x * length, top, here.z + step.z * length);
+        return isClear(next) ? next : null;
+    }
+
+    /** The lowest height with nothing but air above. Land that is not loaded says nothing. */
+    private double roof(Vec3 at) {
+        BlockPos pos = BlockPos.containing(at);
+        return drone.level().hasChunkAt(pos) ? drone.level().getHeight(Heightmap.Types.MOTION_BLOCKING, pos.getX(), pos.getZ()) : drone.level().getMinBuildHeight();
     }
 
     /** Moves the drone's own outline along the line, half a block at a time. */

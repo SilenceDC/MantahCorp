@@ -128,6 +128,22 @@ public final class DroneGameTests {
                 .thenSucceed();
     }
 
+    /** A building as wide as the land. The way around it is long, and the way over it is short. */
+    @GameTest(template = "hall", batch = "drone_over", timeoutTicks = 900, skyAccess = true)
+    public static void dronesFlyOverBuildings(GameTestHelper helper) {
+        BatchCleanup.reset(helper.getLevel());
+        for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(1, 2, 16), new BlockPos(38, 15, 24))) {
+            helper.setBlock(pos.immutable(), Blocks.STONE);
+        }
+        DroneEntity drone = spawn(helper, 20, 8);
+        helper.startSequence()
+                .thenIdle(20)
+                .thenExecute(() -> drone.guard(helper.absolutePos(new BlockPos(20, 2, 34))))
+                .thenWaitUntil(() -> helper.assertTrue(horizontal(helper, drone, 20, 34) < 1.5 && height(helper, drone) < 5, "at " + helper.relativeVec(drone.position())))
+                .thenExecute(() -> BatchCleanup.reset(helper.getLevel()))
+                .thenSucceed();
+    }
+
     @GameTest(template = "empty", batch = "drone_raptor", timeoutTicks = 2400)
     public static void fourDronesBringARaptorHome(GameTestHelper helper) {
         bringHome(helper, "velociraptor", 4);
