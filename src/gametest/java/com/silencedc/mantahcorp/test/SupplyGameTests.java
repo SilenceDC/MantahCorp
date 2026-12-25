@@ -176,6 +176,7 @@ public final class SupplyGameTests {
     @GameTest(template = "field", batch = "supply_plane", timeoutTicks = 2400, skyAccess = true)
     public static void planeLandsOnWaterAndFillsTheDepot(GameTestHelper helper) {
         BatchCleanup.reset(helper.getLevel());
+        BatchCleanup.letLandLoad(helper);
         BlockPos beacon = new BlockPos(3, 3, 40);
         BlockPos depot = new BlockPos(3, 3, 36);
         // A pool with a stone rim, and a dock at its western end.

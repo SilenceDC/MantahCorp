@@ -197,6 +197,7 @@ public final class UndergroundGameTests {
     @GameTest(template = "empty", batch = "long_tunnel", timeoutTicks = 7000, skyAccess = true)
     public static void bradWalksThroughALongTunnelWithNobodyNear(GameTestHelper helper) {
         BatchCleanup.reset(helper.getLevel());
+        BatchCleanup.letLandLoad(helper);
         int length = 200;
         int high = 60;
         BlockPos start = helper.absolutePos(new BlockPos(2, high, 6));
