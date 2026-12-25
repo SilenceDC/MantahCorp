@@ -24,6 +24,8 @@ final class DrivenGoal extends Goal {
     private static final int LOOK_INTERVAL = 40;
     private static final int ASIDE_FOR = 25;
     private static final double HARDLY_MOVED = 0.4;
+    private static final double ARRIVED = 1.5;
+    private static final double STRAIGHT = 5;
 
     private final Mob dinosaur;
     private Vec3 destination = Vec3.ZERO;
@@ -84,14 +86,18 @@ final class DrivenGoal extends Goal {
         return true;
     }
 
+    private double away() {
+        return destination.subtract(dinosaur.position()).horizontalDistance();
+    }
+
     @Override
     public void tick() {
         dinosaur.setTarget(null);
         if (dinosaur.tickCount >= lookAt) {
             lookAt = dinosaur.tickCount + LOOK_INTERVAL;
             Path path = dinosaur.getNavigation().getPath();
-            // It has somewhere to walk and does not get on, so its body is caught on a corner.
-            boolean caught = path != null && !path.isDone() && dinosaur.position().distanceTo(last) < HARDLY_MOVED;
+            // It has somewhere to walk and does not get on, so its body is caught on a corner. In front of a shut gate it just waits.
+            boolean caught = path != null && (!path.isDone() || path.canReach()) && away() > ARRIVED && dinosaur.position().distanceTo(last) < HARDLY_MOVED;
             last = dinosaur.position();
             Vec3 aside = caught && dinosaur instanceof PathfinderMob walker ? DefaultRandomPos.getPos(walker, 4, 2) : null;
             if (aside != null) {
@@ -99,7 +105,15 @@ final class DrivenGoal extends Goal {
                 dinosaur.getNavigation().moveTo(aside.x, aside.y, aside.z, 1);
             }
         }
-        if (dinosaur.tickCount >= asideUntil && dinosaur.tickCount % REPATH_INTERVAL == 0) {
+        if (dinosaur.tickCount < asideUntil) {
+            return;
+        }
+        Path walked = dinosaur.getNavigation().getPath();
+        if ((walked == null || walked.isDone() && walked.canReach()) && away() > ARRIVED && away() < STRAIGHT) {
+            // Paths can end some blocks short. The rest is straight ahead.
+            dinosaur.getMoveControl().setWantedPosition(destination.x, destination.y, destination.z, 1);
+        }
+        if (dinosaur.tickCount % REPATH_INTERVAL == 0) {
             // Paths are planned for the corner of a body, so a large dinosaur would end up beside the place.
             Vec3 aim = WideBody.aim(dinosaur.position(), destination, dinosaur.getBbWidth());
             dinosaur.getNavigation().moveTo(aim.x, aim.y, aim.z, 1);
