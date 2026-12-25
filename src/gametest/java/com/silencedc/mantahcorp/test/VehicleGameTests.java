@@ -1,5 +1,10 @@
 package com.silencedc.mantahcorp.test;
 
+import java.util.UUID;
+import net.neoforged.fml.util.ObfuscationReflectionHelper;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.server.level.ServerLevel;
+import com.mojang.authlib.GameProfile;
 import com.silencedc.mantahcorp.access.AccessLevel;
 import com.silencedc.mantahcorp.facility.Chauffeur;
 import com.silencedc.mantahcorp.facility.Facility;
@@ -25,7 +30,6 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
-import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
@@ -273,22 +277,39 @@ public final class VehicleGameTests {
 
     // --- Helpers ---
 
-    /** The simulated player of the other tests never gets into anything. This one does. */
+    /** The simulated player of NeoForge never gets into anything. This one does. */
+    private static final class Rider extends FakePlayer {
+        Rider(ServerLevel level) {
+            super(level, new GameProfile(UUID.randomUUID(), "Driver"));
+        }
+
+        @Override
+        public boolean startRiding(Entity vehicle, boolean force) {
+            if (vehicle instanceof VehicleEntity car && car.getPassengers().size() >= car.model().seats().size()) {
+                return false;
+            }
+            ObfuscationReflectionHelper.setPrivateValue(Entity.class, this, vehicle, "vehicle");
+            try {
+                ObfuscationReflectionHelper.findMethod(Entity.class, "addPassenger", Entity.class).invoke(vehicle, this);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+            vehicle.positionRider(this);
+            return true;
+        }
+    }
+
     static ServerPlayer rider(GameTestHelper helper, AccessLevel level) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
-        player.setGameMode(GameType.SURVIVAL);
+        ServerPlayer player = new Rider(helper.getLevel());
         facility().setAccess(player.getUUID(), "Driver", level);
         PlayerGameTests.stand(helper, player, 5, 5);
+        helper.getLevel().addNewPlayer(player);
         return player;
     }
 
     static void leave(GameTestHelper helper, ServerPlayer player) {
         player.stopRiding();
-        if (player instanceof FakePlayer) {
-            PlayerGameTests.leave(helper, player);
-        } else {
-            helper.getLevel().getServer().getPlayerList().remove(player);
-        }
+        PlayerGameTests.leave(helper, player);
     }
 
     static VehicleEntity car(GameTestHelper helper, EntityType<VehicleEntity> type, BlockPos at) {
