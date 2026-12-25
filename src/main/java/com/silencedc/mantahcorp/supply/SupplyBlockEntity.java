@@ -2,6 +2,7 @@ package com.silencedc.mantahcorp.supply;
 
 import com.silencedc.mantahcorp.infrastructure.DeviceRecord;
 import com.silencedc.mantahcorp.registry.ModBlocks;
+import com.silencedc.mantahcorp.registry.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
@@ -22,6 +23,8 @@ import net.minecraft.world.level.block.state.BlockState;
 /** The contents of a {@link SupplyBlock}. Opened like a chest, and hoppers can fill it. */
 public class SupplyBlockEntity extends BaseContainerBlockEntity {
     private NonNullList<ItemStack> items;
+    /** Ticks an analyzer has worked on the sample. */
+    private int work;
 
     public SupplyBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlocks.SUPPLY_ENTITY.get(), pos, state);
@@ -63,6 +66,8 @@ public class SupplyBlockEntity extends BaseContainerBlockEntity {
         return switch (getBlockState().getBlock() instanceof SupplyBlock block ? block.type() : DeviceRecord.Type.DEPOT) {
             case FEEDER -> Ration.of(stack).isPresent();
             case GENERATOR -> stack.getBurnTime(null) > 0;
+            case ANALYZER -> stack.has(ModItems.SAMPLE.get());
+            case WORKBENCH -> stack.is(ModItems.REPAIR_PARTS.get());
             default -> true;
         };
     }
@@ -71,7 +76,7 @@ public class SupplyBlockEntity extends BaseContainerBlockEntity {
     @Override
     public void setChanged() {
         super.setChanged();
-        if (level != null && !level.isClientSide && getBlockState().hasProperty(SupplyBlock.FILL)) {
+        if (level != null && !level.isClientSide && getBlockState().getBlock() instanceof SupplyBlock block && block.type() != DeviceRecord.Type.ANALYZER) {
             int fill;
             if (rows() == 1) {
                 int portions = items.stream().mapToInt(ItemStack::getCount).sum();
@@ -80,16 +85,36 @@ public class SupplyBlockEntity extends BaseContainerBlockEntity {
                 int used = (int) items.stream().filter(stack -> !stack.isEmpty()).count();
                 fill = used == 0 ? 0 : used < 12 ? 1 : used < 30 ? 2 : SupplyBlock.FULL;
             }
-            if (getBlockState().getValue(SupplyBlock.FILL) != fill) {
-                level.setBlock(worldPosition, getBlockState().setValue(SupplyBlock.FILL, fill), Block.UPDATE_CLIENTS);
-            }
+            show(fill);
         }
+    }
+
+    private void show(int fill) {
+        if (level != null && getBlockState().getValue(SupplyBlock.FILL) != fill) {
+            level.setBlock(worldPosition, getBlockState().setValue(SupplyBlock.FILL, fill), Block.UPDATE_CLIENTS);
+        }
+    }
+
+    public int work() {
+        return work;
+    }
+
+    /** How far an analyzer is, and how many of its lamps are on. */
+    public void work(int work, int lamps) {
+        if (this.work != work) {
+            this.work = work;
+            super.setChanged();
+        }
+        show(Math.min(lamps, SupplyBlock.FULL));
     }
 
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         ContainerHelper.saveAllItems(tag, items, registries);
+        if (work > 0) {
+            tag.putInt("Work", work);
+        }
     }
 
     @Override
@@ -97,6 +122,7 @@ public class SupplyBlockEntity extends BaseContainerBlockEntity {
         super.loadAdditional(tag, registries);
         items = NonNullList.withSize(getContainerSize(), ItemStack.EMPTY);
         ContainerHelper.loadAllItems(tag, items, registries);
+        work = tag.getInt("Work");
     }
 
     // --- For robots and the plane ---

@@ -14,7 +14,10 @@ import com.silencedc.mantahcorp.facility.Errands;
 import com.silencedc.mantahcorp.facility.Facility;
 import com.silencedc.mantahcorp.facility.FacilitySettings;
 import com.silencedc.mantahcorp.facility.Topic;
+import com.silencedc.mantahcorp.facility.Workshop;
 import com.silencedc.mantahcorp.infrastructure.DoorMode;
+import com.silencedc.mantahcorp.lab.Project;
+import com.silencedc.mantahcorp.lab.Upgrade;
 import com.silencedc.mantahcorp.network.TabletPayloads;
 import com.silencedc.mantahcorp.network.TrackingPayloads;
 import net.minecraft.network.chat.Component;
@@ -201,6 +204,14 @@ public final class TabletHub {
                     player.sendSystemMessage(Component.translatable("message.mantahcorp.power.off"));
                 }
             }
+            case RESEARCH_START -> Project.of(target).ifPresent(project -> player.sendSystemMessage(Component.translatable("message.mantahcorp.research."
+                    + facility.laboratory().start(project, player.getGameProfile().getName()).name().toLowerCase(Locale.ROOT), Component.translatable("tablet.mantahcorp.project." + project.key()))));
+            case UPGRADE_BATTERY -> upgrade(player, target, Upgrade.BATTERY);
+            case UPGRADE_ARMOR -> upgrade(player, target, Upgrade.ARMOR);
+            case UPGRADE_SERVOS -> upgrade(player, target, Upgrade.SERVOS);
+            case UPGRADE_SENSORS -> upgrade(player, target, Upgrade.SENSORS);
+            case UNIT_SERVICE -> workshop(player, target, "service", facility.workshop().service(target));
+            case UPGRADE_CANCEL -> facility.workshop().cancel(target);
             case LOCKDOWN -> facility.requestLockdown(player, !facility.data().lockdown());
             default -> {
                 // An order to a robot in storage calls it out first.
@@ -208,6 +219,16 @@ public final class TabletHub {
                     facility.order(target, action.order(), player.getUUID());
                 }
             }
+        }
+    }
+
+    private void upgrade(ServerPlayer player, UUID unit, Upgrade upgrade) {
+        workshop(player, unit, "ordered", facility.workshop().order(unit, upgrade, player.getGameProfile().getName()));
+    }
+
+    private void workshop(ServerPlayer player, UUID unit, String done, Workshop.Answer answer) {
+        if (answer != Workshop.Answer.UNKNOWN_UNIT) {
+            player.sendSystemMessage(Component.translatable("message.mantahcorp.workshop." + (answer == Workshop.Answer.ORDERED ? done : answer.name().toLowerCase(Locale.ROOT)), facility.data().unit(unit).name()));
         }
     }
 

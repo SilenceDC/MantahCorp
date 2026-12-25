@@ -26,6 +26,8 @@ import com.silencedc.mantahcorp.medical.MedicalRecord;
 import com.silencedc.mantahcorp.power.GridRecord;
 import com.silencedc.mantahcorp.security.Incident;
 import com.silencedc.mantahcorp.security.UnitRecord;
+import com.silencedc.mantahcorp.lab.LabRecord;
+import com.silencedc.mantahcorp.lab.MachineRecord;
 import com.silencedc.mantahcorp.tracking.TrackerRecord;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -91,13 +93,15 @@ public final class FacilityData extends SavedData {
     }
 
     /** Both parts are written side by side, so files from before 0.12.0 can still be read. */
-    private record Saved(State state, CenterRecord center, OperationsRecord operations) {
+    private record Saved(State state, CenterRecord center, OperationsRecord operations, TechnologyRecord technology) {
         static final Codec<Saved> CODEC = RecordCodecBuilder.create(i -> i.group(
                 State.CODEC.forGetter(Saved::state),
                 // Added in 0.12.0.
                 CenterRecord.CODEC.optionalFieldOf("center", CenterRecord.EMPTY).forGetter(Saved::center),
                 // Added in 1.1.0.
-                OperationsRecord.CODEC.optionalFieldOf("operations", OperationsRecord.EMPTY).forGetter(Saved::operations)
+                OperationsRecord.CODEC.optionalFieldOf("operations", OperationsRecord.EMPTY).forGetter(Saved::operations),
+                // Added in 1.2.0.
+                TechnologyRecord.CODEC.optionalFieldOf("technology", TechnologyRecord.EMPTY).forGetter(Saved::technology)
         ).apply(i, Saved::new));
     }
 
@@ -130,6 +134,8 @@ public final class FacilityData extends SavedData {
     private FacilitySettings settings = FacilitySettings.DEFAULT;
     private long nextFlight;
     private List<GridRecord> grids = List.of();
+    private LabRecord lab = LabRecord.EMPTY;
+    private final Map<UUID, MachineRecord> machines = new LinkedHashMap<>();
     private CompoundTag unreadable;
 
     public static FacilityData get(MinecraftServer server) {
@@ -149,6 +155,8 @@ public final class FacilityData extends SavedData {
                     data.settings = saved.operations().settings();
                     data.nextFlight = saved.operations().nextFlight();
                     data.grids = saved.operations().grids();
+                    data.lab = saved.technology().lab();
+                    saved.technology().machines().forEach(m -> data.machines.put(m.unit(), m));
                 })
                 .ifError(error -> {
                     // Never silently replace a facility: keep the original beside the fresh state.
@@ -201,7 +209,8 @@ public final class FacilityData extends SavedData {
                 new MedicalRecord(automaticMedicine, List.copyOf(cases.values()), List.copyOf(bays.values()), List.copyOf(history)));
         Tag encoded = Saved.CODEC.encodeStart(NbtOps.INSTANCE, new Saved(state,
                 new CenterRecord(List.copyOf(cameras.values()), List.copyOf(reports), List.copyOf(species.values()), List.copyOf(service.values())),
-                new OperationsRecord(settings, nextFlight, grids))).getOrThrow();
+                new OperationsRecord(settings, nextFlight, grids),
+                new TechnologyRecord(lab, List.copyOf(machines.values())))).getOrThrow();
         tag.put(STATE_KEY, encoded);
         if (unreadable != null) {
             tag.put(UNREADABLE_KEY, unreadable);
@@ -256,8 +265,10 @@ public final class FacilityData extends SavedData {
 
     void removeUnit(UUID id) {
         service.remove(id);
+        machines.remove(id);
         units.remove(id);
         changed(Topic.UNITS);
+        changed(Topic.LAB);
     }
 
     int nextUnitNumber() {
@@ -504,6 +515,34 @@ public final class FacilityData extends SavedData {
         this.settings = settings;
         changed(Topic.SETTINGS);
         changed(Topic.SUPPLY);
+        changed(Topic.LAB);
+    }
+
+    public LabRecord lab() {
+        return lab;
+    }
+
+    void setLab(LabRecord lab) {
+        setLab(lab, true);
+    }
+
+    /** Work goes on all the time. Open tablets need not see every bit of it. */
+    void setLab(LabRecord lab, boolean tell) {
+        this.lab = lab;
+        setDirty();
+        if (tell) {
+            changed(Topic.LAB);
+        }
+    }
+
+    /** Null for a robot that never had anything done to it. */
+    public MachineRecord machine(UUID unit) {
+        return machines.get(unit);
+    }
+
+    void put(MachineRecord machine) {
+        machines.put(machine.unit(), machine);
+        changed(Topic.LAB);
     }
 
     public List<GridRecord> grids() {

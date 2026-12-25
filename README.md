@@ -28,9 +28,9 @@ dinosaur escapes within 96 blocks or during a lockdown. Lock it on the tablet to
 
 ## A wall of drones
 
-Up to 20 drones form a barrier in any shape. People and robots walk through it, dinosaurs do not.
+Up to 40 drones form a barrier in any shape. People and robots walk through it, dinosaurs do not.
 
-- **In the command center**: choose drones on the live map (or none, then free ones come), press **Barrier**, click the points of the shape, and press **Raise**. End where you started to close it.
+- **In the command center**: choose drones on the live map (or none, or too few: free ones come from anywhere, also from standby, rounds and chargers), press **Barrier**, click the points of the shape, and press **Raise**. End where you started to close it.
 - **In the world**: mark the points with the Patrol Planner, then sneak and use it on a drone. Free drones nearby come as well.
 
 Drones may be up to 16 blocks apart. If one has to charge, the others close the gap. Any other order ends the barrier.
@@ -84,9 +84,23 @@ noon, a third of that in rain, and nothing at night. With panels in a grid, gene
 In a blackout doors stay shut until somebody with access opens them by hand, energy barriers fall, elevators wait, and screens and dome
 skies go dark. The **Power** page can switch a grid off for a minute to try that.
 
+## Laboratory
+
+1. Use a **Sample Kit** on a dinosaur. Each one gives a blood sample once a day.
+2. Put the sample into a **Sample Analyzer**. New species teach the most.
+3. Open **Research** on the tablet, or use a Research Terminal, and spend the points on a project. One runs at a time, and it goes on as long as an analyzer has power.
+
+There are projects for better analysis, fast charging, advanced medicine and stronger sedatives, and four upgrades for robots.
+
+## Robot workshop
+
+Place a **Robot Workbench** with two free blocks beside it. Robots bring it **Repair Parts** from a depot. A robot below 60% health goes there by itself and
+then back to what it was doing. On the **Workshop** page you can send one at once, or order an upgrade: battery, armor, servos or sensors.
+
 ## Settings
 
-The last page of the tablet belongs to this world: feeding, how much food is used, supply flights, the days between them, and power.
+The last page of the tablet belongs to this world: feeding, how much food is used, supply flights, the days between them, power, research and its
+speed, whether robots wear out (off at first), and whether new domes cost glass and repair parts (off at first, and never in creative mode).
 Administrators can change it, and in creative mode anybody on the staff. Operators can use `/mantah setting <name> next|previous`.
 
 ## Tracking and paddocks

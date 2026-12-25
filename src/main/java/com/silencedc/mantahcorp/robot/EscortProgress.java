@@ -1,6 +1,7 @@
 package com.silencedc.mantahcorp.robot;
 
 import com.silencedc.mantahcorp.facility.Facility;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
@@ -13,11 +14,15 @@ final class EscortProgress {
     private static final int WARNING_INTERVAL = 6000;
     private static final double HARDLY_MOVED = 5;
     private static final int PATIENCE = 4;
+    /** A drone this far away is still on its way, and without it the ring is open. */
+    private static final double COMING = 16;
+    private static final int WAITS_AT_MOST = 2400;
 
     private final SecurityRobot robot;
     private Vec3 last;
     private double closest;
     private int checkAt;
+    private int since;
     private int failures;
     private int warnAgainAt;
     private boolean stuck;
@@ -30,12 +35,18 @@ final class EscortProgress {
         last = null;
         closest = Double.MAX_VALUE;
         checkAt = robot.tickCount + CHECK;
+        since = robot.tickCount;
         failures = 0;
         stuck = false;
     }
 
     boolean isStuck() {
         return stuck;
+    }
+
+    private boolean somebodyIsComing(Entity dinosaur) {
+        return robot.mission() != null && robot.mission().crew().stream().map(((ServerLevel) robot.level())::getEntity)
+                .anyMatch(other -> other instanceof DroneEntity drone && drone.isTravelling() && drone.distanceTo(dinosaur) > COMING);
     }
 
     void watch(Facility facility, Entity dinosaur, Vec3 home) {
@@ -47,6 +58,9 @@ final class EscortProgress {
             return;
         }
         checkAt = robot.tickCount + CHECK;
+        if (!stuck && robot.tickCount - since < WAITS_AT_MOST && somebodyIsComing(dinosaur)) {
+            return;
+        }
         double distance = home == null ? 0 : dinosaur.position().distanceTo(home);
         boolean closer = home != null && distance <= closest - 2;
         boolean stood = last == null || dinosaur.position().distanceTo(last) < HARDLY_MOVED;

@@ -266,8 +266,13 @@ public final class QualityGameTests {
         helper.startSequence()
                 .thenIdle(5)
                 .thenExecute(() -> {
-                    Fences.Answer few = facility().fences().raise(helper.getLevel(), line, drones.subList(0, 2), line.getFirst());
-                    helper.assertTrue(few.result() == Fences.Result.TOO_FEW && few.drones() == 4, "two drones for 37 blocks: " + few);
+                    List<Vec3> zigzag = List.of(ground(helper, 1, 5), ground(helper, 38, 10), ground(helper, 1, 15), ground(helper, 38, 20));
+                    Fences.Answer few = facility().fences().raise(helper.getLevel(), zigzag, drones, line.getFirst());
+                    helper.assertTrue(few.result() == Fences.Result.TOO_FEW && few.drones() == 10 && few.limit() == 6, "six drones for 112 blocks: " + few);
+                    Fences.Answer helped = facility().fences().raise(helper.getLevel(), line, drones.subList(0, 2), line.getFirst());
+                    helper.assertTrue(helped.result() == Fences.Result.RAISED && helped.drones() == 4, "nobody helps two drones with 37 blocks: " + helped);
+                    Fences.Answer huge = facility().fences().raise(helper.getLevel(), List.of(line.getFirst(), line.getFirst().add(1000, 0, 0)), drones, line.getFirst());
+                    helper.assertTrue(huge.result() == Fences.Result.TOO_LONG, "a thousand blocks: " + huge);
                     Fences.Answer all = facility().fences().raise(helper.getLevel(), line, drones, line.getFirst());
                     helper.assertTrue(all.result() == Fences.Result.RAISED && all.drones() == 6, "refused: " + all);
                 })

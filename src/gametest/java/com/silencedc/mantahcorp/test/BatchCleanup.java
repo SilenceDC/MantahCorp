@@ -1,5 +1,6 @@
 package com.silencedc.mantahcorp.test;
 
+import net.minecraft.gametest.framework.GameTestHelper;
 import com.silencedc.mantahcorp.facility.Facility;
 import com.silencedc.mantahcorp.facility.FacilityEvents;
 import com.silencedc.mantahcorp.facility.FacilitySettings;
@@ -14,6 +15,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.locks.LockSupport;
 
 /** A failed test must not leave an escape behind, or the robots of every later test go after it. */
 @GameTestHolder(MantahCorpTests.MOD_ID)
@@ -464,4 +466,17 @@ public final class BatchCleanup {
     }
 
     private BatchCleanup() {}
+
+    /**
+     * The test server ticks as fast as it can and never finds time to load land, as every normal server does between two ticks.
+     * Tests that go beyond their own land need this.
+     */
+    static void letLandLoad(GameTestHelper helper) {
+        helper.onEachTick(() -> {
+            LockSupport.parkNanos(1_000_000);
+            for (int i = 0; i < 1000 && helper.getLevel().getChunkSource().pollTask(); i++) {
+                // Every call does a part of the work.
+            }
+        });
+    }
 }

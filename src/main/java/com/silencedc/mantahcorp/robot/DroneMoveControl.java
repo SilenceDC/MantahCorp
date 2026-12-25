@@ -34,7 +34,7 @@ final class DroneMoveControl extends MoveControl {
         if (operation == Operation.MOVE_TO) {
             operation = Operation.WAIT;
             Vec3 way = new Vec3(wantedX, wantedY, wantedZ).subtract(drone.position());
-            double top = DroneEntity.CRUISE * speedModifier;
+            double top = DroneEntity.CRUISE * speedModifier * drone.vigor();
             double speed = drone.getNavigation().isDone()
                     ? Math.min(top, way.length() * BRAKE_PER_BLOCK) : Math.min(top, MAX_ON_PATH);
             wanted = way.normalize().scale(speed);

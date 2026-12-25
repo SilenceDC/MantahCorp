@@ -1,6 +1,6 @@
 # Project status
 
-Version 1.1.3. **Phase 13 (settings, feeding, supply plane, power, two more climates) is complete.** So are **phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (mind control), 5 (containment drones), 6 (facility infrastructure), 7 (autonomous security network), 8 (artificial biome domes), 9 (tracking and paddocks), 9.5 (dinosaur medical care), 10 (complete command tablet and security command center), 11 (quality improvements) and 12 (final testing).**
+Version 1.2.0. **Phase 14 (laboratory, robot workshop, building costs) is complete.** So are **phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (mind control), 5 (containment drones), 6 (facility infrastructure), 7 (autonomous security network), 8 (artificial biome domes), 9 (tracking and paddocks), 9.5 (dinosaur medical care), 10 (complete command tablet and security command center), 11 (quality improvements), 12 (final testing) and 13 (settings, feeding, supply plane, power, two more climates).**
 
 "Verified" below means CI checked it in a running game or server, not just that it compiled.
 
@@ -168,9 +168,18 @@ Version 1.1.3. **Phase 13 (settings, feeding, supply plane, power, two more clim
 | Solar panels: together without cable, by the height of the sun, not under a roof, not at night | In-game test, unit test |
 | In a blackout doors open only by hand, barriers fall, chargers stop | In-game tests with a simulated player and a B.R.A.D. |
 | Foggy swamp and redwood forest, fog as weather | Inspected in game |
+| Laboratory: one sample a day from each dinosaur, analysis, points, projects, saving | In-game tests, unit tests, inspected in game |
+| Workshop: all four kinds of robot are repaired at a bench, robots stock it, armor, servos and battery upgrades, wear, fast charging | In-game tests, unit tests, inspected in game |
+| A B.R.A.D. on area patrol leaves to charge and goes on patrolling | In-game test |
+| Domes paid with glass and parts from pockets and depots | In-game test |
+| Barriers: drones come from stay, rounds, standby and chargers, to places 400 blocks away and back from unloaded land; up to 40 drones | In-game tests |
+| Drones called out of storage bays for a barrier | Not tested yet |
+| Charged robots go back to what they did before, and leave earlier if they get an order | In-game test |
+| Drones fly over buildings | In-game test |
 
 ## Works, but not verified in game
 
+- The effects of advanced medicine, stronger sedatives and long-range sensors. They change one number each.
 - Drones carrying supplies. They use the same code as the B.R.A.D.s.
 - Feeding of swimmers and flyers, which get their food thrown within 20 blocks, and of very large dinosaurs in tight pens.
 - In a blackout: elevators, treatment arms, holograms and dome skies.

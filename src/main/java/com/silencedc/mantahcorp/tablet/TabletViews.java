@@ -21,7 +21,12 @@ import com.silencedc.mantahcorp.infrastructure.DeviceRecord;
 import com.silencedc.mantahcorp.infrastructure.DoorMode;
 import com.silencedc.mantahcorp.infrastructure.DoorRecord;
 import com.silencedc.mantahcorp.infrastructure.ElevatorRecord;
+import com.silencedc.mantahcorp.lab.LabRecord;
+import com.silencedc.mantahcorp.lab.MachineRecord;
+import com.silencedc.mantahcorp.lab.Project;
+import com.silencedc.mantahcorp.lab.Upgrade;
 import com.silencedc.mantahcorp.log.LogEntry;
+import com.silencedc.mantahcorp.registry.ModItems;
 import com.silencedc.mantahcorp.medical.BayRecord;
 import com.silencedc.mantahcorp.medical.HistoryEntry;
 import com.silencedc.mantahcorp.medical.MedicalCase;
@@ -81,7 +86,8 @@ public final class TabletViews {
             case SUPPLY -> supply(facility);
             case POWER -> power(facility);
             case SETTINGS -> settings(facility);
-            case RESEARCH -> facility.data().species().stream().sorted(Comparator.comparing(SpeciesRecord::name)).map(s -> species(facility, s)).toList();
+            case RESEARCH -> research(facility);
+            case WORKSHOP -> workshop(facility);
             case RECORDS -> records(facility);
             case PERSONNEL -> personnel(facility);
             case ACTIVITY -> log(facility, MAX_ROWS);
@@ -426,7 +432,7 @@ public final class TabletViews {
     private static List<TabletRow> supply(Facility facility) {
         List<TabletRow> rows = new ArrayList<>();
         rows.add(plane(facility));
-        for (DeviceRecord.Type type : List.of(DeviceRecord.Type.DEPOT, DeviceRecord.Type.FEEDER, DeviceRecord.Type.CABINET, DeviceRecord.Type.GENERATOR, DeviceRecord.Type.TROUGH, DeviceRecord.Type.BEACON)) {
+        for (DeviceRecord.Type type : List.of(DeviceRecord.Type.DEPOT, DeviceRecord.Type.FEEDER, DeviceRecord.Type.CABINET, DeviceRecord.Type.GENERATOR, DeviceRecord.Type.WORKBENCH, DeviceRecord.Type.TROUGH, DeviceRecord.Type.BEACON)) {
             int number = 0;
             for (DeviceRecord device : facility.data().devices(type)) {
                 number++;
@@ -499,6 +505,58 @@ public final class TabletViews {
 
     // --- Research and administration ---
 
+    private static List<TabletRow> research(Facility facility) {
+        List<TabletRow> rows = new ArrayList<>();
+        LabRecord lab = facility.laboratory().record();
+        boolean wanted = facility.data().settings().lab().research();
+        List<DeviceRecord> analyzers = facility.data().devices(DeviceRecord.Type.ANALYZER);
+        boolean working = facility.laboratory().isWorking();
+        rows.add(new TabletRow(Optional.empty(), text("lab.title"), wanted ? text("lab.detail", analyzers.size(), lab.samples().values().stream().mapToInt(Integer::intValue).sum(), lab.samples().size()) : text("lab.not_wanted"),
+                !wanted ? text("setting.value_off") : analyzers.isEmpty() ? text("lab.no_analyzer") : !working ? text("lab.no_power") : text("lab.points", lab.points()), !wanted ? Tone.MUTED : working ? Tone.GOOD : Tone.WARNING));
+        for (Project project : Project.values()) {
+            Component name = text("project." + project.key());
+            Component about = text("project." + project.key() + ".about");
+            if (facility.laboratory().knows(project)) {
+                rows.add(new TabletRow(Optional.empty(), name, about, text("lab.known"), Tone.GOOD));
+            } else if (lab.current().filter(project::equals).isPresent()) {
+                rows.add(new TabletRow(Optional.empty(), name, about, working ? text("lab.progress", lab.progress() * 100 / LabRecord.WORK) : text("lab.paused"), working ? Tone.NORMAL : Tone.WARNING));
+            } else {
+                Component status = switch (lab.check(project)) {
+                    case NEEDS_OTHER -> text("lab.needs_other", text("project." + project.after.key()));
+                    case NEEDS_SPECIES -> project.species == 1 ? text("lab.needs_sample") : text("lab.needs_species", project.species);
+                    default -> text("lab.costs", project.cost);
+                };
+                rows.add(new TabletRow(Optional.of(project.id()), name, about, status, lab.check(project) == LabRecord.Answer.STARTED ? Tone.NORMAL : Tone.MUTED));
+            }
+        }
+        facility.data().species().stream().sorted(Comparator.comparing(SpeciesRecord::name)).forEach(s -> rows.add(species(facility, s)));
+        return rows;
+    }
+
+    private static List<TabletRow> workshop(Facility facility) {
+        List<TabletRow> rows = new ArrayList<>();
+        List<DeviceRecord> benches = facility.data().devices(DeviceRecord.Type.WORKBENCH);
+        long ready = benches.stream().filter(facility.power()::isOn).count();
+        List<Container> boxes = benches.stream().map(facility.supplies()::box).flatMap(Optional::stream).toList();
+        int parts = boxes.stream().mapToInt(box -> box.countItem(ModItems.REPAIR_PARTS.get())).sum();
+        boolean far = boxes.isEmpty() && !benches.isEmpty();
+        rows.add(new TabletRow(Optional.empty(), text("workshop.title"), benches.isEmpty() ? text("workshop.no_bench") : far ? text("supply.unknown") : text("workshop.detail", benches.size(), parts),
+                benches.isEmpty() ? Component.empty() : text(ready == 0 ? "lab.no_power" : far ? "status.out_of_range" : parts == 0 ? "workshop.no_parts" : "supply.ready"), ready > 0 && parts > 0 ? Tone.GOOD : ready > 0 && far ? Tone.MUTED : Tone.WARNING));
+        for (UnitRecord unit : facility.data().units()) {
+            MachineRecord machine = facility.workshop().machine(unit.id());
+            MutableComponent built = Component.empty();
+            for (Upgrade upgrade : machine.upgrades()) {
+                built.append(built.getSiblings().isEmpty() ? "" : ", ").append(text("upgrade." + upgrade.key()));
+            }
+            Component detail = text("workshop.unit", Math.round(machine.health() * 100), Math.round(machine.wear() * 100), machine.upgrades().isEmpty() ? text("workshop.no_upgrades") : built);
+            boolean poor = machine.needsRepair();
+            boolean there = "in_workshop".equals(activity(facility, unit, live(facility, unit)));
+            Component status = there ? text("status.in_workshop") : poor ? text("workshop.needs_repair") : machine.ordered().map(u -> text("workshop.waits", text("upgrade." + u.key()))).orElse(text("workshop.fine"));
+            rows.add(new TabletRow(Optional.of(unit.id()), Component.literal(unit.name()), detail, status, there || !poor && machine.ordered().isPresent() ? Tone.NORMAL : poor ? Tone.WARNING : Tone.GOOD));
+        }
+        return rows;
+    }
+
     /** What is known about a species, and how those that live here are doing. */
     private static TabletRow species(Facility facility, SpeciesRecord s) {
         List<DinosaurRecord> here = facility.data().dinosaurs().stream().filter(d -> d.alive() && d.speciesId().equals(s.species())).toList();
@@ -507,7 +565,7 @@ public final class TabletViews {
         Component state = here.isEmpty() ? text("research.none_here") : text("research.here", here.size(), Math.round(health * 100), Math.round(growth));
         return new TabletRow(Optional.empty(), Component.literal(s.name()),
                 text("research.detail", text("research.habitat_" + s.habitat()), "%.1f".formatted(s.width()), "%.1f".formatted(s.height()), Math.round(s.health()), state),
-                text("research.scans", s.registered(), s.scans()), here.isEmpty() ? Tone.MUTED : health < 0.5 ? Tone.WARNING : Tone.GOOD);
+                text("research.scans", facility.data().lab().knowledge(s.species()), s.registered(), s.scans()), here.isEmpty() ? Tone.MUTED : health < 0.5 ? Tone.WARNING : Tone.GOOD);
     }
 
     private static List<TabletRow> records(Facility facility) {

@@ -55,6 +55,7 @@ public final class Doors {
     private static final double DOOR_REACH = 3;
     private static final double GATE_REACH = 6;
     private static final double DANGER = 5;
+    private static final double SAME_FLOOR = 1.5;
     private static final int HOLD = 100;
     private static final int KEEP_SHUT = 60;
 
@@ -400,6 +401,24 @@ public final class Doors {
                 entity -> entity.isAlive() && !entity.isSpectator()).isEmpty();
     }
 
+    /** For tests and for looking into a problem: what a door does, and who is why. */
+    public String describe(UUID id) {
+        DoorRecord door = data.door(id);
+        ServerLevel level = door == null ? null : facility.levelOf(door.area().dimension());
+        Motion motion = motions.get(id);
+        if (level == null || motion == null) {
+            return "?";
+        }
+        StringBuilder text = new StringBuilder(motion.open ? motion.passable ? "open" : "opening" : motion.passable ? "closing" : "shut");
+        level.getEntitiesOfClass(LivingEntity.class, door.area().box().deflate(0.05)).forEach(e -> text.append(" in:").append(e.getType().toShortString()));
+        AABB zone = around(door, GATE_REACH);
+        facility.liveDinosaurs().all().stream().filter(d -> d.level() == level && around(door, DANGER + d.getBbWidth() / 2).intersects(d.getBoundingBox()))
+                .forEach(d -> text.append(!isGuided(d) ? " loose:" : isCloser(door, d) ? " guided:" : " passed:").append(d.getType().toShortString()));
+        facility.security().units().stream().filter(unit -> unit instanceof SecurityRobot robot && robot.level() == level && robot.isTravelling() && isNear(door, zone, robot))
+                .forEach(unit -> text.append(" comes:").append(unit.unitType()));
+        return text.toString();
+    }
+
     // --- Who may pass ---
 
     private boolean isWanted(ServerLevel level, DoorRecord door, Motion motion, long now) {
@@ -428,11 +447,16 @@ public final class Doors {
                 && door.area().box().distanceToSqr(new Vec3(incident.position().x(), incident.position().y(), incident.position().z())) < BARRIER_ALERT * BARRIER_ALERT);
     }
 
+    /** In front of it and behind it. Whoever walks around on the floor below is not coming through. */
+    private static AABB around(DoorRecord door, double reach) {
+        return door.area().box().inflate(reach, SAME_FLOOR, reach);
+    }
+
     private boolean someoneComes(ServerLevel level, DoorRecord door) {
-        AABB zone = door.area().box().inflate(door.kind() == DoorKind.DOOR ? DOOR_REACH : GATE_REACH);
+        AABB zone = around(door, door.kind() == DoorKind.DOOR ? DOOR_REACH : GATE_REACH);
         boolean guided = false;
         for (Entity dinosaur : facility.liveDinosaurs().all()) {
-            if (dinosaur.level() != level || !door.area().box().inflate(DANGER + dinosaur.getBbWidth() / 2).intersects(dinosaur.getBoundingBox())) {
+            if (dinosaur.level() != level || !around(door, DANGER + dinosaur.getBbWidth() / 2).intersects(dinosaur.getBoundingBox())) {
                 continue;
             }
             DinosaurReading reading = facility.gateway().read(dinosaur);
@@ -442,7 +466,8 @@ public final class Doors {
             if (!isGuided(dinosaur)) {
                 return false;
             }
-            guided = true;
+            // In an airlock only the closer gate is for it, or the one behind it would never close.
+            guided |= isCloser(door, dinosaur);
         }
         if (guided && door.kind() != DoorKind.DOOR) {
             return true;
@@ -455,7 +480,7 @@ public final class Doors {
         }
         for (SecurityUnit unit : facility.security().units()) {
             if (unit instanceof SecurityRobot robot && robot.level() == level && robot.isTravelling()
-                    && isNear(door, zone.inflate((robot.roomAlong() - robot.getBbWidth()) / 2), robot)) {
+                    && isNear(door, zone.inflate((robot.roomAlong() - robot.getBbWidth()) / 2, 0, (robot.roomAlong() - robot.getBbWidth()) / 2), robot)) {
                 return true;
             }
         }
@@ -473,6 +498,11 @@ public final class Doors {
         if (!zone.intersects(entity.getBoundingBox())) {
             return false;
         }
+        return isCloser(door, entity);
+    }
+
+    /** Closer than the other door of its airlock, if it belongs to one. */
+    private boolean isCloser(DoorRecord door, Entity entity) {
         DoorRecord other = door.airlock().map(data::door).orElse(null);
         return other == null || distance(door, entity) <= distance(other, entity);
     }

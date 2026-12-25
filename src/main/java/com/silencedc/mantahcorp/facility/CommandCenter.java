@@ -15,8 +15,10 @@ import com.silencedc.mantahcorp.registry.ModSounds;
 import com.silencedc.mantahcorp.security.SecurityUnit;
 import com.silencedc.mantahcorp.robot.DroneEntity;
 import com.silencedc.mantahcorp.security.UnitOrder;
+import com.silencedc.mantahcorp.security.UnitRecord;
 import com.silencedc.mantahcorp.security.UnitType;
 import com.silencedc.mantahcorp.tablet.OverviewBuilder;
+import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -55,9 +57,18 @@ public final class CommandCenter {
     /** Several units sent to one place stand this far apart. */
     private static final int APART = 4;
     private static final int LEARN_AT = 200;
+    /** From the person who gives the order. */
+    private static final int FARTHEST = 4096;
+    private static final int WAKE_INTERVAL = 10;
+    /** In real milliseconds, because loading land does not care how fast the game runs. */
+    private static final long WAKES_WITHIN = 15_000;
 
     private record Session(ServerPlayer player, BlockPos console, ServerLevel level) {}
 
+    /** An order for places or robots that have to be loaded first. */
+    private record Waiting(ServerPlayer player, ServerLevel level, CenterOrder order, long until) {}
+
+    private final List<Waiting> waiting = new ArrayList<>();
     private final Facility facility;
     private final FacilityData data;
     private final Map<UUID, Session> sessions = new HashMap<>();
@@ -166,6 +177,9 @@ public final class CommandCenter {
             facility.archive().learnFromRegister();
         }
         feeds.tick(now);
+        if (now % WAKE_INTERVAL == 0 && !waiting.isEmpty()) {
+            answerWaiting(Util.getMillis());
+        }
         if (now % INTERVAL != 0) {
             return;
         }
@@ -237,6 +251,72 @@ public final class CommandCenter {
         if (!facility.accessOf(player).allows(order.kind().required()) || order.units().size() > CenterOrder.MOST_UNITS || order.points().size() > CenterOrder.MOST_POINTS) {
             return;
         }
+        if (order.points().stream().anyMatch(point -> player.blockPosition().distManhattan(point.atY(player.getBlockY())) > FARTHEST)) {
+            player.sendSystemMessage(Component.translatable("message.mantahcorp.center.too_far", FARTHEST));
+            return;
+        }
+        if (isAsleep(player.serverLevel(), order)) {
+            waiting.removeIf(other -> other.player == player && other.order.equals(order)); // An impatient click.
+            waiting.add(new Waiting(player, player.serverLevel(), order, Util.getMillis() + WAKES_WITHIN));
+            wake(player.serverLevel(), order);
+            player.sendSystemMessage(Component.translatable("message.mantahcorp.center.waking"));
+            return;
+        }
+        carryOut(player, order);
+    }
+
+    // --- Places and robots where nobody is ---
+
+    private static boolean hasPlaces(CenterOrder order) {
+        return order.kind() == CenterOrder.Kind.MOVE || order.kind() == CenterOrder.Kind.PATROL || order.kind() == CenterOrder.Kind.BARRIER;
+    }
+
+    /** Robots that have to hear this order, in land that is not loaded. */
+    private List<UnitRecord> sleepers(ServerLevel level, CenterOrder order) {
+        Set<UUID> awake = new HashSet<>();
+        facility.security().units().forEach(unit -> awake.add(unit.unitId()));
+        List<UnitRecord> sleepers = new ArrayList<>(data.units().stream().filter(unit -> order.units().contains(unit.id()) && !awake.contains(unit.id()) && !facility.storage().isStored(unit.id())).toList());
+        if (order.kind() == CenterOrder.Kind.BARRIER) {
+            int drones = (int) data.units().stream().filter(unit -> unit.type() == UnitType.DRONE && order.units().contains(unit.id())).count();
+            sleepers.addAll(facility.fences().missing(level, order.points().stream().map(Vec3::atBottomCenterOf).toList(), drones));
+        }
+        return sleepers;
+    }
+
+    private boolean isAsleep(ServerLevel level, CenterOrder order) {
+        return hasPlaces(order) && order.points().stream().anyMatch(point -> !level.isLoaded(point.atY(level.getMinBuildHeight()))) || !sleepers(level, order).isEmpty();
+    }
+
+    private void wake(ServerLevel level, CenterOrder order) {
+        if (hasPlaces(order)) {
+            order.points().forEach(point -> facility.wayFinder().wake(level, point));
+        }
+        for (UnitRecord unit : sleepers(level, order)) {
+            ServerLevel there = facility.levelOf(unit.lastPosition().dimension());
+            if (there != null) {
+                facility.wayFinder().wake(there, BlockPos.containing(unit.lastPosition().x(), unit.lastPosition().y(), unit.lastPosition().z()));
+            }
+        }
+    }
+
+    /** Orders are carried out as soon as everybody is awake, or with whoever is awake by then. */
+    private void answerWaiting(long now) {
+        for (Waiting order : List.copyOf(waiting)) {
+            ServerPlayer player = order.player;
+            if (player.isRemoved() || player.serverLevel() != order.level) {
+                waiting.remove(order);
+            } else if (now >= order.until || !isAsleep(order.level, order.order)) {
+                waiting.remove(order);
+                if (facility.accessOf(player).allows(order.order.kind().required())) {
+                    carryOut(player, order.order);
+                }
+            } else {
+                wake(order.level, order.order);
+            }
+        }
+    }
+
+    private void carryOut(ServerPlayer player, CenterOrder order) {
         // An order to a robot in storage calls it out first.
         order.units().forEach(facility.storage()::deploy);
         List<SecurityUnit> units = new ArrayList<>();
@@ -300,8 +380,7 @@ public final class CommandCenter {
         } else if (drones.isEmpty() && !units.isEmpty()) {
             player.sendSystemMessage(Component.translatable("message.mantahcorp.barrier.no_drones"));
         } else if (!line.isEmpty()) {
-            Fences.Answer answer = facility.fences().raise(player.serverLevel(), line, drones, line.getFirst());
-            player.sendSystemMessage(Component.translatable("message.mantahcorp.barrier." + answer.result().name().toLowerCase(Locale.ROOT), answer.drones()));
+            player.sendSystemMessage(facility.fences().raise(player.serverLevel(), line, drones, line.getFirst()).message());
         }
     }
 

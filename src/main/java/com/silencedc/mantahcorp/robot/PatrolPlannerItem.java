@@ -25,7 +25,6 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
 import java.util.List;
-import java.util.Locale;
 
 /** Marks waypoints on the ground and hands the finished route to a robot. The route stays on the item. */
 public class PatrolPlannerItem extends Item {
@@ -87,7 +86,7 @@ public class PatrolPlannerItem extends Item {
                     && route.waypoints().size() > 1 && route.dimension().equals(dimension(level))) {
                 List<Vec3> line = route.waypoints().stream().map(Vec3::atBottomCenterOf).toList();
                 Fences.Answer answer = FacilityEvents.facility().fences().raise(level, line, List.of(), robot.position());
-                player.displayClientMessage(Component.translatable("message.mantahcorp.barrier." + answer.result().name().toLowerCase(Locale.ROOT), answer.drones()), true);
+                player.displayClientMessage(answer.message(), true);
             } else if (route.waypoints().size() < 2) {
                 tell(player, "too_short");
             } else if (!route.dimension().equals(dimension(robot.level()))) {

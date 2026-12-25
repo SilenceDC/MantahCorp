@@ -7,6 +7,7 @@ import com.silencedc.mantahcorp.client.dome.DomeScreens;
 import com.silencedc.mantahcorp.dome.Climate;
 import com.silencedc.mantahcorp.dome.DomeEntrances;
 import com.silencedc.mantahcorp.dome.DomeRecord;
+import com.silencedc.mantahcorp.dome.DomePrice;
 import com.silencedc.mantahcorp.dome.DomeShape;
 import com.silencedc.mantahcorp.facility.Domes;
 import com.silencedc.mantahcorp.facility.Facility;
@@ -65,7 +66,15 @@ public final class DomePayloads {
             return;
         }
         String name = p.name.length() > 32 ? p.name.substring(0, 32) : p.name;
-        Domes.Plan plan = facility.domes().build(player.serverLevel(), p.center, name, new DomeShape(p.radius, p.height), p.facing, p.entrances, p.dig, p.supports);
+        DomeShape shape = new DomeShape(p.radius, p.height);
+        if (facility.data().settings().lab().costs() && !player.isCreative() && facility.domes().check(player.serverLevel(), p.center, name, shape, p.entrances, p.dig) == Domes.Plan.STARTED) {
+            DomePrice price = DomePrice.of(shape);
+            if (!facility.supplies().pay(price, player.getInventory(), player.serverLevel(), p.center)) {
+                player.displayClientMessage(Component.translatable("message.mantahcorp.dome.costs", price.glass(), price.parts()), false);
+                return;
+            }
+        }
+        Domes.Plan plan = facility.domes().build(player.serverLevel(), p.center, name, shape, p.facing, p.entrances, p.dig, p.supports);
         tell(player, plan.name().toLowerCase(Locale.ROOT));
     }
 

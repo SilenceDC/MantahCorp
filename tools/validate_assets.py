@@ -120,12 +120,25 @@ prefixes = ("tablet.mantahcorp.", "command.mantahcorp.", "log.mantahcorp.", "ite
 for path, text in sources.items():
     for key in re.findall(r'translatable\("([\w.]+)"\s*[,)]', text):
         check(key in lang or not key.startswith(prefixes), f"{path.name}: missing translation {key}")
-    if path.name in ("Facility.java", "MindControl.java", "Doors.java", "Elevators.java", "Tracking.java", "Areas.java", "DinosaurTracker.java", "Domes.java", "Bays.java", "Medical.java", "Cameras.java", "CommandCenter.java", "Archive.java", "Storage.java", "Flights.java", "Power.java"):
+    if path.name in ("Facility.java", "MindControl.java", "Doors.java", "Elevators.java", "Tracking.java", "Areas.java", "DinosaurTracker.java", "Domes.java", "Bays.java", "Medical.java", "Cameras.java", "CommandCenter.java", "Archive.java", "Storage.java", "Flights.java", "Power.java", "Laboratory.java", "Workshop.java"):
         for key in re.findall(r'[^\w]log\(Severity\.\w+,\s*"(\w+)"\s*,', text):
             check(f"log.mantahcorp.{key}" in lang, f"{path.name}: missing translation log.mantahcorp.{key}")
     if path.name == "CenterView.java":
         for key in re.findall(r'\bt\("([\w.]+\w)"\s*[,)]', text):
             check(f"center.mantahcorp.{key}" in lang, f"{path.name}: missing translation center.mantahcorp.{key}")
+
+# Everything the laboratory can find out has its texts.
+def constants(name):
+    body = re.sub(r"/\*.*?\*/", "", sources[next(p for p in sources if p.name == name)], flags=re.S)
+    return [n.lower() for n in re.findall(r"^    ([A-Z_]+)\(", body, re.M)]
+
+
+for project in constants("Project.java"):
+    for key in ("tablet.mantahcorp.project.%s", "tablet.mantahcorp.project.%s.about", "log.mantahcorp.research_started.%s", "log.mantahcorp.research_done.%s"):
+        check(key % project in lang, f"missing translation {key % project}")
+for upgrade in constants("Upgrade.java"):
+    for key in ("tablet.mantahcorp.upgrade.%s", "log.mantahcorp.upgrade_ordered.%s", "log.mantahcorp.upgraded.%s", "tablet.mantahcorp.action.upgrade_%s"):
+        check(key % upgrade in lang, f"missing translation {key % upgrade}")
 
 # Jurassic Reborn stays behind its gateway.
 for path, text in sources.items():

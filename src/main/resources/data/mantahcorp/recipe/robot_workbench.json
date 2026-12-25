@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PSP",
+    "WCW",
+    "III"
+  ],
+  "key": {
+    "P": {
+      "item": "mantahcorp:repair_parts"
+    },
+    "S": {
+      "item": "minecraft:smithing_table"
+    },
+    "W": {
+      "item": "mantahcorp:wall_panel"
+    },
+    "C": {
+      "item": "minecraft:redstone_block"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    }
+  },
+  "result": {
+    "id": "mantahcorp:robot_workbench",
+    "count": 1
+  }
+}

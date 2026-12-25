@@ -287,6 +287,7 @@ public final class Power {
             int units = switch (device.type()) {
                 case SCREEN -> 4;
                 case ARM -> 3;
+                case ANALYZER, WORKBENCH -> 2;
                 case CONSOLE, MONITOR, STORAGE -> 1;
                 default -> 0;
             };

@@ -87,6 +87,8 @@ public final class Facility {
     private final Guide guide;
     private final Storage storage;
     private final Fences fences;
+    private final Laboratory laboratory;
+    private final Workshop workshop;
     private final Supplies supplies;
     private final Feeding feeding;
     private final Flights flights;
@@ -115,6 +117,8 @@ public final class Facility {
         this.fences = new Fences(this);
         this.power = new Power(this);
         this.supplies = new Supplies(this);
+        this.laboratory = new Laboratory(this);
+        this.workshop = new Workshop(this);
         this.feeding = new Feeding(this);
         this.flights = new Flights(this);
         this.devices = new Devices(this);
@@ -148,6 +152,7 @@ public final class Facility {
         fences.tick(now);
         feeding.tick(now);
         flights.tick(now);
+        laboratory.tick(now);
         if (now % UNIT_SAMPLE_INTERVAL == 0) {
             sampleUnits();
         }
@@ -227,6 +232,14 @@ public final class Facility {
 
     public Power power() {
         return power;
+    }
+
+    public Laboratory laboratory() {
+        return laboratory;
+    }
+
+    public Workshop workshop() {
+        return workshop;
     }
 
     public Supplies supplies() {
