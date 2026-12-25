@@ -10,6 +10,7 @@ import com.silencedc.mantahcorp.dinosaur.DinosaurRecord;
 import com.silencedc.mantahcorp.dome.Climate;
 import com.silencedc.mantahcorp.dome.ClimatePreset;
 import com.silencedc.mantahcorp.dome.DomeWeather;
+import com.silencedc.mantahcorp.facility.Chauffeur;
 import com.silencedc.mantahcorp.facility.Errands;
 import com.silencedc.mantahcorp.facility.Facility;
 import com.silencedc.mantahcorp.facility.FacilitySettings;
@@ -21,6 +22,7 @@ import com.silencedc.mantahcorp.lab.Project;
 import com.silencedc.mantahcorp.lab.Upgrade;
 import com.silencedc.mantahcorp.network.TabletPayloads;
 import com.silencedc.mantahcorp.network.TrackingPayloads;
+import com.silencedc.mantahcorp.vehicle.VehicleRecord;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
@@ -184,7 +186,9 @@ public final class TabletHub {
             case DOME_WEATHER -> climate(player, target, TabletHub::nextWeather);
             case DOME_SKY -> facility.domes().dome(target).ifPresent(dome -> facility.domes().setSky(target, !dome.sky()));
             case DOME_HOLOGRAMS -> facility.domes().dome(target).ifPresent(dome -> facility.domes().setHolograms(target, !dome.holograms()));
-            case DOME_PANEL, AREA_DETAILS, DINOSAUR_PROFILE, DINOSAUR_MAP, DINOSAUR_BRING -> { }
+            case DOME_PANEL, AREA_DETAILS, DINOSAUR_PROFILE, DINOSAUR_MAP, DINOSAUR_BRING, VEHICLE_DRIVE -> { }
+            case VEHICLE_COME -> vehicle(player, target, facility.chauffeur().call(player, target));
+            case VEHICLE_STOP -> player.sendSystemMessage(Component.translatable("message.mantahcorp.vehicle." + (facility.chauffeur().stop(target) ? "stopped" : "not_driving")));
             case DINOSAUR_BRING_ME -> bring(player, target, player.position());
             case DINOSAUR_SEDATE -> answer(player, "sedate", target, facility.errands().sedate(target));
             case DINOSAUR_REMOVE -> {
@@ -201,6 +205,7 @@ public final class TabletHub {
             case BARRIER_OFF -> player.sendSystemMessage(Component.translatable("message.mantahcorp.barrier." + (facility.fences().disable(target) ? "off" : "gone")));
             case BARRIER_ALL_OFF -> player.sendSystemMessage(Component.translatable("message.mantahcorp.barrier.all_off", facility.fences().disableAll()));
             case SUPPLY_BRING -> player.sendSystemMessage(Component.translatable("message.mantahcorp.supply." + facility.supplies().request(target).name().toLowerCase(Locale.ROOT), (int) Supplies.FAR));
+            case FEEDER_NEXT, FEEDER_PREVIOUS -> player.sendSystemMessage(facility.supplies().changeKeeper(target, action == TabletAction.FEEDER_NEXT));
             case SETTING_NEXT, SETTING_PREVIOUS -> FacilitySettings.Setting.of(target)
                     .ifPresent(s -> facility.change(s, action == TabletAction.SETTING_NEXT, player.getGameProfile().getName()));
             case POWER_TEST -> {
@@ -247,8 +252,19 @@ public final class TabletHub {
         }
     }
 
-    /** Has a dinosaur brought to a place on the map. */
+    private void vehicle(ServerPlayer player, UUID vehicle, Chauffeur.Answer answer) {
+        VehicleRecord record = facility.data().vehicle(vehicle);
+        player.sendSystemMessage(Component.translatable("message.mantahcorp.vehicle." + answer.name().toLowerCase(Locale.ROOT), record == null ? "?" : record.name()));
+    }
+
+    /** Has a dinosaur brought to a place on the map, or a car driven there. */
     public void bring(ServerPlayer player, UUID dinosaur, int x, int z) {
+        if (facility.data().vehicle(dinosaur) != null) {
+            if (facility.accessOf(player).allows(TabletAction.VEHICLE_DRIVE.required())) {
+                vehicle(player, dinosaur, facility.chauffeur().drive(player, dinosaur, x + 0.5, null, z + 0.5));
+            }
+            return;
+        }
         if (facility.accessOf(player).allows(TabletAction.DINOSAUR_BRING.required())) {
             facility.errands().ground(player.serverLevel(), x, z).ifPresentOrElse(place -> bring(player, dinosaur, place),
                     () -> answer(player, "bring", dinosaur, Errands.Result.NO_GROUND));

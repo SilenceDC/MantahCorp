@@ -278,6 +278,48 @@
       "mantahcorp:truck_motor"
     ]
   },
+  "vehicle_bump": {
+    "subtitle": "subtitles.mantahcorp.vehicle_bump",
+    "sounds": [
+      "mantahcorp:vehicle_bump"
+    ]
+  },
+  "vehicle_door": {
+    "subtitle": "subtitles.mantahcorp.vehicle_door",
+    "sounds": [
+      "mantahcorp:vehicle_door"
+    ]
+  },
+  "vehicle_electric": {
+    "subtitle": "subtitles.mantahcorp.vehicle_electric",
+    "sounds": [
+      "mantahcorp:vehicle_electric"
+    ]
+  },
+  "vehicle_engine": {
+    "subtitle": "subtitles.mantahcorp.vehicle_engine",
+    "sounds": [
+      "mantahcorp:vehicle_engine"
+    ]
+  },
+  "vehicle_horn": {
+    "subtitle": "subtitles.mantahcorp.vehicle_horn",
+    "sounds": [
+      "mantahcorp:vehicle_horn"
+    ]
+  },
+  "vehicle_sled": {
+    "subtitle": "subtitles.mantahcorp.vehicle_sled",
+    "sounds": [
+      "mantahcorp:vehicle_sled"
+    ]
+  },
+  "vehicle_tracks": {
+    "subtitle": "subtitles.mantahcorp.vehicle_tracks",
+    "sounds": [
+      "mantahcorp:vehicle_tracks"
+    ]
+  },
   "winch_chain": {
     "subtitle": "subtitles.mantahcorp.winch_chain",
     "sounds": [

@@ -8,6 +8,7 @@ import com.silencedc.mantahcorp.facility.FacilitySettings.Setting;
 import com.silencedc.mantahcorp.infrastructure.DoorRecord;
 import com.silencedc.mantahcorp.infrastructure.ElevatorRecord;
 import com.silencedc.mantahcorp.robot.SecurityRobot;
+import com.silencedc.mantahcorp.vehicle.VehicleEntity;
 import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -458,11 +459,12 @@ public final class BatchCleanup {
         }
         List<Entity> robots = new ArrayList<>();
         level.getAllEntities().forEach(entity -> {
-            if (entity instanceof SecurityRobot) {
+            if (entity instanceof SecurityRobot || entity instanceof VehicleEntity) {
                 robots.add(entity);
             }
         });
         robots.forEach(Entity::discard);
+        List.copyOf(facility.data().vehicles()).forEach(vehicle -> facility.chauffeur().forget(vehicle.id()));
     }
 
     private BatchCleanup() {}

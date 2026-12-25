@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "OGO",
+    "LPL",
+    "WNW"
+  ],
+  "key": {
+    "O": {
+      "item": "minecraft:gold_block"
+    },
+    "G": {
+      "item": "minecraft:glass_pane"
+    },
+    "L": {
+      "item": "minecraft:leather"
+    },
+    "P": {
+      "item": "mantahcorp:repair_parts"
+    },
+    "W": {
+      "item": "minecraft:black_wool"
+    },
+    "N": {
+      "item": "minecraft:diamond"
+    }
+  },
+  "result": {
+    "id": "mantahcorp:sovereign",
+    "count": 1
+  }
+}

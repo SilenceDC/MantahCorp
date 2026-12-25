@@ -488,6 +488,74 @@ def power_up(t, i):
     t.add(decay(t.tone(0.5, 880), 7), 1.1, 0.25)
 
 
+# --- Vehicles ---
+
+def firing(t, beat, seconds, low, high, rough):
+    """Cylinders one after the other, none quite like the last. A whole number of turns, so it loops."""
+    strokes = int(beat * seconds)
+    strength = 1 + rough * t.random.normal(size=strokes)
+    for k in range(strokes):
+        n = int(RATE / beat * 1.8)
+        s = np.arange(n) / RATE
+        pulse = strength[k] * np.sin(TAU * low * s) * np.exp(-s * beat * 2.2) + 0.35 * strength[k] * np.sin(TAU * high * s) * np.exp(-s * beat * 4)
+        at = int(k * RATE / beat)
+        index = (at + np.arange(n)) % len(t.wave)
+        t.wave[index] += pulse
+
+
+@sound("vehicle_engine", 2.0, 0.55, loop=True)
+def vehicle_engine(t, i):
+    firing(t, 56, 2.0, 62, 170, 0.12)
+    n = np.arange(len(t.wave)) / RATE
+    t.add(np.sin(TAU * 28 * n) + 0.5 * np.sin(TAU * 56 * n), 0, 0.5)
+    t.add(t.noise(2.0, 120, 1400) * (0.7 + 0.3 * np.sin(TAU * 28 * n)), 0, 0.35)
+
+
+@sound("vehicle_electric", 2.0, 0.4, loop=True)
+def vehicle_electric(t, i):
+    n = np.arange(len(t.wave)) / RATE
+    for f, g in ((90, 0.5), (180, 0.35), (420, 0.22), (840, 0.16), (1260, 0.06)):
+        t.add(np.cos(TAU * f * n + 0.3 * np.sin(TAU * 3 * n)), 0, g)
+    t.add(t.noise(2.0, 200, 1800), 0, 0.3)
+
+
+@sound("vehicle_sled", 2.0, 0.5, loop=True)
+def vehicle_sled(t, i):
+    firing(t, 98, 2.0, 130, 390, 0.16)
+    n = np.arange(len(t.wave)) / RATE
+    t.add(t.noise(2.0, 500, 4200) * (0.6 + 0.4 * np.sin(TAU * 49 * n)), 0, 0.4)
+
+
+@sound("vehicle_tracks", 2.0, 0.55, loop=True)
+def vehicle_tracks(t, i):
+    firing(t, 34, 2.0, 48, 130, 0.1)
+    for k in range(16):
+        clank = decay(t.metal(0.09, t.random.uniform(260, 420), PLATE, 1.5), 50)
+        index = (int(k * RATE / 8) + np.arange(len(clank))) % len(t.wave)
+        t.wave[index] += 0.3 * clank
+    t.add(t.noise(2.0, 80, 700), 0, 0.5)
+
+
+@sound("vehicle_horn", 0.7, 0.75)
+def vehicle_horn(t, i):
+    for f, g in ((349, 0.6), (440, 0.6), (698, 0.15)):
+        t.add(fade(t.tone(0.62, f, "square", 0.004, 7), 0.015, 0.08), 0, g)
+
+
+@sound("vehicle_door", 0.45, 0.6)
+def vehicle_door(t, i):
+    t.add(decay(t.noise(0.25, 60, 480), 20), 0.02, 1.0)
+    t.add(decay(t.metal(0.2, 130, PLATE, 1.6), 24), 0.02, 0.6)
+    t.add(decay(t.metal(0.08, 900, HOLLOW, 2), 60), 0.07, 0.2)
+
+
+@sound("vehicle_bump", 0.6, 0.8)
+def vehicle_bump(t, i):
+    t.add(decay(t.noise(0.35, 50, 700), 13), 0, 1.0)
+    t.add(decay(t.metal(0.5, 105, PLATE, 1.3), 10), 0.01, 0.8)
+    t.add(decay(t.noise(0.3, 1500, 7000), 18), 0.03, 0.25)
+
+
 def main(wanted):
     folder = ASSETS / "sounds"
     folder.mkdir(exist_ok=True)

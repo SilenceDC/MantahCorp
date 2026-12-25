@@ -226,7 +226,7 @@ class Model:
         points = [p for world, *_ in self.quads(pose) for p in (*world, world[1] + world[2] - world[0])]
         return np.min(points, 0), np.max(points, 0)
 
-    def preview(self, path, pose=None, yaw=35, pitch=15, size=(900, 600), scale=17, center=(0, 11, -1), tint=None, clear=False):
+    def preview(self, path, pose=None, yaw=35, pitch=15, size=(900, 600), scale=17, center=(0, 11, -1), tint=None, clear=False, hide=(), shade=None):
         """Draws the model roughly as the game lights it. Yaw 0 looks at the face, 90 at its left side."""
         width, height = size
         image = np.full((height, width, 3), (0, 0, 0) if clear else (96, 104, 112), float)
@@ -240,6 +240,8 @@ class Model:
         view = np.array([right, up, forward])
         sheet = self.texture.astype(float)
         for world, (u, v, w, h), normal, bone in self.quads(pose):
+            if bone in hide:
+                continue
             normal = mirror @ normal
             if normal @ forward >= 0:
                 continue
@@ -265,6 +267,8 @@ class Model:
             tu = np.clip(np.floor(u + s[mask] * w), min(u, u + w), max(u, u + w) - 1).astype(int)
             tv = np.clip(np.floor(v + t[mask] * h), v, v + h - 1).astype(int)
             color = sheet[tv, tu, :3]
+            if shade and bone in shade:
+                color = color * np.array(shade[bone]) / 255
             if tint and bone in tint:
                 color = color * np.array(tint[bone]) / 255
             else:
@@ -279,9 +283,9 @@ class Model:
             picture.save(path)
         return picture
 
-    def icon(self, name, tint=None, scale=17, center=(0, 11, -1), light=1.1):
+    def icon(self, name, tint=None, scale=17, center=(0, 11, -1), light=1.1, shade=None):
         """A 32 pixel inventory icon drawn from the model itself."""
-        picture = self.preview(None, yaw=48, pitch=22, size=(640, 640), scale=scale, center=center, tint=tint, clear=True)
+        picture = self.preview(None, yaw=48, pitch=22, size=(640, 640), scale=scale, center=center, tint=tint, clear=True, shade=shade)
         small = np.array(picture.resize((32, 32), Image.BOX)).astype(float)
         small[..., :3] = np.clip(small[..., :3] * light, 0, 255)
         small[..., 3] = np.where(small[..., 3] > 90, 255, 0)

@@ -13,6 +13,7 @@ import com.silencedc.mantahcorp.tablet.TabletRow;
 import com.silencedc.mantahcorp.tablet.TabletSection;
 import com.silencedc.mantahcorp.tablet.TabletView;
 import com.silencedc.mantahcorp.tracking.MapData;
+import com.silencedc.mantahcorp.vehicle.VehicleEntity;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
@@ -63,6 +64,8 @@ public final class TabletScreen extends Screen {
     /** A dinosaur that waits for a click on the map, which says where to bring it. */
     @Nullable
     private UUID bringing;
+    /** It is not a dinosaur but a car. */
+    private boolean drives;
 
     public TabletScreen(TabletSection first) {
         this();
@@ -121,7 +124,7 @@ public final class TabletScreen extends Screen {
     private int footerRows() {
         return switch (section) {
             case CONTROL, DOMES, DINOSAURS -> 3;
-            case MEDICAL, UNITS, WORKSHOP, INFRASTRUCTURE, PADDOCKS, MAP -> 2;
+            case MEDICAL, UNITS, WORKSHOP, INFRASTRUCTURE, PADDOCKS, MAP, SUPPLY -> 2;
             default -> 1;
         };
     }
@@ -150,9 +153,16 @@ public final class TabletScreen extends Screen {
                 addAction(0, 0, 2, TabletAction.BARRIER_OFF);
                 addAction(1, 0, 2, TabletAction.BARRIER_ALL_OFF);
             }
+            case VEHICLES -> {
+                addAction(0, 0, 3, TabletAction.VEHICLE_DRIVE);
+                addAction(1, 0, 3, TabletAction.VEHICLE_COME);
+                addAction(2, 0, 3, TabletAction.VEHICLE_STOP);
+            }
             case SUPPLY -> {
                 addAction(0, 0, 2, TabletAction.SUPPLY_CALL);
                 addAction(1, 0, 2, TabletAction.SUPPLY_BRING);
+                addAction(0, 1, 2, TabletAction.FEEDER_PREVIOUS);
+                addAction(1, 1, 2, TabletAction.FEEDER_NEXT);
             }
             case RESEARCH -> addAction(0, 0, 1, TabletAction.RESEARCH_START);
             case WORKSHOP -> {
@@ -268,6 +278,11 @@ public final class TabletScreen extends Screen {
                 open(TabletSection.MAP);
                 wanted = target;
             }
+            case VEHICLE_DRIVE -> {
+                open(TabletSection.MAP);
+                bringing = target;
+                drives = true;
+            }
             case DINOSAUR_BRING -> {
                 bringing = target.equals(bringing) ? null : target;
                 refreshControls();
@@ -335,6 +350,7 @@ public final class TabletScreen extends Screen {
         query = "";
         wanted = null;
         bringing = null;
+        drives = false;
         PacketDistributor.sendToServer(new ViewSection(Optional.of(section)));
         rebuildWidgets(); // Each page has its own buttons.
     }
@@ -344,6 +360,11 @@ public final class TabletScreen extends Screen {
         if (update.section() == section) {
             view = update;
             filterRows();
+            // The car somebody sits in is the one they mean.
+            if (section == TabletSection.VEHICLES && selected.isEmpty() && minecraft.player.getVehicle() instanceof VehicleEntity vehicle
+                    && visibleRows.stream().anyMatch(row -> row.id().filter(vehicle.getUUID()::equals).isPresent())) {
+                selected.add(vehicle.getUUID());
+            }
             if (section == TabletSection.MAP && map != null) {
                 map.show(update.map().orElse(null));
                 if (wanted != null) {
@@ -400,7 +421,7 @@ public final class TabletScreen extends Screen {
         search.active = !dashboard;
         actionButtons.forEach((button, action) -> button.active = (!selected.isEmpty() || action.isGeneral()) && permits(action)
                 && (section != TabletSection.MAP || selectedMarker().filter(marker -> marker.kind() == MapData.Kind.DINOSAUR).isPresent()));
-        actionButtons.forEach((button, action) -> button.selected = action == TabletAction.DINOSAUR_BRING && bringing != null);
+        actionButtons.forEach((button, action) -> button.selected = action == TabletAction.DINOSAUR_BRING && bringing != null && !drives);
         if (selectAll != null) {
             selectAll.active = visibleRows.stream().anyMatch(row -> row.id().isPresent());
             selectAll.selected = allSelected();
@@ -465,7 +486,7 @@ public final class TabletScreen extends Screen {
         MapData.Marker marker = selectedMarker().or(() -> map.markerAt(mouseX, mouseY)).orElse(null);
         Component text;
         if (bringing != null) {
-            text = Component.translatable("tablet.mantahcorp.map.where");
+            text = Component.translatable(drives ? "tablet.mantahcorp.map.drive" : "tablet.mantahcorp.map.where");
             marker = null;
         } else if (marker != null) {
             text = Component.translatable(marker.live() ? "tablet.mantahcorp.map.selected" : "tablet.mantahcorp.map.last_seen", marker.name(), marker.detail(),
@@ -561,6 +582,10 @@ public final class TabletScreen extends Screen {
                 if (bringing != null) {
                     PacketDistributor.sendToServer(new Bring(bringing, (int) Math.floor(map.worldX(mouseX)), (int) Math.floor(map.worldZ(mouseY))));
                     bringing = null;
+                    if (drives) {
+                        onClose(); // Nobody wants to look at a tablet while the car drives off.
+                        return true;
+                    }
                     refreshControls();
                     return true;
                 }

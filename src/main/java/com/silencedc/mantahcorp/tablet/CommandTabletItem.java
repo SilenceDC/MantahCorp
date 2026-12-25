@@ -5,6 +5,7 @@ import com.silencedc.mantahcorp.control.ControlTool;
 import com.silencedc.mantahcorp.facility.FacilityEvents;
 import com.silencedc.mantahcorp.network.TabletPayloads;
 import com.silencedc.mantahcorp.network.TrackingPayloads;
+import com.silencedc.mantahcorp.vehicle.VehicleEntity;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -27,7 +28,7 @@ public class CommandTabletItem extends Item implements ControlTool {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         if (player instanceof ServerPlayer serverPlayer) {
             if (FacilityEvents.facility().accessOf(serverPlayer).allows(AccessLevel.STAFF)) {
-                PacketDistributor.sendToPlayer(serverPlayer, new TabletPayloads.OpenTablet(TabletSection.DASHBOARD));
+                PacketDistributor.sendToPlayer(serverPlayer, new TabletPayloads.OpenTablet(player.getVehicle() instanceof VehicleEntity ? TabletSection.VEHICLES : TabletSection.DASHBOARD));
             } else {
                 serverPlayer.displayClientMessage(
                         Component.translatable("tablet.mantahcorp.access_denied").withStyle(ChatFormatting.RED), true);

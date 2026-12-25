@@ -10,6 +10,7 @@ import com.silencedc.mantahcorp.infrastructure.DoorKind;
 import com.silencedc.mantahcorp.infrastructure.DoorMode;
 import com.silencedc.mantahcorp.infrastructure.DoorRecord;
 import com.silencedc.mantahcorp.robot.SecurityRobot;
+import com.silencedc.mantahcorp.vehicle.VehicleEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
@@ -50,6 +51,9 @@ public final class DomeRoutes {
     }
 
     static Traveller sizeOf(Entity who) {
+        if (who instanceof VehicleEntity vehicle) {
+            return new Traveller(vehicle.getBbWidth(), vehicle.model().length(), vehicle.getBbHeight());
+        }
         return who instanceof SecurityRobot robot ? new Traveller(robot.roomAcross(), robot.roomAlong(), Math.min(robot.getBbHeight(), 7))
                 : new Traveller(who.getBbWidth(), who.getBbWidth(), who.getBbHeight(), Math.max(IMPRECISE, who.getBbWidth()));
     }

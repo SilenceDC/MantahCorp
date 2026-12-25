@@ -8,6 +8,8 @@ import com.silencedc.mantahcorp.robot.RobotStance;
 import com.silencedc.mantahcorp.robot.SecurityRobot;
 import com.silencedc.mantahcorp.robot.TransporterEntity;
 import com.silencedc.mantahcorp.supply.SeaplaneEntity;
+import com.silencedc.mantahcorp.vehicle.VehicleEntity;
+import com.silencedc.mantahcorp.vehicle.VehicleModel;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
@@ -97,6 +99,50 @@ public final class MachineSounds {
                 return 130;
             }
         },
+        ENGINE(ModSounds.VEHICLE_ENGINE::get) {
+            @Override
+            float volume(Entity machine) {
+                return vehicle(machine, VehicleModel.Sound.ENGINE, 0.3F);
+            }
+
+            @Override
+            float pitch(Entity machine) {
+                return revs(machine);
+            }
+        },
+        ELECTRIC(ModSounds.VEHICLE_ELECTRIC::get) {
+            @Override
+            float volume(Entity machine) {
+                return vehicle(machine, VehicleModel.Sound.ELECTRIC, 0.04F) * 0.5F;
+            }
+
+            @Override
+            float pitch(Entity machine) {
+                return revs(machine);
+            }
+        },
+        TRACKS(ModSounds.VEHICLE_TRACKS::get) {
+            @Override
+            float volume(Entity machine) {
+                return vehicle(machine, VehicleModel.Sound.TRACKS, 0.35F);
+            }
+
+            @Override
+            float pitch(Entity machine) {
+                return revs(machine);
+            }
+        },
+        SLED(ModSounds.VEHICLE_SLED::get) {
+            @Override
+            float volume(Entity machine) {
+                return vehicle(machine, VehicleModel.Sound.SLED, 0.3F);
+            }
+
+            @Override
+            float pitch(Entity machine) {
+                return revs(machine);
+            }
+        },
         ELEVATOR(ModSounds.ELEVATOR_RUN::get) {
             @Override
             float volume(Entity machine) {
@@ -120,6 +166,15 @@ public final class MachineSounds {
         double reach() {
             return REACH;
         }
+
+        private static float vehicle(Entity machine, VehicleModel.Sound sound, float idling) {
+            return machine instanceof VehicleEntity vehicle && vehicle.model().sound() == sound && vehicle.isRunning()
+                    ? idling + (1 - idling) * (float) Math.min(1, Math.abs(vehicle.shownSpeed()) * 1.6) : 0;
+        }
+
+        private static float revs(Entity machine) {
+            return 0.7F + (float) Math.min(0.9, Math.abs(((VehicleEntity) machine).shownSpeed()) * 0.8);
+        }
     }
 
     private record Key(int machine, Loop loop) {}
@@ -129,7 +184,7 @@ public final class MachineSounds {
 
     @SubscribeEvent
     static void onJoin(EntityJoinLevelEvent event) {
-        if (event.getLevel().isClientSide() && (event.getEntity() instanceof SecurityRobot || event.getEntity() instanceof ElevatorCarEntity || event.getEntity() instanceof SeaplaneEntity)) {
+        if (event.getLevel().isClientSide() && (event.getEntity() instanceof SecurityRobot || event.getEntity() instanceof ElevatorCarEntity || event.getEntity() instanceof SeaplaneEntity || event.getEntity() instanceof VehicleEntity)) {
             MACHINES.add(event.getEntity());
         }
     }

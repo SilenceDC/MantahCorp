@@ -174,6 +174,37 @@ public final class SupplyGameTests {
                 .thenSucceed();
     }
 
+    /** The one that a person chose on the tablet does it, although another one stands closer. */
+    @GameTest(template = "hall", batch = "supply_keeper", timeoutTicks = 4000)
+    public static void chosenBradLooksAfterTheFeeder(GameTestHelper helper) {
+        BatchCleanup.reset(helper.getLevel());
+        BlockPos depot = new BlockPos(6, 2, 8);
+        helper.setBlock(depot, ModBlocks.SUPPLY_DEPOT.get());
+        helper.setBlock(STATION, ModBlocks.FEEDING_STATION.get());
+        put(helper, depot, ModItems.PLANT_FEED.get(), 60);
+        put(helper, STATION, ModItems.PLANT_FEED.get(), 2);
+        resident(helper, "triceratops", new BlockPos(16, 2, 14)).setNoAi(true);
+        ServerPlayer staff = PlayerGameTests.player(helper, AccessLevel.STAFF);
+        BradEntity near = helper.spawn(ModEntities.BRAD.get(), new BlockPos(9, 2, 10));
+        BradEntity chosen = helper.spawn(ModEntities.BRAD.get(), new BlockPos(36, 2, 36));
+        helper.onEachTick(() -> helper.assertTrue(near.carried().isEmpty(), "the wrong one works"));
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(facility().data().unit(near.unitId()) != null && facility().data().unit(chosen.unitId()) != null, "not registered"))
+                .thenExecute(() -> {
+                    var station = facility().devices().at(helper.getLevel(), helper.absolutePos(STATION)).orElseThrow();
+                    for (int i = 0; i < 100 && facility().supplies().keeper(facility().devices().at(helper.getLevel(), station.pos()).orElseThrow()).filter(chosen.unitId()::equals).isEmpty(); i++) {
+                        facility().tablets().perform(staff, TabletAction.FEEDER_NEXT, Supplies.id(station));
+                    }
+                })
+                .thenWaitUntil(() -> helper.assertTrue(count(helper, STATION, ModItems.PLANT_FEED.get()) >= 32, "plants: %d, %s, keeper %s".formatted(count(helper, STATION, ModItems.PLANT_FEED.get()), chosen.activity(),
+                        facility().supplies().keeper(facility().devices().at(helper.getLevel(), helper.absolutePos(STATION)).orElseThrow()))))
+                .thenExecute(() -> {
+                    PlayerGameTests.leave(helper, staff);
+                    finish(helper, depot, STATION);
+                })
+                .thenSucceed();
+    }
+
     /** The plane does not reach the second depot, so a robot carries on what is there for it, and leaves some behind. */
     @GameTest(template = "field", batch = "supply_far", timeoutTicks = 8000, skyAccess = true)
     public static void robotsFillADepotFarFromTheBeacon(GameTestHelper helper) {

@@ -85,6 +85,7 @@ public final class Facility {
     private final Set<UUID> gone = new HashSet<>();
     private final WayFinder wayFinder;
     private final Guide guide;
+    private final Chauffeur chauffeur;
     private final Storage storage;
     private final Fences fences;
     private final Laboratory laboratory;
@@ -125,6 +126,7 @@ public final class Facility {
         this.elevators = new Elevators(this);
         this.wayFinder = new WayFinder(this);
         this.guide = new Guide(this);
+        this.chauffeur = new Chauffeur(this);
         this.doors = new Doors(this);
         this.domes = new Domes(this);
         this.security = new SecurityNetwork(new Recorder(), data.automaticResponse(), data.incidents());
@@ -145,6 +147,7 @@ public final class Facility {
         power.tick(now);
         elevators.tick(now);
         wayFinder.tick(now);
+        chauffeur.tick(now);
         doors.tick(now);
         domes.tick(now);
         devices.tick(now);
@@ -281,6 +284,10 @@ public final class Facility {
 
     public WayFinder wayFinder() {
         return wayFinder;
+    }
+
+    public Chauffeur chauffeur() {
+        return chauffeur;
     }
 
     public Guide guide() {

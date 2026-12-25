@@ -1,5 +1,9 @@
 package com.silencedc.mantahcorp.test;
 
+import net.minecraft.server.level.ServerPlayer;
+import com.silencedc.mantahcorp.vehicle.VehicleEntity;
+import com.silencedc.mantahcorp.facility.Chauffeur;
+import com.silencedc.mantahcorp.access.AccessLevel;
 import com.silencedc.mantahcorp.containment.ContainmentArea;
 import com.silencedc.mantahcorp.dome.DomeEntrances;
 import com.silencedc.mantahcorp.dome.DomeRecord;
@@ -50,6 +54,31 @@ public final class UndergroundGameTests {
     @GameTest(template = "field", batch = "under_truck", timeoutTicks = 6000, skyAccess = true)
     public static void truckCarriesADinosaurThroughTheCorridorIntoTheDome(GameTestHelper helper) {
         carried(helper, new BlockPos(16, 2, 40), new BlockPos(8, 2, 40), new BlockPos(5, 2, 38));
+    }
+
+    /** A car finds its way in all by itself: corridor, elevator and airlock. */
+    @GameTest(template = "field", batch = "under_car", timeoutTicks = 6000, skyAccess = true)
+    public static void carDrivesThroughTheCorridorIntoTheDome(GameTestHelper helper) {
+        UUID id = build(helper);
+        ServerPlayer driver = PlayerGameTests.player(helper, AccessLevel.STAFF);
+        VehicleEntity[] car = new VehicleEntity[1];
+        helper.startSequence()
+                .thenWaitUntil(() -> ready(helper, id))
+                .thenExecute(() -> {
+                    lobby(helper);
+                    car[0] = VehicleGameTests.car(helper, ModEntities.MONARCH.get(), new BlockPos(8, 2, 40));
+                    driver.startRiding(car[0], true);
+                    Vec3 middle = Vec3.atBottomCenterOf(dome(id).center());
+                    helper.assertTrue(facility().chauffeur().drive(driver, car[0].getUUID(), middle.x, middle.y, middle.z) == Chauffeur.Answer.GOING, "refused");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(!facility().chauffeur().isUnderWay(car[0].getUUID()) && dome(id).contains(car[0].position(), 0),
+                        "at " + at(helper, car[0]) + facility().chauffeur().describe(car[0].getUUID())))
+                .thenExecute(() -> {
+                    driver.stopRiding();
+                    PlayerGameTests.leave(helper, driver);
+                    BatchCleanup.reset(helper.getLevel());
+                })
+                .thenSucceed();
     }
 
     /** Somebody helped it all the way to the airlock. */

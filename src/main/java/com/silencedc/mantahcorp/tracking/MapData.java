@@ -11,7 +11,7 @@ import java.util.UUID;
 /** What the server puts on the tablet's map. The ground itself is drawn from what the client has seen. */
 public record MapData(String dimension, List<Marker> markers, List<Boundary> areas) {
     public enum Kind {
-        DINOSAUR, UNIT;
+        DINOSAUR, UNIT, VEHICLE;
 
         static final Codec<Kind> CODEC = MoreCodecs.enumByName(Kind.class);
     }

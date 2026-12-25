@@ -209,6 +209,11 @@ public final class MapView {
             if (!marker.live()) {
                 graphics.fill(x - 1, y - 1, x + 2, y + 2, 0xFF0A1630);
             }
+        } else if (marker.kind() == MapData.Kind.VEHICLE) {
+            // A small car seen from above.
+            graphics.fill(x - 3, y - 4, x + 4, y + 5, edge);
+            graphics.fill(x - 2, y - 3, x + 3, y + 4, color);
+            graphics.fill(x - 1, y - 1, x + 2, y, edge);
         } else {
             // A small diamond.
             for (int i = -3; i <= 3; i++) {

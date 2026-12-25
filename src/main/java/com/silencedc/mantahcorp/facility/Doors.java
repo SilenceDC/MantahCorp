@@ -16,6 +16,7 @@ import com.silencedc.mantahcorp.log.LogEntry.Severity;
 import com.silencedc.mantahcorp.registry.ModSounds;
 import com.silencedc.mantahcorp.robot.SecurityRobot;
 import com.silencedc.mantahcorp.security.SecurityUnit;
+import com.silencedc.mantahcorp.vehicle.VehicleEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -58,6 +59,8 @@ public final class Doors {
     private static final double SAME_FLOOR = 1.5;
     private static final int HOLD = 100;
     private static final int KEEP_SHUT = 60;
+    /** They are faster than anybody on foot. */
+    private static final double CAR_REACH = 5;
 
     private static final class Motion {
         /** Where it is going, and since when. */
@@ -398,7 +401,8 @@ public final class Doors {
 
     private static boolean isOccupied(ServerLevel level, DoorRecord door) {
         return !level.getEntitiesOfClass(LivingEntity.class, door.area().box().deflate(0.05),
-                entity -> entity.isAlive() && !entity.isSpectator()).isEmpty();
+                entity -> entity.isAlive() && !entity.isSpectator()).isEmpty()
+                || !level.getEntitiesOfClass(VehicleEntity.class, door.area().box().inflate(0.8, 0, 0.8)).isEmpty();
     }
 
     /** For tests and for looking into a problem: what a door does, and who is why. */
@@ -481,6 +485,13 @@ public final class Doors {
         for (SecurityUnit unit : facility.security().units()) {
             if (unit instanceof SecurityRobot robot && robot.level() == level && robot.isTravelling()
                     && isNear(door, zone.inflate((robot.roomAlong() - robot.getBbWidth()) / 2, 0, (robot.roomAlong() - robot.getBbWidth()) / 2), robot)) {
+                return true;
+            }
+        }
+        // Cars that drive by themselves come through like robots, and those with somebody at the wheel like that person.
+        for (VehicleEntity vehicle : level.getEntitiesOfClass(VehicleEntity.class, zone.inflate(CAR_REACH, 0, CAR_REACH), VehicleEntity::isRunning)) {
+            boolean may = vehicle.goal().isPresent() || vehicle.getFirstPassenger() instanceof ServerPlayer driver && facility.clearanceOf(driver).allows(required);
+            if (may && isCloser(door, vehicle)) {
                 return true;
             }
         }

@@ -75,10 +75,17 @@ public enum TabletAction {
     DOME_PANEL(AccessLevel.STAFF),
     BARRIER_OFF(AccessLevel.SECURITY),
     BARRIER_ALL_OFF(AccessLevel.SECURITY),
+    /** The next click on the map says where. */
+    VEHICLE_DRIVE(AccessLevel.STAFF),
+    VEHICLE_COME(AccessLevel.STAFF),
+    VEHICLE_STOP(AccessLevel.STAFF),
     /** Calls the supply plane. */
     SUPPLY_CALL(AccessLevel.STAFF),
     /** Robots fill the selected depots from others. */
     SUPPLY_BRING(AccessLevel.STAFF),
+    /** Which B.R.A.D. looks after the selected feeding station. */
+    FEEDER_PREVIOUS(AccessLevel.STAFF),
+    FEEDER_NEXT(AccessLevel.STAFF),
     RESEARCH_START(AccessLevel.SECURITY),
     /** Built in at a workbench. The robot goes there by itself. */
     UPGRADE_BATTERY(AccessLevel.SECURITY),
@@ -124,6 +131,6 @@ public enum TabletAction {
 
     /** Whether it only changes what the client shows. */
     public boolean isScreen() {
-        return this == DOME_PANEL || this == AREA_DETAILS || this == DINOSAUR_PROFILE || this == DINOSAUR_MAP || this == DINOSAUR_BRING;
+        return this == DOME_PANEL || this == AREA_DETAILS || this == DINOSAUR_PROFILE || this == DINOSAUR_MAP || this == DINOSAUR_BRING || this == VEHICLE_DRIVE;
     }
 }
