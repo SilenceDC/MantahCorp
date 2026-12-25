@@ -146,7 +146,10 @@ public final class TabletScreen extends Screen {
             case RECORDS -> {
                 addAction(0, 0, 1, TabletAction.CLEAR_REPORTS);
             }
-            case SUPPLY -> addAction(0, 0, 1, TabletAction.SUPPLY_CALL);
+            case SUPPLY -> {
+                addAction(0, 0, 2, TabletAction.SUPPLY_CALL);
+                addAction(1, 0, 2, TabletAction.SUPPLY_BRING);
+            }
             case RESEARCH -> addAction(0, 0, 1, TabletAction.RESEARCH_START);
             case WORKSHOP -> {
                 addSelectAll();

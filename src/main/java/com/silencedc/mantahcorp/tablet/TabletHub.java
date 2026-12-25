@@ -13,6 +13,7 @@ import com.silencedc.mantahcorp.dome.DomeWeather;
 import com.silencedc.mantahcorp.facility.Errands;
 import com.silencedc.mantahcorp.facility.Facility;
 import com.silencedc.mantahcorp.facility.FacilitySettings;
+import com.silencedc.mantahcorp.facility.Supplies;
 import com.silencedc.mantahcorp.facility.Topic;
 import com.silencedc.mantahcorp.facility.Workshop;
 import com.silencedc.mantahcorp.infrastructure.DoorMode;
@@ -197,6 +198,7 @@ public final class TabletHub {
                 player.sendSystemMessage(Component.translatable("message.mantahcorp.remove." + (removed == 0 ? "none" : "all"), removed));
             }
             case SUPPLY_CALL -> player.sendSystemMessage(Component.translatable("message.mantahcorp.flight." + facility.flights().call(player).name().toLowerCase(Locale.ROOT)));
+            case SUPPLY_BRING -> player.sendSystemMessage(Component.translatable("message.mantahcorp.supply." + facility.supplies().request(target).name().toLowerCase(Locale.ROOT), (int) Supplies.FAR));
             case SETTING_NEXT, SETTING_PREVIOUS -> FacilitySettings.Setting.of(target)
                     .ifPresent(s -> facility.change(s, action == TabletAction.SETTING_NEXT, player.getGameProfile().getName()));
             case POWER_TEST -> {

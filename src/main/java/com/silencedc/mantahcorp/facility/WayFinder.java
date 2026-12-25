@@ -140,6 +140,12 @@ public final class WayFinder {
         }
     }
 
+    /** Loads one block, and what is in it, for some seconds. Nothing there moves. */
+    public void keep(ServerLevel level, BlockPos pos) {
+        ChunkPos chunk = new ChunkPos(pos);
+        level.getChunkSource().addRegionTicket(LOOKING, chunk, 1, chunk);
+    }
+
     /** Wakes the land around a place for a few seconds, robots there included. */
     void wake(ServerLevel level, BlockPos pos) {
         ChunkPos chunk = new ChunkPos(pos);

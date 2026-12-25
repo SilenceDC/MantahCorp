@@ -75,6 +75,8 @@ public enum TabletAction {
     DOME_PANEL(AccessLevel.STAFF),
     /** Calls the supply plane. */
     SUPPLY_CALL(AccessLevel.STAFF),
+    /** Robots fill the selected depots from others. */
+    SUPPLY_BRING(AccessLevel.STAFF),
     RESEARCH_START(AccessLevel.SECURITY),
     /** Built in at a workbench. The robot goes there by itself. */
     UPGRADE_BATTERY(AccessLevel.SECURITY),

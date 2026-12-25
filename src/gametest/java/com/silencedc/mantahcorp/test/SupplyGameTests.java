@@ -7,6 +7,7 @@ import com.silencedc.mantahcorp.facility.FacilityEvents;
 import com.silencedc.mantahcorp.facility.FacilitySettings;
 import com.silencedc.mantahcorp.facility.FacilitySettings.Setting;
 import com.silencedc.mantahcorp.facility.Flights;
+import com.silencedc.mantahcorp.facility.Supplies;
 import com.silencedc.mantahcorp.infrastructure.BuilderToolItem;
 import com.silencedc.mantahcorp.infrastructure.DoorBlock;
 import com.silencedc.mantahcorp.infrastructure.DoorPhase;
@@ -32,6 +33,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.vit.jurassicreborn.common.entities.DinosaurEntity;
@@ -167,6 +169,67 @@ public final class SupplyGameTests {
                     helper.assertTrue(count(helper, depot, ModItems.PLANT_FEED.get()) + count(helper, STATION, ModItems.PLANT_FEED.get()) == 40, "feed got lost");
                     helper.assertTrue(count(helper, depot, ModItems.DINOSAUR_MEDICINE.get()) + count(helper, cabinet, ModItems.DINOSAUR_MEDICINE.get()) == 20, "medicine got lost");
                     finish(helper, depot, STATION, cabinet);
+                })
+                .thenSucceed();
+    }
+
+    /** The plane does not reach the second depot, so a robot carries on what is there for it, and leaves some behind. */
+    @GameTest(template = "field", batch = "supply_far", timeoutTicks = 8000, skyAccess = true)
+    public static void robotsFillADepotFarFromTheBeacon(GameTestHelper helper) {
+        BatchCleanup.reset(helper.getLevel());
+        BlockPos beacon = new BlockPos(3, 2, 3);
+        BlockPos hub = new BlockPos(8, 2, 4);
+        BlockPos far = new BlockPos(74, 2, 40);
+        helper.setBlock(beacon, ModBlocks.LANDING_BEACON.get());
+        helper.setBlock(hub, ModBlocks.SUPPLY_DEPOT.get());
+        helper.setBlock(far, ModBlocks.SUPPLY_DEPOT.get());
+        put(helper, hub, ModItems.PLANT_FEED.get(), 60);
+        put(helper, hub, ModItems.DINOSAUR_MEDICINE.get(), 40);
+        BradEntity brad = helper.spawn(ModEntities.BRAD.get(), new BlockPos(12, 2, 10));
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(count(helper, far, ModItems.DINOSAUR_MEDICINE.get()) == 16 && count(helper, far, ModItems.PLANT_FEED.get()) == 44,
+                        "medicine %d, plants %d, %s at %s".formatted(count(helper, far, ModItems.DINOSAUR_MEDICINE.get()), count(helper, far, ModItems.PLANT_FEED.get()), brad.activity(), helper.relativeVec(brad.position()))))
+                .thenIdle(200)
+                .thenExecute(() -> {
+                    helper.assertTrue(count(helper, hub, ModItems.PLANT_FEED.get()) == 16 && count(helper, hub, ModItems.DINOSAUR_MEDICINE.get()) == 24, "the first depot was emptied");
+                    finish(helper, beacon, hub, far);
+                })
+                .thenSucceed();
+    }
+
+    /** Two hundred blocks through land where nobody is, without any beacon, because a person asked for it on the tablet. */
+    @GameTest(template = "field", batch = "supply_request", timeoutTicks = 24000, skyAccess = true)
+    public static void suppliesAreBroughtToWhereNobodyIs(GameTestHelper helper) {
+        BatchCleanup.reset(helper.getLevel());
+        BatchCleanup.letLandLoad(helper);
+        BlockPos from = new BlockPos(8, 2, 8);
+        helper.setBlock(from, ModBlocks.SUPPLY_DEPOT.get());
+        put(helper, from, ModItems.MEAT_FEED.get(), 40);
+        BlockPos column = helper.absolutePos(new BlockPos(20, 2, 208));
+        helper.getLevel().getChunk(column);
+        BlockPos far = helper.getLevel().getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column);
+        helper.getLevel().setBlockAndUpdate(far, ModBlocks.SUPPLY_DEPOT.get().defaultBlockState());
+        BradEntity brad = helper.spawn(ModEntities.BRAD.get(), new BlockPos(12, 2, 10));
+        ServerPlayer player = PlayerGameTests.player(helper, AccessLevel.STAFF);
+        UUID id = Supplies.id(facility().devices().at(helper.getLevel(), far).orElseThrow());
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(!helper.getLevel().isLoaded(far), "the far depot stays loaded"))
+                .thenExecute(() -> {
+                    helper.assertTrue(brad.carried().isEmpty() && count(helper, from, ModItems.MEAT_FEED.get()) == 40, "somebody went without being asked");
+                    facility().tablets().perform(player, TabletAction.SUPPLY_BRING, id);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(helper.getLevel().isLoaded(far) && helper.getLevel().getBlockEntity(far) instanceof Container box && box.countItem(ModItems.MEAT_FEED.get()) == 40,
+                        "%s at %s, left %d".formatted(brad.activity(), helper.relativeVec(brad.position()), count(helper, from, ModItems.MEAT_FEED.get()))))
+                .thenWaitUntil(() -> helper.assertTrue(!facility().supplies().isRequested(facility().devices().at(helper.getLevel(), far).orElseThrow()), "goes on although there is nothing left"))
+                .thenWaitUntil(() -> helper.assertTrue(helper.relativeVec(brad.position()).z < 20, "does not come back, at " + helper.relativeVec(brad.position())))
+                .thenExecute(() -> {
+                    helper.getLevel().getChunk(far);
+                    if (helper.getLevel().getBlockEntity(far) instanceof Container box) {
+                        box.clearContent();
+                    }
+                    helper.getLevel().setBlockAndUpdate(far, Blocks.AIR.defaultBlockState());
+                    PlayerGameTests.leave(helper, player);
+                    finish(helper, from);
                 })
                 .thenSucceed();
     }

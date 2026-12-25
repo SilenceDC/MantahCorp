@@ -445,13 +445,22 @@ public final class TabletViews {
                 }
                 MutableComponent stock = Component.empty();
                 int kinds = 0;
-                if (box != null) {
-                    for (Map.Entry<Item, Integer> entry : Supplies.stock(box).entrySet()) {
+                boolean low = facility.supplies().needs().stream().anyMatch(need -> need.place().equals(device));
+                boolean depot = type == DeviceRecord.Type.DEPOT;
+                // Nobody is there, but the facility remembers what was in a depot.
+                Map<Item, Integer> contents = box != null ? Supplies.stock(box) : depot ? facility.supplies().lastSeen(device).orElse(null) : null;
+                if (contents != null) {
+                    for (Map.Entry<Item, Integer> entry : contents.entrySet()) {
                         stock.append(kinds++ > 0 ? ", " : "").append(entry.getValue() + " ").append(entry.getKey().getDescription());
                     }
                 }
-                boolean low = facility.supplies().needs().stream().anyMatch(need -> need.place().equals(device));
-                rows.add(new TabletRow(Optional.empty(), text("supply." + key, number), text("supply.detail", place, box == null ? text("supply.unknown") : kinds == 0 ? text("supply.nothing") : stock),
+                if (depot && (facility.supplies().isRequested(device) || contents != null && facility.supplies().isFed(device))) {
+                    boolean coming = facility.supplies().isRequested(device);
+                    rows.add(new TabletRow(Optional.of(Supplies.id(device)), text("supply." + key, number), text("supply.detail", place, contents == null ? text("supply.unknown") : kinds == 0 ? text("supply.nothing") : stock),
+                            text(coming ? "supply.coming" : "supply.by_robots"), coming ? Tone.NORMAL : kinds == 0 ? Tone.WARNING : Tone.GOOD));
+                    continue;
+                }
+                rows.add(new TabletRow(depot ? Optional.of(Supplies.id(device)) : Optional.empty(), text("supply." + key, number), text("supply.detail", place, contents == null ? text("supply.unknown") : kinds == 0 ? text("supply.nothing") : stock),
                         text(box == null ? "status.out_of_range" : low ? "supply.low" : kinds == 0 ? "supply.empty" : "supply.stocked"),
                         box == null ? Tone.MUTED : low ? Tone.WARNING : kinds == 0 ? Tone.MUTED : Tone.GOOD));
             }
