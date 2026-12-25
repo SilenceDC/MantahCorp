@@ -205,6 +205,10 @@ public final class SupplyGameTests {
         BlockPos from = new BlockPos(8, 2, 8);
         helper.setBlock(from, ModBlocks.SUPPLY_DEPOT.get());
         put(helper, from, ModItems.DINOSAUR_MEDICINE.get(), 12);
+        // The test land has an invisible wall around it.
+        for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(4, 2, 79), new BlockPos(30, 8, 82))) {
+            helper.setBlock(pos.immutable(), Blocks.AIR);
+        }
         BlockPos column = helper.absolutePos(new BlockPos(20, 2, 208));
         helper.getLevel().getChunk(column);
         BlockPos far = helper.getLevel().getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column);
@@ -220,7 +224,7 @@ public final class SupplyGameTests {
                     helper.assertTrue(facility().supplies().isRequested(facility().devices().at(helper.getLevel(), far).orElseThrow()), "refused: " + facility().supplies().request(id));
                 })
                 .thenWaitUntil(() -> helper.assertTrue(helper.getLevel().isLoaded(far) && helper.getLevel().getBlockEntity(far) instanceof Container box && box.countItem(ModItems.DINOSAUR_MEDICINE.get()) == 12,
-                        "%s at %s, left %d, far depot %s, wanted %s".formatted(brad.activity(), helper.relativeVec(brad.position()), count(helper, from, ModItems.DINOSAUR_MEDICINE.get()), helper.getLevel().isLoaded(far),
+                        "%s at %s, left %d, far depot at " + helper.relativePos(far) + " %s, wanted %s".formatted(brad.activity(), helper.relativeVec(brad.position()), count(helper, from, ModItems.DINOSAUR_MEDICINE.get()), helper.getLevel().isLoaded(far),
                         facility().supplies().isRequested(facility().devices().at(helper.getLevel(), far).orElseThrow()))))
                 .thenWaitUntil(() -> helper.assertTrue(!facility().supplies().isRequested(facility().devices().at(helper.getLevel(), far).orElseThrow()), "goes on although there is nothing left"))
                 .thenWaitUntil(() -> helper.assertTrue(helper.relativeVec(brad.position()).z < 20, "does not come back, at " + helper.relativeVec(brad.position())))

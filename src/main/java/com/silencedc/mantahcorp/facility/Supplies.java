@@ -265,8 +265,12 @@ public final class Supplies {
     /** Whether nobody has anything left that this depot lacks, and nobody is on the way. */
     private boolean isAllThereIs(DeviceRecord target) {
         Container box = box(target).orElseThrow();
-        return claims.values().stream().noneMatch(claim -> claim.target.equals(target.pos())) && sources(target, true).stream().allMatch(source -> box(source)
-                .filter(from -> goods(target.dimension()).entrySet().stream().noneMatch(entry -> box.countItem(entry.getKey()) < entry.getValue() && from.countItem(entry.getKey()) > 0)).isPresent());
+        Map<Item, Integer> goods = goods(target.dimension());
+        // One that was called away with its load goes on later.
+        boolean carried = facility.security().units().stream().anyMatch(unit -> unit instanceof SecurityRobot robot && target.isIn(robot.level())
+                && box.countItem(robot.carried().getItem()) < goods.getOrDefault(robot.carried().getItem(), 0));
+        return !carried && claims.values().stream().noneMatch(claim -> claim.target.equals(target.pos())) && sources(target, true).stream().allMatch(source -> box(source)
+                .filter(from -> goods.entrySet().stream().noneMatch(entry -> box.countItem(entry.getKey()) < entry.getValue() && from.countItem(entry.getKey()) > 0)).isPresent());
     }
 
     /** Depots that may give something away, the nearest first. */
