@@ -1,5 +1,6 @@
 package com.silencedc.mantahcorp.test;
 
+import net.minecraft.world.phys.Vec3;
 import com.mojang.serialization.JsonOps;
 import com.silencedc.mantahcorp.access.AccessLevel;
 import com.silencedc.mantahcorp.containment.AreaPurpose;
@@ -215,7 +216,18 @@ public final class MedicalGameTests {
         float[] last = {-1};
         boolean[] arm = new boolean[1];
         List<String> course = new ArrayList<>();
+        List<String> track = new ArrayList<>();
         helper.onEachTick(() -> {
+            Vec3 place = helper.relativeVec(truck.position());
+            if (truck.tickCount % 20 == 0 && track.size() < 1000) {
+                track.add("%.0f,%.0f,%.0f".formatted(place.x, place.y, place.z));
+                if (place.x < 0 || place.z < 0 || place.x > 40 || place.z > 40) {
+                    course.add("truck got out: " + track.subList(Math.max(0, track.size() - 25), track.size()));
+                    while (track.size() < 1000) {
+                        track.add(""); // Once is enough.
+                    }
+                }
+            }
             String now = facility().medical().caseOf(id).map(c -> c.stage().name()).orElse("-") + " %.0f%%".formatted(patient.getHealth() / patient.getMaxHealth() * 100);
             if (course.isEmpty() || !course.getLast().equals(now)) {
                 course.add(now);

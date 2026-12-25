@@ -18,6 +18,8 @@ import com.silencedc.mantahcorp.robot.PatrolRoute;
 import com.silencedc.mantahcorp.robot.RobotItem;
 import com.silencedc.mantahcorp.tablet.CommandTabletItem;
 import com.silencedc.mantahcorp.tracking.TrackingImplantItem;
+import com.silencedc.mantahcorp.vehicle.VehicleItem;
+import com.silencedc.mantahcorp.vehicle.VehicleModel;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.component.DataComponentType;
@@ -157,6 +159,36 @@ public final class ModItems {
     public static final DeferredItem<BloodSampleItem> BLOOD_SAMPLE = ITEMS.registerItem("blood_sample", BloodSampleItem::new, new Item.Properties().stacksTo(16));
     public static final DeferredItem<BlockItem> SAMPLE_ANALYZER = ITEMS.registerSimpleBlockItem(ModBlocks.SAMPLE_ANALYZER);
     public static final DeferredItem<BlockItem> ROBOT_WORKBENCH = ITEMS.registerSimpleBlockItem(ModBlocks.ROBOT_WORKBENCH);
+
+    public static final DeferredItem<VehicleItem> RANGER = ITEMS.registerItem("ranger",
+            properties -> new VehicleItem(ModEntities.RANGER, properties), new Item.Properties().stacksTo(1));
+    public static final DeferredItem<VehicleItem> TRAIL_RUNNER = ITEMS.registerItem("trail_runner",
+            properties -> new VehicleItem(ModEntities.TRAIL_RUNNER, properties), new Item.Properties().stacksTo(1));
+    public static final DeferredItem<VehicleItem> SAFARI_TOURER = ITEMS.registerItem("safari_tourer",
+            properties -> new VehicleItem(ModEntities.SAFARI_TOURER, properties), new Item.Properties().stacksTo(1));
+    public static final DeferredItem<VehicleItem> MONARCH = ITEMS.registerItem("monarch",
+            properties -> new VehicleItem(ModEntities.MONARCH, properties), new Item.Properties().stacksTo(1));
+    public static final DeferredItem<VehicleItem> MONARCH_ELECTRIC = ITEMS.registerItem("monarch_electric",
+            properties -> new VehicleItem(ModEntities.MONARCH_ELECTRIC, properties), new Item.Properties().stacksTo(1));
+    public static final DeferredItem<VehicleItem> SOVEREIGN = ITEMS.registerItem("sovereign",
+            properties -> new VehicleItem(ModEntities.SOVEREIGN, properties), new Item.Properties().stacksTo(1));
+    public static final DeferredItem<VehicleItem> POLAR_CRAWLER = ITEMS.registerItem("polar_crawler",
+            properties -> new VehicleItem(ModEntities.POLAR_CRAWLER, properties), new Item.Properties().stacksTo(1));
+    public static final DeferredItem<VehicleItem> SNOWMOBILE = ITEMS.registerItem("snowmobile",
+            properties -> new VehicleItem(ModEntities.SNOWMOBILE, properties), new Item.Properties().stacksTo(1));
+
+    public static Item vehicle(VehicleModel model) {
+        return switch (model) {
+            case RANGER -> RANGER.get();
+            case TRAIL_RUNNER -> TRAIL_RUNNER.get();
+            case SAFARI_TOURER -> SAFARI_TOURER.get();
+            case MONARCH -> MONARCH.get();
+            case MONARCH_ELECTRIC -> MONARCH_ELECTRIC.get();
+            case SOVEREIGN -> SOVEREIGN.get();
+            case POLAR_CRAWLER -> POLAR_CRAWLER.get();
+            case SNOWMOBILE -> SNOWMOBILE.get();
+        };
+    }
 
     static {
         ModBlocks.BUILDING_BLOCKS.forEach(ITEMS::registerSimpleBlockItem);

@@ -13,6 +13,7 @@ import com.silencedc.mantahcorp.route.Route;
 import com.silencedc.mantahcorp.route.RouteSearch;
 import com.silencedc.mantahcorp.route.RouteSearch.State;
 import com.silencedc.mantahcorp.route.Terrain;
+import com.silencedc.mantahcorp.vehicle.VehicleEntity;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -109,6 +110,11 @@ public final class WayFinder {
 
     /** @param reach how far beside the goal is close enough, in blocks. More than 0 also allows lower ground there */
     public Search find(Entity who, Vec3 to, int reach) {
+        return find(who, to, reach, LIMIT);
+    }
+
+    /** @param limit how many places to look at before it gives up */
+    Search find(Entity who, Vec3 to, int reach, int limit) {
         ServerLevel level = (ServerLevel) who.level();
         boolean robot = who instanceof SecurityRobot;
         Traveller body = DomeRoutes.sizeOf(who);
@@ -117,7 +123,7 @@ public final class WayFinder {
         World world = new World(level, !robot);
         Vec3 from = who.isNoGravity() ? ground(level, who.position()) : who.position();
         Vec3 goal = who.isNoGravity() ? ground(level, to) : to;
-        Search search = new Search(new RouteSearch(world, lifts(level, body), from, goal, size, tall, LIMIT, reach, !(who instanceof TransporterEntity)), to);
+        Search search = new Search(new RouteSearch(world, lifts(level, body), from, goal, size, tall, limit, reach, !(who instanceof TransporterEntity || who instanceof VehicleEntity)), to);
         open.add(search);
         return search;
     }

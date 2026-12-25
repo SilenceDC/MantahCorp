@@ -5,6 +5,7 @@ import com.silencedc.mantahcorp.facility.FacilityEvents;
 import com.silencedc.mantahcorp.registry.ModEntities;
 import com.silencedc.mantahcorp.registry.ModSounds;
 import com.silencedc.mantahcorp.robot.SecurityRobot;
+import com.silencedc.mantahcorp.vehicle.VehicleEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -280,7 +281,7 @@ public class ElevatorCarEntity extends Entity implements IEntityWithComplexSpawn
     }
 
     private List<Entity> passengers(AABB cabin) {
-        return level().getEntities(this, cabin, entity -> (entity instanceof LivingEntity || entity instanceof ItemEntity)
+        return level().getEntities(this, cabin, entity -> (entity instanceof LivingEntity || entity instanceof ItemEntity || entity instanceof VehicleEntity)
                 && !entity.isPassenger() && !entity.isSpectator()
                 // Somebody who only leans in from a landing is not a passenger.
                 && entity.getX() > cabin.minX && entity.getX() < cabin.maxX && entity.getZ() > cabin.minZ && entity.getZ() < cabin.maxZ);

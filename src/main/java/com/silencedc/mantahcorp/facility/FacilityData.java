@@ -29,6 +29,7 @@ import com.silencedc.mantahcorp.security.UnitRecord;
 import com.silencedc.mantahcorp.lab.LabRecord;
 import com.silencedc.mantahcorp.lab.MachineRecord;
 import com.silencedc.mantahcorp.tracking.TrackerRecord;
+import com.silencedc.mantahcorp.vehicle.VehicleRecord;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
@@ -137,6 +138,7 @@ public final class FacilityData extends SavedData {
     private static final int MOST_ENDED_WALLS = 200;
     private LabRecord lab = LabRecord.EMPTY;
     private final List<UUID> endedWalls = new ArrayList<>();
+    private final Map<UUID, VehicleRecord> vehicles = new LinkedHashMap<>();
     private final Map<UUID, MachineRecord> machines = new LinkedHashMap<>();
     private CompoundTag unreadable;
 
@@ -159,6 +161,7 @@ public final class FacilityData extends SavedData {
                     data.grids = saved.operations().grids();
                     data.lab = saved.technology().lab();
                     data.endedWalls.addAll(saved.technology().endedWalls());
+                    saved.technology().vehicles().forEach(v -> data.vehicles.put(v.id(), v));
                     saved.technology().machines().forEach(m -> data.machines.put(m.unit(), m));
                 })
                 .ifError(error -> {
@@ -213,7 +216,7 @@ public final class FacilityData extends SavedData {
         Tag encoded = Saved.CODEC.encodeStart(NbtOps.INSTANCE, new Saved(state,
                 new CenterRecord(List.copyOf(cameras.values()), List.copyOf(reports), List.copyOf(species.values()), List.copyOf(service.values())),
                 new OperationsRecord(settings, nextFlight, grids),
-                new TechnologyRecord(lab, List.copyOf(machines.values()), List.copyOf(endedWalls)))).getOrThrow();
+                new TechnologyRecord(lab, List.copyOf(machines.values()), List.copyOf(endedWalls), List.copyOf(vehicles.values())))).getOrThrow();
         tag.put(STATE_KEY, encoded);
         if (unreadable != null) {
             tag.put(UNREADABLE_KEY, unreadable);
@@ -531,6 +534,26 @@ public final class FacilityData extends SavedData {
             endedWalls.removeFirst();
         }
         changed(Topic.UNITS);
+    }
+
+    public Collection<VehicleRecord> vehicles() {
+        return vehicles.values();
+    }
+
+    /** Null if it is not known. */
+    public VehicleRecord vehicle(UUID id) {
+        return vehicles.get(id);
+    }
+
+    void put(VehicleRecord vehicle) {
+        vehicles.put(vehicle.id(), vehicle);
+        changed(Topic.VEHICLES);
+    }
+
+    void removeVehicle(UUID id) {
+        if (vehicles.remove(id) != null) {
+            changed(Topic.VEHICLES);
+        }
     }
 
     public LabRecord lab() {

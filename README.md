@@ -70,12 +70,30 @@ weather, so any dome can have it.
 
 1. Put a **Feeding Station** and a **Water Trough** into a paddock or dome. Hungry and thirsty dinosaurs of that area go there by themselves. No gate opens for them on the way.
 2. Place a **Supply Depot** within 96 blocks. B.R.A.D.s and drones that stay, patrol or make rounds bring feed from it to the stations, medicine to the cabinets, and coal to generators. They bring only what the dinosaurs there eat.
+   To choose one B.R.A.D. for a Feeding Station, select the station on the **Supplies** page and press **Feeder: next B.R.A.D.** until the right name shows. It then
+   fills that station first, and others only help if the station is empty. After the last B.R.A.D. comes nobody, which means everybody nearby does it.
 3. Place a **Landing Beacon** beside open water, with a depot within 64 blocks. The **supply plane** needs a straight stretch about 42 blocks long and 7 wide, and free air behind it. It brings feed, medicine, repair parts, and coal if power is on.
    Depots farther away, up to 256 blocks from one at the beacon, are filled by robots on stay or rounds. The plane brings more for them. To have a depot
    filled at once, from any other depot within 256 blocks, select it on the **Supplies** page and press **Bring supplies**.
 4. It comes by itself when it is due. Use the beacon, or **Call the supply plane** on the Supplies page, to call it at once.
 
 **Repair Parts** used on a robot repair it.
+
+## Vehicles
+
+| Vehicle | Seats | Good at |
+|---|---|---|
+| **Ranger**, **Trail Runner**, **Safari Tourer** | 4, 2, 6 | Off-roaders for any ground: closed, open, and a tour car |
+| **Monarch**, **Monarch Electric** | 6 | Large luxury cars. The electric one is quiet and speeds up faster |
+| **Sovereign** | 4 | A long limousine, fast on roads |
+| **Polar Crawler**, **Snowmobile** | 4, 2 | Fast on snow and ice. The snowmobile is slow anywhere else |
+
+1. **Drive**: right-click it. Forward, back and the sides steer, jump is the horn, and sneak gets you out. It climbs steps of one block and goes slower on ground it is not made for.
+2. **Let it drive you**: use the Command Tablet in the car, or open its **Vehicles** page and select one. Press **Drive to...** and click on the map. It uses gates, corridors, elevators and airlocks, goes around water, and also drives up to 3000 blocks through the wild. Press forward or back to take over.
+3. **Come to me** brings an empty car to you, and **Stop** stops it.
+4. Use a **dye** on it to paint it, and a **name tag** to name it. Sneak and hit it to pack it up.
+
+A car needs ways 3 blocks wide and 3 high, and an elevator at least 6 blocks long. The snowmobile needs 2 by 2.
 
 ## Facility power (off unless you want it)
 

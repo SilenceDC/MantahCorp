@@ -10,9 +10,12 @@ import com.silencedc.mantahcorp.robot.BradEntity;
 import com.silencedc.mantahcorp.robot.DroneEntity;
 import com.silencedc.mantahcorp.robot.SecurityRobot;
 import com.silencedc.mantahcorp.security.UnitOrder;
+import com.silencedc.mantahcorp.security.UnitRecord;
+import com.silencedc.mantahcorp.security.UnitType;
 import com.silencedc.mantahcorp.supply.Ration;
 import com.silencedc.mantahcorp.supply.SupplyBlockEntity;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.Entity;
@@ -56,6 +59,8 @@ public final class Supplies {
 
     private static final int STATION_LOW = 16;
     private static final int STATION_FULL = 32;
+    /** Somebody who has only this to do comes earlier. */
+    private static final int STATION_KEPT = 24;
     private static final int CABINET_LOW = 8;
     private static final int CABINET_FULL = 16;
 
@@ -381,7 +386,8 @@ public final class Supplies {
                     want(found, device, box, Items.COAL, GENERATOR_LOW, GENERATOR_FULL);
                 }
             } else if (data.settings().feeding()) {
-                wanted(device).forEach(ration -> want(found, device, box, ration.item(), STATION_LOW, STATION_FULL));
+                int low = keeper(device).isPresent() ? STATION_KEPT : STATION_LOW;
+                wanted(device).forEach(ration -> want(found, device, box, ration.item(), low, STATION_FULL));
             }
         }
         return found;
@@ -392,6 +398,46 @@ public final class Supplies {
         if (there < low) {
             found.add(new Need(place, item, full - there));
         }
+    }
+
+    // --- Who looks after a feeding station ---
+
+    /** The robot that a person chose for a feeding station. Empty if everybody nearby fills it. */
+    public Optional<UUID> keeper(DeviceRecord station) {
+        return station.type() == Type.FEEDER ? station.target().filter(unit -> data.unit(unit) != null) : Optional.empty();
+    }
+
+    /** All B.R.A.D.s that could do it, in the order in which they were built. */
+    private List<UnitRecord> candidates(DeviceRecord station) {
+        return data.units().stream().filter(unit -> unit.type() == UnitType.BRAD && unit.lastPosition().dimension().equals(station.dimension())).toList();
+    }
+
+    /** Chooses the next or the previous B.R.A.D. for a feeding station, and after the last one nobody in particular. */
+    public Component changeKeeper(UUID id, boolean forward) {
+        DeviceRecord station = data.devices(Type.FEEDER).stream().filter(device -> id(device).equals(id)).findFirst().orElse(null);
+        List<UnitRecord> candidates = station == null ? List.of() : candidates(station);
+        if (candidates.isEmpty()) {
+            return Component.translatable("message.mantahcorp.keeper." + (station == null ? "not_a_feeder" : "no_brads"));
+        }
+        UUID now = keeper(station).orElse(null);
+        int index = 0; // Nobody.
+        for (int i = 0; i < candidates.size(); i++) {
+            if (candidates.get(i).id().equals(now)) {
+                index = i + 1;
+            }
+        }
+        index = Math.floorMod(index + (forward ? 1 : -1), candidates.size() + 1);
+        Optional<UnitRecord> chosen = index == 0 ? Optional.empty() : Optional.of(candidates.get(index - 1));
+        data.devices().replaceAll(device -> device.equals(station) ? device.controlling(chosen.map(UnitRecord::id)) : device);
+        data.changed(Topic.INFRASTRUCTURE);
+        changed();
+        if (chosen.isEmpty()) {
+            return Component.translatable("message.mantahcorp.keeper.everybody");
+        }
+        UnitOrder order = facility.security().units().stream().filter(unit -> unit.unitId().equals(chosen.get().id())).findFirst()
+                .map(unit -> unit instanceof SecurityRobot robot ? robot.order() : null).orElse(null);
+        boolean works = order == UnitOrder.STAY || order == UnitOrder.PATROL || order == UnitOrder.ROUNDS;
+        return Component.translatable("message.mantahcorp.keeper." + (works ? "chosen" : "chosen_busy"), chosen.get().name());
     }
 
     // --- Work for robots ---
@@ -406,13 +452,19 @@ public final class Supplies {
         double bestDistance = Double.MAX_VALUE;
         for (Need need : needs()) {
             BlockPos at = need.place.pos();
-            double distance = at.distSqr(robot.blockPosition());
-            if (!need.place.isIn(robot.level()) || !at.closerThan(home, REACH) || distance >= bestDistance
+            UUID keeper = keeper(need.place).orElse(null);
+            boolean own = id.equals(keeper);
+            if (keeper != null && !own && box(need.place).filter(box -> box.countItem(need.item) == 0).isEmpty()) {
+                continue; // That is the work of somebody else. Others only help before anybody starves.
+            }
+            // Its own station comes first, and may be farther away.
+            double distance = at.distSqr(robot.blockPosition()) - (own ? 1e9 : 0);
+            if (!need.place.isIn(robot.level()) || !at.closerThan(home, own ? FAR : REACH) || distance >= bestDistance
                     || !cargo.isEmpty() && !cargo.is(need.item) || claims.containsValue(new Claim(at, need.item))) {
                 continue;
             }
-            DeviceRecord depot = cargo.isEmpty() ? depotsNear(need.place, REACH).stream()
-                    .filter(d -> d.pos().closerThan(home, REACH) && box(d).filter(box -> box.countItem(need.item) > 0).isPresent()).findFirst().orElse(null) : null;
+            DeviceRecord depot = cargo.isEmpty() ? depotsNear(need.place, own ? FAR : REACH).stream()
+                    .filter(d -> (own || d.pos().closerThan(home, REACH)) && box(d).filter(box -> box.countItem(need.item) > 0).isPresent()).findFirst().orElse(null) : null;
             if (cargo.isEmpty() && depot == null) {
                 continue;
             }

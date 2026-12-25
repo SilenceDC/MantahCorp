@@ -55,6 +55,13 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> TOOL_MARK = register("tool_mark");
     public static final DeferredHolder<SoundEvent, SoundEvent> TREATMENT = register("treatment");
     public static final DeferredHolder<SoundEvent, SoundEvent> TRUCK_MOTOR = register("truck_motor");
+    public static final DeferredHolder<SoundEvent, SoundEvent> VEHICLE_ENGINE = register("vehicle_engine");
+    public static final DeferredHolder<SoundEvent, SoundEvent> VEHICLE_ELECTRIC = register("vehicle_electric");
+    public static final DeferredHolder<SoundEvent, SoundEvent> VEHICLE_SLED = register("vehicle_sled");
+    public static final DeferredHolder<SoundEvent, SoundEvent> VEHICLE_TRACKS = register("vehicle_tracks");
+    public static final DeferredHolder<SoundEvent, SoundEvent> VEHICLE_HORN = register("vehicle_horn");
+    public static final DeferredHolder<SoundEvent, SoundEvent> VEHICLE_DOOR = register("vehicle_door");
+    public static final DeferredHolder<SoundEvent, SoundEvent> VEHICLE_BUMP = register("vehicle_bump");
     public static final DeferredHolder<SoundEvent, SoundEvent> WINCH_CHAIN = register("winch_chain");
     public static final DeferredHolder<SoundEvent, SoundEvent> WINCH_START = register("winch_start");
     public static final DeferredHolder<SoundEvent, SoundEvent> WINCH_STOP = register("winch_stop");

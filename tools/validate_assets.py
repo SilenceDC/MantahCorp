@@ -77,6 +77,11 @@ for text in sources.values():
             for clip, data in clips["animations"].items():
                 for bone in data["bones"]:
                     check(bone in names, f"entity {name}: animation {clip} moves unknown bone {bone}")
+            if not clips["animations"]:
+                # Moved by code: every bone it asks for by its whole name has to be there.
+                for bone in ("root", "paint", "glass", "head", "tail", "steer"):
+                    check(bone in names, f"entity {name}: missing bone {bone}")
+                continue
             own = {"drone": "DroneEntity.java", "transporter": "TransporterEntity.java", "seaplane": "SeaplaneEntity.java"}
             users = [t for p, t in sources.items() if (p.name == own[name] if name in own else p.name not in own.values())]
             for clip in re.findall(r'thenLoop\("(\w+)"\)', "".join(users)):
@@ -116,7 +121,7 @@ for path, text in sources.items():
         check((ASSETS / name).is_file(), f"{path.name}: missing {name}")
 
 # Literal translation keys exist.
-prefixes = ("tablet.mantahcorp.", "command.mantahcorp.", "log.mantahcorp.", "item.mantahcorp.", "itemGroup.mantahcorp", "message.mantahcorp.", "hologram.mantahcorp.", "monitor.mantahcorp.", "center.mantahcorp.")
+prefixes = ("tablet.mantahcorp.", "command.mantahcorp.", "log.mantahcorp.", "item.mantahcorp.", "itemGroup.mantahcorp", "message.mantahcorp.", "hologram.mantahcorp.", "monitor.mantahcorp.", "center.mantahcorp.", "hud.mantahcorp.")
 for path, text in sources.items():
     for key in re.findall(r'translatable\("([\w.]+)"\s*[,)]', text):
         check(key in lang or not key.startswith(prefixes), f"{path.name}: missing translation {key}")

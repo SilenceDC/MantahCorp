@@ -44,6 +44,7 @@ import com.silencedc.mantahcorp.tracking.TrackerRecord;
 import com.silencedc.mantahcorp.power.GridRecord;
 import com.silencedc.mantahcorp.security.UnitType;
 import com.silencedc.mantahcorp.supply.SeaplaneEntity;
+import com.silencedc.mantahcorp.vehicle.VehicleRecord;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerPlayer;
@@ -86,6 +87,7 @@ public final class TabletViews {
             case MEDICAL -> medical(facility);
             case PADDOCKS -> data.areas().stream().map(a -> area(facility, a)).toList();
             case BARRIERS -> barriers(facility);
+            case VEHICLES -> vehicles(facility);
             case SUPPLY -> supply(facility);
             case POWER -> power(facility);
             case SETTINGS -> settings(facility);
@@ -378,6 +380,11 @@ public final class TabletViews {
                 markers.add(marker(u.id(), MapData.Kind.UNIT, u.name(), Math.round(u.battery() * 100) + "%", activity, u.lastPosition(), tone(activity), live != null));
             }
         }
+        for (VehicleRecord v : facility.data().vehicles()) {
+            if (v.position().dimension().equals(dimension)) {
+                markers.add(marker(v.id(), MapData.Kind.VEHICLE, v.name(), v.model().label(), "vehicle", v.position(), Tone.NORMAL, facility.chauffeur().live(v).isPresent()));
+            }
+        }
         for (TrackerRecord tracker : facility.data().trackers()) {
             DinosaurRecord d = facility.data().dinosaur(tracker.dinosaurId());
             if (d != null && d.alive() && d.lastPosition().dimension().equals(dimension)) {
@@ -447,6 +454,17 @@ public final class TabletViews {
         return rows;
     }
 
+    private static List<TabletRow> vehicles(Facility facility) {
+        List<TabletRow> rows = new ArrayList<>();
+        for (VehicleRecord vehicle : facility.data().vehicles()) {
+            String status = facility.chauffeur().status(vehicle);
+            rows.add(new TabletRow(Optional.of(vehicle.id()), Component.literal(vehicle.name()),
+                    text("vehicles.detail", Component.translatable(vehicle.model().translationKey()), vehicle.model().seats().size(), position(vehicle.position())),
+                    text("vehicles." + status), status.equals("parked") ? Tone.GOOD : Tone.NORMAL));
+        }
+        return rows;
+    }
+
     private static List<TabletRow> supply(Facility facility) {
         List<TabletRow> rows = new ArrayList<>();
         rows.add(plane(facility));
@@ -461,6 +479,7 @@ public final class TabletViews {
                     rows.add(new TabletRow(Optional.empty(), text("supply." + key, number), place, text("supply.ready"), Tone.GOOD));
                     continue;
                 }
+                String keeper = facility.supplies().keeper(device).map(unit -> facility.data().unit(unit).name()).orElse(null);
                 MutableComponent stock = Component.empty();
                 int kinds = 0;
                 boolean low = facility.supplies().needs().stream().anyMatch(need -> need.place().equals(device));
@@ -478,7 +497,8 @@ public final class TabletViews {
                             text(coming ? "supply.coming" : "supply.by_robots"), coming ? Tone.NORMAL : kinds == 0 ? Tone.WARNING : Tone.GOOD));
                     continue;
                 }
-                rows.add(new TabletRow(depot ? Optional.of(Supplies.id(device)) : Optional.empty(), text("supply." + key, number), text("supply.detail", place, contents == null ? text("supply.unknown") : kinds == 0 ? text("supply.nothing") : stock),
+                rows.add(new TabletRow(depot || type == DeviceRecord.Type.FEEDER ? Optional.of(Supplies.id(device)) : Optional.empty(), keeper == null ? text("supply." + key, number) : text("supply.kept", text("supply." + key, number), keeper),
+                        text("supply.detail", place, contents == null ? text("supply.unknown") : kinds == 0 ? text("supply.nothing") : stock),
                         text(box == null ? "status.out_of_range" : low ? "supply.low" : kinds == 0 ? "supply.empty" : "supply.stocked"),
                         box == null ? Tone.MUTED : low ? Tone.WARNING : kinds == 0 ? Tone.MUTED : Tone.GOOD));
             }

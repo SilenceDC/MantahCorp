@@ -1,6 +1,6 @@
 # Project status
 
-Version 1.2.1. **Phase 14 (laboratory, robot workshop, building costs) is complete.** So are **phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (mind control), 5 (containment drones), 6 (facility infrastructure), 7 (autonomous security network), 8 (artificial biome domes), 9 (tracking and paddocks), 9.5 (dinosaur medical care), 10 (complete command tablet and security command center), 11 (quality improvements), 12 (final testing) and 13 (settings, feeding, supply plane, power, two more climates).**
+Version 1.3.0. **Phase 16 (vehicles) is complete, and so is phase 14 (laboratory, robot workshop, building costs).** Phase 15 (living dinosaurs) comes next. Hacking was taken out of the plan. So are **phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (mind control), 5 (containment drones), 6 (facility infrastructure), 7 (autonomous security network), 8 (artificial biome domes), 9 (tracking and paddocks), 9.5 (dinosaur medical care), 10 (complete command tablet and security command center), 11 (quality improvements), 12 (final testing) and 13 (settings, feeding, supply plane, power, two more climates).**
 
 "Verified" below means CI checked it in a running game or server, not just that it compiled.
 
@@ -30,6 +30,11 @@ Version 1.2.1. **Phase 14 (laboratory, robot workshop, building costs) is comple
 | Placing robots and stations | In-game test with a simulated player |
 | Reporting unregistered dinosaurs it sees, once each per day | In-game test |
 | Charging station and patrol route display | Inspected in game |
+| Eight vehicles: models, icons, windows to look through, wheels and tracks that turn as far as the car rolls, lamps at night | Inspected in game from both sides, from inside and at night |
+| Driving by hand | A real client drives the Monarch and the snowmobile with the keys, and the server follows; speeds in unit tests |
+| Placing, painting, seats, packing up, and saving vehicles | In-game test with all eight |
+| Cars that drive by themselves: around walls, through gates, by elevator, over a bridge, up and down hills, through a corridor and an airlock into a dome, 430 blocks into land that is not loaded; the driver takes over; they give up when there is no way | In-game tests, elevator and hills repeated 15 times; "Drive to..." with real clicks on the tablet |
+| A B.R.A.D. that a person chose looks after a feeding station | In-game test with another one standing closer |
 | Server load | Average tick with 0 robots 0.2 ms, with 25 patrolling robots 0.9 ms, of 50 ms available (CI machine, small room) |
 | B.R.A.D. unit number, name, renaming with a name tag, removal when destroyed | In-game test |
 | B.R.A.D.-X model, icon, charging station, and animations: idle, walk, gallop on all fours, sit, charge, open jaw, EMP blast | Inspected in game; tests confirm its speeds match the animations, and its script fails if a planted foot or hand slides |

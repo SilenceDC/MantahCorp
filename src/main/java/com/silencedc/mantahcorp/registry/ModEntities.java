@@ -8,6 +8,8 @@ import com.silencedc.mantahcorp.robot.DroneEntity;
 import com.silencedc.mantahcorp.robot.EmpPulseEntity;
 import com.silencedc.mantahcorp.robot.TransporterEntity;
 import com.silencedc.mantahcorp.supply.SeaplaneEntity;
+import com.silencedc.mantahcorp.vehicle.VehicleEntity;
+import com.silencedc.mantahcorp.vehicle.VehicleModel;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -52,6 +54,21 @@ public final class ModEntities {
     public static final DeferredHolder<EntityType<?>, EntityType<ElevatorCarEntity>> ELEVATOR_CAR = TYPES.register("elevator_car",
             () -> EntityType.Builder.<ElevatorCarEntity>of(ElevatorCarEntity::new, MobCategory.MISC)
                     .sized(1, 1).clientTrackingRange(10).updateInterval(20).fireImmune().noSummon().build("elevator_car"));
+
+    // Only the middle of a car collides with the world. It needs passages three blocks wide and three high.
+    public static final DeferredHolder<EntityType<?>, EntityType<VehicleEntity>> RANGER = TYPES.register("ranger", () -> vehicle(VehicleModel.RANGER, 2.2F, 2.2F));
+    public static final DeferredHolder<EntityType<?>, EntityType<VehicleEntity>> TRAIL_RUNNER = TYPES.register("trail_runner", () -> vehicle(VehicleModel.TRAIL_RUNNER, 2.2F, 2.2F));
+    public static final DeferredHolder<EntityType<?>, EntityType<VehicleEntity>> SAFARI_TOURER = TYPES.register("safari_tourer", () -> vehicle(VehicleModel.SAFARI_TOURER, 2.2F, 2.2F));
+    public static final DeferredHolder<EntityType<?>, EntityType<VehicleEntity>> MONARCH = TYPES.register("monarch", () -> vehicle(VehicleModel.MONARCH, 2.2F, 2.2F));
+    public static final DeferredHolder<EntityType<?>, EntityType<VehicleEntity>> MONARCH_ELECTRIC = TYPES.register("monarch_electric", () -> vehicle(VehicleModel.MONARCH_ELECTRIC, 2.2F, 2.2F));
+    public static final DeferredHolder<EntityType<?>, EntityType<VehicleEntity>> SOVEREIGN = TYPES.register("sovereign", () -> vehicle(VehicleModel.SOVEREIGN, 2.1F, 2.1F));
+    public static final DeferredHolder<EntityType<?>, EntityType<VehicleEntity>> POLAR_CRAWLER = TYPES.register("polar_crawler", () -> vehicle(VehicleModel.POLAR_CRAWLER, 2.6F, 2.6F));
+    public static final DeferredHolder<EntityType<?>, EntityType<VehicleEntity>> SNOWMOBILE = TYPES.register("snowmobile", () -> vehicle(VehicleModel.SNOWMOBILE, 1.2F, 1.5F));
+
+    private static EntityType<VehicleEntity> vehicle(VehicleModel model, float width, float height) {
+        return EntityType.Builder.<VehicleEntity>of((type, level) -> new VehicleEntity(type, level, model), MobCategory.MISC)
+                .sized(width, height).clientTrackingRange(10).updateInterval(1).fireImmune().build(model.id());
+    }
 
     public static void register(IEventBus modBus) {
         TYPES.register(modBus);
