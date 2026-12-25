@@ -151,6 +151,7 @@ public final class Facility {
         storage.tick(now);
         fences.tick(now);
         feeding.tick(now);
+        supplies.tick(now);
         flights.tick(now);
         laboratory.tick(now);
         if (now % UNIT_SAMPLE_INTERVAL == 0) {

@@ -14,6 +14,7 @@ import com.silencedc.mantahcorp.network.CenterPayloads;
 import com.silencedc.mantahcorp.registry.ModSounds;
 import com.silencedc.mantahcorp.security.SecurityUnit;
 import com.silencedc.mantahcorp.robot.DroneEntity;
+import com.silencedc.mantahcorp.robot.SecurityRobot;
 import com.silencedc.mantahcorp.security.UnitOrder;
 import com.silencedc.mantahcorp.security.UnitRecord;
 import com.silencedc.mantahcorp.security.UnitType;
@@ -330,6 +331,7 @@ public final class CommandCenter {
             case MOVE -> answer(player, "moved", move(player.serverLevel(), units, order.points()), units.size());
             case PATROL -> answer(player, "patrol", patrol(player.serverLevel(), units, order.points()), units.size());
             case BARRIER -> barrier(player, units, order.points());
+            case BARRIER_OFF -> barriersOff(player, order.units());
             case STAY -> stand(player, units, UnitOrder.STAY);
             case ROUNDS -> stand(player, units, UnitOrder.ROUNDS);
             case INSPECT -> order.subject().filter(area -> data.area(area) != null).ifPresent(area -> answer(player, "patrol",
@@ -337,7 +339,11 @@ public final class CommandCenter {
             case CHARGE -> stand(player, units, UnitOrder.CHARGE);
             case STANDBY -> stand(player, units, UnitOrder.STANDBY);
             case DISPATCH -> order.subject().ifPresent(dinosaur -> answer(player, "dispatched",
-                    (int) units.stream().filter(unit -> facility.security().dispatch(unit.unitId(), dinosaur)).count(), units.size()));
+                    (int) units.stream().peek(unit -> {
+                        if (unit instanceof SecurityRobot robot && robot.order() == UnitOrder.CHARGE) {
+                            robot.order(UnitOrder.STAY, null); // Charging can wait if somebody picks this one.
+                        }
+                    }).filter(unit -> facility.security().dispatch(unit.unitId(), dinosaur)).count(), units.size()));
             case RECALL -> answer(player, "recalled", (int) units.stream().filter(unit -> facility.security().recall(unit.unitId(), now)).count(), units.size());
             case REINFORCE -> order.subject().ifPresent(dinosaur -> {
                 UnitType type = UnitType.values()[Math.floorMod(order.a(), UnitType.values().length)];
@@ -382,6 +388,23 @@ public final class CommandCenter {
         } else if (!line.isEmpty()) {
             player.sendSystemMessage(facility.fences().raise(player.serverLevel(), line, drones, line.getFirst()).message());
         }
+    }
+
+    private void barriersOff(ServerPlayer player, List<UUID> units) {
+        int off;
+        if (units.isEmpty()) {
+            off = facility.fences().disableAll();
+        } else {
+            Set<UUID> barriers = new HashSet<>();
+            for (SecurityUnit unit : facility.security().units()) {
+                if (unit instanceof DroneEntity drone && units.contains(unit.unitId())) {
+                    drone.wallId().ifPresent(barriers::add);
+                    facility.security().assignmentOf(unit.unitId()).ifPresent(incident -> barriers.add(incident.dinosaurId()));
+                }
+            }
+            off = (int) barriers.stream().filter(facility.fences()::disable).count();
+        }
+        player.sendSystemMessage(Component.translatable("message.mantahcorp.barrier.all_off", off));
     }
 
     private void stand(ServerPlayer player, List<SecurityUnit> units, UnitOrder order) {

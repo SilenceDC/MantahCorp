@@ -134,7 +134,9 @@ public final class FacilityData extends SavedData {
     private FacilitySettings settings = FacilitySettings.DEFAULT;
     private long nextFlight;
     private List<GridRecord> grids = List.of();
+    private static final int MOST_ENDED_WALLS = 200;
     private LabRecord lab = LabRecord.EMPTY;
+    private final List<UUID> endedWalls = new ArrayList<>();
     private final Map<UUID, MachineRecord> machines = new LinkedHashMap<>();
     private CompoundTag unreadable;
 
@@ -156,6 +158,7 @@ public final class FacilityData extends SavedData {
                     data.nextFlight = saved.operations().nextFlight();
                     data.grids = saved.operations().grids();
                     data.lab = saved.technology().lab();
+                    data.endedWalls.addAll(saved.technology().endedWalls());
                     saved.technology().machines().forEach(m -> data.machines.put(m.unit(), m));
                 })
                 .ifError(error -> {
@@ -210,7 +213,7 @@ public final class FacilityData extends SavedData {
         Tag encoded = Saved.CODEC.encodeStart(NbtOps.INSTANCE, new Saved(state,
                 new CenterRecord(List.copyOf(cameras.values()), List.copyOf(reports), List.copyOf(species.values()), List.copyOf(service.values())),
                 new OperationsRecord(settings, nextFlight, grids),
-                new TechnologyRecord(lab, List.copyOf(machines.values())))).getOrThrow();
+                new TechnologyRecord(lab, List.copyOf(machines.values()), List.copyOf(endedWalls)))).getOrThrow();
         tag.put(STATE_KEY, encoded);
         if (unreadable != null) {
             tag.put(UNREADABLE_KEY, unreadable);
@@ -516,6 +519,18 @@ public final class FacilityData extends SavedData {
         changed(Topic.SETTINGS);
         changed(Topic.SUPPLY);
         changed(Topic.LAB);
+    }
+
+    List<UUID> endedWalls() {
+        return endedWalls;
+    }
+
+    void endWall(UUID wall) {
+        endedWalls.add(wall);
+        if (endedWalls.size() > MOST_ENDED_WALLS) {
+            endedWalls.removeFirst();
+        }
+        changed(Topic.UNITS);
     }
 
     public LabRecord lab() {

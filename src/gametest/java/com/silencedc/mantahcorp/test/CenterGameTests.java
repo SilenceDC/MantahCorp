@@ -32,6 +32,7 @@ import com.silencedc.mantahcorp.security.UnitType;
 import com.silencedc.mantahcorp.tablet.OverviewBuilder;
 import com.silencedc.mantahcorp.tablet.TabletAction;
 import io.netty.buffer.Unpooled;
+import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -397,6 +398,57 @@ public final class CenterGameTests {
                 .thenExecute(() -> order(guard, back))
                 .thenWaitUntil(() -> helper.assertTrue(facility().fences().links(helper.getLevel()) == 3 && awake().stream().allMatch(drone -> helper.relativeVec(drone.position()).z < 30),
                         "back: " + awake().stream().map(drone -> helper.relativeVec(drone.position()) + " " + drone.activity()).toList()))
+                .thenExecute(() -> {
+                    PlayerGameTests.leave(helper, guard);
+                    BatchCleanup.reset(helper.getLevel());
+                })
+                .thenSucceed();
+    }
+
+    /** Off means off: nobody comes back to it, and nobody new is sent. */
+    @GameTest(template = "hall", batch = "barriers_off", timeoutTicks = 6000, skyAccess = true)
+    public static void barriersCanBeSwitchedOff(GameTestHelper helper) {
+        BatchCleanup.reset(helper.getLevel());
+        facility().setAutomaticResponse(true, "Test");
+        List<DroneEntity> drones = new ArrayList<>();
+        for (int i = 0; i < 4; i++) {
+            drones.add(helper.spawn(ModEntities.DRONE.get(), new BlockPos(8 + 6 * i, 5, 6)));
+        }
+        ServerPlayer guard = PlayerGameTests.player(helper, AccessLevel.SECURITY);
+        CenterOrder raise = CenterOrder.places(Kind.BARRIER, List.of(), List.of(helper.absolutePos(new BlockPos(2, 2, 28)), helper.absolutePos(new BlockPos(38, 2, 28))));
+        Runnable stands = () -> helper.assertTrue(facility().fences().links(helper.getLevel()) == 3, "links " + facility().fences().links(helper.getLevel()));
+        Mob[] raptor = new Mob[1];
+        helper.startSequence()
+                .thenIdle(20)
+                .thenExecute(() -> {
+                    drones.get(1).order(UnitOrder.ROUNDS, null);
+                    drones.get(2).order(UnitOrder.STANDBY, null);
+                    order(guard, raise);
+                })
+                .thenWaitUntil(stands)
+                .thenExecute(() -> {
+                    helper.assertTrue(facility().fences().walls().size() == 1 && facility().fences().walls().getFirst().stands(), "walls " + facility().fences().walls());
+                    facility().tablets().perform(guard, TabletAction.BARRIER_OFF, facility().fences().walls().getFirst().id());
+                    helper.assertTrue(drones.stream().map(DroneEntity::order).toList().equals(List.of(UnitOrder.STAY, UnitOrder.ROUNDS, UnitOrder.STAY, UnitOrder.STAY)), "orders " + drones.stream().map(DroneEntity::order).toList());
+                })
+                .thenWaitUntil(() -> helper.assertTrue(helper.relativeVec(drones.get(0).position()).z < 10 && helper.relativeVec(drones.get(3).position()).z < 10, "they do not go back"))
+                .thenExecuteFor(200, () -> helper.assertTrue(facility().fences().links(helper.getLevel()) == 0 && facility().fences().walls().isEmpty(), "it is back"))
+                .thenExecute(() -> order(guard, raise))
+                .thenWaitUntil(stands)
+                .thenExecute(() -> {
+                    drones.get(0).order(UnitOrder.CHARGE, null);
+                    helper.assertTrue(drones.get(0).wallId().isEmpty() && facility().fences().walls().getFirst().drones() == 3, "still part of it");
+                    order(guard, CenterOrder.units(Kind.BARRIER_OFF, List.of()));
+                    helper.assertTrue(facility().fences().walls().isEmpty(), "still there");
+                    drones.get(0).order(UnitOrder.STAY, null);
+                    raptor[0] = dinosaur(helper, "velociraptor", new BlockPos(20, 2, 20));
+                    raptor[0].setNoAi(true);
+                    UUID id = facility().register(raptor[0], "Runaway").orElseThrow().id();
+                    assignArea(helper, id, new BlockPos(1, 0, 1), new BlockPos(6, 10, 6));
+                })
+                .thenWaitUntil(() -> helper.assertTrue(facility().fences().rings().size() == 1, "nobody surrounds it"))
+                .thenExecute(() -> facility().tablets().perform(guard, TabletAction.BARRIER_ALL_OFF, Util.NIL_UUID))
+                .thenExecuteFor(400, () -> helper.assertTrue(drones.stream().allMatch(drone -> facility().security().assignmentOf(drone.unitId()).isEmpty()), "the network sends new ones"))
                 .thenExecute(() -> {
                     PlayerGameTests.leave(helper, guard);
                     BatchCleanup.reset(helper.getLevel());

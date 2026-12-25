@@ -33,7 +33,8 @@ Up to 40 drones form a barrier in any shape. People and robots walk through it, 
 - **In the command center**: choose drones on the live map (or none, or too few: free ones come from anywhere, also from standby, rounds and chargers), press **Barrier**, click the points of the shape, and press **Raise**. End where you started to close it.
 - **In the world**: mark the points with the Patrol Planner, then sneak and use it on a drone. Free drones nearby come as well.
 
-Drones may be up to 16 blocks apart. If one has to charge, the others close the gap. Any other order ends the barrier.
+Drones may be up to 16 blocks apart. If one has to charge, the others close the gap. Any other order takes a drone out of it.
+To remove a barrier, open **Barriers** on the tablet, choose it, and press **Disable**, or press **Disable all**. **Barriers off** in the command center does the same for the chosen drones, or for all. This also calls off drones around a loose dinosaur, which are replaced otherwise.
 
 ## Robots that work by themselves
 
@@ -70,6 +71,8 @@ weather, so any dome can have it.
 1. Put a **Feeding Station** and a **Water Trough** into a paddock or dome. Hungry and thirsty dinosaurs of that area go there by themselves. No gate opens for them on the way.
 2. Place a **Supply Depot** within 96 blocks. B.R.A.D.s and drones that stay, patrol or make rounds bring feed from it to the stations, medicine to the cabinets, and coal to generators. They bring only what the dinosaurs there eat.
 3. Place a **Landing Beacon** beside open water, with a depot within 64 blocks. The **supply plane** needs a straight stretch about 42 blocks long and 7 wide, and free air behind it. It brings feed, medicine, repair parts, and coal if power is on.
+   Depots farther away, up to 256 blocks from one at the beacon, are filled by robots on stay or rounds. The plane brings more for them. To have a depot
+   filled at once, from any other depot within 256 blocks, select it on the **Supplies** page and press **Bring supplies**.
 4. It comes by itself when it is due. Use the beacon, or **Call the supply plane** on the Supplies page, to call it at once.
 
 **Repair Parts** used on a robot repair it.

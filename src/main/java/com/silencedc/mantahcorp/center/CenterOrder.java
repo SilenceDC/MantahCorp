@@ -43,7 +43,9 @@ public record CenterOrder(Kind kind, List<UUID> units, Optional<UUID> subject, L
         CAMERA_RANGE(AccessLevel.SECURITY),
         CAMERA_ALERT(AccessLevel.SECURITY),
         CAMERA_NAME(AccessLevel.SECURITY),
-        UNIT_NAME(AccessLevel.STAFF);
+        UNIT_NAME(AccessLevel.STAFF),
+        /** Switches off the barriers these drones belong to, or all of them if no units are chosen. */
+        BARRIER_OFF(AccessLevel.SECURITY);
 
         private final AccessLevel required;
 

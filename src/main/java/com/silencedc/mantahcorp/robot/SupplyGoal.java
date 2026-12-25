@@ -22,6 +22,7 @@ final class SupplyGoal extends Goal {
     private static final int LOOK_INTERVAL = 60;
     private static final int RETRY_AFTER_FAILURE = 2400;
     private static final int HANDLING = 25;
+    private static final int ACCOMPANY_INTERVAL = 40;
     private static final double BESIDE = 1.6;
 
     private final SecurityRobot robot;
@@ -33,6 +34,7 @@ final class SupplyGoal extends Goal {
     private Vec3 place;
     private int handling;
     private int lookAt;
+    private int accompanyAt;
 
     SupplyGoal(SecurityRobot robot) {
         this.robot = robot;
@@ -88,8 +90,20 @@ final class SupplyGoal extends Goal {
         }
         boolean fetching = robot.carried().isEmpty();
         BlockPos box = fetching ? job.depot().orElse(null) : job.target();
-        if (box == null || !level.isLoaded(box)) {
+        if (box == null) {
             job = null;
+            return;
+        }
+        // The way may be long, through land where nobody is.
+        if (robot.tickCount >= accompanyAt) {
+            accompanyAt = robot.tickCount + ACCOMPANY_INTERVAL;
+            facility.wayFinder().accompany(robot);
+            facility.wayFinder().keep(level, box);
+        }
+        if (!level.isLoaded(box)) {
+            if (travel.tick(Vec3.atBottomCenterOf(box), BESIDE, false) == Travel.Status.BLOCKED) {
+                giveUp(facility);
+            }
             return;
         }
         if (handling > 0) {

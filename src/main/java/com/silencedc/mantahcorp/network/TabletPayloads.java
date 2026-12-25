@@ -22,7 +22,7 @@ import java.util.UUID;
 @EventBusSubscriber(modid = MantahCorp.MOD_ID)
 public final class TabletPayloads {
     /** Raise when any payload changes, so mismatched clients are refused instead of crashing. */
-    private static final String PROTOCOL = "15";
+    private static final String PROTOCOL = "16";
 
     @SubscribeEvent
     static void register(RegisterPayloadHandlersEvent event) {

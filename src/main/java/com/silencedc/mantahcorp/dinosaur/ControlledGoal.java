@@ -24,6 +24,7 @@ final class ControlledGoal extends Goal {
 
     private final Mob dinosaur;
     private final Steering steering;
+    private final Stride stride;
     private ControlCommand command = ControlCommand.HOLD;
     private int until;
     private int nextBite;
@@ -31,6 +32,7 @@ final class ControlledGoal extends Goal {
     private ControlledGoal(Mob dinosaur, Steering steering) {
         this.dinosaur = dinosaur;
         this.steering = steering;
+        this.stride = new Stride(dinosaur);
         setFlags(EnumSet.allOf(Flag.class));
     }
 
@@ -98,6 +100,10 @@ final class ControlledGoal extends Goal {
             command = ControlCommand.HOLD;
         }
         boolean steer = dinosaur.tickCount % STEER_INTERVAL == 0;
+        if (command.kind() == ControlCommand.Kind.GO && steering.walks() && dinosaur.onGround()
+                && dinosaur.position().distanceTo(command.destination()) > command.within() && stride.isBusy(command.destination())) {
+            return;
+        }
         switch (command.kind()) {
             case HOLD -> {
                 if (steer) {

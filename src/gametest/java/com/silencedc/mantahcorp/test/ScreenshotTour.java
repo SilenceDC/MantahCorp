@@ -1311,7 +1311,7 @@ public final class ScreenshotTour {
             center().view().lookAt(studio.getX() + 36, studio.getZ() + 26, 0.5);
             center().view().choose(FacilityEvents.facility().security().units().stream().filter(unit -> unit.unitType() == UnitType.TRANSPORTER
                     && unit.unitPosition().distanceSquared(new FacilityPos(unit.unitPosition().dimension(), studio.getX(), studio.getY(), studio.getZ())) < 100 * 100).findFirst().orElseThrow().unitId());
-            mapButton = CenterLayout.cell(new Rect(body.x(), body.bottom() - CenterLayout.gridHeight(body, 18), body.width(), 100), 1);
+            mapButton = CenterLayout.cell(new Rect(body.x(), body.bottom() - CenterLayout.gridHeight(body, 19), body.width(), 100), 1);
             wait = 10;
         });
         add("press patrol", () -> true, () -> {
@@ -1337,7 +1337,7 @@ public final class ScreenshotTour {
         });
         add("press rename", () -> true, () -> {
             Rect body = CenterLayout.compute(center().width, center().height).body();
-            Rect button = CenterLayout.cell(new Rect(body.x(), body.bottom() - CenterLayout.gridHeight(body, 13), body.width(), 100), 12);
+            Rect button = CenterLayout.cell(new Rect(body.x(), body.bottom() - CenterLayout.gridHeight(body, 14), body.width(), 100), 13);
             clickAt(button.x() + 5, button.y() + 5);
             center().keyPressed(GLFW.GLFW_KEY_LEFT_SHIFT, 0, 0);
             if (center() == null) {

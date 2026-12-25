@@ -16,6 +16,7 @@ import com.silencedc.mantahcorp.dome.DomeWeather;
 import com.silencedc.mantahcorp.facility.Facility;
 import com.silencedc.mantahcorp.facility.FacilityData;
 import com.silencedc.mantahcorp.facility.FacilitySettings.Setting;
+import com.silencedc.mantahcorp.facility.Fences;
 import com.silencedc.mantahcorp.facility.Supplies;
 import com.silencedc.mantahcorp.infrastructure.DeviceRecord;
 import com.silencedc.mantahcorp.infrastructure.DoorMode;
@@ -41,6 +42,7 @@ import com.silencedc.mantahcorp.tracking.DinosaurProfile;
 import com.silencedc.mantahcorp.tracking.MapData;
 import com.silencedc.mantahcorp.tracking.TrackerRecord;
 import com.silencedc.mantahcorp.power.GridRecord;
+import com.silencedc.mantahcorp.security.UnitType;
 import com.silencedc.mantahcorp.supply.SeaplaneEntity;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -83,6 +85,7 @@ public final class TabletViews {
             case ALERTS -> alerts(facility);
             case MEDICAL -> medical(facility);
             case PADDOCKS -> data.areas().stream().map(a -> area(facility, a)).toList();
+            case BARRIERS -> barriers(facility);
             case SUPPLY -> supply(facility);
             case POWER -> power(facility);
             case SETTINGS -> settings(facility);
@@ -429,6 +432,21 @@ public final class TabletViews {
 
     // --- Supplies and settings ---
 
+    private static List<TabletRow> barriers(Facility facility) {
+        List<TabletRow> rows = new ArrayList<>();
+        for (Fences.Wall wall : facility.fences().walls()) {
+            rows.add(new TabletRow(Optional.of(wall.id()), text("barriers.wall", rows.size() + 1),
+                    text("barriers.wall_detail", wall.drones(), wall.length(), "%d, %d".formatted((int) wall.middle().x, (int) wall.middle().z)),
+                    text(wall.stands() ? "barriers.up" : "barriers.forming"), wall.stands() ? Tone.GOOD : Tone.NORMAL));
+        }
+        for (Incident incident : facility.fences().rings()) {
+            DinosaurRecord dinosaur = facility.data().dinosaur(incident.dinosaurId());
+            rows.add(new TabletRow(Optional.of(incident.dinosaurId()), text("barriers.ring", dinosaur == null ? "?" : dinosaur.name()),
+                    text("barriers.ring_detail", incident.crewCount(UnitType.DRONE)), text("barriers.active"), Tone.WARNING));
+        }
+        return rows;
+    }
+
     private static List<TabletRow> supply(Facility facility) {
         List<TabletRow> rows = new ArrayList<>();
         rows.add(plane(facility));
@@ -445,13 +463,22 @@ public final class TabletViews {
                 }
                 MutableComponent stock = Component.empty();
                 int kinds = 0;
-                if (box != null) {
-                    for (Map.Entry<Item, Integer> entry : Supplies.stock(box).entrySet()) {
+                boolean low = facility.supplies().needs().stream().anyMatch(need -> need.place().equals(device));
+                boolean depot = type == DeviceRecord.Type.DEPOT;
+                // Nobody is there, but the facility remembers what was in a depot.
+                Map<Item, Integer> contents = box != null ? Supplies.stock(box) : depot ? facility.supplies().lastSeen(device).orElse(null) : null;
+                if (contents != null) {
+                    for (Map.Entry<Item, Integer> entry : contents.entrySet()) {
                         stock.append(kinds++ > 0 ? ", " : "").append(entry.getValue() + " ").append(entry.getKey().getDescription());
                     }
                 }
-                boolean low = facility.supplies().needs().stream().anyMatch(need -> need.place().equals(device));
-                rows.add(new TabletRow(Optional.empty(), text("supply." + key, number), text("supply.detail", place, box == null ? text("supply.unknown") : kinds == 0 ? text("supply.nothing") : stock),
+                if (depot && (facility.supplies().isRequested(device) || contents != null && facility.supplies().isFed(device))) {
+                    boolean coming = facility.supplies().isRequested(device);
+                    rows.add(new TabletRow(Optional.of(Supplies.id(device)), text("supply." + key, number), text("supply.detail", place, contents == null ? text("supply.unknown") : kinds == 0 ? text("supply.nothing") : stock),
+                            text(coming ? "supply.coming" : "supply.by_robots"), coming ? Tone.NORMAL : kinds == 0 ? Tone.WARNING : Tone.GOOD));
+                    continue;
+                }
+                rows.add(new TabletRow(depot ? Optional.of(Supplies.id(device)) : Optional.empty(), text("supply." + key, number), text("supply.detail", place, contents == null ? text("supply.unknown") : kinds == 0 ? text("supply.nothing") : stock),
                         text(box == null ? "status.out_of_range" : low ? "supply.low" : kinds == 0 ? "supply.empty" : "supply.stocked"),
                         box == null ? Tone.MUTED : low ? Tone.WARNING : kinds == 0 ? Tone.MUTED : Tone.GOOD));
             }

@@ -6,6 +6,7 @@ import com.silencedc.mantahcorp.facility.WayFinder;
 import com.silencedc.mantahcorp.route.Route;
 import com.silencedc.mantahcorp.route.RouteSearch.State;
 import net.minecraft.world.level.pathfinder.Path;
+import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -30,6 +31,8 @@ final class RouteTravel implements Travel {
     private static final int ASK_AGAIN = 200;
     private static final int REACH = 6;
     private static final int ACCOMPANY_INTERVAL = 40;
+    /** Water this narrow is crossed without asking. */
+    private static final int MOST_WET = 2;
 
     private final SecurityRobot robot;
     private final Travel feet;
@@ -161,7 +164,17 @@ final class RouteTravel implements Travel {
         if (path == null) {
             return !robot.isNoGravity() && robot.position().distanceTo(target) > SAME_FLOOR;
         }
-        return !path.canReach();
+        if (!path.canReach()) {
+            return true;
+        }
+        // Minecraft swims as soon as that is a little shorter. The way finder knows whether there is a bridge.
+        int wet = 0;
+        for (int i = path.getNextNodeIndex(); i < path.getNodeCount() && !robot.isNoGravity(); i++) {
+            if (path.getNode(i).type == PathType.WATER && ++wet > MOST_WET) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // --- Asking ---

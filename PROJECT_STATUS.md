@@ -1,6 +1,6 @@
 # Project status
 
-Version 1.2.0. **Phase 14 (laboratory, robot workshop, building costs) is complete.** So are **phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (mind control), 5 (containment drones), 6 (facility infrastructure), 7 (autonomous security network), 8 (artificial biome domes), 9 (tracking and paddocks), 9.5 (dinosaur medical care), 10 (complete command tablet and security command center), 11 (quality improvements), 12 (final testing) and 13 (settings, feeding, supply plane, power, two more climates).**
+Version 1.2.1. **Phase 14 (laboratory, robot workshop, building costs) is complete.** So are **phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (mind control), 5 (containment drones), 6 (facility infrastructure), 7 (autonomous security network), 8 (artificial biome domes), 9 (tracking and paddocks), 9.5 (dinosaur medical care), 10 (complete command tablet and security command center), 11 (quality improvements), 12 (final testing) and 13 (settings, feeding, supply plane, power, two more climates).**
 
 "Verified" below means CI checked it in a running game or server, not just that it compiled.
 
@@ -176,6 +176,10 @@ Version 1.2.0. **Phase 14 (laboratory, robot workshop, building costs) is comple
 | Drones called out of storage bays for a barrier | Not tested yet |
 | Charged robots go back to what they did before, and leave earlier if they get an order | In-game test |
 | Drones fly over buildings | In-game test |
+| Robots carry supplies from the depot at the beacon to depots up to 256 blocks away, and to a chosen depot on request | In-game tests: 81 blocks by itself, and 200 blocks through unloaded land on request |
+| The plane brings more for such depots | Not tested yet |
+| Barriers page: walls of drones and rings around dinosaurs can be switched off, and stay off | In-game test |
+| Robots take a bridge instead of swimming, swim if there is none, and leave the water by themselves; trucks avoid deep water | In-game tests |
 
 ## Works, but not verified in game
 

@@ -69,6 +69,10 @@ public class DroneEntity extends SecurityRobot {
     private List<BlockPos> wallCorners = List.of();
     private boolean wallClosed;
     private int wallIndex;
+    /** What it did before that, and where. */
+    private UnitOrder before = UnitOrder.STAY;
+    @Nullable
+    private BlockPos beforePost;
     /** Whether it is on duty there, where it should be, and whether it has been there since it came. */
     boolean onWall;
     boolean wallJoined;
@@ -123,6 +127,12 @@ public class DroneEntity extends SecurityRobot {
 
     /** Becomes part of a wall until it gets another order. */
     public void joinWall(UUID wall, List<BlockPos> corners, boolean closed, int index) {
+        if (this.wall == null) {
+            UnitOrder duty = dutyOrder();
+            boolean goesOn = duty == UnitOrder.PATROL || duty == UnitOrder.ROUNDS || duty == UnitOrder.INSPECT;
+            before = goesOn ? duty : UnitOrder.STAY;
+            beforePost = post() != null && (goesOn || duty == UnitOrder.STAY) ? post() : postHere();
+        }
         this.wall = wall;
         wallCorners = List.copyOf(corners);
         wallClosed = closed;
@@ -135,12 +145,37 @@ public class DroneEntity extends SecurityRobot {
 
     @Override
     public boolean order(UnitOrder order, @Nullable UUID issuedBy) {
-        if (order == UnitOrder.BARRIER || !super.order(order, issuedBy)) {
+        if (order == UnitOrder.BARRIER) {
             return false; // A wall needs a shape, see joinWall.
         }
-        wall = null;
-        wallCorners = List.of();
-        return true;
+        if (wall == null) {
+            return super.order(order, issuedBy);
+        }
+        // As if the wall had never been, or it would come back to it after charging.
+        leaveWall();
+        BlockPos home = post();
+        boolean obeys = super.order(order, issuedBy);
+        if (obeys && order == UnitOrder.ROUNDS) {
+            resume(order, home);
+        }
+        return obeys;
+    }
+
+    /** Goes back to what it did before, where it did it. */
+    public void leaveWall() {
+        if (wall != null) {
+            wall = null;
+            wallCorners = List.of();
+            unlink();
+            if (order() == UnitOrder.BARRIER) {
+                resume(before, beforePost);
+            }
+        }
+    }
+
+    /** The wall it belongs to, also while it charges. */
+    public Optional<UUID> wallId() {
+        return Optional.ofNullable(wall);
     }
 
     /** Empty while it is not on duty, for example because it charges. */
@@ -193,6 +228,10 @@ public class DroneEntity extends SecurityRobot {
             tag.put("WallCorners", new LongArrayTag(wallCorners.stream().mapToLong(BlockPos::asLong).toArray()));
             tag.putBoolean("WallClosed", wallClosed);
             tag.putInt("WallIndex", wallIndex);
+            tag.putString("BeforeWall", before.name());
+            if (beforePost != null) {
+                tag.putLong("BeforeWallPost", beforePost.asLong());
+            }
         }
     }
 
@@ -203,6 +242,8 @@ public class DroneEntity extends SecurityRobot {
         wallCorners = Arrays.stream(tag.getLongArray("WallCorners")).mapToObj(BlockPos::of).toList();
         wallClosed = tag.getBoolean("WallClosed");
         wallIndex = tag.getInt("WallIndex");
+        before = Arrays.stream(UnitOrder.values()).filter(order -> order.name().equals(tag.getString("BeforeWall"))).findFirst().orElse(UnitOrder.STAY);
+        beforePost = tag.contains("BeforeWallPost") ? BlockPos.of(tag.getLong("BeforeWallPost")) : null;
     }
 
     // --- Flight ---

@@ -6,7 +6,10 @@ import com.silencedc.mantahcorp.dome.DomePrice;
 import com.silencedc.mantahcorp.infrastructure.DeviceRecord;
 import com.silencedc.mantahcorp.infrastructure.DeviceRecord.Type;
 import com.silencedc.mantahcorp.registry.ModItems;
+import com.silencedc.mantahcorp.robot.BradEntity;
+import com.silencedc.mantahcorp.robot.DroneEntity;
 import com.silencedc.mantahcorp.robot.SecurityRobot;
+import com.silencedc.mantahcorp.security.UnitOrder;
 import com.silencedc.mantahcorp.supply.Ration;
 import com.silencedc.mantahcorp.supply.SupplyBlockEntity;
 import net.minecraft.core.BlockPos;
@@ -18,6 +21,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
@@ -68,13 +72,42 @@ public final class Supplies {
     private static final int DEPOT_GLASS = 128;
     private static final int DEPOT_FUEL = 64;
 
+    /** Robots bring supplies from depot to depot this far. */
+    public static final double FAR = 256;
+    /** Whose post is this close to one of the two depots may be asked. */
+    private static final double HELPS_WITHIN = 128;
+    /** So many carry to one depot at once. The others have other things to do. */
+    private static final int MOST_CARRIERS = 2;
+    /** The depot at the beacon keeps this much for its own neighborhood. */
+    private static final int RESERVE = 16;
+    /** What a depot shall have that the plane does not reach. */
+    private static final int FAR_FEED = 64;
+    private static final int FAR_MEDICINE = 16;
+    private static final int FAR_PARTS = 16;
+    private static final int FAR_PARTS_WORKSHOP = 32;
+    private static final int FAR_FUEL = 32;
+    /** Land where nobody is does not tell how much is left, so somebody looks there now and then. */
+    private static final int INSPECTION = 2400;
+    private static final int KEEP_INTERVAL = 100;
+    private static final int REQUEST_LASTS = 24000;
+
+    public enum Answer { COMING, FULL, NOTHING, NO_SOURCE, NO_ROBOTS }
+
     private record Claim(BlockPos target, Item item) {}
+
+    /** A depot far away runs short of something. */
+    private record Transfer(DeviceRecord target, Item item, int amount, boolean requested) {}
 
     private final Facility facility;
     private final FacilityData data;
     private final Map<UUID, Claim> claims = new HashMap<>();
     private final Map<UUID, Set<Ration>> diets = new HashMap<>();
     private List<Need> needs = List.of();
+    private List<Transfer> transfers = List.of();
+    /** What was in each depot when it was last loaded. */
+    private final Map<UUID, Map<Item, Integer>> seen = new HashMap<>();
+    /** Depots that a person wants filled, and until when. */
+    private final Map<UUID, Long> requests = new HashMap<>();
     private long lookedAt = NEVER;
 
     Supplies(Facility facility) {
@@ -131,8 +164,202 @@ public final class Supplies {
         if (now - lookedAt >= REFRESH || now < lookedAt) {
             lookedAt = now;
             needs = find();
+            transfers = findTransfers(now);
         }
         return needs;
+    }
+
+    // --- From depot to depot ---
+
+    /** Devices have no number of their own, but the tablet selects rows by one. */
+    public static UUID id(DeviceRecord device) {
+        return UUID.nameUUIDFromBytes((device.dimension() + device.pos().asLong()).getBytes(StandardCharsets.UTF_8));
+    }
+
+    /** What was in a depot when somebody could last look. Empty if nobody ever did. */
+    public Optional<Map<Item, Integer>> lastSeen(DeviceRecord depot) {
+        return Optional.ofNullable(seen.get(id(depot)));
+    }
+
+    public boolean isRequested(DeviceRecord depot) {
+        return requests.containsKey(id(depot));
+    }
+
+    /** Whether the plane fills it. */
+    private boolean isHub(DeviceRecord depot) {
+        return data.devices(Type.BEACON).stream().anyMatch(beacon -> isNear(beacon, depot, Flights.SERVES));
+    }
+
+    private static boolean isNear(DeviceRecord a, DeviceRecord b, double within) {
+        return a.dimension().equals(b.dimension()) && a.pos().closerThan(b.pos(), within);
+    }
+
+    /** Whether robots keep it filled by themselves: the plane does not reach it, but a depot that the plane fills is not too far away. */
+    public boolean isFed(DeviceRecord depot) {
+        return !isHub(depot) && data.devices(Type.DEPOT).stream().anyMatch(other -> isNear(other, depot, FAR) && isHub(other));
+    }
+
+    private Set<Ration> eaten(String dimension) {
+        Set<Ration> eaten = EnumSet.noneOf(Ration.class);
+        for (Entity dinosaur : facility.liveDinosaurs().all()) {
+            if (dinosaur.level().dimension().location().toString().equals(dimension) && data.dinosaur(dinosaur.getUUID()) != null) {
+                eaten.addAll(diet(dinosaur));
+            }
+        }
+        // Those that are asleep in land where nobody is get hungry again later.
+        diets.forEach((id, diet) -> {
+            if (data.dinosaur(id) != null) {
+                eaten.addAll(diet);
+            }
+        });
+        return eaten.isEmpty() ? EnumSet.allOf(Ration.class) : eaten; // Nobody has moved in yet.
+    }
+
+    /** What a depot shall have that only robots fill. */
+    private Map<Item, Integer> goods(String dimension) {
+        Map<Item, Integer> goods = new LinkedHashMap<>();
+        if (data.settings().feeding()) {
+            eaten(dimension).forEach(ration -> goods.put(ration.item(), FAR_FEED));
+        }
+        goods.put(ModItems.DINOSAUR_MEDICINE.get(), FAR_MEDICINE);
+        goods.put(ModItems.REPAIR_PARTS.get(), data.devices(Type.WORKBENCH).isEmpty() ? FAR_PARTS : FAR_PARTS_WORKSHOP);
+        if (data.settings().power() && !data.devices(Type.GENERATOR).isEmpty()) {
+            goods.put(Items.COAL, FAR_FUEL);
+        }
+        return goods;
+    }
+
+    private List<Transfer> findTransfers(long now) {
+        List<Transfer> found = new ArrayList<>();
+        requests.values().removeIf(until -> now > until);
+        for (DeviceRecord depot : List.copyOf(data.devices(Type.DEPOT))) {
+            Container box = box(depot).orElse(null);
+            if (box == null) {
+                continue;
+            }
+            seen.put(id(depot), stock(box));
+            boolean requested = isRequested(depot);
+            if (!requested && !isFed(depot)) {
+                continue;
+            }
+            boolean full = true;
+            for (Map.Entry<Item, Integer> entry : goods(depot.dimension()).entrySet()) {
+                int there = box.countItem(entry.getKey());
+                // Nobody walks that far for a handful, unless a person asks for it.
+                if (there < (requested ? entry.getValue() : entry.getValue() / 2)) {
+                    found.add(new Transfer(depot, entry.getKey(), entry.getValue() - there, requested));
+                    full = false;
+                }
+            }
+            if (requested && !full && isAllThereIs(depot)) {
+                full = true;
+            }
+            if (full && requests.remove(id(depot)) != null) {
+                data.changed(Topic.SUPPLY);
+            }
+        }
+        found.sort(Comparator.comparing(transfer -> !transfer.requested));
+        return found;
+    }
+
+    /** Whether nobody has anything left that this depot lacks, and nobody is on the way. */
+    private boolean isAllThereIs(DeviceRecord target) {
+        Container box = box(target).orElseThrow();
+        Map<Item, Integer> goods = goods(target.dimension());
+        // One that was called away with its load goes on later.
+        boolean carried = facility.security().units().stream().anyMatch(unit -> unit instanceof SecurityRobot robot && target.isIn(robot.level())
+                && box.countItem(robot.carried().getItem()) < goods.getOrDefault(robot.carried().getItem(), 0));
+        return !carried && claims.values().stream().noneMatch(claim -> claim.target.equals(target.pos())) && sources(target, true).stream().allMatch(source -> box(source)
+                .filter(from -> goods.entrySet().stream().noneMatch(entry -> box.countItem(entry.getKey()) < entry.getValue() && from.countItem(entry.getKey()) > 0)).isPresent());
+    }
+
+    /** Depots that may give something away, the nearest first. */
+    private List<DeviceRecord> sources(DeviceRecord target, boolean requested) {
+        return data.devices(Type.DEPOT).stream().filter(depot -> !depot.pos().equals(target.pos()) && isNear(depot, target, FAR) && !isRequested(depot) && (requested || isHub(depot)))
+                .sorted(Comparator.comparingDouble(depot -> depot.pos().distSqr(target.pos()))).toList();
+    }
+
+    /** Somebody wants a depot filled now, from wherever there is something. */
+    public Answer request(UUID id) {
+        DeviceRecord depot = data.devices(Type.DEPOT).stream().filter(device -> id(device).equals(id)).findFirst().orElse(null);
+        List<DeviceRecord> sources = depot == null ? List.of() : sources(depot, true);
+        if (sources.isEmpty()) {
+            return Answer.NO_SOURCE;
+        }
+        if (box(depot).filter(box -> goods(depot.dimension()).entrySet().stream().allMatch(entry -> box.countItem(entry.getKey()) >= entry.getValue())).isPresent()) {
+            return Answer.FULL;
+        }
+        if (box(depot).isPresent() && isAllThereIs(depot)) {
+            return Answer.NOTHING;
+        }
+        boolean anybody = facility.security().units().stream().anyMatch(unit -> unit instanceof SecurityRobot robot && (robot instanceof BradEntity || robot instanceof DroneEntity) && depot.isIn(robot.level())
+                && mayGoFar(robot) && (isAround(robot.blockPosition(), depot) || sources.stream().anyMatch(source -> isAround(robot.blockPosition(), source))));
+        if (!anybody) {
+            return Answer.NO_ROBOTS;
+        }
+        requests.put(id, facility.now() + REQUEST_LASTS);
+        look(depot);
+        changed();
+        return Answer.COMING;
+    }
+
+    /** Whoever patrols somewhere is needed there. */
+    private static boolean mayGoFar(SecurityRobot robot) {
+        return robot.order() == UnitOrder.STAY || robot.order() == UnitOrder.ROUNDS;
+    }
+
+    private static boolean isAround(BlockPos home, DeviceRecord depot) {
+        return depot.pos().closerThan(home, HELPS_WITHIN);
+    }
+
+    /** Loads a depot and those that could fill it for a few seconds, so that robots learn what is in there. */
+    private void look(DeviceRecord depot) {
+        ServerLevel level = facility.levelOf(depot.dimension());
+        if (level != null) {
+            facility.wayFinder().keep(level, depot.pos());
+            sources(depot, isRequested(depot)).forEach(source -> facility.wayFinder().keep(level, source.pos()));
+        }
+    }
+
+    void tick(long now) {
+        if (now % KEEP_INTERVAL != 0 || facility.security().units().isEmpty()) {
+            return;
+        }
+        for (DeviceRecord depot : List.copyOf(data.devices(Type.DEPOT))) {
+            if (isRequested(depot) || now % INSPECTION == 0 && isFed(depot)) {
+                look(depot);
+            }
+        }
+    }
+
+    private Optional<Job> carry(SecurityRobot robot, BlockPos home) {
+        ItemStack cargo = robot.carried();
+        if (cargo.isEmpty() && !mayGoFar(robot)) {
+            return Optional.empty();
+        }
+        for (Transfer transfer : transfers) {
+            BlockPos at = transfer.target.pos();
+            if (!transfer.target.isIn(robot.level()) || !cargo.isEmpty() && !cargo.is(transfer.item) || claims.containsValue(new Claim(at, transfer.item))
+                    || claims.values().stream().filter(claim -> claim.target.equals(at)).count() >= MOST_CARRIERS) {
+                continue;
+            }
+            if (!cargo.isEmpty()) {
+                if (at.closerThan(robot.blockPosition(), FAR + HELPS_WITHIN)) {
+                    claims.put(robot.unitId(), new Claim(at, transfer.item));
+                    return Optional.of(new Job(Optional.empty(), at, transfer.item, cargo.getCount()));
+                }
+                continue;
+            }
+            int left = transfer.requested ? 0 : RESERVE;
+            for (DeviceRecord source : sources(transfer.target, transfer.requested)) {
+                int there = box(source).map(box -> box.countItem(transfer.item)).orElse(0) - left;
+                if (there > 0 && (isAround(home, source) || isAround(home, transfer.target))) {
+                    claims.put(robot.unitId(), new Claim(at, transfer.item));
+                    return Optional.of(new Job(Optional.of(source.pos()), at, transfer.item, Math.min(new ItemStack(transfer.item).getMaxStackSize(), Math.min(there, transfer.amount))));
+                }
+            }
+        }
+        return Optional.empty();
     }
 
     private List<Need> find() {
@@ -197,12 +424,13 @@ public final class Supplies {
             claims.put(id, new Claim(best.place.pos(), best.item));
             return Optional.of(new Job(Optional.ofNullable(from).map(DeviceRecord::pos), best.place.pos(), best.item, Math.min(LOAD, best.amount)));
         }
-        if (cargo.isEmpty()) {
-            return Optional.empty();
+        Optional<Job> far = carry(robot, home);
+        if (far.isPresent() || cargo.isEmpty()) {
+            return far;
         }
         // Nobody needs it any more, so it goes back.
         String dimension = robot.level().dimension().location().toString();
-        return data.devices().stream().filter(d -> d.type() == Type.DEPOT && d.dimension().equals(dimension) && d.pos().closerThan(home, REACH) && box(d).isPresent())
+        return data.devices().stream().filter(d -> d.type() == Type.DEPOT && d.dimension().equals(dimension) && d.pos().closerThan(robot.blockPosition(), FAR) && box(d).isPresent())
                 .min(Comparator.comparingDouble(d -> d.pos().distSqr(robot.blockPosition())))
                 .map(d -> new Job(Optional.empty(), d.pos(), cargo.getItem(), cargo.getCount()));
     }
@@ -249,26 +477,25 @@ public final class Supplies {
     /** What the depots around a beacon lack: feed for those who live here, medicine, and parts. */
     List<ItemStack> order(DeviceRecord beacon) {
         List<Container> depots = depotsNear(beacon, Flights.SERVES).stream().map(this::box).flatMap(Optional::stream).toList();
-        Set<Ration> eaten = EnumSet.noneOf(Ration.class);
-        for (Entity dinosaur : facility.liveDinosaurs().all()) {
-            if (beacon.isIn(dinosaur.level()) && data.dinosaur(dinosaur.getUUID()) != null) {
-                eaten.addAll(diet(dinosaur));
+        // What robots will carry on to depots that the plane does not reach.
+        Map<Item, Integer> more = new HashMap<>();
+        for (DeviceRecord depot : data.devices(Type.DEPOT)) {
+            if (isNear(beacon, depot, FAR) && isFed(depot)) {
+                Map<Item, Integer> there = seen.getOrDefault(id(depot), Map.of());
+                goods(depot.dimension()).forEach((item, wanted) -> more.merge(item, Math.max(0, wanted - there.getOrDefault(item, 0)), Integer::sum));
             }
-        }
-        if (eaten.isEmpty()) {
-            eaten = EnumSet.allOf(Ration.class); // Nobody has moved in yet.
         }
         List<ItemStack> cargo = new ArrayList<>();
         if (data.settings().feeding()) {
-            eaten.forEach(ration -> load(cargo, depots, ration.item(), DEPOT_FEED));
+            eaten(beacon.dimension()).forEach(ration -> load(cargo, depots, ration.item(), DEPOT_FEED + more.getOrDefault(ration.item(), 0)));
         }
-        load(cargo, depots, ModItems.DINOSAUR_MEDICINE.get(), DEPOT_MEDICINE);
-        load(cargo, depots, ModItems.REPAIR_PARTS.get(), data.devices(Type.WORKBENCH).isEmpty() && !data.settings().lab().costs() ? DEPOT_PARTS : DEPOT_PARTS_WORKSHOP);
+        load(cargo, depots, ModItems.DINOSAUR_MEDICINE.get(), DEPOT_MEDICINE + more.getOrDefault(ModItems.DINOSAUR_MEDICINE.get(), 0));
+        load(cargo, depots, ModItems.REPAIR_PARTS.get(), more.getOrDefault(ModItems.REPAIR_PARTS.get(), 0) + (data.devices(Type.WORKBENCH).isEmpty() && !data.settings().lab().costs() ? DEPOT_PARTS : DEPOT_PARTS_WORKSHOP));
         if (data.settings().lab().costs()) {
             load(cargo, depots, Items.GLASS, DEPOT_GLASS);
         }
         if (data.settings().power() && !data.devices(Type.GENERATOR).isEmpty()) {
-            load(cargo, depots, Items.COAL, DEPOT_FUEL);
+            load(cargo, depots, Items.COAL, DEPOT_FUEL + more.getOrDefault(Items.COAL, 0));
         }
         return cargo;
     }
