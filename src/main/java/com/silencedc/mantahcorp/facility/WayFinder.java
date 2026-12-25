@@ -55,7 +55,8 @@ public final class WayFinder {
     /** Nobody has asked for the result for this long. */
     private static final int FORGET = 100;
     private static final int ACCOMPANY_INTERVAL = 40;
-    private static final long ACCOMPANIED_FOR = 8_000;
+    private static final int ASKS_WITHIN = 100;
+    private static final long FETCHED_FOR = 60_000;
     /** Drones hover up to this high above the ground. */
     private static final int HOVER = 16;
     private static final double THIN = 0.26;
@@ -93,8 +94,13 @@ public final class WayFinder {
     private final List<Search> open = new ArrayList<>();
     private final Map<UUID, Traveling> travellers = new HashMap<>();
 
-    /** Until is in real milliseconds, because loading land does not care how fast the game runs. */
-    private record Traveling(Entity who, long until) {}
+    /** Since is in real milliseconds, because loading land does not care how fast the game runs. */
+    private record Traveling(Entity who, int age, long since) {
+        /** Whoever moves on asks again soon. One that stands still, or is unloaded by now, has to be fetched. */
+        private boolean isOver(long now) {
+            return who.getRemovalReason() != null && who.getRemovalReason().shouldDestroy() || who.tickCount > age + ASKS_WITHIN || now - since > FETCHED_FOR;
+        }
+    }
 
     WayFinder(Facility facility) {
         this.facility = facility;
@@ -118,7 +124,7 @@ public final class WayFinder {
     /** Keeps the land around somebody on a long way awake, or it would stop as soon as no person is near. */
     public void accompany(Entity who) {
         if (who.level() instanceof ServerLevel level) {
-            travellers.put(who.getUUID(), new Traveling(who, Util.getMillis() + ACCOMPANIED_FOR));
+            travellers.put(who.getUUID(), new Traveling(who, who.tickCount, Util.getMillis()));
             wake(level, who.blockPosition());
         }
     }
@@ -126,7 +132,7 @@ public final class WayFinder {
     /** If the land ahead loads slowly, the traveller stands still and cannot ask for it any more. So this goes on for a while. */
     private void accompanyAll() {
         long now = Util.getMillis();
-        travellers.values().removeIf(travelling -> travelling.until < now || travelling.who.getRemovalReason() != null && travelling.who.getRemovalReason().shouldDestroy());
+        travellers.values().removeIf(travelling -> travelling.isOver(now));
         for (Traveling travelling : travellers.values()) {
             if (travelling.who.level() instanceof ServerLevel level) {
                 wake(level, travelling.who.blockPosition());

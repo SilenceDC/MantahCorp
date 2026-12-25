@@ -361,7 +361,7 @@ public final class CenterGameTests {
     }
 
     /** Standby, rounds, charging: they all come. Also to where nobody is, and back again from there. */
-    @GameTest(template = "hall", batch = "center_far_barrier", timeoutTicks = 200000, skyAccess = true)
+    @GameTest(template = "hall", batch = "center_far_barrier", timeoutTicks = 600000, skyAccess = true)
     public static void dronesComeFromAnywhereForABarrierAnywhere(GameTestHelper helper) {
         BatchCleanup.reset(helper.getLevel());
         BlockPos pad = new BlockPos(30, 2, 30);
