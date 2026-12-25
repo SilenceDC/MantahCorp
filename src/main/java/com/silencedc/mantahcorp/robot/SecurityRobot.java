@@ -179,12 +179,6 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
         return new GroundTravel(this);
     }
 
-    /** It has no lungs. */
-    @Override
-    public boolean canBreatheUnderwater() {
-        return true;
-    }
-
     /** True while it is on its way somewhere. Doors open for it then, but not while it stands beside them. */
     public boolean isTravelling() {
         return !getNavigation().isDone() || getDeltaMovement().horizontalDistanceSqr() > 0.0025;
