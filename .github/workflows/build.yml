@@ -118,7 +118,7 @@ jobs:
         run: |
           mkdir -p runs/screenshots
           # "[center]" in the message of a commit takes only that part, which is quicker.
-          TOUR=""; git log -1 --format=%s | grep -q "\[center\]" && TOUR="-Ptour=center" || true
+          TOUR=""; git log -1 --format=%s | grep -q "\[center\]" && TOUR="-Ptour=center" || true; git log -1 --format=%s | grep -q "\[cars\]" && TOUR="-Ptour=cars" || true
           printf 'onboardAccessibility:false\ntutorialStep:none\npauseOnLostFocus:false\nsoundCategory_master:0.0\n' > runs/screenshots/options.txt
           set -o pipefail
           xvfb-run -a -s "-screen 0 1920x1080x24" timeout 1800 ./gradlew runScreenshots --console=plain $TOUR 2>&1 | tee run.log || { python3 tools/annotate.py error "Screenshots" run.log; exit 1; }

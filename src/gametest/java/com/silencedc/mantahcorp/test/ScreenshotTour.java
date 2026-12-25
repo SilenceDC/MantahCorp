@@ -1,5 +1,7 @@
 package com.silencedc.mantahcorp.test;
 
+import com.silencedc.mantahcorp.vehicle.VehicleModel;
+import com.silencedc.mantahcorp.vehicle.VehicleEntity;
 import com.silencedc.mantahcorp.MantahCorp;
 import com.silencedc.mantahcorp.center.CameraBlock;
 import com.silencedc.mantahcorp.center.ScreenBlockEntity;
@@ -181,12 +183,17 @@ public final class ScreenshotTour {
         });
         add("photograph the remote", () -> true, () -> photograph("control_remote"));
         // While something is being built, only its part of the tour, see build.gradle.
-        if (System.getProperty("mantahcorp.tour", "").equals("center")) {
+        String part = System.getProperty("mantahcorp.tour", "");
+        if (!part.isEmpty()) {
             add("find the ground", () -> true, () -> {
                 home = minecraft().player.blockPosition();
                 wait = 5;
             });
-            photographCommandCenter();
+            if (part.equals("cars")) {
+                photographVehicles();
+            } else {
+                photographCommandCenter();
+            }
             add("finish", () -> true, () -> {
                 MantahCorp.LOGGER.info("Screenshot tour complete");
                 wait = 20;
@@ -205,6 +212,7 @@ public final class ScreenshotTour {
         photographMedical();
         photographSupplies();
         photographPower();
+        photographVehicles();
         photographLaboratory();
         photographDomes();
         photographHolograms();
@@ -1044,6 +1052,150 @@ public final class ScreenshotTour {
             wait = 100;
         });
         add("wait for the feed", () -> minecraft().level.getBlockState(studio.offset(-22, 0, 10)).getOptionalValue(SupplyBlock.FILL).orElse(0) > 0, () -> photograph("supply_feeding"));
+    }
+
+    /** All cars in a row, from both sides and from inside. Then the player drives one, and is driven. */
+    private static void photographVehicles() {
+        VehicleModel[] models = VehicleModel.values();
+        add("find the car park", () -> true, () -> {
+            minecraft().options.fov().set(50);
+            minecraft().options.hideGui = true;
+            onServer(player -> {
+                studio = home.offset(0, 0, -3000);
+                player.teleportTo(player.serverLevel(), studio.getX() + 0.5, studio.getY() + 6, studio.getZ() + 0.5, 0, 20);
+            });
+            wait = 80;
+        });
+        add("park the cars", () -> true, () -> {
+            onServer(player -> {
+                ServerLevel level = player.serverLevel();
+                level.setDayTime(6000);
+                fill(level, studio.offset(-6, -1, -6), studio.offset(models.length * 12, -1, 6), "facility_floor");
+                BlockPos.betweenClosed(studio.offset(68, -1, -6), studio.offset(models.length * 12 + 40, -1, 120)).forEach(pos -> level.setBlockAndUpdate(pos, Blocks.SNOW_BLOCK.defaultBlockState()));
+                for (int i = 0; i < models.length; i++) {
+                    level.addFreshEntity(car(level, models[i], studio.offset(i * 12, 0, 0), 0));
+                }
+            });
+            wait = 60;
+        });
+        for (int i = 0; i < models.length; i++) {
+            int x = i * 12;
+            String name = "car_" + models[i].id();
+            add("stand before " + name, () -> true, () -> {
+                stand(x - 4.6, 1.2, 5.6, -140, 12);
+                wait = 25;
+            });
+            add("photograph " + name, () -> true, () -> photograph(name));
+            add("stand behind " + name, () -> true, () -> {
+                stand(x + 5, 2.2, -5.4, 43, 22);
+                wait = 15;
+            });
+            add("photograph the back of " + name, () -> true, () -> photograph(name + "_back"));
+        }
+        drive(VehicleModel.MONARCH, 36, "drive");
+        drive(VehicleModel.SNOWMOBILE, 84, "sled");
+        add("be driven", () -> true, () -> {
+            onServer(player -> {
+                ServerLevel level = player.serverLevel();
+                level.setDayTime(18000);
+                VehicleEntity car = car(level, VehicleModel.MONARCH_ELECTRIC, studio.offset(20, 0, 14), 0);
+                level.addFreshEntity(car);
+                player.startRiding(car, true);
+                Facility facility = FacilityEvents.facility();
+                facility.chauffeur().seen(car);
+                MantahCorp.LOGGER.info("Chauffeur: {}", facility.chauffeur().drive(player, car.getUUID(), studio.getX() - 30, null, studio.getZ() + 90));
+            });
+            wait = 70;
+        });
+        add("photograph being driven", () -> own() != null && own().shownSpeed() > 0.2, () -> {
+            minecraft().options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            wait = 15;
+        });
+        add("photograph the headlights", () -> true, () -> {
+            photograph("car_by_itself_night");
+            minecraft().options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+            wait = 4;
+        });
+        add("photograph the front at night", () -> true, () -> photograph("car_by_itself_front"));
+        add("wait to arrive", () -> own() != null && own().goal().isEmpty(), () -> {
+            double away = own().position().distanceTo(new Vec3(studio.getX() - 30, own().getY(), studio.getZ() + 90));
+            if (away > 8) {
+                throw new IllegalStateException("The car stopped " + away + " blocks away");
+            }
+            minecraft().options.setCameraType(CameraType.FIRST_PERSON);
+            minecraft().options.fov().set(70);
+            onServer(player -> {
+                player.serverLevel().setDayTime(6000);
+                player.stopRiding();
+            });
+            wait = 20;
+        });
+    }
+
+    /** With the keys, like everybody does. */
+    private static void drive(VehicleModel model, int x, String name) {
+        Vec3[] from = new Vec3[1];
+        add("get into " + name, () -> true, () -> {
+            minecraft().options.hideGui = false;
+            minecraft().options.fov().set(70);
+            stand(x, 0.2, 3.6, 180, 10);
+            onServer(player -> player.serverLevel().getEntitiesOfClass(VehicleEntity.class, new AABB(studio.offset(x, 0, 0)).inflate(3)).forEach(car -> player.startRiding(car, true)));
+            wait = 30;
+        });
+        add("sit in " + name, () -> own() != null && own().model() == model, () -> {
+            minecraft().player.setYRot(own().getYRot());
+            minecraft().player.setXRot(6);
+            wait = 10;
+        });
+        add("press the pedal of " + name, () -> true, () -> {
+            photograph("car_" + name + "_inside");
+            from[0] = own().position();
+            minecraft().options.keyUp.setDown(true);
+            wait = 45;
+        });
+        add("steer " + name, () -> true, () -> {
+            photograph("car_" + name + "_road");
+            minecraft().options.keyLeft.setDown(true);
+            minecraft().options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            wait = 12;
+        });
+        add("photograph the turn of " + name, () -> true, () -> {
+            photograph("car_" + name + "_turn");
+            minecraft().options.keyLeft.setDown(false);
+            wait = 20;
+        });
+        add("stop " + name, () -> true, () -> {
+            minecraft().options.keyUp.setDown(false);
+            double went = own().position().distanceTo(from[0]);
+            MantahCorp.LOGGER.info("Drove {} blocks with {}, now at {} blocks per tick", went, name, own().shownSpeed());
+            if (went < 25) {
+                throw new IllegalStateException(name + " went only " + went + " blocks");
+            }
+            minecraft().options.keyDown.setDown(true);
+            wait = 20;
+        });
+        add("get out of " + name, () -> true, () -> {
+            minecraft().options.keyDown.setDown(false);
+            minecraft().options.setCameraType(CameraType.FIRST_PERSON);
+            minecraft().options.hideGui = true;
+            onServer(player -> {
+                if (player.getVehicle() instanceof VehicleEntity car && car.position().distanceTo(from[0]) < 15) {
+                    throw new IllegalStateException("The server did not follow " + name);
+                }
+                player.stopRiding();
+            });
+            wait = 20;
+        });
+    }
+
+    private static VehicleEntity own() {
+        return minecraft().player.getVehicle() instanceof VehicleEntity vehicle ? vehicle : null;
+    }
+
+    private static VehicleEntity car(ServerLevel level, VehicleModel model, BlockPos at, float yaw) {
+        VehicleEntity car = (VehicleEntity) BuiltInRegistries.ENTITY_TYPE.get(MantahCorp.id(model.id())).create(level);
+        car.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, yaw, 0);
+        return car;
     }
 
     /** The same corner of a facility with power and in a blackout. */

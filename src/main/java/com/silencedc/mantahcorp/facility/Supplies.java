@@ -9,7 +9,6 @@ import com.silencedc.mantahcorp.registry.ModItems;
 import com.silencedc.mantahcorp.robot.BradEntity;
 import com.silencedc.mantahcorp.robot.DroneEntity;
 import com.silencedc.mantahcorp.robot.SecurityRobot;
-import com.silencedc.mantahcorp.security.SecurityUnit;
 import com.silencedc.mantahcorp.security.UnitOrder;
 import com.silencedc.mantahcorp.security.UnitRecord;
 import com.silencedc.mantahcorp.security.UnitType;
@@ -435,7 +434,8 @@ public final class Supplies {
         if (chosen.isEmpty()) {
             return Component.translatable("message.mantahcorp.keeper.everybody");
         }
-        UnitOrder order = facility.security().units().stream().filter(unit -> unit.unitId().equals(chosen.get().id())).findFirst().map(SecurityUnit::order).orElse(null);
+        UnitOrder order = facility.security().units().stream().filter(unit -> unit.unitId().equals(chosen.get().id())).findFirst()
+                .map(unit -> unit instanceof SecurityRobot robot ? robot.order() : null).orElse(null);
         boolean works = order == UnitOrder.STAY || order == UnitOrder.PATROL || order == UnitOrder.ROUNDS;
         return Component.translatable("message.mantahcorp.keeper." + (works ? "chosen" : "chosen_busy"), chosen.get().name());
     }
