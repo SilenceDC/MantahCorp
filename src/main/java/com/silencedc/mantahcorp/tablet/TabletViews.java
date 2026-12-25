@@ -16,6 +16,7 @@ import com.silencedc.mantahcorp.dome.DomeWeather;
 import com.silencedc.mantahcorp.facility.Facility;
 import com.silencedc.mantahcorp.facility.FacilityData;
 import com.silencedc.mantahcorp.facility.FacilitySettings.Setting;
+import com.silencedc.mantahcorp.facility.Fences;
 import com.silencedc.mantahcorp.facility.Supplies;
 import com.silencedc.mantahcorp.infrastructure.DeviceRecord;
 import com.silencedc.mantahcorp.infrastructure.DoorMode;
@@ -41,6 +42,7 @@ import com.silencedc.mantahcorp.tracking.DinosaurProfile;
 import com.silencedc.mantahcorp.tracking.MapData;
 import com.silencedc.mantahcorp.tracking.TrackerRecord;
 import com.silencedc.mantahcorp.power.GridRecord;
+import com.silencedc.mantahcorp.security.UnitType;
 import com.silencedc.mantahcorp.supply.SeaplaneEntity;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -83,6 +85,7 @@ public final class TabletViews {
             case ALERTS -> alerts(facility);
             case MEDICAL -> medical(facility);
             case PADDOCKS -> data.areas().stream().map(a -> area(facility, a)).toList();
+            case BARRIERS -> barriers(facility);
             case SUPPLY -> supply(facility);
             case POWER -> power(facility);
             case SETTINGS -> settings(facility);
@@ -428,6 +431,21 @@ public final class TabletViews {
     }
 
     // --- Supplies and settings ---
+
+    private static List<TabletRow> barriers(Facility facility) {
+        List<TabletRow> rows = new ArrayList<>();
+        for (Fences.Wall wall : facility.fences().walls()) {
+            rows.add(new TabletRow(Optional.of(wall.id()), text("barriers.wall", rows.size() + 1),
+                    text("barriers.wall_detail", wall.drones(), wall.length(), "%d, %d".formatted((int) wall.middle().x, (int) wall.middle().z)),
+                    text(wall.stands() ? "barriers.up" : "barriers.forming"), wall.stands() ? Tone.GOOD : Tone.NORMAL));
+        }
+        for (Incident incident : facility.fences().rings()) {
+            DinosaurRecord dinosaur = facility.data().dinosaur(incident.dinosaurId());
+            rows.add(new TabletRow(Optional.of(incident.dinosaurId()), text("barriers.ring", dinosaur == null ? "?" : dinosaur.name()),
+                    text("barriers.ring_detail", incident.crewCount(UnitType.DRONE)), text("barriers.active"), Tone.WARNING));
+        }
+        return rows;
+    }
 
     private static List<TabletRow> supply(Facility facility) {
         List<TabletRow> rows = new ArrayList<>();

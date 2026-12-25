@@ -2,17 +2,24 @@ package com.silencedc.mantahcorp.facility;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.silencedc.mantahcorp.core.MoreCodecs;
 import com.silencedc.mantahcorp.lab.LabRecord;
 import com.silencedc.mantahcorp.lab.MachineRecord;
 
 import java.util.List;
+import java.util.UUID;
 
-/** The part of the saved facility that came with version 1.2: what the laboratory knows, and how the robots are. */
-record TechnologyRecord(LabRecord lab, List<MachineRecord> machines) {
-    static final TechnologyRecord EMPTY = new TechnologyRecord(LabRecord.EMPTY, List.of());
+/**
+ * The part of the saved facility that came with version 1.2: what the laboratory knows, and how the robots are.
+ *
+ * @param endedWalls barriers that were switched off. Drones that were not loaded then hear of it when they are back
+ */
+record TechnologyRecord(LabRecord lab, List<MachineRecord> machines, List<UUID> endedWalls) {
+    static final TechnologyRecord EMPTY = new TechnologyRecord(LabRecord.EMPTY, List.of(), List.of());
 
     static final Codec<TechnologyRecord> CODEC = RecordCodecBuilder.create(i -> i.group(
             LabRecord.CODEC.optionalFieldOf("lab", LabRecord.EMPTY).forGetter(TechnologyRecord::lab),
-            MachineRecord.CODEC.listOf().optionalFieldOf("machines", List.of()).forGetter(TechnologyRecord::machines)
+            MachineRecord.CODEC.listOf().optionalFieldOf("machines", List.of()).forGetter(TechnologyRecord::machines),
+            MoreCodecs.UUID_STRING.listOf().optionalFieldOf("ended_walls", List.of()).forGetter(TechnologyRecord::endedWalls)
     ).apply(i, TechnologyRecord::new));
 }

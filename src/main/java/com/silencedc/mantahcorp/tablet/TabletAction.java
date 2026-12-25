@@ -73,6 +73,8 @@ public enum TabletAction {
     DOME_HOLOGRAMS(AccessLevel.STAFF),
     /** Opens another screen on the client, which sends its own messages. */
     DOME_PANEL(AccessLevel.STAFF),
+    BARRIER_OFF(AccessLevel.SECURITY),
+    BARRIER_ALL_OFF(AccessLevel.SECURITY),
     /** Calls the supply plane. */
     SUPPLY_CALL(AccessLevel.STAFF),
     /** Robots fill the selected depots from others. */
@@ -117,7 +119,7 @@ public enum TabletAction {
 
     /** Whether it works without anything being selected. */
     public boolean isGeneral() {
-        return this == CLEAR_REPORTS || this == DINOSAUR_REMOVE_ALL || this == SUPPLY_CALL;
+        return this == CLEAR_REPORTS || this == DINOSAUR_REMOVE_ALL || this == SUPPLY_CALL || this == BARRIER_ALL_OFF;
     }
 
     /** Whether it only changes what the client shows. */

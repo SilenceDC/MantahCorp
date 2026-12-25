@@ -178,6 +178,8 @@ Version 1.2.1. **Phase 14 (laboratory, robot workshop, building costs) is comple
 | Drones fly over buildings | In-game test |
 | Robots carry supplies from the depot at the beacon to depots up to 256 blocks away, and to a chosen depot on request | In-game tests: 81 blocks by itself, and 200 blocks through unloaded land on request |
 | The plane brings more for such depots | Not tested yet |
+| Barriers page: walls of drones and rings around dinosaurs can be switched off, and stay off | In-game test |
+| Robots take a bridge instead of swimming, swim if there is none, and leave the water by themselves; trucks avoid deep water | In-game tests |
 
 ## Works, but not verified in game
 

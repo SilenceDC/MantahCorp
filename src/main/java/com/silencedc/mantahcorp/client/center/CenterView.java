@@ -390,6 +390,7 @@ public final class CenterView {
         commands.add(new Command(t("move"), security && some, tool == Tool.MOVE, false, () -> pick(Tool.MOVE)));
         commands.add(new Command(tool == Tool.PATROL && route.size() > 1 ? t("patrol_start", route.size()) : t("patrol"), security && some, tool == Tool.PATROL, false, this::patrol));
         commands.add(new Command(tool == Tool.BARRIER && route.size() > 1 ? t("barrier_start", route.size()) : t("barrier"), security && (!some || hasDrones()), tool == Tool.BARRIER, false, this::barrier));
+        commands.add(new Command(t("barriers_off"), security, () -> send(CenterOrder.units(Kind.BARRIER_OFF, chosen()))));
         commands.add(new Command(t("dispatch"), security && some && !o.incidents().isEmpty(), tool == Tool.DISPATCH, false, () -> pick(Tool.DISPATCH)));
         commands.add(new Command(t("recall"), security && busy(), () -> send(CenterOrder.units(Kind.RECALL, chosen()))));
         commands.add(new Command(t("stay"), security && some, () -> send(CenterOrder.units(Kind.STAY, chosen()))));
@@ -549,6 +550,7 @@ public final class CenterView {
                 new Command(t("move"), security && some, () -> toMap(Tool.MOVE)),
                 new Command(t("patrol"), security && some, () -> toMap(Tool.PATROL)),
                 new Command(t("barrier"), security && (!some || hasDrones()), () -> toMap(Tool.BARRIER)),
+                new Command(t("barriers_off"), security, () -> send(CenterOrder.units(Kind.BARRIER_OFF, chosen()))),
                 new Command(t("dispatch"), security && some && !o.incidents().isEmpty(), () -> toMap(Tool.DISPATCH)),
                 new Command(t("recall"), security && busy(), () -> send(CenterOrder.units(Kind.RECALL, chosen()))),
                 new Command(t("stay"), security && some, () -> send(CenterOrder.units(Kind.STAY, chosen()))),

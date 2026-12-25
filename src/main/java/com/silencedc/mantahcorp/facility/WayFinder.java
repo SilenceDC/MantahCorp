@@ -7,6 +7,7 @@ import com.silencedc.mantahcorp.infrastructure.DoorKind;
 import com.silencedc.mantahcorp.infrastructure.DoorPhase;
 import com.silencedc.mantahcorp.infrastructure.ElevatorRecord;
 import com.silencedc.mantahcorp.robot.SecurityRobot;
+import com.silencedc.mantahcorp.robot.TransporterEntity;
 import com.silencedc.mantahcorp.route.Lift;
 import com.silencedc.mantahcorp.route.Route;
 import com.silencedc.mantahcorp.route.RouteSearch;
@@ -116,7 +117,7 @@ public final class WayFinder {
         World world = new World(level, !robot);
         Vec3 from = who.isNoGravity() ? ground(level, who.position()) : who.position();
         Vec3 goal = who.isNoGravity() ? ground(level, to) : to;
-        Search search = new Search(new RouteSearch(world, lifts(level, body), from, goal, size, tall, LIMIT, reach), to);
+        Search search = new Search(new RouteSearch(world, lifts(level, body), from, goal, size, tall, LIMIT, reach, !(who instanceof TransporterEntity)), to);
         open.add(search);
         return search;
     }

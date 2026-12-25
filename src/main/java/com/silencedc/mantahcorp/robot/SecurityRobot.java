@@ -154,6 +154,7 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
         super(type, level);
         // What closed facility doors claim to be. They open when a robot comes.
         setPathfindingMalus(PathType.UNPASSABLE_RAIL, 0);
+        setPathfindingMalus(PathType.WATER, 16);
     }
 
     /**
@@ -176,6 +177,12 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
 
     Travel wayOfMoving() {
         return new GroundTravel(this);
+    }
+
+    /** It has no lungs. */
+    @Override
+    public boolean canBreatheUnderwater() {
+        return true;
     }
 
     /** True while it is on its way somewhere. Doors open for it then, but not while it stands beside them. */
@@ -221,6 +228,7 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
         return Mob.createMobAttributes()
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.5)
                 .add(Attributes.STEP_HEIGHT, 1)
+                .add(Attributes.WATER_MOVEMENT_EFFICIENCY, 0.7)
                 .add(Attributes.FOLLOW_RANGE, 48)
                 .add(Attributes.MOVEMENT_SPEED, attributeFor(walkPace));
     }
@@ -239,6 +247,7 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
         goalSelector.addGoal(1, new FloatGoal(this));
         goalSelector.addGoal(1, new ClearShaftGoal(this));
         goalSelector.addGoal(2, missionGoal());
+        goalSelector.addGoal(3, new LeaveWaterGoal(this));
         goalSelector.addGoal(3, new ChargeGoal(this));
         goalSelector.addGoal(3, new WorkshopGoal(this));
         goalSelector.addGoal(4, new StandbyGoal(this));
@@ -448,6 +457,17 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
     /** Whoever charges stands on a pad that others need as well. */
     private Optional<BlockPos> besideStation() {
         return stance() == RobotStance.CHARGING && level() instanceof ServerLevel level ? Rounds.beside(level, blockPosition()).map(this::postAt) : Optional.empty();
+    }
+
+    /** What it does once it is charged, or right now if it does not charge. */
+    final UnitOrder dutyOrder() {
+        return order == UnitOrder.CHARGE ? afterCharging : order;
+    }
+
+    /** Goes on with an earlier order at an earlier place. */
+    final void resume(UnitOrder order, @Nullable BlockPos post) {
+        this.order = order;
+        this.post = post;
     }
 
     void beginCharging() {
@@ -846,10 +866,10 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
         return new FacilityPos(level().dimension().location().toString(), getX(), getY(), getZ());
     }
 
-    /** Escorting a person and standing by are orders that incidents do not override. */
+    /** Escorting a person, standing by and charging are orders that incidents do not override. */
     @Override
     public boolean isOperational() {
-        return isAlive() && !isNoAi() && hasPower() && !isPassenger() && order != UnitOrder.FOLLOW && order != UnitOrder.STANDBY && order != UnitOrder.BARRIER;
+        return isAlive() && !isNoAi() && hasPower() && !isPassenger() && order != UnitOrder.FOLLOW && order != UnitOrder.STANDBY && order != UnitOrder.BARRIER && order != UnitOrder.CHARGE;
     }
 
     @Override

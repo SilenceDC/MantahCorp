@@ -34,7 +34,10 @@ public final class RouteSearch {
     private static final int DIAGONAL = 14;
     private static final int STEP = 4;
     private static final int OUTDOORS = 5;
+    /** Wading and swimming are slow. A bridge some way off is better, and so is a walk around a pond. */
     private static final int WET = 40;
+    private static final int SWIMMING = 60;
+    private static final int LAST_RESORT = 1000;
     /** Calling an elevator, getting on and off. A long walk is better than a ride too many. */
     private static final int BOARD = 100;
     private static final int[][] SIDES = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
@@ -50,6 +53,7 @@ public final class RouteSearch {
     private final int tall;
     private final int limit;
     private final int reach;
+    private final boolean swims;
     private final Vec3 from;
     private final Vec3 to;
     private final Map<Long, byte[]> sections = new HashMap<>();
@@ -121,6 +125,12 @@ public final class RouteSearch {
      * @param reach how far beside the goal is close enough. More than 0 also allows lower ground there
      */
     public RouteSearch(Terrain terrain, List<Lift> lifts, Vec3 from, Vec3 to, int size, int tall, int limit, int reach) {
+        this(terrain, lifts, from, to, size, tall, limit, reach, true);
+    }
+
+    /** @param swims whether it may cross deep water. If not, it only gets out of it */
+    public RouteSearch(Terrain terrain, List<Lift> lifts, Vec3 from, Vec3 to, int size, int tall, int limit, int reach, boolean swims) {
+        this.swims = swims;
         this.terrain = terrain;
         this.lifts = lifts;
         this.size = size;
@@ -174,7 +184,8 @@ public final class RouteSearch {
             }
         }
         for (int out = 0; out <= 2 && side.open == 0; out++) {
-            for (int up : new int[]{0, 1, -1, 2, -2, -3}) {
+            // Whoever is under water starts at the surface.
+            for (int up : kind(x, y + 1, z) == Terrain.WATER ? new int[]{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 0, -1} : new int[]{0, 1, -1, 2, -2, -3}) {
                 for (int dx = -out; dx <= out; dx++) {
                     for (int dz = -out; dz <= out; dz++) {
                         if (Math.max(Math.abs(dx), Math.abs(dz)) == out && isPlace(x + dx, y + up, z + dz)) {
@@ -263,7 +274,7 @@ public final class RouteSearch {
         int x = x(place);
         int y = y(place);
         int z = z(place);
-        int extra = (terrain.isOutdoors(x + size / 2, y, z + size / 2) ? OUTDOORS : 0) + (kind(x, y, z) == Terrain.WATER ? WET : 0);
+        int extra = (terrain.isOutdoors(x + size / 2, y, z + size / 2) ? OUTDOORS : 0) + (kind(x, y, z) == Terrain.WATER ? WET : isAfloat(x, y, z) ? swims ? SWIMMING : LAST_RESORT : 0);
         boolean[] level = new boolean[4];
         for (int i = 0; i < 4; i++) {
             int nx = x + SIDES[i][0];
@@ -297,6 +308,18 @@ public final class RouteSearch {
         }
     }
 
+    /** Whether there is water instead of ground below. */
+    private boolean isAfloat(int x, int y, int z) {
+        for (int dx = 0; dx < size; dx++) {
+            for (int dz = 0; dz < size; dz++) {
+                if (kind(x + dx, y - 1, z + dz) == Terrain.WATER) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     /** Whether a body can stand here: free, on the ground, and not in a shaft. */
     private boolean isPlace(int x, int y, int z) {
         int ground = 0;
@@ -307,6 +330,9 @@ public final class RouteSearch {
                     if (kind != Terrain.OPEN && kind != Terrain.WATER) {
                         return false;
                     }
+                }
+                if (kind(x + dx, y, z + dz) == Terrain.WATER && kind(x + dx, y + 1, z + dz) == Terrain.WATER) {
+                    return false; // Nobody walks along the bottom of a lake.
                 }
                 byte below = kind(x + dx, y - 1, z + dz);
                 if (below == Terrain.FLOOR || below == Terrain.WATER && kind(x + dx, y, z + dz) == Terrain.OPEN) {

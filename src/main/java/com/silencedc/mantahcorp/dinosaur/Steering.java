@@ -7,4 +7,8 @@ interface Steering {
     void go(Vec3 destination, double speed);
 
     void stop();
+
+    default boolean walks() {
+        return true;
+    }
 }

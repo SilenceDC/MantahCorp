@@ -33,7 +33,8 @@ Up to 40 drones form a barrier in any shape. People and robots walk through it, 
 - **In the command center**: choose drones on the live map (or none, or too few: free ones come from anywhere, also from standby, rounds and chargers), press **Barrier**, click the points of the shape, and press **Raise**. End where you started to close it.
 - **In the world**: mark the points with the Patrol Planner, then sneak and use it on a drone. Free drones nearby come as well.
 
-Drones may be up to 16 blocks apart. If one has to charge, the others close the gap. Any other order ends the barrier.
+Drones may be up to 16 blocks apart. If one has to charge, the others close the gap. Any other order takes a drone out of it.
+To remove a barrier, open **Barriers** on the tablet, choose it, and press **Disable**, or press **Disable all**. **Barriers off** in the command center does the same for the chosen drones, or for all. This also calls off drones around a loose dinosaur, which are replaced otherwise.
 
 ## Robots that work by themselves
 

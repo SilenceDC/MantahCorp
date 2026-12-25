@@ -4,6 +4,7 @@ import com.silencedc.mantahcorp.robot.BarrierLine;
 import com.silencedc.mantahcorp.robot.BarrierLine.Shape;
 import com.silencedc.mantahcorp.robot.BarrierLine.Side;
 import com.silencedc.mantahcorp.robot.DroneEntity;
+import com.silencedc.mantahcorp.security.Incident;
 import com.silencedc.mantahcorp.security.SecurityUnit;
 import com.silencedc.mantahcorp.security.UnitOrder;
 import com.silencedc.mantahcorp.security.UnitRecord;
@@ -24,6 +25,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.UUID;
 
 /**
@@ -161,12 +163,73 @@ public final class Fences {
 
     void tick(long now) {
         if (now % INTERVAL == 0) {
+            end();
             organize();
         }
         if (sides.isEmpty()) {
             before.clear();
         } else {
             hold();
+        }
+    }
+
+    // --- Switching barriers off ---
+
+    /** @param length in blocks */
+    public record Wall(UUID id, int drones, int length, Vec3 middle, boolean stands) {}
+
+    private List<DroneEntity> drones() {
+        List<DroneEntity> drones = new ArrayList<>();
+        for (SecurityUnit unit : facility.security().units()) {
+            if (unit instanceof DroneEntity drone && !drone.isRemoved()) {
+                drones.add(drone);
+            }
+        }
+        return drones;
+    }
+
+    /** Every wall of drones, in the order they appear on the tablet. */
+    public List<Wall> walls() {
+        Map<UUID, List<DroneEntity>> all = new TreeMap<>();
+        drones().forEach(drone -> drone.wallId().ifPresent(wall -> all.computeIfAbsent(wall, id -> new ArrayList<>()).add(drone)));
+        List<Wall> walls = new ArrayList<>();
+        all.forEach((id, drones) -> {
+            DroneEntity any = drones.getFirst();
+            Shape shape = new Shape(any.wallCorners().stream().map(Vec3::atBottomCenterOf).toList(), any.isWallClosed());
+            Vec3 sum = shape.corners().stream().reduce(Vec3.ZERO, Vec3::add);
+            walls.add(new Wall(id, drones.size(), (int) Math.round(shape.length()), sum.scale(1.0 / Math.max(1, shape.corners().size())), complete.contains(id)));
+        });
+        return walls;
+    }
+
+    /** Dinosaurs with drones around them. The network replaces every drone that is taken away, so only calling all of it off helps. */
+    public List<Incident> rings() {
+        return facility.security().incidents().stream().filter(incident -> incident.state() == Incident.State.RESPONDING && incident.crewCount(UnitType.DRONE) > 0).toList();
+    }
+
+    /** Switches off a wall, or the ring around a dinosaur. Everybody goes back to what they did before. False if there is no such barrier. */
+    public boolean disable(UUID id) {
+        if (walls().stream().anyMatch(wall -> wall.id().equals(id))) {
+            facility.data().endWall(id);
+            end();
+            organize();
+            return true;
+        }
+        return rings().stream().anyMatch(incident -> incident.dinosaurId().equals(id)) && facility.security().standDown(id);
+    }
+
+    /** Returns how many there were. */
+    public int disableAll() {
+        List<UUID> all = new ArrayList<>(walls().stream().map(Wall::id).toList());
+        rings().forEach(incident -> all.add(incident.dinosaurId()));
+        return (int) all.stream().filter(this::disable).count();
+    }
+
+    private void end() {
+        for (DroneEntity drone : drones()) {
+            if (drone.wallId().filter(facility.data().endedWalls()::contains).isPresent()) {
+                drone.leaveWall();
+            }
         }
     }
 

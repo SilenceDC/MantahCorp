@@ -34,6 +34,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.vit.jurassicreborn.common.entities.DinosaurEntity;
@@ -206,8 +207,8 @@ public final class SupplyGameTests {
         helper.setBlock(from, ModBlocks.SUPPLY_DEPOT.get());
         put(helper, from, ModItems.DINOSAUR_MEDICINE.get(), 12);
         // The test land has an invisible wall around it.
-        for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(4, 2, 79), new BlockPos(30, 8, 82))) {
-            helper.setBlock(pos.immutable(), Blocks.AIR);
+        for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(4, 0, 80), new BlockPos(30, 8, 84))) {
+            helper.setBlock(pos.immutable(), pos.getY() == 0 && pos.getZ() < 82 ? Blocks.STONE : Blocks.AIR); // And a step down to the land outside.
         }
         BlockPos column = helper.absolutePos(new BlockPos(20, 2, 208));
         helper.getLevel().getChunk(column);
@@ -224,8 +225,8 @@ public final class SupplyGameTests {
                     helper.assertTrue(facility().supplies().isRequested(facility().devices().at(helper.getLevel(), far).orElseThrow()), "refused: " + facility().supplies().request(id));
                 })
                 .thenWaitUntil(() -> helper.assertTrue(helper.getLevel().isLoaded(far) && helper.getLevel().getBlockEntity(far) instanceof Container box && box.countItem(ModItems.DINOSAUR_MEDICINE.get()) == 12,
-                        "%s at %s, left %d, far depot at " + helper.relativePos(far) + " %s, wanted %s".formatted(brad.activity(), helper.relativeVec(brad.position()), count(helper, from, ModItems.DINOSAUR_MEDICINE.get()), helper.getLevel().isLoaded(far),
-                        facility().supplies().isRequested(facility().devices().at(helper.getLevel(), far).orElseThrow()))))
+                        "%s at %s, left %d, far depot %s, wanted %s, far at %s".formatted(brad.activity(), helper.relativeVec(brad.position()), count(helper, from, ModItems.DINOSAUR_MEDICINE.get()), helper.getLevel().isLoaded(far),
+                        facility().supplies().isRequested(facility().devices().at(helper.getLevel(), far).orElseThrow()), helper.relativeVec(Vec3.atBottomCenterOf(far)))))
                 .thenWaitUntil(() -> helper.assertTrue(!facility().supplies().isRequested(facility().devices().at(helper.getLevel(), far).orElseThrow()), "goes on although there is nothing left"))
                 .thenWaitUntil(() -> helper.assertTrue(helper.relativeVec(brad.position()).z < 20, "does not come back, at " + helper.relativeVec(brad.position())))
                 .thenExecute(() -> {

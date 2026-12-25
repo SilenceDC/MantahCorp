@@ -177,6 +177,11 @@ public final class JurassicRebornGateway implements DinosaurGateway {
         private static final double ALTITUDE = 6;
 
         @Override
+        public boolean walks() {
+            return false;
+        }
+
+        @Override
         public void go(Vec3 to, double speed) {
             double distance = flyer.position().subtract(to).horizontalDistance();
             if (!flyer.isTouchingGround()) {
