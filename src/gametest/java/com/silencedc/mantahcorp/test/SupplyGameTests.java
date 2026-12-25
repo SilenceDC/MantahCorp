@@ -182,7 +182,7 @@ public final class SupplyGameTests {
         helper.setBlock(depot, ModBlocks.SUPPLY_DEPOT.get());
         helper.setBlock(STATION, ModBlocks.FEEDING_STATION.get());
         put(helper, depot, ModItems.PLANT_FEED.get(), 60);
-        put(helper, STATION, ModItems.PLANT_FEED.get(), 2);
+        put(helper, STATION, ModItems.PLANT_FEED.get(), 40);
         resident(helper, "triceratops", new BlockPos(8, 2, 14)).setNoAi(true);
         ServerPlayer staff = PlayerGameTests.player(helper, AccessLevel.STAFF);
         BradEntity near = helper.spawn(ModEntities.BRAD.get(), new BlockPos(9, 2, 6));
@@ -195,6 +195,8 @@ public final class SupplyGameTests {
                     for (int i = 0; i < 100 && facility().supplies().keeper(facility().devices().at(helper.getLevel(), station.pos()).orElseThrow()).filter(chosen.unitId()::equals).isEmpty(); i++) {
                         facility().tablets().perform(staff, TabletAction.FEEDER_NEXT, Supplies.id(station));
                     }
+                    helper.<Container>getBlockEntity(STATION).clearContent();
+                    put(helper, STATION, ModItems.PLANT_FEED.get(), 2);
                 })
                 .thenWaitUntil(() -> helper.assertTrue(count(helper, STATION, ModItems.PLANT_FEED.get()) >= 32, "plants: %d, %s, keeper %s".formatted(count(helper, STATION, ModItems.PLANT_FEED.get()), chosen.activity(),
                         facility().supplies().keeper(facility().devices().at(helper.getLevel(), helper.absolutePos(STATION)).orElseThrow()))))

@@ -195,4 +195,31 @@ class RouteSearchTest {
         assertEquals(State.FOUND, near.state());
         assertEquals(CELLAR, near.route().end().y, 0.01);
     }
+
+    private State search(Vec3 from, Vec3 to, int size) {
+        RouteSearch search = new RouteSearch(island, lifts, from, to, size, 3, 700_000, 0, false);
+        for (int i = 0; i < 1000 && search.state() == State.SEARCHING; i++) {
+            search.work(1000);
+        }
+        return search.state();
+    }
+
+    /** Terraces two blocks deep. Trucks and cars stand on the edges while they climb. */
+    @Test
+    void wideBodiesClimbHills() {
+        for (int i = 0; i < 5; i++) {
+            fill(40 + 2 * i, 80 - 2 * i, GROUND + i, GROUND + i, -60 + 2 * i, -20 - 2 * i, Terrain.FLOOR);
+        }
+        for (int size = 1; size <= 4; size++) {
+            assertEquals(State.FOUND, search(new Vec3(30.5, GROUND, -40.5), new Vec3(60.5, GROUND + 5, -40.5), size), "size " + size);
+        }
+    }
+
+    /** A ledge one block wide is nothing to drive over with wheels on both sides. */
+    @Test
+    void wideBodiesDoNotStraddleALedge() {
+        fill(-120, 120, GROUND, GROUND, -100, -100, Terrain.FLOOR);
+        assertEquals(State.FOUND, search(new Vec3(30.5, GROUND, -120.5), new Vec3(30.5, GROUND, -80.5), 1));
+        assertEquals(State.NO_WAY, search(new Vec3(30.5, GROUND, -120.5), new Vec3(30.5, GROUND, -80.5), 3));
+    }
 }

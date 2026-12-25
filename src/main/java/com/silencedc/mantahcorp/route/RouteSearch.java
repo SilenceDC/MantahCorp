@@ -344,7 +344,7 @@ public final class RouteSearch {
             }
         }
         // On a hillside somebody wide stands on the edge of a step, with the next one right below.
-        if (ground * 2 < size * size && (ground < size || ground + step < size * size)) {
+        if (ground * 2 < size * size && (ground < size || ground + step < size * size || !hasEdge(x, y, z))) {
             return false;
         }
         for (Lift lift : lifts) {
@@ -353,6 +353,21 @@ public final class RouteSearch {
             }
         }
         return true;
+    }
+
+    /** Whether one whole side of the body stands on the ground, and not only something narrow in the middle. */
+    private boolean hasEdge(int x, int y, int z) {
+        boolean west = true;
+        boolean east = true;
+        boolean north = true;
+        boolean south = true;
+        for (int i = 0; i < size; i++) {
+            west &= kind(x, y - 1, z + i) == Terrain.FLOOR;
+            east &= kind(x + size - 1, y - 1, z + i) == Terrain.FLOOR;
+            north &= kind(x + i, y - 1, z) == Terrain.FLOOR;
+            south &= kind(x + i, y - 1, z + size - 1) == Terrain.FLOOR;
+        }
+        return west || east || north || south;
     }
 
     /** One layer of the body. */
