@@ -12,6 +12,7 @@ import com.silencedc.mantahcorp.route.Route;
 import com.silencedc.mantahcorp.route.RouteSearch;
 import com.silencedc.mantahcorp.route.RouteSearch.State;
 import com.silencedc.mantahcorp.route.Terrain;
+import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -37,6 +38,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * Finds ways through the whole facility for robots and for dinosaurs that are led. {@link RouteSearch} does the
@@ -52,6 +54,8 @@ public final class WayFinder {
     private static final int ESTATE = 96;
     /** Nobody has asked for the result for this long. */
     private static final int FORGET = 100;
+    private static final int ACCOMPANY_INTERVAL = 40;
+    private static final long ACCOMPANIED_FOR = 8_000;
     /** Drones hover up to this high above the ground. */
     private static final int HOVER = 16;
     private static final double THIN = 0.26;
@@ -87,6 +91,10 @@ public final class WayFinder {
 
     private final Facility facility;
     private final List<Search> open = new ArrayList<>();
+    private final Map<UUID, Traveling> travellers = new HashMap<>();
+
+    /** Until is in real milliseconds, because loading land does not care how fast the game runs. */
+    private record Traveling(Entity who, long until) {}
 
     WayFinder(Facility facility) {
         this.facility = facility;
@@ -110,7 +118,19 @@ public final class WayFinder {
     /** Keeps the land around somebody on a long way awake, or it would stop as soon as no person is near. */
     public void accompany(Entity who) {
         if (who.level() instanceof ServerLevel level) {
-            level.getChunkSource().addRegionTicket(TRAVELLING, who.chunkPosition(), 3, who.chunkPosition());
+            travellers.put(who.getUUID(), new Traveling(who, Util.getMillis() + ACCOMPANIED_FOR));
+            wake(level, who.blockPosition());
+        }
+    }
+
+    /** If the land ahead loads slowly, the traveller stands still and cannot ask for it any more. So this goes on for a while. */
+    private void accompanyAll() {
+        long now = Util.getMillis();
+        travellers.values().removeIf(travelling -> travelling.until < now || travelling.who.getRemovalReason() != null && travelling.who.getRemovalReason().shouldDestroy());
+        for (Traveling travelling : travellers.values()) {
+            if (travelling.who.level() instanceof ServerLevel level) {
+                wake(level, travelling.who.blockPosition());
+            }
         }
     }
 
@@ -121,6 +141,9 @@ public final class WayFinder {
     }
 
     void tick(long now) {
+        if (now % ACCOMPANY_INTERVAL == 0) {
+            accompanyAll();
+        }
         open.removeIf(search -> search.search.state() != State.SEARCHING || now - search.asked > FORGET);
         int count = Math.min(AT_A_TIME, open.size());
         for (int i = 0; i < count; i++) {
