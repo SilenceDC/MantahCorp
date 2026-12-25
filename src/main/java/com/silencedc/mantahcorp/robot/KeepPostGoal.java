@@ -60,7 +60,7 @@ final class KeepPostGoal extends Goal {
     public void tick() {
         Vec3 post = Vec3.atBottomCenterOf(robot.post());
         boolean run = robot.position().distanceTo(post) > RUN_FROM;
-        if (run && robot.tickCount >= accompanyAt) {
+        if (robot.tickCount >= accompanyAt) {
             accompanyAt = robot.tickCount + ACCOMPANY_INTERVAL;
             robot.facility().ifPresent(facility -> facility.wayFinder().accompany(robot)); // It may be sent to where no person is.
         }

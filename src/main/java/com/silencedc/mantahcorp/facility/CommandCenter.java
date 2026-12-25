@@ -66,7 +66,7 @@ public final class CommandCenter {
     private record Session(ServerPlayer player, BlockPos console, ServerLevel level) {}
 
     /** An order for places or robots that have to be loaded first. */
-    private record Waiting(UUID player, ServerLevel level, CenterOrder order, long until) {}
+    private record Waiting(ServerPlayer player, ServerLevel level, CenterOrder order, long until) {}
 
     private final List<Waiting> waiting = new ArrayList<>();
     private final Facility facility;
@@ -256,8 +256,8 @@ public final class CommandCenter {
             return;
         }
         if (isAsleep(player.serverLevel(), order)) {
-            waiting.removeIf(other -> other.player.equals(player.getUUID()) && other.order.equals(order)); // An impatient click.
-            waiting.add(new Waiting(player.getUUID(), player.serverLevel(), order, Util.getMillis() + WAKES_WITHIN));
+            waiting.removeIf(other -> other.player == player && other.order.equals(order)); // An impatient click.
+            waiting.add(new Waiting(player, player.serverLevel(), order, Util.getMillis() + WAKES_WITHIN));
             wake(player.serverLevel(), order);
             player.sendSystemMessage(Component.translatable("message.mantahcorp.center.waking"));
             return;
@@ -302,8 +302,8 @@ public final class CommandCenter {
     /** Orders are carried out as soon as everybody is awake, or with whoever is awake by then. */
     private void answerWaiting(long now) {
         for (Waiting order : List.copyOf(waiting)) {
-            ServerPlayer player = facility.server().getPlayerList().getPlayer(order.player);
-            if (player == null || player.serverLevel() != order.level) {
+            ServerPlayer player = order.player;
+            if (player.isRemoved() || player.serverLevel() != order.level) {
                 waiting.remove(order);
             } else if (now >= order.until || !isAsleep(order.level, order.order)) {
                 waiting.remove(order);
