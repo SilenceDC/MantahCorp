@@ -62,9 +62,9 @@ public final class VehicleGameTests {
             helper.assertTrue(driver.position().distanceTo(guest.position()) > 0.5, "they sit on each other");
 
             CompoundTag tag = new CompoundTag();
-            car.addAdditionalSaveData(tag);
+            car.saveWithoutId(tag);
             VehicleEntity loaded = (VehicleEntity) car.getType().create(helper.getLevel());
-            loaded.readAdditionalSaveData(tag);
+            loaded.load(tag);
             helper.assertTrue(loaded.color() == car.color(), "it forgot its color");
 
             driver.setShiftKeyDown(true);
