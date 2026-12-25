@@ -19,12 +19,16 @@ final class ChargeGoal extends Goal {
     private static final double TOUCHDOWN = 0.05;
     private static final double DESCENT = 0.05;
     private static final int WARNING_INTERVAL = 6000;
+    /** With this much it leaves if somebody has another order for it. */
+    private static final float ENOUGH = 0.35F;
+    private static final int AT_LEAST = 100;
 
     private final SecurityRobot robot;
     private final Travel travel;
     private BlockPos station;
     private boolean docked;
     private int searchAt;
+    private int charging;
     private int warnAgainAt;
 
     ChargeGoal(SecurityRobot robot) {
@@ -53,13 +57,14 @@ final class ChargeGoal extends Goal {
 
     @Override
     public boolean canContinueToUse() {
-        return station != null && wantsCharge(SecurityRobot.CHARGED);
+        return station != null && wantsCharge(robot.isWanted() ? ENOUGH : SecurityRobot.CHARGED);
     }
 
     @Override
     public void start() {
         travel.reset();
         docked = false;
+        robot.beginCharging();
     }
 
     @Override
@@ -114,6 +119,9 @@ final class ChargeGoal extends Goal {
         }
         boolean fast = robot.facility().filter(facility -> facility.laboratory().knows(Project.CHARGING)).isPresent();
         robot.setBattery(robot.batteryLevel() + (fast ? 2 : 1) * SecurityRobot.CHARGE_RATE);
+        if (++charging >= AT_LEAST && robot.batteryLevel() >= 1) {
+            robot.endCharging();
+        }
         if (robot.tickCount % REPAIR_INTERVAL == 0) {
             robot.heal(1);
         }
@@ -134,6 +142,7 @@ final class ChargeGoal extends Goal {
     }
 
     private void connect() {
+        charging = 0;
         robot.setStance(RobotStance.CHARGING);
         showCharging(true);
         robot.facility().ifPresent(facility -> facility.archive().charged(robot.unitId()));

@@ -11,11 +11,13 @@ final class BarrierGoal extends Goal {
     private static final double IN_PLACE = 0.4;
     private static final double ADRIFT = 0.9;
     private static final int RETRY = 200;
+    private static final int ACCOMPANY_INTERVAL = 40;
 
     private final DroneEntity drone;
     private final Travel travel;
     private boolean moving;
     private int retryAt;
+    private int accompanyAt;
 
     BarrierGoal(DroneEntity drone) {
         this.drone = drone;
@@ -53,6 +55,11 @@ final class BarrierGoal extends Goal {
 
     @Override
     public void tick() {
+        // A barrier has to stand and to hold dinosaurs also where no person is near.
+        if (drone.tickCount >= accompanyAt) {
+            accompanyAt = drone.tickCount + ACCOMPANY_INTERVAL;
+            drone.facility().ifPresent(facility -> facility.wayFinder().accompany(drone));
+        }
         Vec3 place = drone.wallPlace;
         if (place == null || drone.tickCount < retryAt) {
             return;

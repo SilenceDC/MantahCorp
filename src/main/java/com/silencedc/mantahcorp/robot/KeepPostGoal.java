@@ -12,10 +12,12 @@ final class KeepPostGoal extends Goal {
     private static final double AT_POST = 0.8;
     private static final double RUN_FROM = 24;
     private static final int RETRY_AFTER_FAILURE = 600;
+    private static final int ACCOMPANY_INTERVAL = 40;
 
     private final SecurityRobot robot;
     private final Travel travel;
     private int notBefore;
+    private int accompanyAt;
 
     KeepPostGoal(SecurityRobot robot) {
         this.robot = robot;
@@ -58,6 +60,10 @@ final class KeepPostGoal extends Goal {
     public void tick() {
         Vec3 post = Vec3.atBottomCenterOf(robot.post());
         boolean run = robot.position().distanceTo(post) > RUN_FROM;
+        if (run && robot.tickCount >= accompanyAt) {
+            accompanyAt = robot.tickCount + ACCOMPANY_INTERVAL;
+            robot.facility().ifPresent(facility -> facility.wayFinder().accompany(robot)); // It may be sent to where no person is.
+        }
         if (travel.tick(post, AT_POST, run) == Travel.Status.BLOCKED) {
             notBefore = robot.tickCount + RETRY_AFTER_FAILURE;
             robot.facility().ifPresent(facility -> facility.warnAbout(robot, "unit_blocked"));

@@ -6,7 +6,10 @@ import com.silencedc.mantahcorp.robot.BarrierLine.Side;
 import com.silencedc.mantahcorp.robot.DroneEntity;
 import com.silencedc.mantahcorp.security.SecurityUnit;
 import com.silencedc.mantahcorp.security.UnitOrder;
+import com.silencedc.mantahcorp.security.UnitRecord;
+import com.silencedc.mantahcorp.security.UnitType;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
@@ -18,6 +21,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -29,15 +33,23 @@ import java.util.UUID;
  * If one leaves to charge or is lost, the others move apart, and make room again when it is back.
  */
 public final class Fences {
-    public enum Result { RAISED, TOO_SHORT, TOO_FEW }
+    public enum Result { RAISED, TOO_SHORT, TOO_FEW, TOO_LONG }
 
-    /** @param drones how many come, or how many it would take */
-    public record Answer(Result result, int drones) {}
+    /**
+     * @param drones how many come, or how many it would take
+     * @param limit  how many there are, or how many one barrier can have
+     */
+    public record Answer(Result result, int drones, int limit) {
+        public Component message() {
+            return Component.translatable("message.mantahcorp.barrier." + result.name().toLowerCase(Locale.ROOT), drones, limit);
+        }
+    }
 
     private static final int INTERVAL = 5;
     private static final double COMFORTABLE_GAP = 6;
     /** While some are away to charge, the others stretch their barrier this far. */
     private static final double STRETCHED = 28;
+    /** So close, more drones come than it takes. From farther away only as many as are missing. */
     private static final double SEARCH = 96;
     private static final float READY = 0.35F;
     /** Farther than this in one tick is no step but a teleport or a ride. */
@@ -61,21 +73,45 @@ public final class Fences {
      * Sends drones to form a wall.
      *
      * @param marked places on the ground. If the last is back at the first, the shape is closed
-     * @param chosen who has to do it. If empty, free drones nearby come, as many as it takes
+     * @param chosen who has to do it. If empty or not enough, free drones come, as many as it takes
      */
     public Answer raise(ServerLevel level, List<Vec3> marked, List<DroneEntity> chosen, Vec3 near) {
         Shape shape = BarrierLine.shape(marked);
         if (shape.corners().size() < 2) {
-            return new Answer(Result.TOO_SHORT, 0);
+            return new Answer(Result.TOO_SHORT, 0, 0);
         }
         int needed = BarrierLine.needed(shape, BarrierLine.LONGEST_GAP);
-        int wanted = chosen.isEmpty() ? Math.max(needed, BarrierLine.needed(shape, COMFORTABLE_GAP)) : chosen.size();
-        List<DroneEntity> drones = new ArrayList<>(chosen.isEmpty() ? free(level, near) : chosen);
+        if (needed > BarrierLine.MOST_DRONES) {
+            return new Answer(Result.TOO_LONG, needed, BarrierLine.MOST_DRONES);
+        }
+        Vec3 first = shape.corners().getFirst();
+        List<DroneEntity> drones = new ArrayList<>(chosen);
         drones.removeIf(drone -> drone.level() != level || !drone.hasPower());
-        drones.sort(Comparator.comparingDouble(drone -> drone.distanceToSqr(shape.corners().getFirst())));
-        drones = new ArrayList<>(drones.subList(0, Math.min(drones.size(), Math.min(wanted, BarrierLine.MOST_DRONES))));
-        if (needed > drones.size()) {
-            return new Answer(Result.TOO_FEW, needed);
+        drones.sort(Comparator.comparingDouble(drone -> drone.distanceToSqr(first)));
+        drones = new ArrayList<>(drones.subList(0, Math.min(drones.size(), BarrierLine.MOST_DRONES)));
+        int comfortable = chosen.isEmpty() ? Math.min(BarrierLine.MOST_DRONES, Math.max(needed, BarrierLine.needed(shape, COMFORTABLE_GAP))) : needed;
+        List<DroneEntity> free = free(level);
+        free.removeAll(drones);
+        free.sort(Comparator.comparingDouble(drone -> drone.distanceToSqr(first)));
+        for (DroneEntity drone : free) {
+            if (drones.size() < needed || drones.size() < comfortable && drone.position().distanceTo(near) < SEARCH) {
+                drones.add(drone);
+            }
+        }
+        if (drones.size() < needed) {
+            // Those in storage bays are the last to be called.
+            List<UUID> stored = facility.data().units().stream().filter(unit -> unit.type() == UnitType.DRONE && unit.battery() > READY
+                    && isIn(level, unit) && facility.storage().isStored(unit.id())).map(UnitRecord::id).toList();
+            if (drones.size() + stored.size() >= needed) {
+                for (UUID unit : stored) {
+                    if (drones.size() < needed && facility.storage().deploy(unit) && level.getEntity(unit) instanceof DroneEntity drone) {
+                        drones.add(drone);
+                    }
+                }
+            }
+        }
+        if (drones.size() < needed) {
+            return new Answer(Result.TOO_FEW, needed, drones.size());
         }
         UUID wall = UUID.randomUUID();
         List<BlockPos> corners = shape.corners().stream().map(BlockPos::containing).toList();
@@ -87,14 +123,36 @@ public final class Fences {
             facility.security().recall(drone.unitId(), facility.now());
             drone.joinWall(wall, corners, shape.closed(), i);
         }
-        return new Answer(Result.RAISED, places.size());
+        return new Answer(Result.RAISED, places.size(), BarrierLine.MOST_DRONES);
     }
 
-    private List<DroneEntity> free(ServerLevel level, Vec3 near) {
+    /** Drones that nobody can ask, because the land around them sleeps, although they are needed. */
+    public List<UnitRecord> missing(ServerLevel level, List<Vec3> marked, int chosen) {
+        Shape shape = BarrierLine.shape(marked);
+        int needed = shape.corners().size() < 2 ? 0 : BarrierLine.needed(shape, BarrierLine.LONGEST_GAP);
+        if (needed > BarrierLine.MOST_DRONES || Math.max(chosen, free(level).size()) >= needed) {
+            return List.of();
+        }
+        Set<UUID> awake = new HashSet<>();
+        facility.security().units().forEach(unit -> awake.add(unit.unitId()));
+        return facility.data().units().stream().filter(unit -> unit.type() == UnitType.DRONE && unit.battery() > READY && isIn(level, unit)
+                && !awake.contains(unit.id()) && !facility.storage().isStored(unit.id())).toList();
+    }
+
+    private static boolean isIn(ServerLevel level, UnitRecord unit) {
+        return unit.lastPosition().dimension().equals(level.dimension().location().toString());
+    }
+
+    /** Whoever has nothing better to do, also if it sits in standby or charges and has enough by now. Patrols go on. */
+    private static boolean isFree(UnitOrder order) {
+        return order == UnitOrder.STAY || order == UnitOrder.ROUNDS || order == UnitOrder.STANDBY || order == UnitOrder.CHARGE;
+    }
+
+    private List<DroneEntity> free(ServerLevel level) {
         List<DroneEntity> free = new ArrayList<>();
         for (SecurityUnit unit : facility.security().units()) {
-            if (unit instanceof DroneEntity drone && drone.level() == level && (drone.order() == UnitOrder.STAY || drone.order() == UnitOrder.ROUNDS)
-                    && drone.batteryLevel() > READY && drone.position().distanceTo(near) < SEARCH && facility.security().assignmentOf(drone.unitId()).isEmpty()) {
+            if (unit instanceof DroneEntity drone && drone.level() == level && isFree(drone.order())
+                    && drone.batteryLevel() > READY && facility.security().assignmentOf(drone.unitId()).isEmpty()) {
                 free.add(drone);
             }
         }

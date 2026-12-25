@@ -5,6 +5,7 @@ import com.silencedc.mantahcorp.access.AccessLevel;
 import com.silencedc.mantahcorp.core.FacilityPos;
 import com.silencedc.mantahcorp.facility.Facility;
 import com.silencedc.mantahcorp.facility.FacilityEvents;
+import com.silencedc.mantahcorp.facility.Rounds;
 import com.silencedc.mantahcorp.lab.MachineRecord;
 import com.silencedc.mantahcorp.lab.Project;
 import com.silencedc.mantahcorp.lab.Upgrade;
@@ -117,6 +118,10 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
     private MachineRecord machine = MachineRecord.fresh(Util.NIL_UUID);
     private boolean inWorkshop;
     private UnitOrder order = UnitOrder.STAY;
+    /** What it goes back to once it is charged. */
+    private UnitOrder afterCharging = UnitOrder.STAY;
+    /** Somebody gave it an order while it was charging. */
+    private boolean wanted;
     @Nullable
     private UUID leader;
     /** The spot to guard. Null until the robot first stands somewhere. */
@@ -264,11 +269,19 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
             return false;
         }
         boolean inspected = this.order == UnitOrder.INSPECT;
+        if (order == UnitOrder.CHARGE && this.order != UnitOrder.CHARGE) {
+            boolean goesOn = this.order == UnitOrder.PATROL || this.order == UnitOrder.ROUNDS || this.order == UnitOrder.INSPECT;
+            afterCharging = goesOn ? this.order : UnitOrder.STAY;
+            if (post == null || !goesOn && this.order != UnitOrder.STAY) {
+                post = postHere();
+            }
+        }
+        wanted = order != UnitOrder.CHARGE;
         this.order = order;
         leader = order == UnitOrder.FOLLOW ? issuedBy : null;
         // From an area it goes back to where it stood before.
         if (order == UnitOrder.STAY && (!inspected || post == null) || order == UnitOrder.ROUNDS) {
-            post = postHere(); // Rounds go around it.
+            post = besideStation().orElseGet(this::postHere); // Rounds go around it.
         }
         return true;
     }
@@ -429,6 +442,27 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
         };
         setBattery(battery - (machine.has(Upgrade.BATTERY) ? drain / 2 : drain));
         wear = Math.min(1, wear + drain * wearPerCharge);
+    }
+
+    /** Whoever charges stands on a pad that others need as well. */
+    private Optional<BlockPos> besideStation() {
+        return stance() == RobotStance.CHARGING && level() instanceof ServerLevel level ? Rounds.beside(level, blockPosition()).map(this::postAt) : Optional.empty();
+    }
+
+    void beginCharging() {
+        wanted = false;
+    }
+
+    /** Whether somebody waits for it, so that it leaves with less than a full battery. */
+    boolean isWanted() {
+        return wanted;
+    }
+
+    /** Full. It is ready for the next task, and until then goes on with what it did before. */
+    void endCharging() {
+        if (order == UnitOrder.CHARGE) {
+            order = afterCharging;
+        }
     }
 
     // --- Workshop ---
@@ -756,6 +790,7 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
             tag.put("Cargo", cargo.save(registryAccess()));
         }
         tag.putString("Order", order.name());
+        tag.putString("AfterCharging", afterCharging.name());
         if (leader != null) {
             tag.putUUID("Leader", leader);
         }
@@ -791,6 +826,9 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
         for (UnitOrder saved : UnitOrder.values()) {
             if (saved.name().equals(tag.getString("Order"))) {
                 order = saved;
+            }
+            if (saved.name().equals(tag.getString("AfterCharging"))) {
+                afterCharging = saved;
             }
         }
     }

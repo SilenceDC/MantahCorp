@@ -23,6 +23,7 @@ import com.silencedc.mantahcorp.registry.ModBlocks;
 import com.silencedc.mantahcorp.registry.ModEntities;
 import com.silencedc.mantahcorp.registry.ModItems;
 import com.silencedc.mantahcorp.robot.BradEntity;
+import com.silencedc.mantahcorp.robot.DroneEntity;
 import com.silencedc.mantahcorp.robot.SecurityRobot;
 import com.silencedc.mantahcorp.robot.TransporterEntity;
 import com.silencedc.mantahcorp.security.Incident;
@@ -357,6 +358,61 @@ public final class CenterGameTests {
                     PlayerGameTests.leave(helper, staff);
                 })
                 .thenSucceed();
+    }
+
+    /** Standby, rounds, charging: they all come. Also to where nobody is, and back again from there. */
+    @GameTest(template = "hall", batch = "center_far_barrier", timeoutTicks = 12000, skyAccess = true)
+    public static void dronesComeFromAnywhereForABarrierAnywhere(GameTestHelper helper) {
+        BatchCleanup.reset(helper.getLevel());
+        BlockPos pad = new BlockPos(30, 2, 30);
+        helper.setBlock(pad, ModBlocks.DRONE_STATION.get());
+        List<DroneEntity> drones = List.of(helper.spawn(ModEntities.DRONE.get(), new BlockPos(8, 5, 8)), helper.spawn(ModEntities.DRONE.get(), new BlockPos(14, 5, 8)),
+                helper.spawn(ModEntities.DRONE.get(), new BlockPos(20, 5, 8)), helper.spawn(ModEntities.DRONE.get(), new BlockPos(28, 5, 28)));
+        ServerPlayer guard = PlayerGameTests.player(helper, AccessLevel.SECURITY);
+        List<BlockPos> far = List.of(helper.absolutePos(new BlockPos(5, 2, 400)), helper.absolutePos(new BlockPos(45, 2, 400)));
+        List<BlockPos> near = List.of(helper.absolutePos(new BlockPos(2, 2, 20)), helper.absolutePos(new BlockPos(38, 2, 20)));
+        CenterOrder there = CenterOrder.places(Kind.BARRIER, List.of(), far);
+        CenterOrder back = CenterOrder.places(Kind.BARRIER, List.of(), near);
+        helper.startSequence()
+                .thenIdle(20)
+                .thenExecute(() -> {
+                    drones.get(0).order(UnitOrder.STANDBY, null);
+                    drones.get(1).order(UnitOrder.STANDBY, null);
+                    drones.get(2).order(UnitOrder.ROUNDS, null);
+                    drones.get(3).setBattery(0.6F);
+                    drones.get(3).order(UnitOrder.CHARGE, null);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(drones.get(3).activity().equals("charging"), "not charging: " + drones.get(3).activity()))
+                .thenWaitUntil(() -> {
+                    // Tests run much faster than the land there can be made, so the order may have to be given again.
+                    if (helper.getTick() % 400 == 0 && drones.getFirst().order() != UnitOrder.BARRIER) {
+                        order(guard, there);
+                    }
+                    helper.assertTrue(drones.stream().allMatch(drone -> drone.order() == UnitOrder.BARRIER), "orders: " + drones.stream().map(DroneEntity::order).toList());
+                })
+                .thenWaitUntil(() -> helper.assertTrue(facility().fences().links(helper.getLevel()) == 3, "far barrier: " + drones.stream().map(drone -> helper.relativeVec(drone.position()) + " " + drone.activity()).toList()))
+                .thenExecute(() -> {
+                    helper.assertTrue(drones.stream().allMatch(drone -> helper.relativeVec(drone.position()).z > 390), "somewhere else");
+                    drones.forEach(drone -> drone.order(UnitOrder.STAY, null));
+                })
+                .thenWaitUntil(() -> helper.assertTrue(facility().security().units().stream().noneMatch(unit -> unit instanceof DroneEntity), "they are still loaded"))
+                .thenWaitUntil(() -> {
+                    if (helper.getTick() % 400 == 0 && facility().fences().links(helper.getLevel()) == 0 && awake().stream().noneMatch(drone -> drone.order() == UnitOrder.BARRIER)) {
+                        order(guard, back);
+                    }
+                    helper.assertTrue(facility().fences().links(helper.getLevel()) == 3 && awake().stream().allMatch(drone -> helper.relativeVec(drone.position()).z < 30),
+                            "back: " + awake().stream().map(drone -> helper.relativeVec(drone.position()) + " " + drone.activity()).toList());
+                })
+                .thenExecute(() -> {
+                    PlayerGameTests.leave(helper, guard);
+                    BatchCleanup.reset(helper.getLevel());
+                })
+                .thenSucceed();
+    }
+
+    /** Whoever was unloaded comes back as a new entity. */
+    private static List<DroneEntity> awake() {
+        return facility().security().units().stream().filter(DroneEntity.class::isInstance).map(DroneEntity.class::cast).toList();
     }
 
     @GameTest(template = "hall", batch = "center_dispatch", timeoutTicks = 900, skyAccess = true)

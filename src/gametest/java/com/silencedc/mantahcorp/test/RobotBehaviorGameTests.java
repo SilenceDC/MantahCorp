@@ -134,6 +134,41 @@ public final class RobotBehaviorGameTests {
         return facility().stations().all().stream().anyMatch(s -> s.x() == at.getX() && s.z() == at.getZ() && s.user().isPresent());
     }
 
+    /** A full robot does not sit on its charger until somebody thinks of it, and one with enough comes when it is called. */
+    @GameTest(template = "empty", batch = "after_charging", timeoutTicks = 1600)
+    public static void chargedRobotsAreReadyForWork(GameTestHelper helper) {
+        BatchCleanup.reset(helper.getLevel());
+        BlockPos pad = new BlockPos(12, 2, 12);
+        helper.setBlock(pad, ModBlocks.BRAD_STATION.get());
+        BradEntity brad = spawn(helper, 3, 3);
+        brad.order(UnitOrder.ROUNDS, null);
+        brad.setBattery(0.6F);
+        brad.order(UnitOrder.CHARGE, null);
+        Runnable charging = () -> helper.assertTrue(brad.stance() == RobotStance.CHARGING, "not charging: " + brad.activity());
+        helper.startSequence()
+                .thenWaitUntil(charging)
+                .thenExecute(() -> brad.setBattery(0.99F))
+                .thenWaitUntil(() -> helper.assertTrue(brad.order() == UnitOrder.ROUNDS && brad.stance() == RobotStance.STANDING, "full, and does nothing: " + brad.activity()))
+                .thenExecute(() -> {
+                    brad.guard(helper.absolutePos(new BlockPos(3, 2, 3)));
+                    brad.setBattery(0.6F);
+                    brad.order(UnitOrder.CHARGE, null);
+                })
+                .thenWaitUntil(charging)
+                .thenExecute(() -> brad.setBattery(0.99F))
+                .thenWaitUntil(() -> helper.assertTrue(brad.order() == UnitOrder.STAY && brad.blockPosition().closerThan(helper.absolutePos(new BlockPos(3, 2, 3)), 2), "not back at its post"))
+                .thenExecute(() -> brad.setBattery(0.2F))
+                .thenWaitUntil(charging)
+                .thenExecute(() -> {
+                    brad.setBattery(0.5F);
+                    brad.order(UnitOrder.STAY, null);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(brad.stance() == RobotStance.STANDING && brad.batteryLevel() < 0.8F
+                        && !brad.blockPosition().closerThan(helper.absolutePos(pad), 1.5), "does not leave the charger when it is called, battery " + brad.batteryLevel()))
+                .thenExecute(() -> BatchCleanup.reset(helper.getLevel()))
+                .thenSucceed();
+    }
+
     @GameTest(template = "empty", batch = ROBOTS, timeoutTicks = 400)
     public static void twoRobotsDoNotShareAStation(GameTestHelper helper) {
         BlockPos other = new BlockPos(12, 2, 3);
@@ -141,6 +176,8 @@ public final class RobotBehaviorGameTests {
         helper.setBlock(other, ModBlocks.BRAD_STATION.get());
         BradEntity first = spawn(helper, 3, 5);
         BradEntity second = spawn(helper, 3, 11);
+        first.setBattery(0.5F);
+        second.setBattery(0.5F);
         first.order(UnitOrder.CHARGE, null);
         second.order(UnitOrder.CHARGE, null);
         helper.succeedWhen(() -> {

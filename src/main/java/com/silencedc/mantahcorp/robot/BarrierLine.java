@@ -8,7 +8,7 @@ import java.util.List;
 
 /** The geometry of a wall of drones: where they hover along a line, and how a side of it is kept. */
 public final class BarrierLine {
-    public static final int MOST_DRONES = 20;
+    public static final int MOST_DRONES = 40;
     /** No two neighbours are asked to be farther apart than this. */
     public static final double LONGEST_GAP = 16;
     /** Closing a shape does not need a perfect click. */

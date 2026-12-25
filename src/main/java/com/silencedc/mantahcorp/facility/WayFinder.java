@@ -114,6 +114,12 @@ public final class WayFinder {
         }
     }
 
+    /** Wakes the land around a place for a few seconds, robots there included. */
+    void wake(ServerLevel level, BlockPos pos) {
+        ChunkPos chunk = new ChunkPos(pos);
+        level.getChunkSource().addRegionTicket(TRAVELLING, chunk, 3, chunk);
+    }
+
     void tick(long now) {
         open.removeIf(search -> search.search.state() != State.SEARCHING || now - search.asked > FORGET);
         int count = Math.min(AT_A_TIME, open.size());
