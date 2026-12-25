@@ -323,6 +323,7 @@ public final class RouteSearch {
     /** Whether a body can stand here: free, on the ground, and not in a shaft. */
     private boolean isPlace(int x, int y, int z) {
         int ground = 0;
+        int step = 0;
         for (int dx = 0; dx < size; dx++) {
             for (int dz = 0; dz < size; dz++) {
                 for (int dy = 0; dy < tall; dy++) {
@@ -337,10 +338,13 @@ public final class RouteSearch {
                 byte below = kind(x + dx, y - 1, z + dz);
                 if (below == Terrain.FLOOR || below == Terrain.WATER && kind(x + dx, y, z + dz) == Terrain.OPEN) {
                     ground++;
+                } else if (kind(x + dx, y - 2, z + dz) == Terrain.FLOOR) {
+                    step++;
                 }
             }
         }
-        if (ground * 2 < size * size) {
+        // On a hillside somebody wide stands on the edge of a step, with the next one right below.
+        if (ground * 2 < size * size && (ground < size || ground + step < size * size)) {
             return false;
         }
         for (Lift lift : lifts) {

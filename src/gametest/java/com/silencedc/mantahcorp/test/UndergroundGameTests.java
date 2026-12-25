@@ -60,7 +60,7 @@ public final class UndergroundGameTests {
     @GameTest(template = "field", batch = "under_car", timeoutTicks = 6000, skyAccess = true)
     public static void carDrivesThroughTheCorridorIntoTheDome(GameTestHelper helper) {
         UUID id = build(helper);
-        ServerPlayer driver = PlayerGameTests.player(helper, AccessLevel.STAFF);
+        ServerPlayer driver = VehicleGameTests.rider(helper, AccessLevel.STAFF);
         VehicleEntity[] car = new VehicleEntity[1];
         helper.startSequence()
                 .thenWaitUntil(() -> ready(helper, id))
@@ -74,8 +74,8 @@ public final class UndergroundGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(!facility().chauffeur().isUnderWay(car[0].getUUID()) && dome(id).contains(car[0].position(), 0),
                         "at " + at(helper, car[0]) + facility().chauffeur().describe(car[0].getUUID())))
                 .thenExecute(() -> {
-                    driver.stopRiding();
-                    PlayerGameTests.leave(helper, driver);
+                    helper.assertTrue(driver.getVehicle() == car[0], "it lost its driver");
+                    VehicleGameTests.leave(helper, driver);
                     BatchCleanup.reset(helper.getLevel());
                 })
                 .thenSucceed();

@@ -1087,7 +1087,7 @@ public final class ScreenshotTour {
             });
             add("photograph " + name, () -> true, () -> photograph(name));
             add("stand behind " + name, () -> true, () -> {
-                stand(x + 5, 2.2, -5.4, 43, 22);
+                stand(x + 5, 1.8, -6, 40, 8);
                 wait = 15;
             });
             add("photograph the back of " + name, () -> true, () -> photograph(name + "_back"));

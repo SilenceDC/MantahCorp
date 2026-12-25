@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import com.silencedc.mantahcorp.MantahCorp;
 import com.silencedc.mantahcorp.vehicle.VehicleEntity;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -101,6 +102,11 @@ public final class VehicleRenderer extends GeoEntityRenderer<VehicleEntity> {
         @Override
         public void render(PoseStack pose, VehicleEntity vehicle, BakedGeoModel model, @Nullable RenderType type, MultiBufferSource buffers,
                            @Nullable VertexConsumer buffer, float partialTick, int light, int overlay) {
+            // Nobody notices the windscreen while looking through it.
+            Minecraft minecraft = Minecraft.getInstance();
+            if (minecraft.options.getCameraType().isFirstPerson() && minecraft.getCameraEntity() != null && minecraft.getCameraEntity().getVehicle() == vehicle) {
+                return;
+            }
             RenderType glass = RenderType.entityTranslucentEmissive(getTextureResource(vehicle));
             cars.drawingGlass = true;
             getRenderer().reRender(model, pose, buffers, vehicle, glass, buffers.getBuffer(glass), partialTick, light, overlay, WHITE);

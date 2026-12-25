@@ -183,9 +183,9 @@ public final class SupplyGameTests {
         helper.setBlock(STATION, ModBlocks.FEEDING_STATION.get());
         put(helper, depot, ModItems.PLANT_FEED.get(), 60);
         put(helper, STATION, ModItems.PLANT_FEED.get(), 2);
-        resident(helper, "triceratops", new BlockPos(16, 2, 14)).setNoAi(true);
+        resident(helper, "triceratops", new BlockPos(8, 2, 14)).setNoAi(true);
         ServerPlayer staff = PlayerGameTests.player(helper, AccessLevel.STAFF);
-        BradEntity near = helper.spawn(ModEntities.BRAD.get(), new BlockPos(9, 2, 10));
+        BradEntity near = helper.spawn(ModEntities.BRAD.get(), new BlockPos(9, 2, 6));
         BradEntity chosen = helper.spawn(ModEntities.BRAD.get(), new BlockPos(36, 2, 36));
         helper.onEachTick(() -> helper.assertTrue(near.carried().isEmpty(), "the wrong one works"));
         helper.startSequence()

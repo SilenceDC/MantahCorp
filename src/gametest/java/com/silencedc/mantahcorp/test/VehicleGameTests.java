@@ -25,11 +25,13 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -43,8 +45,8 @@ public final class VehicleGameTests {
     @GameTest(template = "empty", batch = "car_use", timeoutTicks = 400)
     public static void carIsPlacedPaintedUsedAndPacked(GameTestHelper helper) {
         BatchCleanup.reset(helper.getLevel());
-        ServerPlayer driver = PlayerGameTests.player(helper, AccessLevel.STAFF);
-        ServerPlayer guest = PlayerGameTests.player(helper, AccessLevel.NONE);
+        ServerPlayer driver = rider(helper, AccessLevel.STAFF);
+        ServerPlayer guest = rider(helper, AccessLevel.NONE);
         for (VehicleModel model : VehicleModel.values()) {
             ItemStack item = new ItemStack(ModItems.vehicle(model));
             driver.setItemInHand(InteractionHand.MAIN_HAND, item);
@@ -56,6 +58,7 @@ public final class VehicleGameTests {
             driver.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.LIME_DYE));
             driver.interactOn(car, InteractionHand.MAIN_HAND);
             helper.assertTrue(car.color() != model.color() && !car.isVehicle(), "not painted");
+            driver.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             driver.interactOn(car, InteractionHand.MAIN_HAND);
             guest.interactOn(car, InteractionHand.MAIN_HAND);
             helper.assertTrue(car.getControllingPassenger() == driver && car.getPassengers().size() == 2, "passengers: " + car.getPassengers());
@@ -85,8 +88,8 @@ public final class VehicleGameTests {
             helper.assertTrue(dropped.size() == 1 && dropped.getFirst().getItem().is(ModItems.vehicle(model)), "dropped " + dropped);
             dropped.forEach(ItemEntity::discard);
         }
-        PlayerGameTests.leave(helper, driver);
-        PlayerGameTests.leave(helper, guest);
+        leave(helper, driver);
+        leave(helper, guest);
         BatchCleanup.reset(helper.getLevel());
         helper.succeed();
     }
@@ -97,7 +100,7 @@ public final class VehicleGameTests {
         BatchCleanup.reset(helper.getLevel());
         fill(helper, new BlockPos(0, 2, 18), new BlockPos(28, 5, 19), Blocks.STONE);
         VehicleEntity car = car(helper, ModEntities.MONARCH.get(), new BlockPos(8, 2, 8));
-        ServerPlayer driver = PlayerGameTests.player(helper, AccessLevel.STAFF);
+        ServerPlayer driver = rider(helper, AccessLevel.STAFF);
         driver.startRiding(car, true);
         BlockPos to = new BlockPos(8, 2, 31);
         helper.startSequence()
@@ -147,7 +150,7 @@ public final class VehicleGameTests {
         String result = BuilderToolItem.connect(facility(), helper.getLevel(), helper.absolutePos(new BlockPos(2, low, 12)), helper.absolutePos(new BlockPos(12, low, 22)));
         helper.assertTrue(result.equals("connected_elevator"), "got " + result);
         VehicleEntity car = car(helper, ModEntities.TRAIL_RUNNER.get(), new BlockPos(30, 2, 30));
-        ServerPlayer driver = PlayerGameTests.player(helper, AccessLevel.STAFF);
+        ServerPlayer driver = rider(helper, AccessLevel.STAFF);
         driver.startRiding(car, true);
         BlockPos up = new BlockPos(30, high + 1, 30);
         helper.startSequence()
@@ -169,7 +172,7 @@ public final class VehicleGameTests {
             helper.getLevel().setBlock(helper.absolutePos(pos), wet ? Blocks.WATER.defaultBlockState() : Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
         }
         VehicleEntity car = car(helper, ModEntities.SAFARI_TOURER.get(), new BlockPos(8, 6, 8));
-        ServerPlayer driver = PlayerGameTests.player(helper, AccessLevel.STAFF);
+        ServerPlayer driver = rider(helper, AccessLevel.STAFF);
         driver.startRiding(car, true);
         BlockPos to = new BlockPos(8, 6, 32);
         helper.onEachTick(() -> helper.assertTrue(!car.isInWater(), "it is in the water at " + helper.relativeVec(car.position())));
@@ -270,6 +273,24 @@ public final class VehicleGameTests {
 
     // --- Helpers ---
 
+    /** The simulated player of the other tests never gets into anything. This one does. */
+    static ServerPlayer rider(GameTestHelper helper, AccessLevel level) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        player.setGameMode(GameType.SURVIVAL);
+        facility().setAccess(player.getUUID(), "Driver", level);
+        PlayerGameTests.stand(helper, player, 5, 5);
+        return player;
+    }
+
+    static void leave(GameTestHelper helper, ServerPlayer player) {
+        player.stopRiding();
+        if (player instanceof FakePlayer) {
+            PlayerGameTests.leave(helper, player);
+        } else {
+            helper.getLevel().getServer().getPlayerList().remove(player);
+        }
+    }
+
     static VehicleEntity car(GameTestHelper helper, EntityType<VehicleEntity> type, BlockPos at) {
         VehicleEntity car = helper.spawn(type, at);
         facility().chauffeur().seen(car);
@@ -303,8 +324,7 @@ public final class VehicleGameTests {
     }
 
     private static void finish(GameTestHelper helper, ServerPlayer player) {
-        player.stopRiding();
-        PlayerGameTests.leave(helper, player);
+        leave(helper, player);
         BatchCleanup.reset(helper.getLevel());
     }
 

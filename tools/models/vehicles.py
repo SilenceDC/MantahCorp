@@ -89,6 +89,28 @@ def lamp(color):
     return paint
 
 
+def chart(face, w, h, rng):
+    """A small map with a road and a place to go."""
+    art = np.ones((h, w, 4)) * 255
+    art[..., :3] = (18, 34, 46)
+    for x in range(w):
+        y = int(h * (.62 - .3 * math.sin(x / max(1, w) * 4)))
+        art[max(0, y - 1):y + 1, x, :3] = (92, 206, 224)
+    art[:, w // 3, :3] = art[h // 2, :, :3] = (40, 74, 90)
+    art[1:3, w - 5:w - 3, :3] = (255, 176, 40)
+    return art.astype(np.uint8)
+
+
+def dials(face, w, h, rng):
+    art = np.ones((h, w, 4)) * 255
+    art[..., :3] = (16, 20, 26)
+    if w > 8 and h > 3:
+        for x in (w // 4, 3 * w // 4):
+            art[1:h - 1, x - 2:x + 2, :3] = (206, 226, 232)
+        art[h // 2, w // 2 - 2:w // 2 + 2, :3] = (92, 206, 224)
+    return art.astype(np.uint8)
+
+
 def leather(color):
     def paint(face, w, h, rng):
         art = np.ones((h, w, 4)) * 255
@@ -177,8 +199,9 @@ def cockpit(m, x, y, z, half, color, wood=None, screen=True):
     m.box("hull", (-half + 1, y - 2.6, z), (half - 1, y - 1.4, z + .3), metal(wood or STEEL))
     m.box("hull", (-3, y - 10, z - 3), (3, y - 5, z + 12), metal(color))
     if screen:
-        m.box("glow", (-4, y - 1, z - .6), (4, y + 3.4, z), lamp((92, 206, 224)), (-10, 0, 0))
-        m.box("glow", (x - 3.5, y - .4, z - .8), (x + 3.5, y + 1.8, z - .3), lamp((92, 206, 224)))
+        m.box("hull", (-3.4, y - 1, z - .8), (3.4, y + 2.4, z - .2), metal(BLACK), (-10, 0, 0))
+        m.box("glow", (-3, y - .6, z - .2), (3, y + 2, z - .1), chart, (-10, 0, 0))
+        m.box("glow", (x - 3, y - .4, z - .5), (x + 3, y + 1.2, z - .3), dials)
     m.bone("steer", "root", (x, y - 1, z + 3))
     ring(m, "steer", (x, y - 1, z + 3), 3.4)
     m.box("hull", (x - .7, y - 2.4, z - 1), (x + .7, y - 1, z + 2.6), metal(BLACK), (18, 0, 0))
