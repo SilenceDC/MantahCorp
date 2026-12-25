@@ -532,7 +532,7 @@ Added by the owner on 23 December 2026. Whatever can cause trouble can be switch
 - Phase 13 — Supplies and power: settings per world, automatic feeding, a supply plane that lands on water with feed, medicine and parts, facility power that can be switched on and off, and two more dome climates, foggy swamp and redwood forest.
 - Phase 14 — Laboratory and workshop: samples, analysis, research that unlocks upgrades, robot repairs and upgrades with parts, optional building costs.
 - Phase 15 — Living dinosaurs: preferred climates, stress, behavior experiments.
-- Phase 16 — Hacking and malfunctions: how often is a setting, down to never, and firewall upgrades make them rare.
+- Phase 16 — Vehicles, in place of hacking and malfunctions, which the owner took out on 25 December 2026 to think about again: off-roaders, large and expensive cars also with electric motors, snow machines, driven by hand or by themselves to a place on the map.
 - Phase 17 — Air and sea: aviary domes, underwater barriers, a water drone.
 - Phase 18 — Final testing.
 

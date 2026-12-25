@@ -1094,6 +1094,7 @@ public final class ScreenshotTour {
         }
         drive(VehicleModel.MONARCH, 36, "drive");
         drive(VehicleModel.SNOWMOBILE, 84, "sled");
+        BlockPos[] target = new BlockPos[1];
         add("be driven", () -> true, () -> {
             onServer(player -> {
                 ServerLevel level = player.serverLevel();
@@ -1101,15 +1102,37 @@ public final class ScreenshotTour {
                 VehicleEntity car = car(level, VehicleModel.MONARCH_ELECTRIC, studio.offset(20, 0, 14), 0);
                 level.addFreshEntity(car);
                 player.startRiding(car, true);
-                Facility facility = FacilityEvents.facility();
-                facility.chauffeur().seen(car);
-                MantahCorp.LOGGER.info("Chauffeur: {}", facility.chauffeur().drive(player, car.getUUID(), studio.getX() - 30, null, studio.getZ() + 90));
+                FacilityEvents.facility().chauffeur().seen(car);
             });
-            wait = 70;
+            wait = 40;
+        });
+        add("open the tablet in the car", () -> own() != null, () -> {
+            minecraft().options.hideGui = false;
+            minecraft().setScreen(new TabletScreen(TabletSection.VEHICLES));
+            wait = 20;
+        });
+        add("choose where to go", () -> tablet() != null && tablet().isLoaded(), () -> {
+            photograph("car_tablet");
+            press("tablet.mantahcorp.action.vehicle_drive");
+            wait = 20;
+        });
+        add("click on the map", () -> tablet() != null && tablet().isLoaded() && tablet().section() == TabletSection.MAP, () -> {
+            photograph("car_tablet_map");
+            TabletLayout.Rect map = TabletLayout.compute(tablet().width, tablet().height, 2).map();
+            tablet().mouseClicked(map.x() + map.width() * 0.35, map.bottom() - 12, 0);
+            wait = 10;
+        });
+        add("see it start", () -> own() != null && own().goal().isPresent(), () -> {
+            if (minecraft().screen != null) {
+                throw new IllegalStateException("The tablet is still open");
+            }
+            target[0] = own().goal().get();
+            MantahCorp.LOGGER.info("From {} to {}", own().position(), target[0]);
+            wait = 30;
         });
         add("photograph being driven", () -> own() != null && own().shownSpeed() > 0.2, () -> {
             minecraft().options.setCameraType(CameraType.THIRD_PERSON_BACK);
-            wait = 15;
+            wait = 5;
         });
         add("photograph the headlights", () -> true, () -> {
             photograph("car_by_itself_night");
@@ -1118,7 +1141,7 @@ public final class ScreenshotTour {
         });
         add("photograph the front at night", () -> true, () -> photograph("car_by_itself_front"));
         add("wait to arrive", () -> own() != null && own().goal().isEmpty(), () -> {
-            double away = own().position().distanceTo(new Vec3(studio.getX() - 30, own().getY(), studio.getZ() + 90));
+            double away = Math.hypot(own().getX() - target[0].getX(), own().getZ() - target[0].getZ());
             if (away > 8) {
                 throw new IllegalStateException("The car stopped " + away + " blocks away");
             }
