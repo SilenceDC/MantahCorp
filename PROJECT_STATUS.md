@@ -172,6 +172,10 @@ Version 1.2.0. **Phase 14 (laboratory, robot workshop, building costs) is comple
 | Workshop: all four kinds of robot are repaired at a bench, robots stock it, armor, servos and battery upgrades, wear, fast charging | In-game tests, unit tests, inspected in game |
 | A B.R.A.D. on area patrol leaves to charge and goes on patrolling | In-game test |
 | Domes paid with glass and parts from pockets and depots | In-game test |
+| Barriers: drones come from stay, rounds, standby and chargers, to places 400 blocks away and back from unloaded land; up to 40 drones | In-game tests |
+| Drones called out of storage bays for a barrier | Not tested yet |
+| Charged robots go back to what they did before, and leave earlier if they get an order | In-game test |
+| Drones fly over buildings | In-game test |
 
 ## Works, but not verified in game
 
