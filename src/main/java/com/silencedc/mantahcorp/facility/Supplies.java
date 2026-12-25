@@ -91,7 +91,7 @@ public final class Supplies {
     private static final int KEEP_INTERVAL = 100;
     private static final int REQUEST_LASTS = 24000;
 
-    public enum Answer { COMING, FULL, NO_SOURCE, NO_ROBOTS }
+    public enum Answer { COMING, FULL, NOTHING, NO_SOURCE, NO_ROBOTS }
 
     private record Claim(BlockPos target, Item item) {}
 
@@ -284,6 +284,9 @@ public final class Supplies {
         }
         if (box(depot).filter(box -> goods(depot.dimension()).entrySet().stream().allMatch(entry -> box.countItem(entry.getKey()) >= entry.getValue())).isPresent()) {
             return Answer.FULL;
+        }
+        if (box(depot).isPresent() && isAllThereIs(depot)) {
+            return Answer.NOTHING;
         }
         boolean anybody = facility.security().units().stream().anyMatch(unit -> unit instanceof SecurityRobot robot && (robot instanceof BradEntity || robot instanceof DroneEntity) && depot.isIn(robot.level())
                 && mayGoFar(robot) && (isAround(robot.blockPosition(), depot) || sources.stream().anyMatch(source -> isAround(robot.blockPosition(), source))));

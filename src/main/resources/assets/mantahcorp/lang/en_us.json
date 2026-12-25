@@ -615,6 +615,7 @@
   "message.mantahcorp.supply.full": "That depot has enough of everything",
   "message.mantahcorp.supply.no_robots": "No B.R.A.D. or drone on stay or rounds within 128 blocks of one of the depots",
   "message.mantahcorp.supply.no_source": "There is no other Supply Depot within %s blocks to bring something from",
+  "message.mantahcorp.supply.nothing": "The other depots have nothing that this one needs",
   "message.mantahcorp.tracker.already_tracked": "%s already sends its position",
   "message.mantahcorp.tracker.awake": "%s has to be asleep for that",
   "message.mantahcorp.tracker.has_chip": "%s has no implant. Its control chip sends its position",

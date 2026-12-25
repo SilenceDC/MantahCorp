@@ -204,7 +204,7 @@ public final class SupplyGameTests {
         BatchCleanup.letLandLoad(helper);
         BlockPos from = new BlockPos(8, 2, 8);
         helper.setBlock(from, ModBlocks.SUPPLY_DEPOT.get());
-        put(helper, from, ModItems.MEAT_FEED.get(), 40);
+        put(helper, from, ModItems.DINOSAUR_MEDICINE.get(), 12);
         BlockPos column = helper.absolutePos(new BlockPos(20, 2, 208));
         helper.getLevel().getChunk(column);
         BlockPos far = helper.getLevel().getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column);
@@ -215,11 +215,13 @@ public final class SupplyGameTests {
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(!helper.getLevel().isLoaded(far), "the far depot stays loaded"))
                 .thenExecute(() -> {
-                    helper.assertTrue(brad.carried().isEmpty() && count(helper, from, ModItems.MEAT_FEED.get()) == 40, "somebody went without being asked");
+                    helper.assertTrue(brad.carried().isEmpty() && count(helper, from, ModItems.DINOSAUR_MEDICINE.get()) == 12, "somebody went without being asked");
                     facility().tablets().perform(player, TabletAction.SUPPLY_BRING, id);
+                    helper.assertTrue(facility().supplies().isRequested(facility().devices().at(helper.getLevel(), far).orElseThrow()), "refused: " + facility().supplies().request(id));
                 })
-                .thenWaitUntil(() -> helper.assertTrue(helper.getLevel().isLoaded(far) && helper.getLevel().getBlockEntity(far) instanceof Container box && box.countItem(ModItems.MEAT_FEED.get()) == 40,
-                        "%s at %s, left %d".formatted(brad.activity(), helper.relativeVec(brad.position()), count(helper, from, ModItems.MEAT_FEED.get()))))
+                .thenWaitUntil(() -> helper.assertTrue(helper.getLevel().isLoaded(far) && helper.getLevel().getBlockEntity(far) instanceof Container box && box.countItem(ModItems.DINOSAUR_MEDICINE.get()) == 12,
+                        "%s at %s, left %d, far depot %s, wanted %s".formatted(brad.activity(), helper.relativeVec(brad.position()), count(helper, from, ModItems.DINOSAUR_MEDICINE.get()), helper.getLevel().isLoaded(far),
+                        facility().supplies().isRequested(facility().devices().at(helper.getLevel(), far).orElseThrow()))))
                 .thenWaitUntil(() -> helper.assertTrue(!facility().supplies().isRequested(facility().devices().at(helper.getLevel(), far).orElseThrow()), "goes on although there is nothing left"))
                 .thenWaitUntil(() -> helper.assertTrue(helper.relativeVec(brad.position()).z < 20, "does not come back, at " + helper.relativeVec(brad.position())))
                 .thenExecute(() -> {
