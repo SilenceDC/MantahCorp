@@ -102,6 +102,7 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
     private static final RawAnimation JAW_OPEN = RawAnimation.begin().thenLoop("alert");
 
     private static final double SIGHT = 24;
+    private static final double OUT_OF_WATER = 0.35;
     private static final double SIGHT_WITH_SENSORS = 40;
     private static final float SERVOS = 1.2F;
     private static final float TIRED = 0.8F;
@@ -563,6 +564,10 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
+        // Steps are only climbed from the ground, so at a shore it needs a push out of the water.
+        if (isInWater() && horizontalCollision && !isNoGravity()) {
+            setDeltaMovement(getDeltaMovement().x, OUT_OF_WATER, getDeltaMovement().z);
+        }
         if (post == null && (onGround() || isNoGravity())) {
             post = postHere();
         }

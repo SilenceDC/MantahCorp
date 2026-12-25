@@ -77,7 +77,7 @@ final class LeaveWaterGoal extends Goal {
         if (shore == null) {
             return;
         }
-        switch (travel.tick(Vec3.atBottomCenterOf(shore), 1, false)) {
+        switch (travel.tick(Vec3.atBottomCenterOf(shore), 0.7, false)) {
             case ARRIVED -> shore = null;
             case BLOCKED -> {
                 shore = null;
