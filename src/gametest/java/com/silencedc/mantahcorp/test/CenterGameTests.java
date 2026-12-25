@@ -386,10 +386,11 @@ public final class CenterGameTests {
                 .thenExecute(() -> order(guard, there))
                 .thenWaitUntil(() -> helper.assertTrue(drones.stream().allMatch(drone -> drone.order() == UnitOrder.BARRIER), "orders: " + drones.stream().map(DroneEntity::order).toList()
                         + ", land " + far.stream().map(pos -> helper.getLevel().isLoaded(pos)).toList()))
-                .thenWaitUntil(() -> helper.assertTrue(facility().fences().links(helper.getLevel()) == 3, "far barrier: " + drones.stream().map(drone -> helper.relativeVec(drone.position()) + " " + drone.activity()).toList()))
+                .thenWaitUntil(() -> helper.assertTrue(facility().fences().links(helper.getLevel()) == 3, "far barrier: " + awake().stream().map(drone -> helper.relativeVec(drone.position()) + " " + drone.activity() + " " + drone.getRemovalReason() + " " + drone.tickCount + " " + drone.wall() + drone.holdsWall()).toList()
+                        + ", records " + facility().data().units().stream().map(unit -> helper.relativeVec(new Vec3(unit.lastPosition().x(), unit.lastPosition().y(), unit.lastPosition().z()))).toList() + ", first ones " + drones.stream().map(drone -> drone.getRemovalReason() + " " + drone.tickCount).toList()))
                 .thenExecute(() -> {
-                    helper.assertTrue(drones.stream().allMatch(drone -> helper.relativeVec(drone.position()).z > 390), "somewhere else");
-                    drones.forEach(drone -> drone.order(UnitOrder.STAY, null));
+                    helper.assertTrue(awake().size() == 4 && awake().stream().allMatch(drone -> helper.relativeVec(drone.position()).z > 390), "somewhere else");
+                    awake().forEach(drone -> drone.order(UnitOrder.STAY, null));
                 })
                 .thenWaitUntil(() -> helper.assertTrue(facility().security().units().stream().noneMatch(unit -> unit instanceof DroneEntity), "they are still loaded"))
                 .thenExecute(() -> order(guard, back))
