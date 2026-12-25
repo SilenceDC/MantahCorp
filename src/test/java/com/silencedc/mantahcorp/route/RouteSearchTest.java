@@ -204,14 +204,19 @@ class RouteSearchTest {
         return search.state();
     }
 
-    /** Terraces two blocks deep. Trucks and cars stand on the edges while they climb. */
+    /** Terraces two blocks deep for a car, and three for a truck. They stand on the edges while they climb. */
     @Test
     void wideBodiesClimbHills() {
-        for (int i = 0; i < 5; i++) {
-            fill(40 + 2 * i, 80 - 2 * i, GROUND + i, GROUND + i, -60 + 2 * i, -20 - 2 * i, Terrain.FLOOR);
-        }
-        for (int size = 1; size <= 4; size++) {
-            assertEquals(State.FOUND, search(new Vec3(30.5, GROUND, -40.5), new Vec3(60.5, GROUND + 5, -40.5), size), "size " + size);
+        for (int deep = 2; deep <= 3; deep++) {
+            int side = deep == 2 ? 1 : -1;
+            for (int i = 0; i < 5; i++) {
+                int near = side * (40 + deep * i);
+                int far = side * (90 - deep * i);
+                fill(Math.min(near, far), Math.max(near, far), GROUND + i, GROUND + i, -80 + deep * i, -20 - deep * i, Terrain.FLOOR);
+            }
+            for (int size = 1; size <= deep + 1; size++) {
+                assertEquals(State.FOUND, search(new Vec3(side * 30.5, GROUND, -50.5), new Vec3(side * 65.5, GROUND + 5, -50.5), size), "size " + size);
+            }
         }
     }
 
