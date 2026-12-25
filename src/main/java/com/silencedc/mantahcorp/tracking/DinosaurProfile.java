@@ -20,7 +20,7 @@ import java.util.UUID;
  */
 public record DinosaurProfile(UUID id, String name, String tag, String species, String speciesName, Body body, String status,
                               boolean tracked, String chip, Optional<UUID> area, FacilityPos position, long lastSeen,
-                              List<FacilityPos> trail, List<AreaChoice> areas, AccessLevel access) {
+                              List<FacilityPos> trail, List<AreaChoice> areas, AccessLevel access, Mind mind) {
     /** {@code stage} is empty while it is not loaded. */
     public record Body(float health, float maxHealth, int growth, boolean asleep, boolean alive, String stage) {
         static final Codec<Body> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -31,6 +31,22 @@ public record DinosaurProfile(UUID id, String name, String tag, String species, 
                 Codec.BOOL.fieldOf("alive").forGetter(Body::alive),
                 Codec.STRING.fieldOf("stage").forGetter(Body::stage)
         ).apply(i, Body::new));
+    }
+
+    /**
+     * How it feels. The words are the last parts of translation keys.
+     *
+     * @param on    whether dinosaurs have moods in this world
+     * @param likes the climate it likes, or nothing if it lives in water
+     */
+    public record Mind(boolean on, int stress, String level, String likes, String character) {
+        static final Codec<Mind> CODEC = RecordCodecBuilder.create(i -> i.group(
+                Codec.BOOL.fieldOf("on").forGetter(Mind::on),
+                Codec.INT.fieldOf("stress").forGetter(Mind::stress),
+                Codec.STRING.fieldOf("level").forGetter(Mind::level),
+                Codec.STRING.fieldOf("likes").forGetter(Mind::likes),
+                Codec.STRING.fieldOf("character").forGetter(Mind::character)
+        ).apply(i, Mind::new));
     }
 
     public record AreaChoice(UUID id, String name, int population) {
@@ -56,7 +72,8 @@ public record DinosaurProfile(UUID id, String name, String tag, String species, 
             Codec.LONG.fieldOf("last_seen").forGetter(DinosaurProfile::lastSeen),
             FacilityPos.CODEC.listOf().fieldOf("trail").forGetter(DinosaurProfile::trail),
             AreaChoice.CODEC.listOf().fieldOf("areas").forGetter(DinosaurProfile::areas),
-            AccessLevel.CODEC.fieldOf("access").forGetter(DinosaurProfile::access)
+            AccessLevel.CODEC.fieldOf("access").forGetter(DinosaurProfile::access),
+            Mind.CODEC.fieldOf("mind").forGetter(DinosaurProfile::mind)
     ).apply(i, DinosaurProfile::new));
 
     public Optional<String> areaName() {

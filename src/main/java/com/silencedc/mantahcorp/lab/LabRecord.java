@@ -58,6 +58,11 @@ public record LabRecord(int points, List<Project> done, Optional<Project> curren
         return points < project.cost ? Answer.NEEDS_POINTS : Answer.STARTED;
     }
 
+    /** From something else than blood. */
+    public LabRecord learned(int more) {
+        return new LabRecord(points + more, done, current, progress, samples, taken);
+    }
+
     public LabRecord started(Project project) {
         return new LabRecord(points - project.cost, done, Optional.of(project), 0, samples, taken);
     }

@@ -189,7 +189,9 @@ public final class ScreenshotTour {
                 home = minecraft().player.blockPosition();
                 wait = 5;
             });
-            if (part.equals("cars")) {
+            if (part.equals("behavior")) {
+                photographBehavior();
+            } else if (part.equals("cars")) {
                 photographVehicles();
             } else {
                 photographCommandCenter();
@@ -213,6 +215,7 @@ public final class ScreenshotTour {
         photographSupplies();
         photographPower();
         photographVehicles();
+        photographBehavior();
         photographLaboratory();
         photographDomes();
         photographHolograms();
@@ -1052,6 +1055,58 @@ public final class ScreenshotTour {
             wait = 100;
         });
         add("wait for the feed", () -> minecraft().level.getBlockState(studio.offset(-22, 0, 10)).getOptionalValue(SupplyBlock.FILL).orElse(0) > 0, () -> photograph("supply_feeding"));
+    }
+
+    /** A paddock with a behavior post, and three dinosaurs that play, one after the other. */
+    private static void photographBehavior() {
+        add("find the paddock with the post", () -> true, () -> {
+            minecraft().options.fov().set(60);
+            minecraft().options.hideGui = true;
+            onServer(player -> {
+                studio = home.offset(0, 0, -3400);
+                player.serverLevel().setDayTime(6000);
+                player.teleportTo(player.serverLevel(), studio.getX() + 0.5, studio.getY() + 6, studio.getZ() + 0.5, 0, 20);
+            });
+            wait = 80;
+        });
+        UUID[] players = new UUID[3];
+        add("build the paddock with the post", () -> true, () -> {
+            onServer(player -> {
+                ServerLevel level = player.serverLevel();
+                Facility facility = FacilityEvents.facility();
+                ContainmentArea pen = ContainmentArea.between(UUID.randomUUID(), "Behavior Paddock", level.dimension().location().toString(),
+                        studio.getX() - 16, studio.getY() - 2, studio.getZ() - 16, studio.getX() + 16, studio.getY() + 12, studio.getZ() + 16);
+                facility.addArea(pen);
+                level.setBlockAndUpdate(studio, block("behavior_post").defaultBlockState());
+                dinosaur(facility, level, "triceratops", "Daisy", studio.offset(-6, 0, 4), pen);
+                dinosaur(facility, level, "velociraptor", "Ziggy", studio.offset(7, 0, 5), pen);
+                facility.data().dinosaurs().stream().filter(d -> d.name().equals("Daisy") || d.name().equals("Ziggy")).forEach(d -> players[d.name().equals("Daisy") ? 0 : 1] = d.id());
+            });
+            stand(4, 2.2, -5, 40, 14);
+            wait = 60;
+        });
+        add("start to play", () -> players[0] != null && players[1] != null, () -> {
+            photograph("behavior_post");
+            onServer(player -> {
+                for (int i = 0; i < 2; i++) {
+                    MantahCorp.LOGGER.info("Play: {}", FacilityEvents.facility().behavior().play(players[i]));
+                }
+            });
+            stand(0, 5, -11, 0, 24);
+            wait = 60;
+        });
+        add("photograph the game", () -> true, () -> {
+            photograph("behavior_game");
+            wait = 70;
+        });
+        add("photograph the game again", () -> true, () -> {
+            photograph("behavior_game_2");
+            onServer(player -> {
+                Facility facility = FacilityEvents.facility();
+                facility.areaByName("Behavior Paddock").ifPresent(area -> facility.removeArea(area.id()));
+            });
+            minecraft().options.fov().set(70);
+        });
     }
 
     /** All cars in a row, from both sides and from inside. Then the player drives one, and is driven. */

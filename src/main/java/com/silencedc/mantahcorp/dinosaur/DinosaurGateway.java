@@ -57,6 +57,12 @@ public interface DinosaurGateway {
     /** Food and water through a tube. */
     void nourish(Entity entity);
 
+    /** How many others of its kind it wants to have around. */
+    int company(Entity entity);
+
+    /** Lets it call, with its own voice. */
+    void call(Entity entity);
+
     /** Wakes the dinosaur. Drugged sleep is ended only when forced. */
     void wake(Entity entity, boolean force);
 

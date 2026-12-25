@@ -10,6 +10,7 @@ import com.silencedc.mantahcorp.dinosaur.DinosaurRecord;
 import com.silencedc.mantahcorp.dome.Climate;
 import com.silencedc.mantahcorp.dome.ClimatePreset;
 import com.silencedc.mantahcorp.dome.DomeWeather;
+import com.silencedc.mantahcorp.facility.Behavior;
 import com.silencedc.mantahcorp.facility.Chauffeur;
 import com.silencedc.mantahcorp.facility.Errands;
 import com.silencedc.mantahcorp.facility.Facility;
@@ -205,6 +206,13 @@ public final class TabletHub {
             case BARRIER_OFF -> player.sendSystemMessage(Component.translatable("message.mantahcorp.barrier." + (facility.fences().disable(target) ? "off" : "gone")));
             case BARRIER_ALL_OFF -> player.sendSystemMessage(Component.translatable("message.mantahcorp.barrier.all_off", facility.fences().disableAll()));
             case SUPPLY_BRING -> player.sendSystemMessage(Component.translatable("message.mantahcorp.supply." + facility.supplies().request(target).name().toLowerCase(Locale.ROOT), (int) Supplies.FAR));
+            case BEHAVIOR_TEST -> behavior(player, target, facility.behavior().test(target), "testing");
+            case BEHAVIOR_PLAY -> behavior(player, target, facility.behavior().play(target), "playing");
+            case BEHAVIOR_TEACH -> behavior(player, target, facility.behavior().teach(target), "teaching");
+            case BEHAVIOR_CALL -> behavior(player, target, facility.behavior().recall(target), "calling");
+            case BEHAVIOR_SUIT -> player.sendSystemMessage(facility.behavior().suit(target, player.getGameProfile().getName())
+                    .map(climate -> Component.translatable("message.mantahcorp.behavior.suited", Component.translatable("tablet.mantahcorp.dome.preset_" + climate.name().toLowerCase(Locale.ROOT))))
+                    .orElseGet(() -> Component.translatable("message.mantahcorp.behavior.no_dome")));
             case FEEDER_NEXT, FEEDER_PREVIOUS -> player.sendSystemMessage(facility.supplies().changeKeeper(target, action == TabletAction.FEEDER_NEXT));
             case SETTING_NEXT, SETTING_PREVIOUS -> FacilitySettings.Setting.of(target)
                     .ifPresent(s -> facility.change(s, action == TabletAction.SETTING_NEXT, player.getGameProfile().getName()));
@@ -250,6 +258,11 @@ public final class TabletHub {
         } else if (known != null || online != null) {
             facility.setAccess(person, online != null ? online.getGameProfile().getName() : known.name(), level);
         }
+    }
+
+    private void behavior(ServerPlayer player, UUID dinosaur, Behavior.Answer answer, String started) {
+        DinosaurRecord record = facility.data().dinosaur(dinosaur);
+        player.sendSystemMessage(Component.translatable("message.mantahcorp.behavior." + (answer == Behavior.Answer.STARTED ? started : answer.name().toLowerCase(Locale.ROOT)), record == null ? "?" : record.name()));
     }
 
     private void vehicle(ServerPlayer player, UUID vehicle, Chauffeur.Answer answer) {

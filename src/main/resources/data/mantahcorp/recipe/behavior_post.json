@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "NLN",
+    "WRW",
+    " I "
+  ],
+  "key": {
+    "N": {
+      "item": "minecraft:note_block"
+    },
+    "L": {
+      "item": "minecraft:redstone_lamp"
+    },
+    "W": {
+      "item": "mantahcorp:wall_panel"
+    },
+    "R": {
+      "item": "mantahcorp:repair_parts"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    }
+  },
+  "result": {
+    "id": "mantahcorp:behavior_post",
+    "count": 1
+  }
+}

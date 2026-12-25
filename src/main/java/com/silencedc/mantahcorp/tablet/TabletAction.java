@@ -79,6 +79,13 @@ public enum TabletAction {
     VEHICLE_DRIVE(AccessLevel.STAFF),
     VEHICLE_COME(AccessLevel.STAFF),
     VEHICLE_STOP(AccessLevel.STAFF),
+    BEHAVIOR_TEST(AccessLevel.STAFF),
+    BEHAVIOR_PLAY(AccessLevel.STAFF),
+    BEHAVIOR_TEACH(AccessLevel.STAFF),
+    /** Has a trained dinosaur come home. */
+    BEHAVIOR_CALL(AccessLevel.STAFF),
+    /** Gives its dome the climate it likes. */
+    BEHAVIOR_SUIT(AccessLevel.STAFF),
     /** Calls the supply plane. */
     SUPPLY_CALL(AccessLevel.STAFF),
     /** Robots fill the selected depots from others. */

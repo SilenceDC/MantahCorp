@@ -59,6 +59,7 @@ public final class Doors {
     private static final double SAME_FLOOR = 1.5;
     private static final int HOLD = 100;
     private static final int KEEP_SHUT = 60;
+    private static final int FORCED = 200;
     /** They are faster than anybody on foot. */
     private static final double CAR_REACH = 5;
 
@@ -314,6 +315,15 @@ public final class Doors {
         return "opening";
     }
 
+    /** A dinosaur got it open. It stays open for some seconds, and then its motors close it again. */
+    void force(UUID id) {
+        Motion motion = motions.get(id);
+        if (motion != null) {
+            motion.shutUntil = 0;
+            motion.heldUntil = facility.now() + FORCED;
+        }
+    }
+
     // --- Operation ---
 
     void tick(long now) {
@@ -500,7 +510,7 @@ public final class Doors {
 
     /** On its way somewhere because a robot or a control chip says so. */
     private boolean isGuided(Entity dinosaur) {
-        return facility.gateway().isDriven(dinosaur) && !facility.feeding().isEating(dinosaur.getUUID()) || facility.mindControl().chip(dinosaur.getUUID())
+        return facility.gateway().isDriven(dinosaur) && !facility.feeding().isEating(dinosaur.getUUID()) && !facility.behavior().isPacing(dinosaur.getUUID()) || facility.mindControl().chip(dinosaur.getUUID())
                 .filter(chip -> chip.active() && (chip.order() == ControlOrder.MOVE || chip.order() == ControlOrder.FOLLOW)).isPresent();
     }
 

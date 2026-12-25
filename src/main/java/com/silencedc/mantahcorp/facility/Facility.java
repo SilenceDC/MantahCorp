@@ -93,6 +93,7 @@ public final class Facility {
     private final Supplies supplies;
     private final Feeding feeding;
     private final Flights flights;
+    private final Behavior behavior;
     private final Power power;
     private final Map<UUID, Long> strayReports = new HashMap<>();
     private final TabletHub tablets = new TabletHub(this);
@@ -122,6 +123,7 @@ public final class Facility {
         this.workshop = new Workshop(this);
         this.feeding = new Feeding(this);
         this.flights = new Flights(this);
+        this.behavior = new Behavior(this);
         this.devices = new Devices(this);
         this.elevators = new Elevators(this);
         this.wayFinder = new WayFinder(this);
@@ -156,6 +158,7 @@ public final class Facility {
         feeding.tick(now);
         supplies.tick(now);
         flights.tick(now);
+        behavior.tick(now);
         laboratory.tick(now);
         if (now % UNIT_SAMPLE_INTERVAL == 0) {
             sampleUnits();
@@ -252,6 +255,10 @@ public final class Facility {
 
     public Feeding feeding() {
         return feeding;
+    }
+
+    public Behavior behavior() {
+        return behavior;
     }
 
     public Flights flights() {
@@ -353,6 +360,7 @@ public final class Facility {
         security.close(dinosaurId);
         tracker.reset(dinosaurId);
         tracker.transfer(dinosaurId, false);
+        behavior.forget(dinosaurId);
         data.removeDinosaur(dinosaurId);
         log(Severity.INFO, "unregistered", record.name(), record.tag());
         return true;

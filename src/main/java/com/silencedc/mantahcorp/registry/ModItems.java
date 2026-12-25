@@ -158,6 +158,7 @@ public final class ModItems {
     public static final DeferredItem<SampleKitItem> SAMPLE_KIT = ITEMS.registerItem("sample_kit", SampleKitItem::new, new Item.Properties().stacksTo(16));
     public static final DeferredItem<BloodSampleItem> BLOOD_SAMPLE = ITEMS.registerItem("blood_sample", BloodSampleItem::new, new Item.Properties().stacksTo(16));
     public static final DeferredItem<BlockItem> SAMPLE_ANALYZER = ITEMS.registerSimpleBlockItem(ModBlocks.SAMPLE_ANALYZER);
+    public static final DeferredItem<BlockItem> BEHAVIOR_POST = ITEMS.registerSimpleBlockItem(ModBlocks.BEHAVIOR_POST);
     public static final DeferredItem<BlockItem> ROBOT_WORKBENCH = ITEMS.registerSimpleBlockItem(ModBlocks.ROBOT_WORKBENCH);
 
     public static final DeferredItem<VehicleItem> RANGER = ITEMS.registerItem("ranger",
