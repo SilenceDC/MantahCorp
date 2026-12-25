@@ -361,7 +361,7 @@ public final class CenterGameTests {
     }
 
     /** Standby, rounds, charging: they all come. Also to where nobody is, and back again from there. */
-    @GameTest(template = "hall", batch = "center_far_barrier", timeoutTicks = 12000, skyAccess = true)
+    @GameTest(template = "hall", batch = "center_far_barrier", timeoutTicks = 200000, skyAccess = true)
     public static void dronesComeFromAnywhereForABarrierAnywhere(GameTestHelper helper) {
         BatchCleanup.reset(helper.getLevel());
         BlockPos pad = new BlockPos(30, 2, 30);
@@ -383,26 +383,18 @@ public final class CenterGameTests {
                     drones.get(3).order(UnitOrder.CHARGE, null);
                 })
                 .thenWaitUntil(() -> helper.assertTrue(drones.get(3).activity().equals("charging"), "not charging: " + drones.get(3).activity()))
-                .thenWaitUntil(() -> {
-                    // Tests run much faster than the land there can be made, so the order may have to be given again.
-                    if (helper.getTick() % 400 == 0 && drones.getFirst().order() != UnitOrder.BARRIER) {
-                        order(guard, there);
-                    }
-                    helper.assertTrue(drones.stream().allMatch(drone -> drone.order() == UnitOrder.BARRIER), "orders: " + drones.stream().map(DroneEntity::order).toList());
-                })
+                .thenExecute(() -> order(guard, there))
+                .thenWaitUntil(() -> helper.assertTrue(drones.stream().allMatch(drone -> drone.order() == UnitOrder.BARRIER), "orders: " + drones.stream().map(DroneEntity::order).toList()
+                        + ", land " + far.stream().map(pos -> helper.getLevel().isLoaded(pos)).toList()))
                 .thenWaitUntil(() -> helper.assertTrue(facility().fences().links(helper.getLevel()) == 3, "far barrier: " + drones.stream().map(drone -> helper.relativeVec(drone.position()) + " " + drone.activity()).toList()))
                 .thenExecute(() -> {
                     helper.assertTrue(drones.stream().allMatch(drone -> helper.relativeVec(drone.position()).z > 390), "somewhere else");
                     drones.forEach(drone -> drone.order(UnitOrder.STAY, null));
                 })
                 .thenWaitUntil(() -> helper.assertTrue(facility().security().units().stream().noneMatch(unit -> unit instanceof DroneEntity), "they are still loaded"))
-                .thenWaitUntil(() -> {
-                    if (helper.getTick() % 400 == 0 && facility().fences().links(helper.getLevel()) == 0 && awake().stream().noneMatch(drone -> drone.order() == UnitOrder.BARRIER)) {
-                        order(guard, back);
-                    }
-                    helper.assertTrue(facility().fences().links(helper.getLevel()) == 3 && awake().stream().allMatch(drone -> helper.relativeVec(drone.position()).z < 30),
-                            "back: " + awake().stream().map(drone -> helper.relativeVec(drone.position()) + " " + drone.activity()).toList());
-                })
+                .thenExecute(() -> order(guard, back))
+                .thenWaitUntil(() -> helper.assertTrue(facility().fences().links(helper.getLevel()) == 3 && awake().stream().allMatch(drone -> helper.relativeVec(drone.position()).z < 30),
+                        "back: " + awake().stream().map(drone -> helper.relativeVec(drone.position()) + " " + drone.activity()).toList()))
                 .thenExecute(() -> {
                     PlayerGameTests.leave(helper, guard);
                     BatchCleanup.reset(helper.getLevel());

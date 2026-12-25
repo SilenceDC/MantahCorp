@@ -18,6 +18,7 @@ import com.silencedc.mantahcorp.security.UnitOrder;
 import com.silencedc.mantahcorp.security.UnitRecord;
 import com.silencedc.mantahcorp.security.UnitType;
 import com.silencedc.mantahcorp.tablet.OverviewBuilder;
+import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -59,7 +60,8 @@ public final class CommandCenter {
     /** From the person who gives the order. */
     private static final int FARTHEST = 4096;
     private static final int WAKE_INTERVAL = 10;
-    private static final int WAKES_WITHIN = 300;
+    /** In real milliseconds, because loading land does not care how fast the game runs. */
+    private static final long WAKES_WITHIN = 15_000;
 
     private record Session(ServerPlayer player, BlockPos console, ServerLevel level) {}
 
@@ -176,7 +178,7 @@ public final class CommandCenter {
         }
         feeds.tick(now);
         if (now % WAKE_INTERVAL == 0 && !waiting.isEmpty()) {
-            answerWaiting(now);
+            answerWaiting(Util.getMillis());
         }
         if (now % INTERVAL != 0) {
             return;
@@ -254,7 +256,8 @@ public final class CommandCenter {
             return;
         }
         if (isAsleep(player.serverLevel(), order)) {
-            waiting.add(new Waiting(player.getUUID(), player.serverLevel(), order, facility.now() + WAKES_WITHIN));
+            waiting.removeIf(other -> other.player.equals(player.getUUID()) && other.order.equals(order)); // An impatient click.
+            waiting.add(new Waiting(player.getUUID(), player.serverLevel(), order, Util.getMillis() + WAKES_WITHIN));
             wake(player.serverLevel(), order);
             player.sendSystemMessage(Component.translatable("message.mantahcorp.center.waking"));
             return;
