@@ -11,7 +11,7 @@ import java.util.EnumSet;
 
 /** Gets out of the water if nothing leads it anywhere else, and stays out: a post in the water moves to the shore. */
 final class LeaveWaterGoal extends Goal {
-    private static final int PATIENCE = 40;
+    private static final int PATIENCE = 100;
     private static final int LOOK_INTERVAL = 20;
     private static final int FARTHEST = 32;
     private static final int RETRY = 400;
@@ -35,7 +35,8 @@ final class LeaveWaterGoal extends Goal {
             wetSince = -1;
             return false;
         }
-        if (wetSince < 0 || robot.getDeltaMovement().horizontalDistanceSqr() > 0.0025 && !isWet(robot.level(), robot.post())) {
+        boolean swims = !robot.getNavigation().isDone() || robot.getDeltaMovement().horizontalDistanceSqr() > 0.0001;
+        if (wetSince < 0 || swims && !isWet(robot.level(), robot.post())) {
             wetSince = robot.tickCount; // It swims somewhere.
         }
         if (robot.tickCount - wetSince < PATIENCE || robot.tickCount < lookAt) {

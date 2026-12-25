@@ -49,7 +49,8 @@ public final class WaterGameTests {
         helper.startSequence()
                 .thenIdle(20)
                 .thenExecute(() -> brad.guard(BlockPos.containing(there)))
-                .thenWaitUntil(() -> helper.assertTrue(brad.position().distanceTo(there) < 3, "at %s, %s".formatted(helper.relativeVec(brad.position()), brad.activity())))
+                .thenWaitUntil(() -> helper.assertTrue(brad.position().distanceTo(there) < 3, "at %s, moves %s, path %s, doing %s".formatted(helper.relativeVec(brad.position()), brad.getDeltaMovement(), brad.getNavigation().getPath(),
+                        brad.goalSelector.getAvailableGoals().stream().filter(goal -> goal.isRunning()).map(goal -> goal.getGoal().getClass().getSimpleName()).toList())))
                 .thenExecute(() -> brad.guard(helper.absolutePos(new BlockPos(20, 4, 20))))
                 .thenWaitUntil(() -> helper.assertTrue(brad.isInWater(), "never went in"))
                 .thenWaitUntil(() -> helper.assertTrue(brad.onGround() && !brad.isInWater() && helper.relativeVec(brad.position()).y > TOP - 0.5, "still in the water at " + helper.relativeVec(brad.position())))

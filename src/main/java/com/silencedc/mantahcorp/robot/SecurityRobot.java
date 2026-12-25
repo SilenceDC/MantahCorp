@@ -222,7 +222,7 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
         return Mob.createMobAttributes()
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.5)
                 .add(Attributes.STEP_HEIGHT, 1)
-                .add(Attributes.WATER_MOVEMENT_EFFICIENCY, 0.7)
+                .add(Attributes.WATER_MOVEMENT_EFFICIENCY, 1)
                 .add(Attributes.FOLLOW_RANGE, 48)
                 .add(Attributes.MOVEMENT_SPEED, attributeFor(walkPace));
     }
