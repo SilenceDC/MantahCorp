@@ -28,6 +28,7 @@ import com.silencedc.mantahcorp.network.VehiclePayloads;
 import com.silencedc.mantahcorp.vehicle.VehicleRecord;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
@@ -285,18 +286,31 @@ public final class TabletHub {
 
     /** Has a car, or a whole convoy, drive to a place on the map. */
     public void drive(ServerPlayer player, Optional<UUID> vehicle, int x, int z, int heading, boolean abreast) {
+        drive(player, vehicle, x, Optional.empty(), z, heading, abreast);
+    }
+
+    /** @param y the height of a floor, for example of a corridor, or empty for the ground */
+    public void drive(ServerPlayer player, Optional<UUID> vehicle, int x, Optional<Integer> y, int z, int heading, boolean abreast) {
         if (!facility.accessOf(player).allows(TabletAction.VEHICLE_DRIVE.required())) {
             return;
         }
+        // Far away nobody can look for the floor yet. The map knew it, so that has to do.
+        Vec3 to = y.map(height -> facility.errands().floor(player.serverLevel(), x, height, z).orElse(new Vec3(x + 0.5, Mth.clamp(height, player.level().getMinBuildHeight(), player.level().getMaxBuildHeight()), z + 0.5)))
+                .orElse(new Vec3(x + 0.5, 0, z + 0.5));
+        Double floor = y.isPresent() ? to.y : null;
         Float yaw = heading < 0 ? null : (float) (heading % 360);
-        vehicle.ifPresentOrElse(id -> vehicle(player, id, facility.chauffeur().drive(player, id, x + 0.5, null, z + 0.5, yaw)),
-                () -> convoy(player, facility.convoys().drive(player, x + 0.5, null, z + 0.5, yaw, abreast)));
+        vehicle.ifPresentOrElse(id -> vehicle(player, id, facility.chauffeur().drive(player, id, to.x, floor, to.z, yaw)),
+                () -> convoy(player, facility.convoys().drive(player, to.x, floor, to.z, yaw, abreast)));
     }
 
     /** Has a dinosaur brought to a place on the map. */
     public void bring(ServerPlayer player, UUID dinosaur, int x, int z) {
+        bring(player, dinosaur, x, Optional.empty(), z);
+    }
+
+    public void bring(ServerPlayer player, UUID dinosaur, int x, Optional<Integer> y, int z) {
         if (facility.accessOf(player).allows(TabletAction.DINOSAUR_BRING.required())) {
-            facility.errands().ground(player.serverLevel(), x, z).ifPresentOrElse(place -> bring(player, dinosaur, place),
+            y.map(height -> facility.errands().floor(player.serverLevel(), x, height, z)).orElseGet(() -> facility.errands().ground(player.serverLevel(), x, z)).ifPresentOrElse(place -> bring(player, dinosaur, place),
                     () -> answer(player, "bring", dinosaur, Errands.Result.NO_GROUND));
         }
     }

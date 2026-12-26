@@ -11,6 +11,7 @@ import com.silencedc.mantahcorp.vehicle.ConvoyRecord;
 import com.silencedc.mantahcorp.vehicle.ConvoyView;
 import com.silencedc.mantahcorp.vehicle.VehicleEntity;
 import net.minecraft.core.UUIDUtil;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -28,7 +29,7 @@ public final class VehiclePayloads {
         });
         registrar.playToServer(DriveTo.TYPE, DriveTo.STREAM_CODEC, (p, context) -> {
             if (context.player() instanceof ServerPlayer player) {
-                FacilityEvents.running().ifPresent(facility -> facility.tablets().drive(player, p.vehicle(), p.x(), p.z(), p.heading(), p.abreast()));
+                FacilityEvents.running().ifPresent(facility -> facility.tablets().drive(player, p.vehicle(), p.x(), p.y(), p.z(), p.heading(), p.abreast()));
             }
         });
         registrar.playToServer(Horn.TYPE, Horn.STREAM_CODEC, (p, context) -> {
@@ -65,20 +66,22 @@ public final class VehiclePayloads {
      * To a place somebody chose on the map.
      *
      * @param vehicle or nobody for the whole convoy
+     * @param y       the height of a floor, or empty for the ground
      * @param heading in degrees, or less than 0 if it does not matter
      * @param abreast whether a convoy parks side by side
      */
-    public record DriveTo(Optional<UUID> vehicle, int x, int z, int heading, boolean abreast) implements CustomPacketPayload {
+    public record DriveTo(Optional<UUID> vehicle, int x, Optional<Integer> y, int z, int heading, boolean abreast) implements CustomPacketPayload {
         public static final Type<DriveTo> TYPE = new Type<>(MantahCorp.id("drive_to"));
         static final StreamCodec<RegistryFriendlyByteBuf, DriveTo> STREAM_CODEC = StreamCodec.of(
                 (buf, p) -> {
                     buf.writeOptional(p.vehicle, (b, id) -> b.writeUUID(id));
                     buf.writeInt(p.x);
+                    buf.writeOptional(p.y, FriendlyByteBuf::writeInt);
                     buf.writeInt(p.z);
                     buf.writeVarInt(p.heading + 1);
                     buf.writeBoolean(p.abreast);
                 },
-                buf -> new DriveTo(buf.readOptional(b -> b.readUUID()), buf.readInt(), buf.readInt(), buf.readVarInt() - 1, buf.readBoolean()));
+                buf -> new DriveTo(buf.readOptional(b -> b.readUUID()), buf.readInt(), buf.readOptional(FriendlyByteBuf::readInt), buf.readInt(), buf.readVarInt() - 1, buf.readBoolean()));
 
         @Override
         public Type<DriveTo> type() {

@@ -13,6 +13,7 @@ import com.silencedc.mantahcorp.tracking.DinosaurProfile;
 import com.silencedc.mantahcorp.tracking.Hologram;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -54,7 +55,7 @@ public final class TrackingPayloads {
         });
         registrar.playToServer(Bring.TYPE, Bring.STREAM_CODEC, (p, context) -> {
             if (context.player() instanceof ServerPlayer player) {
-                FacilityEvents.running().ifPresent(facility -> facility.tablets().bring(player, p.dinosaur(), p.x(), p.z()));
+                FacilityEvents.running().ifPresent(facility -> facility.tablets().bring(player, p.dinosaur(), p.x(), p.y(), p.z()));
             }
         });
         registrar.playToServer(LinkDoor.TYPE, LinkDoor.STREAM_CODEC, (p, context) -> {
@@ -184,15 +185,16 @@ public final class TrackingPayloads {
     }
 
     /** To a place somebody clicked on the map. */
-    public record Bring(UUID dinosaur, int x, int z) implements CustomPacketPayload {
+    public record Bring(UUID dinosaur, int x, Optional<Integer> y, int z) implements CustomPacketPayload {
         public static final Type<Bring> TYPE = TrackingPayloads.type("bring");
         static final StreamCodec<RegistryFriendlyByteBuf, Bring> STREAM_CODEC = StreamCodec.of(
                 (buf, p) -> {
                     buf.writeUUID(p.dinosaur);
                     buf.writeInt(p.x);
+                    buf.writeOptional(p.y, FriendlyByteBuf::writeInt);
                     buf.writeInt(p.z);
                 },
-                buf -> new Bring(buf.readUUID(), buf.readInt(), buf.readInt()));
+                buf -> new Bring(buf.readUUID(), buf.readInt(), buf.readOptional(FriendlyByteBuf::readInt), buf.readInt()));
 
         @Override
         public Type<Bring> type() {

@@ -1300,6 +1300,44 @@ public final class ScreenshotTour {
             onServer(player -> parked[0] = FacilityEvents.facility().convoys().state(player.getUUID()).isEmpty());
             return parked[0];
         }, () -> photograph("convoy_parked"));
+        add("build corridors in a hill", () -> true, () -> {
+            onServer(player -> {
+                ServerLevel level = player.serverLevel();
+                BlockPos hill = studio.offset(20, 0, 130);
+                BlockPos.betweenClosed(hill, hill.offset(60, 14, 40)).forEach(pos -> level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState()));
+                int[][] rooms = {{4, 1, 18, 56, 22}, {10, 1, 6, 14, 17}, {30, 1, 23, 34, 36}, {40, 1, 4, 54, 14}, {46, 1, 15, 48, 17}, // The lower floor,
+                        {6, 9, 26, 50, 29}, {20, 9, 8, 32, 25}, {44, 9, 12, 47, 25}}; // and the upper one.
+                for (int[] r : rooms) {
+                    BlockPos.betweenClosed(hill.offset(r[0], r[1] - 1, r[2]), hill.offset(r[3], r[1] - 1, r[4])).forEach(pos -> level.setBlockAndUpdate(pos, (r[1] == 1 ? Blocks.LIGHT_GRAY_CONCRETE : Blocks.WHITE_CONCRETE).defaultBlockState()));
+                    BlockPos.betweenClosed(hill.offset(r[0], r[1], r[2]), hill.offset(r[3], r[1] + 3, r[4])).forEach(pos -> level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState()));
+                }
+                VehicleEntity car = car(level, VehicleModel.RANGER, hill.offset(22, 1, 20), 90);
+                level.addFreshEntity(car);
+                FacilityEvents.facility().chauffeur().seen(car);
+            });
+            stand(50, 1, 150, 90, 0);
+            minecraft().options.hideGui = false;
+            wait = 60;
+        });
+        add("open the map underground", () -> true, () -> {
+            minecraft().setScreen(new TabletScreen(TabletSection.MAP));
+            wait = 30;
+        });
+        add("photograph the surface", () -> tablet() != null && tablet().isLoaded(), () -> {
+            photograph("level_surface");
+            press("tablet.mantahcorp.map.me");
+            wait = 40;
+        });
+        add("photograph the lower floor", () -> tablet() != null, () -> {
+            photograph("level_lower");
+            press("tablet.mantahcorp.map.up");
+            press("tablet.mantahcorp.map.up");
+            wait = 40;
+        });
+        add("photograph the upper floor", () -> tablet() != null, () -> {
+            photograph("level_upper");
+            minecraft().setScreen(null);
+        });
     }
 
     /** With the keys, like everybody does. */

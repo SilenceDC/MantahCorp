@@ -451,6 +451,12 @@ public final class Chauffeur {
     /** False once it is out of the elevator, or has to look for another way. */
     private boolean ride(Trip trip, VehicleEntity vehicle, long now) {
         UUID elevator = trip.ride.elevator();
+        if (trip.limit < 0.01 && !trip.arrived && !trip.vehicle.equals(cabins.get(elevator))) {
+            vehicle.hold(); // The rest of its convoy is not here yet.
+            trip.rideSince = now;
+            trip.stillSince = now;
+            return true;
+        }
         if (!trip.vehicle.equals(cabins.computeIfAbsent(elevator, id -> trip.vehicle))) {
             // One car at a time. This one waits in front of it.
             vehicle.steerTo(trip.ride.board(), SLOW);

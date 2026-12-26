@@ -240,6 +240,71 @@ public final class ConvoyGameTests {
                 .thenSucceed();
     }
 
+    /** The goal is far from the elevator. The first car waits for the others before it goes on. */
+    @GameTest(template = "field", batch = "convoy_together", timeoutTicks = 10000, skyAccess = true)
+    public static void convoyStaysTogetherAtAnElevator(GameTestHelper helper) {
+        BatchCleanup.reset(helper.getLevel());
+        int low = 1;
+        int high = 8;
+        fill(helper, new BlockPos(13, high, 6), new BlockPos(61, high, 28), Blocks.STONE);
+        fill(helper, new BlockPos(2, low, 12), new BlockPos(12, low, 22), ModBlocks.ELEVATOR_PLATFORM.get());
+        helper.setBlock(new BlockPos(13, low, 17), ModBlocks.FLOOR_MARKER.get());
+        helper.setBlock(new BlockPos(13, high, 17), ModBlocks.FLOOR_MARKER.get());
+        String result = BuilderToolItem.connect(facility(), helper.getLevel(), helper.absolutePos(new BlockPos(2, low, 12)), helper.absolutePos(new BlockPos(12, low, 22)));
+        helper.assertTrue(result.equals("connected_elevator"), "got " + result);
+        ServerPlayer player = VehicleGameTests.rider(helper, AccessLevel.STAFF);
+        VehicleEntity first = VehicleGameTests.car(helper, ModEntities.TRAIL_RUNNER.get(), new BlockPos(28, 2, 17));
+        List<VehicleEntity> others = List.of(VehicleGameTests.car(helper, ModEntities.MONARCH.get(), new BlockPos(38, 2, 17)), VehicleGameTests.car(helper, ModEntities.RANGER.get(), new BlockPos(48, 2, 17)));
+        SecurityRobot brad = helper.spawn(ModEntities.BRAD.get(), new BlockPos(28, 2, 12));
+        BlockPos up = helper.absolutePos(new BlockPos(50, high + 1, 17));
+        double[] ahead = new double[1];
+        helper.onEachTick(() -> {
+            // While somebody is still below, the first car may not be far from the elevator.
+            if (others.stream().anyMatch(car -> car.getY() < up.getY() - 1)) {
+                ahead[0] = Math.max(ahead[0], first.getY() > up.getY() - 1 ? helper.relativeVec(first.position()).x - 13 : 0);
+            }
+        });
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(facility().data().unit(brad.unitId()) != null, "not registered"))
+                .thenExecute(() -> {
+                    facility().convoys().arrange(player.getUUID(), List.of(first.getUUID(), brad.unitId(), others.get(0).getUUID(), others.get(1).getUUID()));
+                    // What a click on that level of the map sends.
+                    facility().tablets().drive(player, Optional.empty(), up.getX(), Optional.of(up.getY()), up.getZ(), 270, false);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(facility().convoys().state(player.getUUID()).isEmpty(), facility().convoys().describe(player.getUUID())))
+                .thenExecute(() -> {
+                    helper.assertTrue(ahead[0] > 5 && ahead[0] < 26, "the first car was %.1f blocks ahead".formatted(ahead[0]));
+                    for (int i = 0; i < 3; i++) {
+                        VehicleEntity car = i == 0 ? first : others.get(i - 1);
+                        Vec3 at = helper.relativeVec(car.position());
+                        helper.assertTrue(Math.abs(car.getY() - up.getY()) < 0.6 && at.x < 52 - 7 * i && at.x > 28, car.model() + " is at " + at);
+                    }
+                    helper.assertTrue(brad.position().distanceTo(first.position()) < 7, "the B.R.A.D. is at " + helper.relativeVec(brad.position()));
+                    finish(helper, player);
+                })
+                .thenSucceed();
+    }
+
+    /** Somebody chose a floor below another one on the map. Without a height the car would go up. */
+    @GameTest(template = "hall", batch = "map_level", timeoutTicks = 3000, skyAccess = true)
+    public static void carGoesToTheLevelOfTheMap(GameTestHelper helper) {
+        BatchCleanup.reset(helper.getLevel());
+        fill(helper, new BlockPos(14, 8, 0), new BlockPos(39, 8, 39), Blocks.STONE);
+        ServerPlayer player = VehicleGameTests.rider(helper, AccessLevel.STAFF);
+        VehicleEntity car = VehicleGameTests.car(helper, ModEntities.RANGER.get(), new BlockPos(6, 2, 8));
+        BlockPos goal = helper.absolutePos(new BlockPos(28, 2, 26));
+        // One block off, like a click on a slope.
+        facility().tablets().drive(player, Optional.of(car.getUUID()), goal.getX(), Optional.of(goal.getY() + 1), goal.getZ(), 0, false);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(!facility().chauffeur().isUnderWay(car.getUUID()), facility().chauffeur().describe(car.getUUID())))
+                .thenExecute(() -> {
+                    Vec3 at = helper.relativeVec(car.position());
+                    helper.assertTrue(at.distanceTo(new Vec3(28.5, 2, 26.5)) < 1.5, "stands at " + at);
+                    finish(helper, player);
+                })
+                .thenSucceed();
+    }
+
     /** One car alone also parks the way somebody wants, and the convoy of a person is saved. */
     @GameTest(template = "hall", batch = "convoy_saved", timeoutTicks = 3000, skyAccess = true)
     public static void singleCarParksTheRightWayRound(GameTestHelper helper) {

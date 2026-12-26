@@ -8,8 +8,16 @@ import com.silencedc.mantahcorp.tablet.TabletRow.Tone;
 import java.util.List;
 import java.util.UUID;
 
-/** What the server puts on the tablet's map. The ground itself is drawn from what the client has seen. */
-public record MapData(String dimension, List<Marker> markers, List<Boundary> areas) {
+/**
+ * What the server puts on the tablet's map. The ground itself is drawn from what the client has seen.
+ *
+ * @param floors heights at which the facility has floors, from the lowest up
+ */
+public record MapData(String dimension, List<Marker> markers, List<Boundary> areas, List<Integer> floors) {
+    public MapData(String dimension, List<Marker> markers, List<Boundary> areas) {
+        this(dimension, markers, areas, List.of());
+    }
+
     public enum Kind {
         DINOSAUR, UNIT, VEHICLE;
 
@@ -38,6 +46,7 @@ public record MapData(String dimension, List<Marker> markers, List<Boundary> are
     public static final Codec<MapData> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.STRING.fieldOf("dimension").forGetter(MapData::dimension),
             Marker.CODEC.listOf().fieldOf("markers").forGetter(MapData::markers),
-            Boundary.CODEC.listOf().fieldOf("areas").forGetter(MapData::areas)
+            Boundary.CODEC.listOf().fieldOf("areas").forGetter(MapData::areas),
+            Codec.INT.listOf().fieldOf("floors").forGetter(MapData::floors)
     ).apply(i, MapData::new));
 }
