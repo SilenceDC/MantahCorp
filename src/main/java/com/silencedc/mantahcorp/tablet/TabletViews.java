@@ -277,7 +277,7 @@ public final class TabletViews {
             case "out_of_range", "standby", "stored" -> Tone.MUTED;
             case "responding", "low_battery" -> Tone.WARNING;
             case "no_power" -> Tone.ALERT;
-            case "charging", "returning", "following", "driven", "driving", "transporting" -> Tone.NORMAL;
+            case "charging", "returning", "following", "convoy", "driven", "driving", "transporting" -> Tone.NORMAL;
             default -> Tone.GOOD;
         };
     }
@@ -506,7 +506,7 @@ public final class TabletViews {
     private static List<TabletRow> vehicles(Facility facility) {
         List<TabletRow> rows = new ArrayList<>();
         for (VehicleRecord vehicle : facility.data().vehicles()) {
-            String status = facility.chauffeur().status(vehicle);
+            String status = facility.convoys().isMember(vehicle.id()) ? "convoy" : facility.chauffeur().status(vehicle);
             rows.add(new TabletRow(Optional.of(vehicle.id()), Component.literal(vehicle.name()),
                     text("vehicles.detail", Component.translatable(vehicle.model().translationKey()), vehicle.model().seats().size(), position(vehicle.position())),
                     text("vehicles." + status), status.equals("parked") ? Tone.GOOD : Tone.NORMAL));

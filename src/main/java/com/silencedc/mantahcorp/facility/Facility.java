@@ -86,6 +86,7 @@ public final class Facility {
     private final WayFinder wayFinder;
     private final Guide guide;
     private final Chauffeur chauffeur;
+    private final Convoys convoys;
     private final Storage storage;
     private final Fences fences;
     private final Laboratory laboratory;
@@ -129,6 +130,7 @@ public final class Facility {
         this.wayFinder = new WayFinder(this);
         this.guide = new Guide(this);
         this.chauffeur = new Chauffeur(this);
+        this.convoys = new Convoys(this);
         this.doors = new Doors(this);
         this.domes = new Domes(this);
         this.security = new SecurityNetwork(new Recorder(), data.automaticResponse(), data.incidents());
@@ -149,6 +151,7 @@ public final class Facility {
         power.tick(now);
         elevators.tick(now);
         wayFinder.tick(now);
+        convoys.tick(now);
         chauffeur.tick(now);
         doors.tick(now);
         domes.tick(now);
@@ -291,6 +294,10 @@ public final class Facility {
 
     public WayFinder wayFinder() {
         return wayFinder;
+    }
+
+    public Convoys convoys() {
+        return convoys;
     }
 
     public Chauffeur chauffeur() {

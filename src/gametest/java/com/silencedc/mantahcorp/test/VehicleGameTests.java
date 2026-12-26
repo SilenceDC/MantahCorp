@@ -230,7 +230,7 @@ public final class VehicleGameTests {
                 .thenExecute(() -> {
                     facility().chauffeur().seen(car);
                     helper.assertTrue(!helper.getLevel().isLoaded(far), "it is not far away at all");
-                    facility().tablets().bring(player, car.getUUID(), far.getX(), far.getZ());
+                    facility().tablets().drive(player, java.util.Optional.of(car.getUUID()), far.getX(), far.getZ(), -1, false);
                     helper.assertTrue(facility().chauffeur().isUnderWay(car.getUUID()), "refused");
                 })
                 .thenWaitUntil(() -> {

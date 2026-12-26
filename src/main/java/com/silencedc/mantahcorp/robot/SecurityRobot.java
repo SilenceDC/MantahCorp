@@ -242,6 +242,7 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
         goalSelector.addGoal(1, new FloatGoal(this));
         goalSelector.addGoal(1, new ClearShaftGoal(this));
         goalSelector.addGoal(2, missionGoal());
+        goalSelector.addGoal(2, new ConvoyGoal(this));
         goalSelector.addGoal(3, new LeaveWaterGoal(this));
         goalSelector.addGoal(3, new ChargeGoal(this));
         goalSelector.addGoal(3, new WorkshopGoal(this));
@@ -868,7 +869,8 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
     /** Escorting a person, standing by and charging are orders that incidents do not override. */
     @Override
     public boolean isOperational() {
-        return isAlive() && !isNoAi() && hasPower() && !isPassenger() && order != UnitOrder.FOLLOW && order != UnitOrder.STANDBY && order != UnitOrder.BARRIER && order != UnitOrder.CHARGE;
+        return isAlive() && !isNoAi() && hasPower() && !isPassenger() && order != UnitOrder.FOLLOW && order != UnitOrder.STANDBY && order != UnitOrder.BARRIER && order != UnitOrder.CHARGE
+                && facility().filter(facility -> facility.convoys().isMember(getUUID())).isEmpty();
     }
 
     @Override
@@ -890,6 +892,9 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
         }
         if (!cargo.isEmpty()) {
             return "supplying";
+        }
+        if (facility().filter(facility -> facility.convoys().isMember(getUUID())).isPresent()) {
+            return "convoy";
         }
         return switch (order) {
             case STAY -> "guarding";

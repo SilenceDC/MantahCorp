@@ -79,6 +79,11 @@ public enum TabletAction {
     VEHICLE_DRIVE(AccessLevel.STAFF),
     VEHICLE_COME(AccessLevel.STAFF),
     VEHICLE_STOP(AccessLevel.STAFF),
+    /** Opens another screen on the client. */
+    VEHICLE_CONVOY(AccessLevel.STAFF),
+    /** The first car is driven by a person. */
+    CONVOY_FOLLOW(AccessLevel.STAFF),
+    CONVOY_STOP(AccessLevel.STAFF),
     BEHAVIOR_TEST(AccessLevel.STAFF),
     BEHAVIOR_PLAY(AccessLevel.STAFF),
     BEHAVIOR_TEACH(AccessLevel.STAFF),
@@ -133,7 +138,7 @@ public enum TabletAction {
 
     /** Whether it works without anything being selected. */
     public boolean isGeneral() {
-        return this == CLEAR_REPORTS || this == DINOSAUR_REMOVE_ALL || this == SUPPLY_CALL || this == BARRIER_ALL_OFF;
+        return this == CLEAR_REPORTS || this == DINOSAUR_REMOVE_ALL || this == VEHICLE_CONVOY || this == SUPPLY_CALL || this == BARRIER_ALL_OFF;
     }
 
     /** Whether it only changes what the client shows. */

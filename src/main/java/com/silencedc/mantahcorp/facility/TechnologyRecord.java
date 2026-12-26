@@ -6,6 +6,7 @@ import com.silencedc.mantahcorp.behavior.Mood;
 import com.silencedc.mantahcorp.core.MoreCodecs;
 import com.silencedc.mantahcorp.lab.LabRecord;
 import com.silencedc.mantahcorp.lab.MachineRecord;
+import com.silencedc.mantahcorp.vehicle.ConvoyRecord;
 import com.silencedc.mantahcorp.vehicle.VehicleRecord;
 
 import java.util.List;
@@ -16,10 +17,11 @@ import java.util.UUID;
  *
  * @param vehicles   where the cars are
  * @param moods      how the dinosaurs feel
+ * @param convoys    what each person put together
  * @param endedWalls barriers that were switched off. Drones that were not loaded then hear of it when they are back
  */
-record TechnologyRecord(LabRecord lab, List<MachineRecord> machines, List<UUID> endedWalls, List<VehicleRecord> vehicles, List<Mood> moods) {
-    static final TechnologyRecord EMPTY = new TechnologyRecord(LabRecord.EMPTY, List.of(), List.of(), List.of(), List.of());
+record TechnologyRecord(LabRecord lab, List<MachineRecord> machines, List<UUID> endedWalls, List<VehicleRecord> vehicles, List<Mood> moods, List<ConvoyRecord> convoys) {
+    static final TechnologyRecord EMPTY = new TechnologyRecord(LabRecord.EMPTY, List.of(), List.of(), List.of(), List.of(), List.of());
 
     static final Codec<TechnologyRecord> CODEC = RecordCodecBuilder.create(i -> i.group(
             LabRecord.CODEC.optionalFieldOf("lab", LabRecord.EMPTY).forGetter(TechnologyRecord::lab),
@@ -28,6 +30,8 @@ record TechnologyRecord(LabRecord lab, List<MachineRecord> machines, List<UUID> 
             // Added in 1.3.0.
             VehicleRecord.CODEC.listOf().optionalFieldOf("vehicles", List.of()).forGetter(TechnologyRecord::vehicles),
             // Added in 1.4.0.
-            Mood.CODEC.listOf().optionalFieldOf("moods", List.of()).forGetter(TechnologyRecord::moods)
+            Mood.CODEC.listOf().optionalFieldOf("moods", List.of()).forGetter(TechnologyRecord::moods),
+            // Added in 1.5.0.
+            ConvoyRecord.CODEC.listOf().optionalFieldOf("convoys", List.of()).forGetter(TechnologyRecord::convoys)
     ).apply(i, TechnologyRecord::new));
 }

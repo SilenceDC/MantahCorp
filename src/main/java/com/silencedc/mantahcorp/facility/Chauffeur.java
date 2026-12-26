@@ -4,6 +4,7 @@ import com.silencedc.mantahcorp.core.FacilityPos;
 import com.silencedc.mantahcorp.facility.Elevators.Ride;
 import com.silencedc.mantahcorp.route.Route;
 import com.silencedc.mantahcorp.route.RouteSearch.State;
+import com.silencedc.mantahcorp.vehicle.Column;
 import com.silencedc.mantahcorp.vehicle.VehicleEntity;
 import com.silencedc.mantahcorp.vehicle.VehicleModel;
 import com.silencedc.mantahcorp.vehicle.VehicleRecord;
@@ -24,6 +25,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 /**
  * Drives vehicles where people want to go, and knows where all of them are. Inside the facility it uses the
@@ -44,6 +46,9 @@ public final class Chauffeur {
     /** Stretches in a row that did not bring it closer. */
     private static final int VAIN_STRETCHES = 5;
     private static final int CLOSE_ENOUGH = 4;
+    private static final int CLOSE_TO_SPOT = 2;
+    private static final double RUN_UP = 8;
+    private static final int PARK_AT_MOST = 240;
     private static final int LOOK_AHEAD = 14;
     private static final double SAME_FLOOR = 2.5;
     private static final double LOST = 7;
@@ -83,6 +88,16 @@ public final class Chauffeur {
         Vec3 before;
         long stillSince;
         int retries;
+        /** Where it looks in the end, in degrees. */
+        @Nullable
+        Float heading;
+        boolean parking;
+        long parkingSince;
+        /** Slower, so others can keep up. */
+        double limit = 1;
+        /** Who hears how it ended, instead of the person who asked for it. */
+        @Nullable
+        Consumer<String> listener;
 
         Trip(UUID vehicle, String dimension, double x, @Nullable Double y, double z, @Nullable UUID caller) {
             this.vehicle = vehicle;
@@ -96,6 +111,8 @@ public final class Chauffeur {
 
     private final Facility facility;
     private final Map<UUID, Trip> trips = new HashMap<>();
+    /** Who has the car of an elevator for itself right now. */
+    private final Map<UUID, UUID> cabins = new HashMap<>();
 
     Chauffeur(Facility facility) {
         this.facility = facility;
@@ -123,6 +140,7 @@ public final class Chauffeur {
     }
 
     public void forget(UUID vehicle) {
+        facility.convoys().left(vehicle);
         trips.remove(vehicle);
         facility.data().removeVehicle(vehicle);
     }
@@ -146,7 +164,57 @@ public final class Chauffeur {
 
     /** Drives somewhere, with whoever sits in it. */
     public Answer drive(ServerPlayer player, UUID id, double x, @Nullable Double y, double z) {
-        return start(player, id, x, y, z, false);
+        return drive(player, id, x, y, z, null);
+    }
+
+    /** @param heading where it looks when it is parked, in degrees, or null if that does not matter */
+    public Answer drive(ServerPlayer player, UUID id, double x, @Nullable Double y, double z, @Nullable Float heading) {
+        Answer answer = start(player, id, x, y, z, false);
+        if (answer == Answer.GOING) {
+            trips.get(id).heading = heading;
+        }
+        return answer;
+    }
+
+    /** For a convoy. Nobody is asked, and only the listener hears how it ended. */
+    void send(UUID id, String dimension, double x, @Nullable Double y, double z, @Nullable Float heading, Consumer<String> listener) {
+        Trip trip = new Trip(id, dimension, x, y, z, null);
+        trip.heading = heading;
+        trip.listener = listener;
+        trips.put(id, trip);
+        VehicleRecord record = facility.data().vehicle(id);
+        if (record != null) {
+            live(record).ifPresent(vehicle -> vehicle.setGoal(BlockPos.containing(x, y == null ? vehicle.getY() : y, z)));
+        }
+    }
+
+    void listen(UUID id, Consumer<String> listener) {
+        Trip trip = trips.get(id);
+        if (trip != null) {
+            trip.listener = listener;
+        }
+    }
+
+    /** @param part of its usual speed, from 0 to 1 */
+    void limit(UUID id, double part) {
+        Trip trip = trips.get(id);
+        if (trip != null) {
+            trip.limit = part;
+        }
+    }
+
+    /** On its way into, in, or out of an elevator. */
+    boolean isRiding(UUID id) {
+        Trip trip = trips.get(id);
+        return trip != null && trip.ride != null;
+    }
+
+    /** Ends a trip without a word. */
+    void halt(UUID id) {
+        Trip trip = trips.get(id);
+        if (trip != null) {
+            finish(trip, null);
+        }
     }
 
     /** Has an empty one come to a person. */
@@ -170,6 +238,7 @@ public final class Chauffeur {
         if (Math.hypot(x - record.position().x(), z - record.position().z()) > FARTHEST) {
             return Answer.TOO_FAR;
         }
+        facility.convoys().left(id);
         trips.put(id, new Trip(id, dimension, x, y, z, player.getUUID()));
         if (vehicle != null) {
             vehicle.setGoal(BlockPos.containing(x, y == null ? vehicle.getY() : y, z));
@@ -179,18 +248,18 @@ public final class Chauffeur {
     }
 
     public boolean stop(UUID id) {
-        Trip trip = trips.get(id);
-        if (trip == null) {
-            return false;
-        }
-        finish(trip, null);
-        return true;
+        boolean moving = trips.containsKey(id) || facility.convoys().isMember(id);
+        facility.convoys().left(id);
+        halt(id);
+        return moving;
     }
 
     /** The driver put the foot down. */
     public void takeOver(VehicleEntity vehicle) {
         Trip trip = trips.get(vehicle.getUUID());
-        if (trip != null) {
+        if (facility.convoys().tookOver(vehicle)) {
+            halt(vehicle.getUUID());
+        } else if (trip != null) {
             finish(trip, "yours");
         } else {
             vehicle.setGoal(null);
@@ -198,12 +267,17 @@ public final class Chauffeur {
     }
 
     private void finish(Trip trip, @Nullable String message) {
-        trips.remove(trip.vehicle);
+        trips.remove(trip.vehicle, trip);
+        cabins.values().removeIf(trip.vehicle::equals);
         facility.data().changed(Topic.VEHICLES);
         VehicleRecord record = facility.data().vehicle(trip.vehicle);
         VehicleEntity vehicle = record == null ? null : live(record).orElse(null);
         if (vehicle != null) {
             vehicle.setGoal(null);
+        }
+        if (message != null && trip.listener != null) {
+            trip.listener.accept(message);
+            return;
         }
         if (message == null || record == null) {
             return;
@@ -272,6 +346,10 @@ public final class Chauffeur {
             }
             return;
         }
+        if (trip.parking) {
+            park(trip, level, vehicle, now);
+            return;
+        }
         if (trip.route == null) {
             vehicle.hold();
             plan(trip, level, vehicle);
@@ -299,13 +377,14 @@ public final class Chauffeur {
         Vec3 goal = trip.y != null ? new Vec3(trip.x, trip.y, trip.z) : facility.errands().ground(level, there.getX(), there.getZ()).orElse(null);
         if (!trip.inStretches && (loaded || left <= PLANNED)) {
             trip.last = true;
-            trip.search = facility.wayFinder().find(vehicle, goal != null ? goal : new Vec3(trip.x, vehicle.getY(), trip.z), CLOSE_ENOUGH);
+            Vec3 end = goal != null ? goal : new Vec3(trip.x, vehicle.getY(), trip.z);
+            trip.search = facility.wayFinder().find(vehicle, approach(trip, vehicle, end), trip.heading == null ? CLOSE_ENOUGH : CLOSE_TO_SPOT);
             return;
         }
         trip.inStretches = true;
         if (loaded && left <= STRETCHES[0] && goal != null && trip.tried == 0) {
             trip.last = true;
-            trip.search = facility.wayFinder().find(vehicle, goal, CLOSE_ENOUGH);
+            trip.search = facility.wayFinder().find(vehicle, approach(trip, vehicle, goal), trip.heading == null ? CLOSE_ENOUGH : CLOSE_TO_SPOT);
             return;
         }
         trip.last = false;
@@ -325,6 +404,35 @@ public final class Chauffeur {
         trip.tried++;
     }
 
+    /** So it can roll onto its spot the right way round, it comes from behind if there is room. */
+    private static Vec3 approach(Trip trip, VehicleEntity vehicle, Vec3 spot) {
+        if (trip.heading == null) {
+            return spot;
+        }
+        Vec3 back = Column.ahead(trip.heading).scale(-1);
+        double half = vehicle.getBbWidth() / 2;
+        double free = 0;
+        for (double far = 0.5; far <= RUN_UP; far += 0.5) {
+            Vec3 at = spot.add(back.scale(far));
+            if (!vehicle.level().noBlockCollision(vehicle, new AABB(at.x - half, at.y + 0.1, at.z - half, at.x + half, at.y + 2, at.z + half))
+                    || vehicle.level().noBlockCollision(vehicle, new AABB(at.x - 0.4, at.y - 0.9, at.z - 0.4, at.x + 0.4, at.y, at.z + 0.4))) {
+                break;
+            }
+            free = far;
+        }
+        return free < 3 ? spot : spot.add(back.scale(free));
+    }
+
+    /** The last few blocks, and then it looks where it should. */
+    private void park(Trip trip, ServerLevel level, VehicleEntity vehicle, long now) {
+        Vec3 off = new Vec3(trip.x - vehicle.getX(), 0, trip.z - vehicle.getZ());
+        if (off.length() > 0.6 && now - trip.parkingSince < PARK_AT_MOST) {
+            vehicle.steerTo(vehicle.position().add(off), Math.min(SLOW, 0.05 + off.length() * 0.06));
+        } else if (vehicle.turnTo(trip.heading) || now - trip.parkingSince > 2 * PARK_AT_MOST) {
+            finish(trip, "arrived");
+        }
+    }
+
     private void noWay(Trip trip, VehicleEntity vehicle, State state) {
         if (!trip.last) {
             trip.tried++;
@@ -337,6 +445,14 @@ public final class Chauffeur {
 
     /** False once it is out of the elevator, or has to look for another way. */
     private boolean ride(Trip trip, VehicleEntity vehicle, long now) {
+        UUID elevator = trip.ride.elevator();
+        if (!trip.vehicle.equals(cabins.computeIfAbsent(elevator, id -> trip.vehicle))) {
+            // One car at a time. This one waits in front of it.
+            vehicle.steerTo(trip.ride.board(), SLOW);
+            trip.rideSince = now;
+            trip.stillSince = now;
+            return true;
+        }
         Elevators.Boarding boarding = now - trip.rideSince > RIDE_AT_MOST ? Elevators.Boarding.FAILED : facility.elevators().board(trip.ride, vehicle, trip.arrived);
         trip.arrived |= boarding.arrived();
         if (boarding.next() != null) {
@@ -345,6 +461,7 @@ public final class Chauffeur {
             return true;
         }
         trip.ride = null;
+        cabins.remove(elevator, trip.vehicle);
         if (!trip.arrived) {
             again(trip);
         }
@@ -410,10 +527,21 @@ public final class Chauffeur {
         if (!vehicle.level().canSeeSky(vehicle.blockPosition().above())) {
             pace = Math.min(pace, INDOORS);
         }
-        vehicle.steerTo(aim, Math.min(pace, trip.last || rides ? 0.08 + 0.06 * rest : pace));
+        pace = Math.min(pace, trip.last || rides ? 0.08 + 0.06 * rest : pace) * trip.limit;
+        if (pace < 0.01) {
+            vehicle.hold(); // The others have to catch up.
+            trip.stillSince = now;
+        } else {
+            vehicle.steerTo(aim, pace);
+        }
     }
 
     private void arrive(Trip trip, VehicleEntity vehicle) {
+        if (trip.last && trip.heading != null) {
+            trip.parking = true;
+            trip.parkingSince = facility.now();
+            return;
+        }
         if (trip.last) {
             finish(trip, "arrived");
             return;

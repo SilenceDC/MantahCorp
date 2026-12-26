@@ -30,6 +30,7 @@ import com.silencedc.mantahcorp.security.UnitRecord;
 import com.silencedc.mantahcorp.lab.LabRecord;
 import com.silencedc.mantahcorp.lab.MachineRecord;
 import com.silencedc.mantahcorp.tracking.TrackerRecord;
+import com.silencedc.mantahcorp.vehicle.ConvoyRecord;
 import com.silencedc.mantahcorp.vehicle.VehicleRecord;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -141,6 +142,7 @@ public final class FacilityData extends SavedData {
     private final List<UUID> endedWalls = new ArrayList<>();
     private final Map<UUID, VehicleRecord> vehicles = new LinkedHashMap<>();
     private final Map<UUID, Mood> moods = new LinkedHashMap<>();
+    private final Map<UUID, ConvoyRecord> convoys = new LinkedHashMap<>();
     private final Map<UUID, MachineRecord> machines = new LinkedHashMap<>();
     private CompoundTag unreadable;
 
@@ -165,6 +167,7 @@ public final class FacilityData extends SavedData {
                     data.endedWalls.addAll(saved.technology().endedWalls());
                     saved.technology().vehicles().forEach(v -> data.vehicles.put(v.id(), v));
                     saved.technology().moods().forEach(m -> data.moods.put(m.dinosaur(), m));
+                    saved.technology().convoys().forEach(c -> data.convoys.put(c.owner(), c));
                     saved.technology().machines().forEach(m -> data.machines.put(m.unit(), m));
                 })
                 .ifError(error -> {
@@ -219,7 +222,7 @@ public final class FacilityData extends SavedData {
         Tag encoded = Saved.CODEC.encodeStart(NbtOps.INSTANCE, new Saved(state,
                 new CenterRecord(List.copyOf(cameras.values()), List.copyOf(reports), List.copyOf(species.values()), List.copyOf(service.values())),
                 new OperationsRecord(settings, nextFlight, grids),
-                new TechnologyRecord(lab, List.copyOf(machines.values()), List.copyOf(endedWalls), List.copyOf(vehicles.values()), List.copyOf(moods.values())))).getOrThrow();
+                new TechnologyRecord(lab, List.copyOf(machines.values()), List.copyOf(endedWalls), List.copyOf(vehicles.values()), List.copyOf(moods.values()), List.copyOf(convoys.values())))).getOrThrow();
         tag.put(STATE_KEY, encoded);
         if (unreadable != null) {
             tag.put(UNREADABLE_KEY, unreadable);
@@ -552,6 +555,16 @@ public final class FacilityData extends SavedData {
         if (tell) {
             changed(Topic.BEHAVIOR);
         }
+    }
+
+    /** Null for somebody who never put one together. */
+    public ConvoyRecord convoy(UUID owner) {
+        return convoys.get(owner);
+    }
+
+    void put(ConvoyRecord convoy) {
+        convoys.put(convoy.owner(), convoy);
+        changed(Topic.VEHICLES);
     }
 
     public Collection<VehicleRecord> vehicles() {

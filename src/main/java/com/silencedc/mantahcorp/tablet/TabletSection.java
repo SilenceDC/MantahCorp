@@ -20,7 +20,7 @@ public enum TabletSection {
     /** Walls of drones, and drones around a dinosaur. */
     BARRIERS(Topic.UNITS, Topic.INCIDENTS, Topic.DINOSAURS, Topic.SETTINGS),
     /** Cars and snow machines. */
-    VEHICLES(Topic.VEHICLES, Topic.SETTINGS),
+    VEHICLES(Topic.VEHICLES, Topic.UNITS, Topic.SETTINGS),
     INFRASTRUCTURE(Topic.INFRASTRUCTURE, Topic.SETTINGS),
     DOMES(Topic.DOMES, Topic.SETTINGS),
     ALERTS(Topic.INCIDENTS, Topic.DINOSAURS, Topic.MEDICAL, Topic.SETTINGS),
