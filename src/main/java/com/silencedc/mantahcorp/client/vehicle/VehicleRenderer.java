@@ -150,6 +150,12 @@ public final class VehicleRenderer extends GeoEntityRenderer<VehicleEntity> {
                 roll("tread_low_" + side, rolled, 1, vehicle);
                 roll("tread_high_" + side, rolled, -1, vehicle);
             }
+            for (String side : new String[]{"l", "r", "c"}) {
+                GeoBone propeller = getAnimationProcessor().getBone("prop_" + side);
+                if (propeller != null) {
+                    propeller.setRotZ(rolled * (side.equals("r") ? -5 : 5));
+                }
+            }
             GeoBone steering = getAnimationProcessor().getBone("steer");
             if (steering != null) {
                 boolean bars = vehicle.model().isForSnow() && vehicle.model().seats().size() == 2;

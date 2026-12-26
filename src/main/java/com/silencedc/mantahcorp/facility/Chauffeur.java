@@ -33,7 +33,7 @@ import java.util.function.Consumer;
  * one stretch to the next, always toward the goal, and says so if it gets no further.
  */
 public final class Chauffeur {
-    public enum Answer { GOING, COMING, GONE, IN_USE, OTHER_WORLD, TOO_FAR }
+    public enum Answer { GOING, COMING, GONE, IN_USE, OTHER_WORLD, TOO_FAR, BY_HAND }
 
     /** As far as it drives at all. */
     public static final int FARTHEST = 3000;
@@ -235,6 +235,9 @@ public final class Chauffeur {
         String dimension = player.level().dimension().location().toString();
         if (!record.position().dimension().equals(dimension)) {
             return Answer.OTHER_WORLD;
+        }
+        if (record.model().medium() != VehicleModel.Medium.LAND) {
+            return Answer.BY_HAND; // There are no roads on the water.
         }
         VehicleEntity vehicle = live(record).orElse(null);
         if (vehicle != null && vehicle.isVehicle() && (call || !vehicle.hasPassenger(player))) {

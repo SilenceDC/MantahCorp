@@ -1,5 +1,6 @@
 package com.silencedc.mantahcorp.vehicle;
 
+import net.neoforged.neoforge.fluids.FluidType;
 import com.silencedc.mantahcorp.facility.FacilityEvents;
 import com.silencedc.mantahcorp.registry.ModItems;
 import com.silencedc.mantahcorp.registry.ModSounds;
@@ -20,6 +21,8 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -57,6 +60,13 @@ public class VehicleEntity extends Entity implements GeoEntity {
     private static final double AFLOAT = 0.15;
     private static final double OUT_OF_WATER = 0.35;
     private static final double BUMP = 0.3;
+    /** How deep a boat sits in the water, and how high it is with nothing under its keel. */
+    private static final double DRAFT = 0.42;
+    private static final double AGROUND = 0.04;
+    /** At the surface so much of a submarine is under water. */
+    private static final double SURFACED = 1.7;
+    private static final double RISE = 0.2;
+    private static final int BREATHES = 100;
     private static final int REPORT_INTERVAL = 20;
     private static final int HORN_INTERVAL = 12;
     /** Somebody who holds the pedal this long wants to drive. */
@@ -77,6 +87,8 @@ public class VehicleEntity extends Entity implements GeoEntity {
     @Nullable
     private Vec3 lastPlace;
     private float riderTurn;
+    /** Up is 1 and down is -1. The client of the driver sets it. */
+    private int rise;
 
     private int lerpSteps;
     private double lerpX;
@@ -152,6 +164,21 @@ public class VehicleEntity extends Entity implements GeoEntity {
         return Math.abs(Mth.wrapDegrees(yaw - getYRot())) < 1;
     }
 
+    /** For a submarine: up is 1, down is -1. */
+    public void setRise(int rise) {
+        this.rise = rise;
+    }
+
+    public boolean isWaterborne() {
+        return model.medium() != VehicleModel.Medium.LAND;
+    }
+
+    /** People stay in their seats under water. */
+    @Override
+    public boolean canBeRiddenUnderFluidType(FluidType type, Entity rider) {
+        return true;
+    }
+
     public double speed() {
         return speed;
     }
@@ -172,8 +199,10 @@ public class VehicleEntity extends Entity implements GeoEntity {
     /** Turns an offset to the left, up and forward into the direction the car points. */
     private Vec3 turned(Vec3 offset) {
         float yaw = getYRot() * Mth.DEG_TO_RAD;
-        double up = offset.y + offset.z * Mth.sin(tilt * Mth.DEG_TO_RAD);
-        return new Vec3(Mth.cos(yaw) * offset.x - Mth.sin(yaw) * offset.z, up, Mth.sin(yaw) * offset.x + Mth.cos(yaw) * offset.z);
+        float nose = tilt * Mth.DEG_TO_RAD;
+        double up = offset.y * Mth.cos(nose) + offset.z * Mth.sin(nose);
+        double ahead = offset.z * Mth.cos(nose) - offset.y * Mth.sin(nose);
+        return new Vec3(Mth.cos(yaw) * offset.x - Mth.sin(yaw) * ahead, up, Mth.sin(yaw) * offset.x + Mth.cos(yaw) * ahead);
     }
 
     @Override
@@ -366,6 +395,14 @@ public class VehicleEntity extends Entity implements GeoEntity {
             show(new Vec3(xo, yo, zo));
         } else {
             pushAside();
+            if (model.medium() == VehicleModel.Medium.DIVES && tickCount % 20 == 0 && isEyeInFluid(FluidTags.WATER)) {
+                for (Entity passenger : getPassengers()) {
+                    if (passenger instanceof Player player) {
+                        player.addEffect(new MobEffectInstance(MobEffects.CONDUIT_POWER, BREATHES, 0, true, false, false));
+                        player.setAirSupply(player.getMaxAirSupply());
+                    }
+                }
+            }
             if ((tickCount + getId()) % REPORT_INTERVAL == 1) {
                 FacilityEvents.running().ifPresent(facility -> facility.chauffeur().seen(this));
             }
@@ -374,9 +411,9 @@ public class VehicleEntity extends Entity implements GeoEntity {
 
     private void driveByHand(Player driver) {
         Motor motor = model.motor();
-        double top = isDeep() ? AFLOAT : motor.top(ground());
+        double top = isWaterborne() ? getFluidHeight(FluidTags.WATER) > 0.1 ? motor.top() : AGROUND : isDeep() ? AFLOAT : motor.top(ground());
         speed = motor.next(speed, driver.zza, top);
-        double turn = motor.turn(speed, model == VehicleModel.POLAR_CRAWLER) * driver.xxa;
+        double turn = motor.turn(speed, model == VehicleModel.POLAR_CRAWLER || model.medium() == VehicleModel.Medium.DIVES) * driver.xxa;
         setYRot((float) (getYRot() - (speed < 0 ? -turn : turn)));
     }
 
@@ -405,7 +442,9 @@ public class VehicleEntity extends Entity implements GeoEntity {
         if (isDeep()) {
             fall = Mth.clamp(getDeltaMovement().y * 0.6 + (getFluidHeight(FluidTags.WATER) - DEEP) * 0.1, -0.1, 0.15);
         }
-        if (isInWater() && horizontalCollision) {
+        if (isWaterborne()) {
+            fall = floating();
+        } else if (isInWater() && horizontalCollision) {
             fall = OUT_OF_WATER;
         }
         Vec3 ahead = forward();
@@ -424,6 +463,27 @@ public class VehicleEntity extends Entity implements GeoEntity {
             speed = Math.abs(went) < Math.abs(speed) ? went : speed;
         }
         resetFallDistance();
+    }
+
+    /** Up or down for something that belongs into the water. */
+    private double floating() {
+        double deep = getFluidHeight(FluidTags.WATER);
+        double now = getDeltaMovement().y;
+        if (deep <= 0.02) {
+            return Math.max(now - GRAVITY, -2.5);
+        }
+        if (model.medium() == VehicleModel.Medium.SURFACE) {
+            return Mth.clamp(now * 0.7 + (deep - DRAFT) * 0.1, -0.2, 0.2);
+        }
+        double wanted = 0;
+        if (getControllingPassenger() instanceof Player driver) {
+            // It goes where the driver looks. The keys lift and lower it on the spot.
+            wanted = rise * RISE - (Math.abs(driver.zza) > 0.1 ? Math.abs(speed) * Mth.sin(driver.getXRot() * Mth.DEG_TO_RAD) * Math.signum(speed) : 0);
+        }
+        if (deep < SURFACED) {
+            wanted = Math.min(wanted, (deep - SURFACED) * 0.12);
+        }
+        return Mth.lerp(0.15, now, wanted);
     }
 
     private void bump() {
@@ -523,13 +583,27 @@ public class VehicleEntity extends Entity implements GeoEntity {
         double reach = model.length() / 2 - 1;
         double front = height(forward().scale(reach));
         double back = height(forward().scale(-reach));
-        tilt = Mth.lerp(0.25F, tilt, (float) (Mth.atan2(front - back, 2 * reach) * Mth.RAD_TO_DEG));
+        float leans = (float) (Mth.atan2(front - back, 2 * reach) * Mth.RAD_TO_DEG);
+        if (isWaterborne()) {
+            boolean wet = getFluidHeight(FluidTags.WATER) > 0.1;
+            // A boat lifts its nose when it is fast, and rocks. A submarine points where it goes.
+            leans = !wet ? 0 : model.medium() == VehicleModel.Medium.SURFACE ? (float) (Math.max(0, went) * 7 + Mth.sin(tickCount * 0.07F) * 1.2)
+                    : Mth.clamp((float) (Mth.atan2(getY() - before.y, Math.max(0.15, Math.abs(went))) * Mth.RAD_TO_DEG) * 0.6F, -22, 22);
+            if (wet && Math.abs(went) > 0.08) {
+                boolean under = isUnderWater();
+                for (int side = -1; side <= 1; side += 2) {
+                    Vec3 at = position().add(turned(new Vec3(side * getBbWidth() * 0.35, under ? 0.5 : DRAFT, -reach - 0.6)));
+                    level().addParticle(under ? ParticleTypes.BUBBLE : ParticleTypes.SPLASH, at.x, at.y, at.z, random.nextGaussian() * 0.08, 0.08, random.nextGaussian() * 0.08);
+                }
+            }
+        }
+        tilt = Mth.lerp(isWaterborne() ? 0.1F : 0.25F, tilt, leans);
         if (tickCount % 10 == 0) {
             BlockPos pos = blockPosition().above();
             boolean night = Mth.cos(level().getTimeOfDay(1) * Mth.TWO_PI) < 0.1 || level().getBrightness(LightLayer.SKY, pos) < 6;
             lit = isVehicle() && night;
         }
-        if (Math.abs(went) > 0.2 && ground() == Ground.SNOW) {
+        if (!isWaterborne() && Math.abs(went) > 0.2 && ground() == Ground.SNOW) {
             for (int side = -1; side <= 1; side += 2) {
                 Vec3 at = position().add(turned(new Vec3(side * getBbWidth() * 0.4, 0.1, -reach)));
                 level().addParticle(ParticleTypes.SNOWFLAKE, at.x, at.y, at.z, random.nextGaussian() * 0.05, 0.1 + Math.abs(went) * 0.15, random.nextGaussian() * 0.05);

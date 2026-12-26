@@ -10,6 +10,7 @@ import com.silencedc.mantahcorp.vehicle.Column;
 import com.silencedc.mantahcorp.vehicle.ConvoyRecord;
 import com.silencedc.mantahcorp.vehicle.ConvoyView;
 import com.silencedc.mantahcorp.vehicle.VehicleEntity;
+import com.silencedc.mantahcorp.vehicle.VehicleModel;
 import com.silencedc.mantahcorp.vehicle.VehicleRecord;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -157,10 +158,17 @@ public final class Convoys {
         return record == null ? List.of() : record.members().stream().filter(id -> data.vehicle(id) != null || data.unit(id) != null).toList();
     }
 
+    /** What swims stays in the water. */
+    private boolean canTravel(UUID id) {
+        VehicleRecord vehicle = data.vehicle(id);
+        UnitRecord unit = data.unit(id);
+        return vehicle != null ? vehicle.model().medium() == VehicleModel.Medium.LAND : unit != null && unit.type() != UnitType.WATER_DRONE;
+    }
+
     /** From the front to the back. While it is under way nothing changes. */
     public void arrange(UUID owner, List<UUID> members) {
         if (!runs.containsKey(owner)) {
-            data.put(new ConvoyRecord(owner, new LinkedHashSet<>(members).stream().filter(id -> data.vehicle(id) != null || data.unit(id) != null).limit(ConvoyRecord.MOST).toList()));
+            data.put(new ConvoyRecord(owner, new LinkedHashSet<>(members).stream().filter(this::canTravel).limit(ConvoyRecord.MOST).toList()));
         }
     }
 
@@ -169,8 +177,8 @@ public final class Convoys {
         List<ConvoyView.Entry> chosen = members.stream().map(id -> entry(id, player)).toList();
         String dimension = player.level().dimension().location().toString();
         List<ConvoyView.Entry> others = new ArrayList<>();
-        data.vehicles().stream().filter(v -> !members.contains(v.id()) && v.position().dimension().equals(dimension)).forEach(v -> others.add(entry(v.id(), player)));
-        data.units().stream().filter(u -> !members.contains(u.id()) && u.lastPosition().dimension().equals(dimension)).forEach(u -> others.add(entry(u.id(), player)));
+        data.vehicles().stream().filter(v -> canTravel(v.id()) && !members.contains(v.id()) && v.position().dimension().equals(dimension)).forEach(v -> others.add(entry(v.id(), player)));
+        data.units().stream().filter(u -> canTravel(u.id()) && !members.contains(u.id()) && u.lastPosition().dimension().equals(dimension)).forEach(u -> others.add(entry(u.id(), player)));
         others.sort(Comparator.comparing((ConvoyView.Entry e) -> !e.vehicle()).thenComparing(ConvoyView.Entry::away));
         Run run = runs.get(player.getUUID());
         return new ConvoyView(chosen, others.subList(0, Math.min(100, others.size())), run == null ? "ready" : run.state.name().toLowerCase(Locale.ROOT));

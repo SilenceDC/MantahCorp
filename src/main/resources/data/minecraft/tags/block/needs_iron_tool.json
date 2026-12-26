@@ -45,6 +45,7 @@
     "mantahcorp:battery_bank",
     "mantahcorp:power_distributor",
     "mantahcorp:solar_panel",
-    "mantahcorp:behavior_post"
+    "mantahcorp:behavior_post",
+    "mantahcorp:water_drone_station"
   ]
 }

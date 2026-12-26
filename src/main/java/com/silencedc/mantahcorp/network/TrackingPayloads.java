@@ -9,6 +9,7 @@ import com.silencedc.mantahcorp.facility.Facility;
 import com.silencedc.mantahcorp.facility.FacilityEvents;
 import com.silencedc.mantahcorp.tracking.AreaProfile;
 import com.silencedc.mantahcorp.tracking.Boundary;
+import com.silencedc.mantahcorp.tracking.CollarRecord;
 import com.silencedc.mantahcorp.tracking.DinosaurProfile;
 import com.silencedc.mantahcorp.tracking.Hologram;
 import net.minecraft.ChatFormatting;
@@ -38,6 +39,12 @@ public final class TrackingPayloads {
         registrar.playToClient(OpenArea.TYPE, OpenArea.STREAM_CODEC, (p, context) -> TrackingClient.openArea(p.area()));
         registrar.playToClient(OpenDinosaur.TYPE, OpenDinosaur.STREAM_CODEC, (p, context) -> TrackingClient.openDinosaur(p.dinosaur()));
         registrar.playToClient(PlanArea.TYPE, PlanArea.STREAM_CODEC, (p, context) -> TrackingClient.plan(p.from(), p.to(), p.name()));
+        registrar.playToClient(ShowCollar.TYPE, ShowCollar.STREAM_CODEC, (p, context) -> TrackingClient.collar(p));
+        registrar.playToServer(ChangeCollar.TYPE, ChangeCollar.STREAM_CODEC, (p, context) -> {
+            if (context.player() instanceof ServerPlayer player) {
+                FacilityEvents.running().ifPresent(facility -> facility.tablets().changeCollar(player, p));
+            }
+        });
         registrar.playToServer(CreateArea.TYPE, CreateArea.STREAM_CODEC, (p, context) -> {
             if (context.player() instanceof ServerPlayer player) {
                 FacilityEvents.running().ifPresent(facility -> create(facility, player, p));
@@ -198,6 +205,44 @@ public final class TrackingPayloads {
 
         @Override
         public Type<Bring> type() {
+            return TYPE;
+        }
+    }
+
+    /** @param away how far it is from home right now */
+    public record ShowCollar(CollarRecord collar, String name, int away, boolean returning) implements CustomPacketPayload {
+        public static final Type<ShowCollar> TYPE = TrackingPayloads.type("show_collar");
+        private static final StreamCodec<RegistryFriendlyByteBuf, CollarRecord> COLLAR = ByteBufCodecs.fromCodec(CollarRecord.CODEC).cast();
+        static final StreamCodec<RegistryFriendlyByteBuf, ShowCollar> STREAM_CODEC = StreamCodec.of(
+                (buf, p) -> {
+                    COLLAR.encode(buf, p.collar);
+                    buf.writeUtf(p.name);
+                    buf.writeVarInt(p.away);
+                    buf.writeBoolean(p.returning);
+                },
+                buf -> new ShowCollar(COLLAR.decode(buf), buf.readUtf(), buf.readVarInt(), buf.readBoolean()));
+
+        @Override
+        public Type<ShowCollar> type() {
+            return TYPE;
+        }
+    }
+
+    public record ChangeCollar(UUID dinosaur, Change change, int radius, boolean on) implements CustomPacketPayload {
+        public enum Change { SETTINGS, HOME_HERE, HOME_AREA, CALL }
+
+        public static final Type<ChangeCollar> TYPE = TrackingPayloads.type("change_collar");
+        static final StreamCodec<RegistryFriendlyByteBuf, ChangeCollar> STREAM_CODEC = StreamCodec.of(
+                (buf, p) -> {
+                    buf.writeUUID(p.dinosaur);
+                    buf.writeEnum(p.change);
+                    buf.writeVarInt(p.radius);
+                    buf.writeBoolean(p.on);
+                },
+                buf -> new ChangeCollar(buf.readUUID(), buf.readEnum(Change.class), buf.readVarInt(), buf.readBoolean()));
+
+        @Override
+        public Type<ChangeCollar> type() {
             return TYPE;
         }
     }

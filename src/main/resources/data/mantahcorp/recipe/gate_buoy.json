@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "D",
+    "B",
+    "P"
+  ],
+  "key": {
+    "D": {
+      "item": "minecraft:green_dye"
+    },
+    "B": {
+      "item": "mantahcorp:sea_buoy"
+    },
+    "P": {
+      "item": "minecraft:redstone_torch"
+    }
+  },
+  "result": {
+    "id": "mantahcorp:gate_buoy",
+    "count": 1
+  }
+}

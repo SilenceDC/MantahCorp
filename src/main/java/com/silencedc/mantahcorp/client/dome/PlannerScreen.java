@@ -30,6 +30,7 @@ public final class PlannerScreen extends Screen {
     private static DomeEntrances entrances = DomeEntrances.BOTH;
     private static boolean dig;
     private static boolean supports;
+    private static boolean net;
 
     private final BlockPos center;
     private Direction facing;
@@ -82,15 +83,20 @@ public final class PlannerScreen extends Screen {
             rebuildWidgets();
         });
         ground.selected = dig;
+        ground.active = !net;
         addRenderableWidget(ground);
-        TabletButton bars = new TabletButton(row(6), ClimateScreen.text(supports ? "supports_on" : "supports_off"), () -> {
-            supports = !supports;
+        TabletButton bars = new TabletButton(row(6), ClimateScreen.text(net ? "roof_net" : supports ? "roof_bars" : "roof_glass"), () -> {
+            // Glass, glass with bars, net, and from the beginning.
+            boolean next = supports && !net;
+            supports = !supports && !net;
+            net = next;
+            dig &= !net;
             rebuildWidgets();
         });
-        bars.selected = supports;
+        bars.selected = supports || net;
         addRenderableWidget(bars);
         build = addRenderableWidget(new TabletButton(row(7), ClimateScreen.text("build"), () -> {
-            PacketDistributor.sendToServer(new BuildDome(center, name, radius, domeHeight, facing, entrances, dig, supports));
+            PacketDistributor.sendToServer(new BuildDome(center, name, radius, domeHeight, facing, entrances, dig, supports, net));
             DomePreview.clear();
             onClose();
         }));

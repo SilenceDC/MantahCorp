@@ -100,7 +100,8 @@ final class DinosaurTracker {
             reset(record.id());
             return;
         }
-        boolean inside = facility.areas().contains(area, record.lastPosition());
+        // With a collar it may go farther than its area.
+        boolean inside = facility.areas().contains(area, record.lastPosition()) || facility.collars().covers(record.id(), record.lastPosition());
         if (record.away()) {
             // Somebody had it brought out. Once it is back it is watched again.
             if (!inside && !transfers.contains(record.id())) {
@@ -119,7 +120,9 @@ final class DinosaurTracker {
         ContainmentMonitor monitor = monitors.computeIfAbsent(record.id(), id -> new ContainmentMonitor(knownEscaped));
         switch (monitor.sample(inside)) {
             case ESCAPED -> {
-                ResponsePlan plan = ResponsePlan.forSize(reading.width(), reading.height());
+                // Whoever swims is fetched by those that swim, if there are any.
+                int swimmers = reading.marine() ? facility.security().available(UnitType.WATER_DRONE, record.lastPosition().dimension()) : 0;
+                ResponsePlan plan = swimmers > 0 ? ResponsePlan.inWater(Math.min(2, swimmers)) : ResponsePlan.forSize(reading.width(), reading.height());
                 if (transfers.remove(record.id())) {
                     facility.security().requestTransfer(record.id(), record.lastPosition(), plan, now, reading.asleep());
                 } else {

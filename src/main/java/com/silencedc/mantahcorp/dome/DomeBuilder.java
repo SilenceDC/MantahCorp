@@ -210,6 +210,9 @@ public final class DomeBuilder {
     }
 
     private BlockState material(boolean rib) {
+        if (dome.net()) {
+            return rib ? ModBlocks.DOME_FRAME.get().defaultBlockState() : ModBlocks.AVIARY_NET.get().defaultBlockState();
+        }
         return rib && dome.supports() ? ModBlocks.DOME_FRAME.get().defaultBlockState()
                 : ModBlocks.DOME_GLASS.get().defaultBlockState().setValue(DomeGlassBlock.CLEAR, true);
     }
@@ -252,7 +255,7 @@ public final class DomeBuilder {
 
     private boolean takeAway(BlockPos pos) {
         BlockState state = level.getBlockState(pos);
-        if (state.is(ModBlocks.DOME_FRAME.get()) || state.is(ModBlocks.DOME_GLASS.get())) {
+        if (isOurs(state)) {
             set(pos, Blocks.AIR.defaultBlockState());
             return true;
         }
@@ -417,7 +420,7 @@ public final class DomeBuilder {
     }
 
     private static boolean isOurs(BlockState state) {
-        return state.is(ModBlocks.DOME_FRAME.get()) || state.is(ModBlocks.DOME_GLASS.get());
+        return state.is(ModBlocks.DOME_FRAME.get()) || state.is(ModBlocks.DOME_GLASS.get()) || state.is(ModBlocks.AVIARY_NET.get());
     }
 
     private void removeTunnel(Entrance e) {

@@ -138,8 +138,8 @@ public final class TabletScreen extends Screen {
 
     private int footerRows() {
         return switch (section) {
-            case CONTROL, DOMES, DINOSAURS -> 3;
-            case MEDICAL, UNITS, WORKSHOP, INFRASTRUCTURE, PADDOCKS, MAP, SUPPLY, BEHAVIOR, VEHICLES -> 2;
+            case CONTROL, DOMES, DINOSAURS, BEHAVIOR -> 3;
+            case MEDICAL, UNITS, WORKSHOP, INFRASTRUCTURE, PADDOCKS, MAP, SUPPLY, VEHICLES -> 2;
             default -> 1;
         };
     }
@@ -165,8 +165,9 @@ public final class TabletScreen extends Screen {
                 addAction(0, 0, 1, TabletAction.CLEAR_REPORTS);
             }
             case BARRIERS -> {
-                addAction(0, 0, 2, TabletAction.BARRIER_OFF);
-                addAction(1, 0, 2, TabletAction.BARRIER_ALL_OFF);
+                addAction(0, 0, 3, TabletAction.BARRIER_OFF);
+                addAction(1, 0, 3, TabletAction.BARRIER_ALL_OFF);
+                addAction(2, 0, 3, TabletAction.SEA_GATE);
             }
             case BEHAVIOR -> {
                 addAction(0, 0, 3, TabletAction.BEHAVIOR_TEST);
@@ -175,6 +176,7 @@ public final class TabletScreen extends Screen {
                 addAction(0, 1, 3, TabletAction.BEHAVIOR_CALL);
                 addAction(1, 1, 3, TabletAction.BEHAVIOR_SUIT);
                 addAction(2, 1, 3, TabletAction.DINOSAUR_PROFILE);
+                addAction(0, 2, 1, TabletAction.BEHAVIOR_COLLAR);
             }
             case VEHICLES -> {
                 addAction(0, 0, 3, TabletAction.VEHICLE_DRIVE);

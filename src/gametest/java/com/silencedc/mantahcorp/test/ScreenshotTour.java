@@ -1,5 +1,10 @@
 package com.silencedc.mantahcorp.test;
 
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.BlockState;
+import com.silencedc.mantahcorp.client.tracking.CollarScreen;
 import com.silencedc.mantahcorp.vehicle.Column;
 import net.minecraft.util.Mth;
 import java.util.ArrayList;
@@ -195,6 +200,8 @@ public final class ScreenshotTour {
             });
             if (part.equals("behavior")) {
                 photographBehavior();
+            } else if (part.equals("sea")) {
+                photographSea();
             } else if (part.equals("cars")) {
                 photographVehicles();
             } else {
@@ -220,6 +227,7 @@ public final class ScreenshotTour {
         photographPower();
         photographVehicles();
         photographBehavior();
+        photographSea();
         photographLaboratory();
         photographDomes();
         photographHolograms();
@@ -1110,7 +1118,50 @@ public final class ScreenshotTour {
             photograph("behavior_game_2");
             onServer(player -> {
                 Facility facility = FacilityEvents.facility();
+                facility.liveDinosaurs().find(players[1]).ifPresent(entity -> facility.collars().putOn(entity, true));
+                facility.tablets().collar(player, players[1]);
+            });
+            wait = 20;
+        });
+        add("photograph the settings of a collar", () -> minecraft().screen instanceof CollarScreen, () -> {
+            photograph("collar_settings");
+            minecraft().setScreen(null);
+            onServer(player -> {
+                Facility facility = FacilityEvents.facility();
                 facility.areaByName("Behavior Paddock").ifPresent(area -> facility.removeArea(area.id()));
+                facility.domes().build(player.serverLevel(), studio.offset(0, 0, 70), "Aviary", new DomeShape(20, 28), Direction.NORTH, DomeEntrances.BOTH, false, false, true);
+            });
+            stand(30, 14, 18, 30, 8);
+            wait = 60;
+        });
+        boolean[] built = new boolean[1];
+        add("wait for the aviary", () -> {
+            onServer(player -> built[0] = FacilityEvents.facility().domes().byName("Aviary").filter(dome -> dome.stage() == DomeRecord.Stage.READY).isPresent());
+            return built[0];
+        }, () -> {
+            onServer(player -> {
+                Facility facility = FacilityEvents.facility();
+                ServerLevel level = player.serverLevel();
+                ContainmentArea area = facility.areaByName("Aviary").orElseThrow();
+                for (int i = 0; i < 3; i++) {
+                    dinosaur(facility, level, "pteranodon", "Flyer " + i, studio.offset(-6 + 6 * i, 0, 66 + 3 * i), area);
+                }
+                facility.data().dinosaurs().stream().filter(d -> d.name().startsWith("Flyer")).forEach(d -> facility.liveDinosaurs().find(d.id()).ifPresent(entity -> ((Mob) entity).setNoAi(false)));
+            });
+            wait = 80;
+        });
+        add("photograph the aviary", () -> true, () -> {
+            photograph("aviary_outside");
+            stand(0, 2, 82, 180, -20);
+            wait = 60;
+        });
+        add("photograph the aviary from inside", () -> true, () -> {
+            photograph("aviary_inside");
+            onServer(player -> {
+                // Later parts of the tour look for the only dome there is.
+                Facility facility = FacilityEvents.facility();
+                facility.data().dinosaurs().stream().filter(d -> d.name().startsWith("Flyer")).map(DinosaurRecord::id).toList().forEach(facility::unregister);
+                facility.domes().byName("Aviary").ifPresent(dome -> facility.domes().forget(dome.id()));
             });
             minecraft().options.fov().set(70);
         });
@@ -1392,6 +1443,150 @@ public final class ScreenshotTour {
                 }
                 player.stopRiding();
             });
+            wait = 20;
+        });
+    }
+
+    /** A large pool with a lagoon, water drones, and real driving with the boat and the submarine. */
+    private static void photographSea() {
+        add("find the sea", () -> true, () -> {
+            minecraft().options.hideGui = true;
+            minecraft().options.fov().set(70);
+            onServer(player -> {
+                studio = home.offset(0, 0, -4300);
+                player.serverLevel().setDayTime(6000);
+                player.teleportTo(player.serverLevel(), studio.getX() + 0.5, studio.getY() + 24, studio.getZ() + 0.5, 0, 40);
+            });
+            wait = 80;
+        });
+        add("fill the sea", () -> true, () -> {
+            onServer(player -> {
+                ServerLevel level = player.serverLevel();
+                for (BlockPos pos : BlockPos.betweenClosed(studio.offset(-40, 0, -40), studio.offset(40, 14, 60))) {
+                    int x = pos.getX() - studio.getX();
+                    int z = pos.getZ() - studio.getZ();
+                    int y = pos.getY() - studio.getY();
+                    boolean wall = Math.abs(x) == 40 || z == -40 || z == 60;
+                    int ground = (int) (2 + 2 * Math.sin(x * 0.21) * Math.cos(z * 0.17));
+                    BlockState state = wall ? Blocks.STONE.defaultBlockState() : y < ground ? Blocks.SAND.defaultBlockState() : y <= 13 ? Blocks.WATER.defaultBlockState() : null;
+                    if (state != null) {
+                        level.setBlock(pos, state, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                    }
+                }
+                Facility facility = FacilityEvents.facility();
+                BlockPos[] ring = {studio.offset(-12, 14, 14), studio.offset(-6, 14, 6), studio.offset(6, 14, 6), studio.offset(12, 14, 14), studio.offset(12, 14, 28), studio.offset(-12, 14, 28)};
+                for (int i = 0; i < ring.length; i++) {
+                    level.setBlockAndUpdate(ring[i], (i == 1 || i == 2 ? ModBlocks.GATE_BUOY : ModBlocks.SEA_BUOY).get().defaultBlockState());
+                }
+                for (int i = 0; i < ring.length; i++) {
+                    facility.buoys().connect(level, ring[i], ring[(i + 1) % ring.length]);
+                }
+                level.setBlockAndUpdate(studio.offset(18, 5, 18), ModBlocks.WATER_DRONE_STATION.get().defaultBlockState().setValue(BlockStateProperties.WATERLOGGED, true));
+                for (int i = 0; i < 2; i++) {
+                    level.addFreshEntity(robot(ModEntities.WATER_DRONE, level, studio.offset(-3 + 6 * i, 8, 0), 180));
+                }
+                level.addFreshEntity(car(level, VehicleModel.PATROL_BOAT, studio.offset(-20, 13, -30), 0));
+                level.addFreshEntity(car(level, VehicleModel.SUBMARINE, studio.offset(20, 11, -30), 0));
+                Mob fish = (Mob) BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.fromNamespaceAndPath("jurassicreborn", "mosasaurus")).create(level);
+                fish.moveTo(studio.getX(), studio.getY() + 7, studio.getZ() + 18, 180, 0);
+                level.addFreshEntity(fish);
+                player.getAbilities().flying = true; // Or it sinks.
+                player.onUpdateAbilities();
+            });
+            stand(0, 24, -14, 0, 30);
+            wait = 160;
+        });
+        add("photograph the lagoon", () -> true, () -> {
+            photograph("sea_lagoon");
+            onServer(player -> player.addEffect(new MobEffectInstance(MobEffects.CONDUIT_POWER, 6000, 0, true, false)));
+            stand(0, 7, -8, 0, 0);
+            wait = 40;
+        });
+        add("photograph the drones under water", () -> true, () -> {
+            photograph("sea_drones");
+            stand(-3, 8, -2, 0, -10);
+            wait = 30;
+        });
+        add("photograph the wall under water", () -> true, () -> {
+            photograph("sea_wall");
+            stand(21, 7, 14, 45, 25);
+            wait = 30;
+        });
+        add("photograph the dock", () -> true, () -> {
+            photograph("sea_dock");
+            minecraft().options.hideGui = false;
+            minecraft().setScreen(new TabletScreen(TabletSection.BARRIERS));
+            wait = 20;
+        });
+        add("photograph the gate on the tablet", () -> tablet() != null && tablet().isLoaded(), () -> {
+            photograph("sea_tablet");
+            minecraft().setScreen(null);
+        });
+        sail(VehicleModel.PATROL_BOAT, -20, "boat");
+        sail(VehicleModel.SUBMARINE, 20, "submarine");
+    }
+
+    private static void sail(VehicleModel model, int x, String name) {
+        Vec3[] from = new Vec3[1];
+        boolean dives = model == VehicleModel.SUBMARINE;
+        add("look at the " + name, () -> true, () -> {
+            minecraft().options.hideGui = true;
+            onServer(player -> {
+                player.getAbilities().flying = true;
+                player.onUpdateAbilities();
+            });
+            stand(x + (dives ? -5 : 5), dives ? 11.5 : 16, -24, dives ? -138 : 138, dives ? 4 : 20);
+            wait = 40;
+        });
+        add("get into the " + name, () -> true, () -> {
+            photograph("sea_" + name);
+            onServer(player -> {
+                player.removeAllEffects();
+                player.serverLevel().getEntitiesOfClass(VehicleEntity.class, new AABB(studio.offset(x, 11, -30)).inflate(6), car -> car.model() == model).forEach(car -> player.startRiding(car, true));
+            });
+            minecraft().options.hideGui = false;
+            wait = 30;
+        });
+        add("sit in the " + name, () -> own() != null && own().model() == model, () -> {
+            minecraft().player.setYRot(own().getYRot());
+            minecraft().player.setXRot(dives ? 25 : 5);
+            wait = 10;
+        });
+        add("drive the " + name, () -> true, () -> {
+            photograph("sea_" + name + "_inside");
+            from[0] = own().position();
+            minecraft().options.keyUp.setDown(true);
+            wait = 60;
+        });
+        add("watch the " + name + " from behind", () -> true, () -> {
+            photograph("sea_" + name + "_driving");
+            minecraft().options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            minecraft().options.keyLeft.setDown(true);
+            wait = 12;
+        });
+        add("stop the " + name, () -> true, () -> {
+            photograph("sea_" + name + "_turn");
+            minecraft().options.keyLeft.setDown(false);
+            minecraft().options.keyUp.setDown(false);
+            Vec3 went = own().position().subtract(from[0]);
+            MantahCorp.LOGGER.info("Sailed {} blocks and {} up with the {}", went.horizontalDistance(), went.y, name);
+            if (went.horizontalDistance() < 15 || dives && went.y > -2) {
+                throw new IllegalStateException("The " + name + " went " + went);
+            }
+            from[0] = own().position();
+            minecraft().options.keyJump.setDown(dives);
+            wait = 60;
+        });
+        add("get out of the " + name, () -> true, () -> {
+            minecraft().options.keyJump.setDown(false);
+            double up = own().getY() - from[0].y;
+            MantahCorp.LOGGER.info("Then the {} rose by {}", name, up);
+            if (dives && up < 2) {
+                throw new IllegalStateException("The submarine rose only by " + up);
+            }
+            photograph("sea_" + name + "_risen");
+            minecraft().options.setCameraType(CameraType.FIRST_PERSON);
+            onServer(ServerPlayer::stopRiding);
             wait = 20;
         });
     }

@@ -4,7 +4,7 @@
     python3 tools/models/vehicles.py <folder>   also draws previews there
 
 Bones the game knows: paint (takes the color of the vehicle), glass (see-through), head, tail and glow (lights),
-steer (the steering wheel), turn_*0 (wheels or skis that steer), wheel_* (roll), tread_low_* and tread_high_* (tracks).
+prop_* (propellers), steer (the steering wheel), turn_*0 (wheels or skis that steer), wheel_* (roll), tread_low_* and tread_high_* (tracks).
 """
 import math
 import sys
@@ -678,10 +678,136 @@ def snowmobile():
     return m
 
 
+# --- For the water ---
+
+def propeller(m, name, x, y, z, radius, paint):
+    """Turns around its own axis, faster than the wheels of a car."""
+    m.bone(name, "root", (x, y, z))
+    m.box(name, (x - .9, y - .9, z - 1), (x + .9, y + .9, z + 1.2), metal(STEEL))
+    for a in (0, 60, 120):
+        m.box(name, (x - .8, y - radius, z - .3), (x + .8, y + radius, z + .3), paint, (0, 0, a), (x, y, z))
+
+
+def patrol_boat():
+    """An open boat with a deep bow, a roof on posts, and two outboard motors."""
+    m = start("patrol_boat")
+    body, deck = coat(), metal((92, 98, 104))
+    m.box("hull", (-11, 0, -30), (11, 3, 40), rubber((38, 41, 46)))
+    m.box("hull", (-13, 3, -24), (13, 8, 42), rubber((38, 41, 46)))
+    m.pair("paint", (13, 4, -22), (17, 15, 43), body)
+    m.pair("hull", (12.4, 15, -22), (17.6, 16.6, 43), rubber((30, 32, 36)))
+    m.pair("hull", (17, 9.6, -20), (17.3, 11.4, 42), flat(TEAL))
+    m.box("paint", (-17, 4, 41), (17, 14, 43.6), body)
+    m.box("hull", (-13, 8, -22), (13, 9, 41), bars((96, 90, 80), (66, 62, 55), 9, 8))
+    # The bow, narrower with every step.
+    for i, (z0, z1, half, low) in enumerate(((-29, -22, 15.6, 4), (-35, -29, 13, 5), (-40, -35, 9.6, 6), (-44, -40, 6, 7.4), (-47, -44, 2.8, 9))):
+        m.box("paint", (-half, low, z0), (half, 15.6 + i * .5, z1), body)
+        m.box("hull", (-half - .5, 15.6 + i * .5, z0), (half + .5, 17 + i * .5, z1), rubber((30, 32, 36)))
+        m.box("hull", (-half + 2.4, 0 + i * 1.4, z0), (half - 2.4, low, z1), rubber((38, 41, 46)))
+    m.box("hull", (-10, 16.6, -34), (10, 17.4, -23), deck)
+    m.box("hull", (-1.4, 19, -45), (1.4, 21, -42), metal(CHROME))
+    m.pair("hull", (11, 17, -30), (11.8, 23, -29.2), metal(CHROME))
+    m.pair("hull", (6.8, 18, -39), (7.6, 24, -38.2), metal(CHROME))
+    m.pair("hull", (10.6, 22.2, -30), (11.4, 23, -22), metal(CHROME))
+    m.box("hull", (-7.6, 23.2, -39.2), (7.6, 24, -38.4), metal(CHROME))
+    m.pair("head", (3.4, 12, -44.5), (5.2, 14, -43.8), lamp(WHITE))
+    # Console, windscreen, seats.
+    m.box("paint", (-12, 9, -21), (12, 21, -12), body)
+    cockpit(m, 5.6, 23, -10, 11, CHARCOAL)
+    windscreen(m, 11, (21, -18), (31, -12.4))
+    for z in (2, 20):
+        seat(m, 5.6, 19, z, (58, 96, 110), width=9.4)
+        m.pair("hull", (2.4, 9, z - 3), (8.8, 16, z + 3), metal((70, 74, 80)))
+    # Roof with lamps and a radar.
+    for z in (-11, 28):
+        m.pair("hull", (12.6, 16, z), (13.8, 45, z + 1.2), metal(CHROME))
+    m.box("paint", (-15, 45, -15), (15, 46.6, 31), body)
+    m.box("hull", (-14, 44.4, -14), (14, 45, 30), leather((206, 210, 212)))
+    for x in (-10, -3.4, 3.4, 10):
+        m.box("head", (x - 2, 46.8, -15.4), (x + 2, 48.8, -14), lamp((255, 240, 200)))
+    m.box("hull", (-1, 46.6, 8), (1, 51, 10), metal(DARK))
+    m.box("hull", (-7, 51, 8), (7, 53, 10), metal((226, 228, 226)))
+    m.box("glow", (-1.4, 46.6, 20), (1.4, 49.4, 22.8), lamp((80, 170, 255)))
+    # Motors.
+    for hand, x in (("l", 7.4), ("r", -7.4)):
+        m.box("hull", (x - 3, 13, 43.4), (x + 3, 23, 50), metal((44, 47, 53)))
+        m.box("paint", (x - 3.2, 21, 43.2), (x + 3.2, 25, 50.4), body)
+        m.box("hull", (x - 1.4, -2, 45), (x + 1.4, 13, 49), metal(DARK))
+        m.box("hull", (x - 1.8, -1.6, 44.4), (x + 1.8, 1.6, 50.6), metal(DARK))
+        propeller(m, f"prop_{hand}", x, 0, 51.4, 4, metal(CHROME))
+    m.pair("tail", (12.6, 11, 43.4), (15.6, 13, 44), lamp(RED))
+    emblem(m, "hull", 17.02, 7, 4)
+    return m
+
+
+def submarine():
+    """A round cabin with a dome of glass in front, tanks at the sides, and thrusters behind."""
+    m = start("submarine")
+    body, steel, dark = coat(), metal(STEEL), metal(DARK)
+    # The cabin is hollow: floor, roof, back, and frames around the windows.
+    m.box("hull", (-10, 5, -18), (10, 8, 30), metal((70, 75, 82)))
+    m.box("paint", (-8, 3, -14), (8, 5, 28), body)
+    m.pair("paint", (10, 6, -18), (14, 12, 30), body)
+    m.pair("paint", (13.6, 11, -18), (16, 19, 30), body)
+    m.pair("paint", (13.6, 34, -18), (15.4, 38, 30), body)
+    m.pair("paint", (9.6, 38, -18), (13.8, 41, 30), body)
+    m.box("paint", (-10, 40, -18), (10, 43, 30), body)
+    m.box("hull", (-10, 39.4, -17), (10, 40, 29), leather((150, 160, 166)))
+    m.box("paint", (-14, 8, 28), (14, 38, 31), body)
+    for z0, z1 in ((-18, -15), (6, 9), (26, 28.5)):
+        m.pair("paint", (14, 19, z0), (16, 34, z1), body)
+    m.pair("glass", (14.8, 19, -15), (15.2, 34, 6), pane)
+    m.pair("glass", (14.8, 19, 9), (15.2, 34, 26), pane)
+    # The dome in front, in three steps, held by a ring.
+    m.box("hull", (-15.4, 9, -19.4), (15.4, 11, -17.4), steel)
+    m.box("hull", (-13, 38.4, -19.4), (13, 40.6, -17.4), steel)
+    m.pair("hull", (14.4, 11, -19.4), (16.4, 38.4, -17.4), steel)
+    for z0, z1, half, y0, y1 in ((-27, -19.4, 14.4, 10.4, 39), (-32, -27, 11.6, 13, 36), (-35, -32, 7.4, 17, 32)):
+        m.pair("glass", (half - .4, y0, z0), (half, y1, z1), pane)
+        m.box("glass", (-half, y1 - .4, z0), (half, y1, z1), pane)
+        m.box("glass", (-half, y0, z0), (half, y0 + .4, z1), pane)
+    m.box("glass", (-7.4, 17, -35.4), (7.4, 32, -35), pane)
+    m.pair("glass", (7.4, 13, -32.3), (11.6, 36, -32), pane)
+    m.box("glass", (-7.4, 32, -32.3), (7.4, 36, -32), pane)
+    m.box("glass", (-7.4, 13, -32.3), (7.4, 17, -32), pane)
+    # Tail.
+    for z0, z1, half, y0, y1 in ((31, 37, 12, 10, 36), (37, 43, 9, 14, 32), (43, 48, 5.4, 18, 28)):
+        m.box("paint", (-half, y0, z0), (half, y1, z1), body)
+    m.box("paint", (-1.2, 26, 36), (1.2, 46, 47), body, (18, 0, 0), (0, 28, 42))
+    m.pair("paint", (5, 21.8, 38), (17, 24.2, 47), body)
+    propeller(m, "prop_c", 0, 23, 50, 8, metal((196, 150, 62)))
+    # Tanks with a thruster at each end.
+    m.pair("hull", (15.6, 4, -20), (21, 10, 34), metal((58, 62, 70)))
+    m.pair("paint", (16.4, 10, -16), (20.2, 11, 30), body)
+    m.pair("hull", (16.4, 4.8, -23), (20.2, 9.2, -20), steel)
+    m.pair("hull", (14.6, 6, -10), (16, 9, -6), steel)
+    m.pair("hull", (14.6, 6, 18), (16, 9, 22), steel)
+    for hand, x in (("l", 18.3), ("r", -18.3)):
+        propeller(m, f"prop_{hand}", x, 7, 35.4, 3.6, metal((196, 150, 62)))
+    # Lamps on arms, a gripper, and the hatch.
+    m.pair("hull", (13, 40, -21), (15, 42, -14), dark)
+    m.pair("head", (12, 39, -23), (16, 43, -21), lamp(WHITE))
+    m.pair("head", (16.8, 5.4, -23.6), (19.8, 8.6, -23), lamp((255, 244, 210)))
+    m.beam("hull", (5, -18), (3, -34), (6.4, 7.8), 1.4, steel)
+    m.pair("hull", (6, 1.6, -37), (6.8, 3.6, -33), dark)
+    m.pair("hull", (7.6, 1.6, -37), (8.4, 3.6, -33), dark)
+    m.box("hull", (-6, 43, 2), (6, 45.4, 14), steel)
+    m.box("hull", (-4.6, 45.4, 3.4), (4.6, 46.4, 12.6), body)
+    m.box("glow", (-1, 43, 20), (1, 45.4, 22), lamp((80, 220, 255)))
+    m.pair("tail", (7, 24, 43), (8.6, 25.6, 43.4), lamp(RED))
+    # Inside.
+    cockpit(m, 5.8, 21, -14, 10, CHARCOAL)
+    for z in (-1, 16):
+        seat(m, 5.8, 14.4, z, (52, 92, 108), width=9.4)
+    emblem(m, "hull", 16.02, 15, -8)
+    return m
+
+
 MODELS = {
     "ranger": (ranger, (196, 176, 136)), "trail_runner": (trail_runner, (188, 38, 34)), "safari_tourer": (safari_tourer, (232, 228, 214)),
     "monarch": (lambda: monarch(False), (46, 48, 54)), "monarch_electric": (lambda: monarch(True), (222, 228, 236)),
     "sovereign": (sovereign, (44, 40, 74)), "polar_crawler": (polar_crawler, (204, 66, 40)), "snowmobile": (snowmobile, (36, 110, 190)),
+    "patrol_boat": (patrol_boat, (226, 230, 232)), "submarine": (submarine, (232, 176, 38)),
 }
 
 if __name__ == "__main__":

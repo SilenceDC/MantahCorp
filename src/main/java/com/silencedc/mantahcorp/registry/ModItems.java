@@ -17,6 +17,7 @@ import com.silencedc.mantahcorp.robot.PatrolPlannerItem;
 import com.silencedc.mantahcorp.robot.PatrolRoute;
 import com.silencedc.mantahcorp.robot.RobotItem;
 import com.silencedc.mantahcorp.tablet.CommandTabletItem;
+import com.silencedc.mantahcorp.tracking.ShockCollarItem;
 import com.silencedc.mantahcorp.tracking.TrackingImplantItem;
 import com.silencedc.mantahcorp.vehicle.VehicleItem;
 import com.silencedc.mantahcorp.vehicle.VehicleModel;
@@ -29,6 +30,7 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.PlaceOnWaterBlockItem;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -61,6 +63,11 @@ public final class ModItems {
     public static final DeferredItem<RobotItem> DRONE = ITEMS.registerItem("drone",
             properties -> new RobotItem(ModEntities.DRONE, properties), new Item.Properties().stacksTo(4));
 
+    public static final DeferredItem<RobotItem> WATER_DRONE = ITEMS.registerItem("water_drone",
+            properties -> new RobotItem(ModEntities.WATER_DRONE, properties), new Item.Properties().stacksTo(4));
+    public static final DeferredItem<BlockItem> WATER_DRONE_STATION = ITEMS.registerSimpleBlockItem(ModBlocks.WATER_DRONE_STATION);
+    public static final DeferredItem<PlaceOnWaterBlockItem> SEA_BUOY = ITEMS.registerItem("sea_buoy", properties -> new PlaceOnWaterBlockItem(ModBlocks.SEA_BUOY.get(), properties));
+    public static final DeferredItem<PlaceOnWaterBlockItem> GATE_BUOY = ITEMS.registerItem("gate_buoy", properties -> new PlaceOnWaterBlockItem(ModBlocks.GATE_BUOY.get(), properties));
     public static final DeferredItem<BlockItem> DRONE_STATION = ITEMS.registerSimpleBlockItem(ModBlocks.DRONE_STATION);
 
     public static final DeferredItem<RobotItem> TRANSPORTER = ITEMS.registerItem("transporter",
@@ -110,12 +117,15 @@ public final class ModItems {
 
     public static final DeferredItem<TrackingImplantItem> TRACKING_IMPLANT = ITEMS.registerItem("tracking_implant",
             TrackingImplantItem::new, new Item.Properties().stacksTo(16));
+    public static final DeferredItem<ShockCollarItem> SHOCK_COLLAR = ITEMS.registerItem("shock_collar",
+            ShockCollarItem::new, new Item.Properties().stacksTo(16));
     public static final DeferredItem<BoundaryToolItem> BOUNDARY_TOOL = ITEMS.registerItem("boundary_tool",
             BoundaryToolItem::new, new Item.Properties().stacksTo(1));
 
     public static final DeferredItem<DomePlannerItem> DOME_PLANNER = ITEMS.registerItem("dome_planner", DomePlannerItem::new, new Item.Properties().stacksTo(1));
     public static final DeferredItem<BlockItem> CLIMATE_PANEL = ITEMS.registerSimpleBlockItem(ModBlocks.CLIMATE_PANEL);
     public static final DeferredItem<BlockItem> DOME_GLASS = ITEMS.registerSimpleBlockItem(ModBlocks.DOME_GLASS);
+    public static final DeferredItem<BlockItem> AVIARY_NET = ITEMS.registerSimpleBlockItem(ModBlocks.AVIARY_NET);
     public static final DeferredItem<BlockItem> DOME_FRAME = ITEMS.registerSimpleBlockItem(ModBlocks.DOME_FRAME);
 
     public static final DeferredItem<VeterinaryScannerItem> VETERINARY_SCANNER = ITEMS.registerItem("veterinary_scanner",
@@ -177,6 +187,10 @@ public final class ModItems {
             properties -> new VehicleItem(ModEntities.POLAR_CRAWLER, properties), new Item.Properties().stacksTo(1));
     public static final DeferredItem<VehicleItem> SNOWMOBILE = ITEMS.registerItem("snowmobile",
             properties -> new VehicleItem(ModEntities.SNOWMOBILE, properties), new Item.Properties().stacksTo(1));
+    public static final DeferredItem<VehicleItem> PATROL_BOAT = ITEMS.registerItem("patrol_boat",
+            properties -> new VehicleItem(ModEntities.PATROL_BOAT, properties), new Item.Properties().stacksTo(1));
+    public static final DeferredItem<VehicleItem> SUBMARINE = ITEMS.registerItem("submarine",
+            properties -> new VehicleItem(ModEntities.SUBMARINE, properties), new Item.Properties().stacksTo(1));
 
     public static Item vehicle(VehicleModel model) {
         return switch (model) {
@@ -188,6 +202,8 @@ public final class ModItems {
             case SOVEREIGN -> SOVEREIGN.get();
             case POLAR_CRAWLER -> POLAR_CRAWLER.get();
             case SNOWMOBILE -> SNOWMOBILE.get();
+            case PATROL_BOAT -> PATROL_BOAT.get();
+            case SUBMARINE -> SUBMARINE.get();
         };
     }
 

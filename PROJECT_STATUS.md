@@ -1,6 +1,6 @@
 # Project status
 
-Version 1.5.1. **Phases 14 (laboratory, robot workshop, building costs), 15 (living dinosaurs) and 16 (vehicles, with convoys) are complete.** Phase 17 (domes for fliers and swimmers) comes next. Hacking was taken out of the plan. So are **phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (mind control), 5 (containment drones), 6 (facility infrastructure), 7 (autonomous security network), 8 (artificial biome domes), 9 (tracking and paddocks), 9.5 (dinosaur medical care), 10 (complete command tablet and security command center), 11 (quality improvements), 12 (final testing) and 13 (settings, feeding, supply plane, power, two more climates).**
+Version 1.7.0. **Phases 14 (laboratory, robot workshop, building costs), 15 (living dinosaurs), 16 (vehicles, with convoys) and 17 (air and sea) are complete.** Phase 18 (final testing) comes next. Hacking was taken out of the plan. So are **phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (mind control), 5 (containment drones), 6 (facility infrastructure), 7 (autonomous security network), 8 (artificial biome domes), 9 (tracking and paddocks), 9.5 (dinosaur medical care), 10 (complete command tablet and security command center), 11 (quality improvements), 12 (final testing) and 13 (settings, feeding, supply plane, power, two more climates).**
 
 "Verified" below means CI checked it in a running game or server, not just that it compiled.
 
@@ -35,6 +35,11 @@ Version 1.5.1. **Phases 14 (laboratory, robot workshop, building costs), 15 (liv
 | Placing, painting, seats, packing up, and saving vehicles | In-game test with all eight |
 | Cars that drive by themselves: around walls, through gates, by elevator, over a bridge, up and down hills, through a corridor and an airlock into a dome, 430 blocks into land that is not loaded; the driver takes over; they give up when there is no way | In-game tests, elevator and hills repeated 15 times; "Drive to..." with real clicks on the tablet |
 | Convoys of cars with B.R.A.D.s and drones beside them: around a wall, through a narrow passage and parked in a row, side by side, by elevator one after the other, and behind a car a person drives | In-game tests, row and elevator repeated 8 times; a convoy of eight inspected in game |
+| Buoys: a wall that a swimmer cannot cross although it tries for 25 seconds, a gate, the area inside, saving | In-game test with a megapiranha, repeated 5 times; unit test; walls and chains inspected in game with a mosasaurus behind them |
+| Water drones: two of them bring an escaped swimmer back through the closed wall; docking and charging under water, rounds and patrols without leaving the water | In-game tests, repeated 8 and 3 times |
+| Patrol boat and submarine: placing on water, floating, keeping depth, air for people inside | In-game tests; a real client drives both with the keys, dives and comes up |
+| Aviaries: a net that keeps a pteranodon and lets rain and light in | In-game test for 75 seconds of free flight; inspected in game |
+| Shock collars: one shock at the border, back by itself, no other shock before it has healed, no alarm outside its area; also in the air | In-game tests with a velociraptor and a pteranodon, repeated 8 times; unit test that no number of shocks kills |
 | Convoys wait at an elevator until everybody is through | In-game test with three cars, a B.R.A.D. and a goal far behind the elevator, repeated 6 times |
 | Floors on the map, and sending a car to one of them | Inspected in game with two floors in a hill; in-game test of the order; unit test for the steps from floor to floor |
 | Parking the way somebody chose, and dragging the map without choosing a place | In-game test; real clicks and drags on the tablet |
@@ -193,6 +198,9 @@ Version 1.5.1. **Phases 14 (laboratory, robot workshop, building costs), 15 (liv
 
 ## Works, but not verified in game
 
+- Buoys and water drones with large swimmers such as a mosasaurus, in the open sea, and with waves of real terrain. The walls were only looked at there; the tests use a megapiranha.
+- Several people in one boat or submarine.
+- Shock collars on swimming and very large dinosaurs, and with borders in mountains or thick forest.
 - Outbreaks that happen by themselves. The tests start them with a command.
 - A person who drives the first car of a convoy through an elevator. The same code brings the others up as for a convoy that drives by itself.
 - Convoys in thick forest or mountains, with trucks, with more than eight members, and with real network delay.
@@ -243,10 +251,15 @@ Version 1.5.1. **Phases 14 (laboratory, robot workshop, building costs), 15 (liv
 
 ## Not built yet
 
-- Swimming and flying dinosaurs cannot be driven. Drones put them to sleep inside the ring, and a transporter can then fetch them. Transport has been tested with a pteranodon, not with a swimming dinosaur.
+- Flying dinosaurs cannot be driven by robots. Drones put them to sleep inside the ring, and a transporter can then fetch them. The same goes for swimmers where there are no water drones.
 - From the infrastructure list: laboratory equipment other than the research terminal.
 
 ## Known limits
+
+- Boats and submarines do not drive by themselves.
+- Somebody in a submarine sees the water around as if it were inside as well.
+
+- A shock collar cannot be seen on the dinosaur, only on the tablet and as a circle on the map.
 
 - The supply plane needs loaded chunks around the beacon. It appears where the loaded world ends, at most 150 blocks away.
 - What a robot carries cannot be seen on its body, only on the tablet.

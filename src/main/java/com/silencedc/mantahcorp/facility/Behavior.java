@@ -222,7 +222,7 @@ public final class Behavior {
         boolean home = area != null && facility.areas().contains(area, reading.position());
         int temperature;
         int humidity;
-        DomeRecord dome = data.domes().stream().filter(d -> d.isIn(dinosaur.level()) && d.stands() && d.contains(dinosaur.position(), 0)).findFirst().orElse(null);
+        DomeRecord dome = data.domes().stream().filter(d -> d.isIn(dinosaur.level()) && d.stands() && !d.net() && d.contains(dinosaur.position(), 0)).findFirst().orElse(null);
         if (dome != null) {
             temperature = dome.climate().temperature();
             humidity = dome.climate().humidity();
@@ -688,7 +688,7 @@ public final class Behavior {
     public Optional<ClimatePreset> suit(UUID id, String by) {
         DinosaurRecord record = data.dinosaur(id);
         ContainmentArea area = record == null ? null : facility.areaOf(record).orElse(null);
-        DomeRecord dome = area == null ? null : facility.areas().domeOf(area.id()).orElse(null);
+        DomeRecord dome = area == null ? null : facility.areas().domeOf(area.id()).filter(d -> !d.net()).orElse(null);
         if (dome == null) {
             return Optional.empty();
         }

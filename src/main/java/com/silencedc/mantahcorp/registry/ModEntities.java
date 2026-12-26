@@ -7,6 +7,7 @@ import com.silencedc.mantahcorp.robot.BradXEntity;
 import com.silencedc.mantahcorp.robot.DroneEntity;
 import com.silencedc.mantahcorp.robot.EmpPulseEntity;
 import com.silencedc.mantahcorp.robot.TransporterEntity;
+import com.silencedc.mantahcorp.robot.WaterDroneEntity;
 import com.silencedc.mantahcorp.supply.SeaplaneEntity;
 import com.silencedc.mantahcorp.vehicle.VehicleEntity;
 import com.silencedc.mantahcorp.vehicle.VehicleModel;
@@ -65,6 +66,14 @@ public final class ModEntities {
     public static final DeferredHolder<EntityType<?>, EntityType<VehicleEntity>> POLAR_CRAWLER = TYPES.register("polar_crawler", () -> vehicle(VehicleModel.POLAR_CRAWLER, 2.6F, 2.6F));
     public static final DeferredHolder<EntityType<?>, EntityType<VehicleEntity>> SNOWMOBILE = TYPES.register("snowmobile", () -> vehicle(VehicleModel.SNOWMOBILE, 1.2F, 1.5F));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<VehicleEntity>> PATROL_BOAT = TYPES.register("patrol_boat", () -> vehicle(VehicleModel.PATROL_BOAT, 2.4F, 2.2F));
+    public static final DeferredHolder<EntityType<?>, EntityType<VehicleEntity>> SUBMARINE = TYPES.register("submarine", () -> vehicle(VehicleModel.SUBMARINE, 2.4F, 2.6F));
+
+    /** Swims. */
+    public static final DeferredHolder<EntityType<?>, EntityType<WaterDroneEntity>> WATER_DRONE = TYPES.register("water_drone",
+            () -> EntityType.Builder.of(WaterDroneEntity::new, MobCategory.MISC)
+                    .sized(1.1F, 0.7F).eyeHeight(0.35F).clientTrackingRange(8).updateInterval(2).build("water_drone"));
+
     private static EntityType<VehicleEntity> vehicle(VehicleModel model, float width, float height) {
         return EntityType.Builder.<VehicleEntity>of((type, level) -> new VehicleEntity(type, level, model), MobCategory.MISC)
                 .sized(width, height).clientTrackingRange(10).updateInterval(1).fireImmune().build(model.id());
@@ -80,6 +89,7 @@ public final class ModEntities {
         event.put(TRANSPORTER.get(), TransporterEntity.createAttributes().build());
         event.put(DRONE.get(), DroneEntity.createAttributes().build());
         event.put(BRAD_X.get(), BradXEntity.createAttributes().build());
+        event.put(WATER_DRONE.get(), WaterDroneEntity.createAttributes().build());
     }
 
     private ModEntities() {}

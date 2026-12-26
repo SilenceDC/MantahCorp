@@ -12,7 +12,9 @@ public enum UnitType {
     /** Airborne containment. */
     DRONE("DRONE"),
     /** Carries sleeping dinosaurs. */
-    TRANSPORTER("TRUCK");
+    TRANSPORTER("TRUCK"),
+    /** Containment under water. */
+    WATER_DRONE("AQUA");
 
     public static final Codec<UnitType> CODEC = MoreCodecs.enumByName(UnitType.class);
 

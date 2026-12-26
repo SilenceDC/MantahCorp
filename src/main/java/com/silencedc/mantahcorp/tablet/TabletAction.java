@@ -75,6 +75,8 @@ public enum TabletAction {
     DOME_PANEL(AccessLevel.STAFF),
     BARRIER_OFF(AccessLevel.SECURITY),
     BARRIER_ALL_OFF(AccessLevel.SECURITY),
+    /** Opens or closes the gate between two buoys. */
+    SEA_GATE(AccessLevel.STAFF),
     /** The next click on the map says where. */
     VEHICLE_DRIVE(AccessLevel.STAFF),
     VEHICLE_COME(AccessLevel.STAFF),
@@ -91,6 +93,8 @@ public enum TabletAction {
     BEHAVIOR_CALL(AccessLevel.STAFF),
     /** Gives its dome the climate it likes. */
     BEHAVIOR_SUIT(AccessLevel.STAFF),
+    /** The settings of its shock collar. */
+    BEHAVIOR_COLLAR(AccessLevel.STAFF),
     /** Calls the supply plane. */
     SUPPLY_CALL(AccessLevel.STAFF),
     /** Robots fill the selected depots from others. */

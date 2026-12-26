@@ -25,6 +25,8 @@ import com.silencedc.mantahcorp.lab.Upgrade;
 import com.silencedc.mantahcorp.network.TabletPayloads;
 import com.silencedc.mantahcorp.network.TrackingPayloads;
 import com.silencedc.mantahcorp.network.VehiclePayloads;
+import com.silencedc.mantahcorp.sea.SeaWall;
+import com.silencedc.mantahcorp.tracking.CollarRecord;
 import com.silencedc.mantahcorp.vehicle.VehicleRecord;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -214,12 +216,25 @@ public final class TabletHub {
             }
             case SUPPLY_CALL -> player.sendSystemMessage(Component.translatable("message.mantahcorp.flight." + facility.flights().call(player).name().toLowerCase(Locale.ROOT)));
             case BARRIER_OFF -> player.sendSystemMessage(Component.translatable("message.mantahcorp.barrier." + (facility.fences().disable(target) ? "off" : "gone")));
+            case SEA_GATE -> {
+                SeaWall gate = facility.data().seaWall(target);
+                if (gate == null || !gate.gate()) {
+                    player.sendSystemMessage(Component.translatable("message.mantahcorp.buoy.no_gate"));
+                } else {
+                    facility.buoys().setOpen(target, !gate.open());
+                }
+            }
             case BARRIER_ALL_OFF -> player.sendSystemMessage(Component.translatable("message.mantahcorp.barrier.all_off", facility.fences().disableAll()));
             case SUPPLY_BRING -> player.sendSystemMessage(Component.translatable("message.mantahcorp.supply." + facility.supplies().request(target).name().toLowerCase(Locale.ROOT), (int) Supplies.FAR));
             case BEHAVIOR_TEST -> behavior(player, target, facility.behavior().test(target), "testing");
             case BEHAVIOR_PLAY -> behavior(player, target, facility.behavior().play(target), "playing");
             case BEHAVIOR_TEACH -> behavior(player, target, facility.behavior().teach(target), "teaching");
             case BEHAVIOR_CALL -> behavior(player, target, facility.behavior().recall(target), "calling");
+            case BEHAVIOR_COLLAR -> {
+                if (!collar(player, target)) {
+                    player.sendSystemMessage(Component.translatable("message.mantahcorp.collar.none", facility.data().dinosaur(target) == null ? "?" : facility.data().dinosaur(target).name()));
+                }
+            }
             case BEHAVIOR_SUIT -> player.sendSystemMessage(facility.behavior().suit(target, player.getGameProfile().getName())
                     .map(climate -> Component.translatable("message.mantahcorp.behavior.suited", Component.translatable("tablet.mantahcorp.dome.preset_" + climate.name().toLowerCase(Locale.ROOT))))
                     .orElseGet(() -> Component.translatable("message.mantahcorp.behavior.no_dome")));
@@ -268,6 +283,32 @@ public final class TabletHub {
         } else if (known != null || online != null) {
             facility.setAccess(person, online != null ? online.getGameProfile().getName() : known.name(), level);
         }
+    }
+
+    /** Opens the settings of a collar. False if it has none. */
+    public boolean collar(ServerPlayer player, UUID dinosaur) {
+        CollarRecord collar = facility.data().collar(dinosaur);
+        DinosaurRecord record = facility.data().dinosaur(dinosaur);
+        if (collar == null || record == null) {
+            return false;
+        }
+        PacketDistributor.sendToPlayer(player, new TrackingPayloads.ShowCollar(collar, record.name(), (int) Math.min(99999, collar.away(record.lastPosition())), facility.collars().isReturning(dinosaur)));
+        return true;
+    }
+
+    public void changeCollar(ServerPlayer player, TrackingPayloads.ChangeCollar p) {
+        CollarRecord collar = facility.data().collar(p.dinosaur());
+        if (collar == null || !facility.accessOf(player).allows(AccessLevel.STAFF)) {
+            return;
+        }
+        switch (p.change()) {
+            case SETTINGS -> facility.collars().change(p.dinosaur(), p.radius(), p.on(), null);
+            case HOME_HERE -> facility.collars().change(p.dinosaur(), p.radius(), p.on(),
+                    new FacilityPos(player.level().dimension().location().toString(), player.getX(), player.getY(), player.getZ()));
+            case HOME_AREA -> facility.collars().homeIsItsArea(p.dinosaur());
+            case CALL -> facility.collars().callBack(p.dinosaur());
+        }
+        collar(player, p.dinosaur());
     }
 
     private void behavior(ServerPlayer player, UUID dinosaur, Behavior.Answer answer, String started) {

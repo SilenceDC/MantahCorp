@@ -31,6 +31,9 @@ import com.silencedc.mantahcorp.medical.TreatmentArmBlockEntity;
 import com.silencedc.mantahcorp.power.PowerCableBlock;
 import com.silencedc.mantahcorp.power.PowerNodeBlock;
 import com.silencedc.mantahcorp.robot.ChargingStationBlock;
+import com.silencedc.mantahcorp.robot.WaterStationBlock;
+import com.silencedc.mantahcorp.sea.BuoyBlock;
+import com.silencedc.mantahcorp.sea.BuoyBlockEntity;
 import com.silencedc.mantahcorp.security.UnitType;
 import com.silencedc.mantahcorp.supply.LandingBeaconBlock;
 import com.silencedc.mantahcorp.supply.SupplyBlock;
@@ -43,6 +46,7 @@ import net.minecraft.world.level.block.FenceBlock;
 import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.TransparentBlock;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
@@ -61,6 +65,7 @@ public final class ModBlocks {
     public static final DeferredBlock<ChargingStationBlock> BRAD_STATION = station("brad_station", UnitType.BRAD);
     public static final DeferredBlock<ChargingStationBlock> BRAD_X_STATION = station("brad_x_station", UnitType.BRAD_X);
     public static final DeferredBlock<ChargingStationBlock> DRONE_STATION = station("drone_station", UnitType.DRONE);
+    public static final DeferredBlock<WaterStationBlock> WATER_DRONE_STATION = BLOCKS.registerBlock("water_drone_station", WaterStationBlock::new, stationProperties());
     public static final DeferredBlock<ChargingStationBlock> TRANSPORTER_STATION = station("transporter_station", UnitType.TRANSPORTER);
 
     public static final DeferredBlock<DoorBlock> SECURITY_DOOR = BLOCKS.registerBlock("security_door",
@@ -84,6 +89,18 @@ public final class ModBlocks {
     /** Strong enough that no dinosaur or explosion gets through by accident. */
     public static final DeferredBlock<DomeGlassBlock> DOME_GLASS = BLOCKS.registerBlock("dome_glass", DomeGlassBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.NONE).strength(4, 1200).sound(SoundType.GLASS).noOcclusion()
+                    .isValidSpawn((state, level, pos, type) -> false).isRedstoneConductor((state, level, pos) -> false)
+                    .isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos) -> false));
+    public static final DeferredBlock<BuoyBlock> SEA_BUOY = BLOCKS.registerBlock("sea_buoy", properties -> new BuoyBlock(false, properties), buoy());
+    public static final DeferredBlock<BuoyBlock> GATE_BUOY = BLOCKS.registerBlock("gate_buoy", properties -> new BuoyBlock(true, properties), buoy());
+
+    private static BlockBehaviour.Properties buoy() {
+        return BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(1.5F, 1200).sound(SoundType.METAL).noOcclusion().lightLevel(state -> 9);
+    }
+
+    /** Holds dinosaurs, but not rain or light. */
+    public static final DeferredBlock<TransparentBlock> AVIARY_NET = BLOCKS.registerBlock("aviary_net", TransparentBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.NONE).strength(4, 1200).sound(SoundType.CHAIN).noOcclusion().forceSolidOff()
                     .isValidSpawn((state, level, pos, type) -> false).isRedstoneConductor((state, level, pos) -> false)
                     .isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos) -> false));
     public static final DeferredBlock<Block> DOME_FRAME = BLOCKS.registerSimpleBlock("dome_frame", solid().strength(5, 1200));
@@ -153,6 +170,8 @@ public final class ModBlocks {
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TreatmentArmBlockEntity>> ARM_ENTITY = BLOCK_ENTITIES.register("treatment_arm",
             () -> BlockEntityType.Builder.of(TreatmentArmBlockEntity::new, TREATMENT_ARM.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BuoyBlockEntity>> BUOY_ENTITY = BLOCK_ENTITIES.register("buoy",
+            () -> BlockEntityType.Builder.of(BuoyBlockEntity::new, SEA_BUOY.get(), GATE_BUOY.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MonitorBlockEntity>> MONITOR_ENTITY = BLOCK_ENTITIES.register("medical_monitor",
             () -> BlockEntityType.Builder.of(MonitorBlockEntity::new, MEDICAL_MONITOR.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MedicalCabinetBlockEntity>> CABINET_ENTITY = BLOCK_ENTITIES.register("medical_cabinet",
@@ -175,8 +194,12 @@ public final class ModBlocks {
 
     private static DeferredBlock<ChargingStationBlock> station(String name, UnitType type) {
         return BLOCKS.registerBlock(name, properties -> new ChargingStationBlock(type, properties),
-                BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3, 6).sound(SoundType.NETHERITE_BLOCK).noOcclusion()
-                        .requiresCorrectToolForDrops().lightLevel(state -> state.getValue(ChargingStationBlock.CHARGING) ? 9 : 3));
+                stationProperties());
+    }
+
+    private static BlockBehaviour.Properties stationProperties() {
+        return BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3, 6).sound(SoundType.NETHERITE_BLOCK).noOcclusion()
+                .requiresCorrectToolForDrops().lightLevel(state -> state.getValue(ChargingStationBlock.CHARGING) ? 9 : 3);
     }
 
     public static void register(IEventBus modBus) {

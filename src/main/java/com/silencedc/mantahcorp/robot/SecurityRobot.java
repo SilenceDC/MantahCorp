@@ -145,7 +145,7 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
     private static final int GROWL_PAUSE = 400;
     private static final int SETTLED = 40;
     private int growlAt;
-    private static final double SPRINT = 2.2;
+    static final double SPRINT = 2.2;
     private double shownPace;
     private float shownTurn;
     private static final float MOST_LEAN = 9;
@@ -183,7 +183,7 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
     }
 
     /** Called while the robot is still being constructed. */
-    final Travel newTravel() {
+    Travel newTravel() {
         return new RouteTravel(this);
     }
 
