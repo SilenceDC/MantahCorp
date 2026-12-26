@@ -52,7 +52,8 @@ public final class Convoys {
     private static final double OFF_TRAIL = 5;
     private static final double LOOK_AHEAD = 4.5;
     private static final double OTHER_FLOOR = 3;
-    private static final int AHEAD_OF_TIME = 8;
+    /** A convoy that drives by itself leaves the robots something to catch up with. */
+    private static final double PACE_OF_ROBOTS = 0.75;
     private static final double PATIENCE = 7;
     private static final double LONGEST = 24;
     private static final int LEFT_ALONE = 100;
@@ -77,6 +78,7 @@ public final class Convoys {
         final Map<UUID, Long> askedAt = new HashMap<>();
         List<Column.Place> places = List.of();
         Map<UUID, Vec3> spots = new HashMap<>();
+        Map<UUID, Vec3> headings = new HashMap<>();
         Vec3 before;
         double speed;
         int alone;
@@ -261,6 +263,7 @@ public final class Convoys {
         smaller.started = run.started;
         smaller.arrived = run.arrived;
         smaller.spots = run.spots;
+        smaller.headings = run.headings;
         smaller.places = Column.places(column(smaller), smaller.index(run.lead));
         runs.put(run.owner, smaller);
         if (run.started && run.goal != null && run.state == State.ROLLING) {
@@ -302,6 +305,23 @@ public final class Convoys {
         return facility.security().units().stream().filter(unit -> unit instanceof SecurityRobot && run.members.contains(unit.unitId())).map(SecurityRobot.class::cast).toList();
     }
 
+    /**
+     * What a robot has to keep up with.
+     *
+     * @param spot  where it has to be right now, on the ground
+     * @param ahead where the convoy goes there
+     * @param speed of the convoy in blocks a tick, or 0 while it lines up or parks
+     */
+    public record Escort(Vec3 spot, Vec3 ahead, double speed) {}
+
+    public Optional<Escort> escort(SecurityRobot robot) {
+        return spotFor(robot).map(spot -> {
+            Run run = runOf(robot.unitId());
+            Vec3 ahead = run.headings.getOrDefault(robot.unitId(), Vec3.ZERO);
+            return new Escort(spot, ahead, run.state == State.ROLLING && ahead != Vec3.ZERO ? run.speed : 0);
+        });
+    }
+
     /** Where a robot has to be right now, on the ground. */
     public Optional<Vec3> spotFor(SecurityRobot robot) {
         Run run = runs.isEmpty() ? null : runOf(robot.unitId());
@@ -337,9 +357,6 @@ public final class Convoys {
         if (place.side() == 0) {
             return on(run, lead, place);
         }
-        // Robots run to where they have to be in a moment, or they would always be a little late.
-        double early = run.speed * AHEAD_OF_TIME;
-        place = new Column.Place(place.behind() - early, place.side(), place.narrow() - early / 2);
         Vec3 spot = on(run, lead, place);
         if (spot == null) {
             return null;
@@ -477,7 +494,8 @@ public final class Convoys {
         }
         double worst = others(run, level, lead, now, true);
         if (run.goal != null) {
-            facility.chauffeur().limit(run.lead, Mth.clamp(1.3 - Math.max(0, worst - PATIENCE) / (LONGEST - PATIENCE) * 1.3, 0, 1));
+            double most = robots(run).stream().mapToDouble(SecurityRobot::sprintPace).min().orElse(9) * PACE_OF_ROBOTS;
+            facility.chauffeur().limit(run.lead, most, Mth.clamp(1.3 - Math.max(0, worst - PATIENCE) / (LONGEST - PATIENCE) * 1.3, 0, 1));
         }
     }
 
@@ -497,6 +515,10 @@ public final class Convoys {
             VehicleRecord record = data.vehicle(id);
             if (record == null) {
                 run.spots.put(id, spot);
+                Vec3 next = on(run, lead, new Column.Place(place.behind() - 1, 0, 0));
+                Vec3 here = on(run, lead, new Column.Place(place.behind(), 0, 0));
+                Vec3 way = next == null || here == null ? Vec3.ZERO : next.subtract(here).multiply(1, 0, 1);
+                run.headings.put(id, way.lengthSqr() < 0.01 ? Column.ahead(lead.getYRot()) : way.normalize());
                 SecurityRobot robot = robots(run).stream().filter(r -> r.unitId().equals(id)).findFirst().orElse(null);
                 if (robot != null) {
                     if (robot.order() == UnitOrder.STANDBY || robot.order() == UnitOrder.CHARGE && robot.batteryLevel() > 0.5F) {
@@ -564,7 +586,7 @@ public final class Convoys {
 
     private void startParking(Run run, ServerLevel level, VehicleEntity lead, long now) {
         boolean arrived = run.arrived;
-        facility.chauffeur().limit(run.lead, 1);
+        facility.chauffeur().limit(run.lead, 9, 1);
         Vec3 goal = arrived ? lead.position() : new Vec3(run.goal.x, run.heightKnown ? run.goal.y : lead.getY(), run.goal.z);
         float yaw = run.heading != null ? run.heading : lead.getYRot();
         List<Vec3> spots = Column.parking(goal, yaw, column(run), run.index(run.lead), run.abreast);

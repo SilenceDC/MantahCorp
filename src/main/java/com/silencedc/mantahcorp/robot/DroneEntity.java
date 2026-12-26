@@ -102,6 +102,11 @@ public class DroneEntity extends SecurityRobot {
     }
 
     @Override
+    double factorFor(double pace) {
+        return pace / CRUISE;
+    }
+
+    @Override
     protected double runPace() {
         return FAST;
     }

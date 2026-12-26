@@ -95,6 +95,7 @@ public final class Chauffeur {
         long parkingSince;
         /** Slower, so others can keep up. */
         double limit = 1;
+        double most = 9;
         /** Who hears how it ended, instead of the person who asked for it. */
         @Nullable
         Consumer<String> listener;
@@ -195,11 +196,15 @@ public final class Chauffeur {
         }
     }
 
-    /** @param part of its usual speed, from 0 to 1 */
-    void limit(UUID id, double part) {
+    /**
+     * @param most blocks a tick
+     * @param part of its usual speed, from 0 to 1
+     */
+    void limit(UUID id, double most, double part) {
         Trip trip = trips.get(id);
         if (trip != null) {
             trip.limit = part;
+            trip.most = most;
         }
     }
 
@@ -527,7 +532,7 @@ public final class Chauffeur {
         if (!vehicle.level().canSeeSky(vehicle.blockPosition().above())) {
             pace = Math.min(pace, INDOORS);
         }
-        pace = Math.min(pace, trip.last || rides ? 0.08 + 0.06 * rest : pace) * trip.limit;
+        pace = Math.min(Math.min(pace, trip.most), trip.last || rides ? 0.08 + 0.06 * rest : pace) * trip.limit;
         if (pace < 0.01) {
             vehicle.hold(); // The others have to catch up.
             trip.stillSince = now;

@@ -145,6 +145,7 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
     private static final int GROWL_PAUSE = 400;
     private static final int SETTLED = 40;
     private int growlAt;
+    private static final double SPRINT = 2.2;
     private double shownPace;
     private float shownTurn;
     private static final float MOST_LEAN = 9;
@@ -169,6 +170,16 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
     /** Speed factor for running, relative to walking. */
     public double runFactor() {
         return attributeFor(runPace()) / attributeFor(walkPace());
+    }
+
+    /** What a move control needs for this many blocks a tick. */
+    double factorFor(double pace) {
+        return attributeFor(pace) / attributeFor(walkPace());
+    }
+
+    /** Beside a car it goes all out. Too much for its battery, and for the furniture, at any other time. */
+    public double sprintPace() {
+        return runPace() * SPRINT;
     }
 
     /** Called while the robot is still being constructed. */
@@ -768,7 +779,7 @@ public abstract class SecurityRobot extends PathfinderMob implements SecurityUni
             return 1;
         }
         double pace = shownPace > (walkPace() + runPace()) / 2 ? runPace() : walkPace();
-        return Mth.clamp(shownPace / pace, 0.5, 1.6);
+        return Mth.clamp(shownPace / pace, 0.5, SPRINT);
     }
 
     /** Every robot has its own rhythm of looking around and of checking itself. */
