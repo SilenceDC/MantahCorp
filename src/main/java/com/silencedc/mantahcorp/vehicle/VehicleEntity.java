@@ -199,8 +199,10 @@ public class VehicleEntity extends Entity implements GeoEntity {
     /** Turns an offset to the left, up and forward into the direction the car points. */
     private Vec3 turned(Vec3 offset) {
         float yaw = getYRot() * Mth.DEG_TO_RAD;
-        double up = offset.y + offset.z * Mth.sin(tilt * Mth.DEG_TO_RAD);
-        return new Vec3(Mth.cos(yaw) * offset.x - Mth.sin(yaw) * offset.z, up, Mth.sin(yaw) * offset.x + Mth.cos(yaw) * offset.z);
+        float nose = tilt * Mth.DEG_TO_RAD;
+        double up = offset.y * Mth.cos(nose) + offset.z * Mth.sin(nose);
+        double ahead = offset.z * Mth.cos(nose) - offset.y * Mth.sin(nose);
+        return new Vec3(Mth.cos(yaw) * offset.x - Mth.sin(yaw) * ahead, up, Mth.sin(yaw) * offset.x + Mth.cos(yaw) * ahead);
     }
 
     @Override
@@ -586,7 +588,7 @@ public class VehicleEntity extends Entity implements GeoEntity {
             boolean wet = getFluidHeight(FluidTags.WATER) > 0.1;
             // A boat lifts its nose when it is fast, and rocks. A submarine points where it goes.
             leans = !wet ? 0 : model.medium() == VehicleModel.Medium.SURFACE ? (float) (Math.max(0, went) * 7 + Mth.sin(tickCount * 0.07F) * 1.2)
-                    : Mth.clamp((float) (Mth.atan2(getY() - before.y, Math.max(0.15, Math.abs(went))) * Mth.RAD_TO_DEG) * 0.7F, -35, 35);
+                    : Mth.clamp((float) (Mth.atan2(getY() - before.y, Math.max(0.15, Math.abs(went))) * Mth.RAD_TO_DEG) * 0.6F, -22, 22);
             if (wet && Math.abs(went) > 0.08) {
                 boolean under = isUnderWater();
                 for (int side = -1; side <= 1; side += 2) {

@@ -1484,8 +1484,10 @@ public final class ScreenshotTour {
                 Mob fish = (Mob) BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.fromNamespaceAndPath("jurassicreborn", "mosasaurus")).create(level);
                 fish.moveTo(studio.getX(), studio.getY() + 7, studio.getZ() + 18, 180, 0);
                 level.addFreshEntity(fish);
+                player.getAbilities().flying = true; // Or it sinks.
+                player.onUpdateAbilities();
             });
-            stand(0, 21, -10, 0, 30);
+            stand(0, 24, -14, 0, 30);
             wait = 160;
         });
         add("photograph the lagoon", () -> true, () -> {
@@ -1523,7 +1525,11 @@ public final class ScreenshotTour {
         boolean dives = model == VehicleModel.SUBMARINE;
         add("look at the " + name, () -> true, () -> {
             minecraft().options.hideGui = true;
-            stand(x + (dives ? -6 : 6), dives ? 12 : 16, -22, dives ? -138 : 138, dives ? 5 : 18);
+            onServer(player -> {
+                player.getAbilities().flying = true;
+                player.onUpdateAbilities();
+            });
+            stand(x + (dives ? -5 : 5), dives ? 11.5 : 16, -24, dives ? -138 : 138, dives ? 4 : 20);
             wait = 40;
         });
         add("get into the " + name, () -> true, () -> {

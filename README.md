@@ -78,6 +78,26 @@ may go (16 to 512 blocks) and where its home is. Close to the border the collar 
 There is no other shock until it has healed; until then it is turned back earlier. A collar never takes more than a tenth of its health, and never below 60%.
 If it does not come back within two minutes, the robots fetch it. Sneak and use the collar to take it off.
 
+## In the water
+
+### Buoys
+
+Place **Barrier Buoys** on the water one after the other, up to 32 blocks apart. Between them stands an energy wall from the surface down to the bottom. Dinosaurs
+that swim cannot cross it; people, boats and robots can. Click on the first buoy with a buoy in your hand to close the ring: the water inside becomes an area called
+*Lagoon*, and dinosaurs that live there are missed if they get out. Two **Gate Buoys** beside each other hold a gate. Click on one of them, or use **Water gate** on the
+Barriers page, to open and close it. Click on a buoy with an empty hand to start the next wall there.
+
+### Water drones
+
+A **Water Drone** needs a **Water Drone Dock** on the ground of the water to charge. It follows, guards, patrols between points of a Patrol Planner, and goes on rounds up
+to 40 blocks around its post, always under water. If a swimming dinosaur gets out of its area, up to two of them swim behind it with an energy wall and lead it back.
+Without water drones the flying drones put it to sleep, as before.
+
+### Boat and submarine
+
+Look at the water and use the **Patrol Boat** or the **Submarine** (four seats each). The submarine goes where you look: look down and press forward to dive. Jump lifts it,
+and the sprint key lowers it. Inside you can breathe and see far. Both are always driven by a person: "Drive to..." and convoys are for vehicles on land.
+
 ## Feeding and supplies
 
 1. Put a **Feeding Station** and a **Water Trough** into a paddock or dome. Hungry and thirsty dinosaurs of that area go there by themselves. No gate opens for them on the way.
@@ -98,6 +118,7 @@ If it does not come back within two minutes, the robots fetch it. Sneak and use 
 | **Ranger**, **Trail Runner**, **Safari Tourer** | 4, 2, 6 | Off-roaders for any ground: closed, open, and a tour car |
 | **Monarch**, **Monarch Electric** | 6 | Large luxury cars. The electric one is quiet and speeds up faster |
 | **Sovereign** | 4 | A long limousine, fast on roads |
+| **Patrol Boat**, **Submarine** | 4 | On and under the water, see [In the water](#in-the-water) |
 | **Polar Crawler**, **Snowmobile** | 4, 2 | Fast on snow and ice. The snowmobile is slow anywhere else |
 
 1. **Drive**: right-click it. Forward, back and the sides steer, jump is the horn, and sneak gets you out. It climbs steps of one block and goes slower on ground it is not made for.

@@ -55,7 +55,18 @@ public final class VehicleGameTests {
             ItemStack item = new ItemStack(ModItems.vehicle(model));
             driver.setItemInHand(InteractionHand.MAIN_HAND, item);
             BlockPos floor = helper.absolutePos(new BlockPos(8, 1, 8));
-            item.useOn(new UseOnContext(driver, InteractionHand.MAIN_HAND, new BlockHitResult(floor.getCenter(), Direction.UP, floor, false)));
+            boolean floats = model.medium() != VehicleModel.Medium.LAND;
+            if (floats) {
+                // A boat is put on the water one looks at, and not on the ground.
+                BlockPos.betweenClosed(3, 2, 3, 13, 4, 13).forEach(pos -> helper.setBlock(pos, pos.getX() == 3 || pos.getZ() == 3 || pos.getX() == 13 || pos.getZ() == 13 ? Blocks.STONE : Blocks.WATER));
+                Vec3 above = helper.absoluteVec(new Vec3(8.5, 6, 8.5));
+                driver.moveTo(above.x, above.y, above.z, 0, 90);
+                item.useOn(new UseOnContext(driver, InteractionHand.MAIN_HAND, new BlockHitResult(floor.getCenter(), Direction.UP, floor, false)));
+                helper.assertFalse(driver.getMainHandItem().isEmpty(), "placed on the ground under the water");
+                item.use(helper.getLevel(), driver, InteractionHand.MAIN_HAND);
+            } else {
+                item.useOn(new UseOnContext(driver, InteractionHand.MAIN_HAND, new BlockHitResult(floor.getCenter(), Direction.UP, floor, false)));
+            }
             VehicleEntity car = only(helper);
             helper.assertTrue(car.model() == model && driver.getMainHandItem().isEmpty(), "placed " + car.model() + " instead of " + model);
 
@@ -92,6 +103,7 @@ public final class VehicleGameTests {
             helper.assertTrue(dropped.size() == 1 && dropped.getFirst().getItem().is(ModItems.vehicle(model)), "dropped " + dropped);
             dropped.forEach(ItemEntity::discard);
         }
+        BlockPos.betweenClosed(3, 2, 3, 13, 4, 13).forEach(pos -> helper.setBlock(pos, Blocks.AIR));
         leave(helper, driver);
         leave(helper, guest);
         BatchCleanup.reset(helper.getLevel());
