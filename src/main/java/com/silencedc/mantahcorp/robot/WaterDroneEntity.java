@@ -142,11 +142,6 @@ public class WaterDroneEntity extends SecurityRobot {
     // --- Swimming ---
 
     @Override
-    public boolean canBreatheUnderwater() {
-        return true;
-    }
-
-    @Override
     public boolean isPushedByFluid() {
         return false;
     }
