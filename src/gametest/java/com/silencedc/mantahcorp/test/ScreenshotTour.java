@@ -1,5 +1,6 @@
 package com.silencedc.mantahcorp.test;
 
+import com.silencedc.mantahcorp.vehicle.Column;
 import net.minecraft.util.Mth;
 import java.util.ArrayList;
 import com.silencedc.mantahcorp.client.tracking.ConvoyScreen;
@@ -1247,7 +1248,7 @@ public final class ScreenshotTour {
                 for (int i = 0; i < 4; i++) {
                     SecurityRobot robot = robot(i < 2 ? ModEntities.BRAD : ModEntities.DRONE, level, studio.offset(-26, i < 2 ? 0 : 2, 50 - 6 * i), 0);
                     level.addFreshEntity(robot);
-                    members.add(i < 2 ? 1 + 3 * i : members.size(), robot.unitId());
+                    members.add(i < 2 ? 2 + i : members.size(), robot.unitId());
                 }
                 convoy.addAll(members);
             });
@@ -1261,12 +1262,21 @@ public final class ScreenshotTour {
             });
             minecraft().options.hideGui = true;
             stand(-14, 9, 74, 120, 24);
-            wait = 100;
+            wait = 170;
         });
         add("photograph the convoy", () -> true, () -> {
             photograph("convoy_start");
-            stand(-6, 10, 104, 125, 22);
-            wait = 70;
+            for (Entity entity : minecraft().level.entitiesForRendering()) {
+                if (entity.getUUID().equals(convoy.get(1))) {
+                    // From above, in front of it and to the side, where it will be in a moment.
+                    Vec3 ahead = Column.ahead(entity.getYRot());
+                    Vec3 at = entity.position().add(ahead.scale(16)).add(ahead.z * 9, 9, -ahead.x * 9);
+                    Vec3 look = entity.position().add(ahead.scale(4)).subtract(at);
+                    float yaw = (float) (Mth.atan2(look.z, look.x) * Mth.RAD_TO_DEG) - 90;
+                    stand(at.x - studio.getX() - 0.5, 9, at.z - studio.getZ() - 0.5, yaw, 32);
+                }
+            }
+            wait = 12;
         });
         add("photograph it again", () -> true, () -> {
             photograph("convoy_rolling");

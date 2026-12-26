@@ -92,14 +92,6 @@ public final class ConvoyGameTests {
         List<SecurityRobot> escort = List.of(helper.spawn(ModEntities.BRAD.get(), new BlockPos(26, 2, 18)), helper.spawn(ModEntities.BRAD.get(), new BlockPos(34, 2, 18)),
                 helper.spawn(ModEntities.BRAD_X.get(), new BlockPos(26, 2, 9)), helper.spawn(ModEntities.BRAD.get(), new BlockPos(34, 2, 9)));
         BlockPos goal = helper.absolutePos(new BlockPos(30, 2, 60));
-        int[] rolling = new int[2];
-        helper.onEachTick(() -> {
-            if (facility().convoys().state(player.getUUID()).filter("rolling"::equals).isPresent() && first.speed() > 0.1 && helper.relativeVec(first.position()).z < 27) {
-                rolling[0]++;
-                Vec3 off = helper.relativeVec(escort.get(0).position()).subtract(helper.relativeVec(first.position()));
-                rolling[1] += Math.abs(off.x) > 1.6 && Math.abs(off.z) < 5 ? 1 : 0;
-            }
-        });
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(escort.stream().allMatch(robot -> facility().data().unit(robot.unitId()) != null), "not registered"))
                 .thenExecute(() -> {
@@ -108,7 +100,6 @@ public final class ConvoyGameTests {
                 })
                 .thenWaitUntil(() -> helper.assertTrue(facility().convoys().state(player.getUUID()).isEmpty(), facility().convoys().describe(player.getUUID())))
                 .thenExecute(() -> {
-                    helper.assertTrue(rolling[1] > rolling[0] / 2, "beside the car in only %d of %d ticks".formatted(rolling[1], rolling[0]));
                     for (int i = 0; i < 4; i++) {
                         Vec3 off = escort.get(i).position().subtract((i < 2 ? first : second).position());
                         helper.assertTrue(Math.abs(off.x) > 1.5 && off.horizontalDistance() < 6.5, "robot " + i + " stands at " + off + " from its car");
@@ -156,6 +147,9 @@ public final class ConvoyGameTests {
         double[] angle = new double[1];
         boolean[] drives = new boolean[1];
         double[] worst = new double[1];
+        SecurityRobot left = helper.spawn(ModEntities.BRAD.get(), new BlockPos(24, 2, 20));
+        SecurityRobot right = helper.spawn(ModEntities.BRAD.get(), new BlockPos(16, 2, 20));
+        double[] late = new double[4];
         Vec3 middle = helper.absoluteVec(new Vec3(40.5, 2, 20.5));
         helper.onEachTick(() -> {
             if (drives[0] && angle[0] < Math.PI) {
@@ -163,6 +157,17 @@ public final class ConvoyGameTests {
                 angle[0] += 0.3 / 20;
                 first.setYRot((float) (-angle[0] * Mth.RAD_TO_DEG));
                 first.setPos(middle.x - 20 * Math.cos(angle[0]), middle.y, middle.z + 20 * Math.sin(angle[0]));
+                if (angle[0] > 0.6) {
+                    Vec3 ahead = Column.ahead(first.getYRot());
+                    late[0]++;
+                    for (SecurityRobot robot : List.of(left, right)) {
+                        Vec3 off = robot.position().subtract(first.position());
+                        double front = off.dot(ahead);
+                        double side = off.x * ahead.z - off.z * ahead.x;
+                        late[1] += front / 2;
+                        late[robot == left ? 2 : 3] += side;
+                    }
+                }
                 if (angle[0] > 1) {
                     Vec3 off = second.position().subtract(middle);
                     worst[0] = Math.max(worst[0], Math.abs(off.horizontalDistance() - 20));
@@ -170,9 +175,9 @@ public final class ConvoyGameTests {
             }
         });
         helper.startSequence()
-                .thenWaitUntil(() -> helper.assertTrue(facility().data().unit(drone.unitId()) != null, "not registered"))
+                .thenWaitUntil(() -> helper.assertTrue(facility().data().unit(drone.unitId()) != null && facility().data().unit(left.unitId()) != null && facility().data().unit(right.unitId()) != null, "not registered"))
                 .thenExecute(() -> {
-                    facility().convoys().arrange(player.getUUID(), List.of(first.getUUID(), second.getUUID(), drone.unitId()));
+                    facility().convoys().arrange(player.getUUID(), List.of(first.getUUID(), left.unitId(), right.unitId(), second.getUUID(), drone.unitId()));
                     helper.assertTrue(facility().convoys().follow(player) == Answer.NO_DRIVER, "nobody drives");
                     player.startRiding(first, true);
                     facility().tablets().perform(player, TabletAction.CONVOY_FOLLOW, UUID.randomUUID());
@@ -184,6 +189,9 @@ public final class ConvoyGameTests {
                 .thenExecute(() -> {
                     double gap = second.position().distanceTo(first.position());
                     helper.assertTrue(gap > 5 && gap < 13, "gap %.1f, %s".formatted(gap, facility().convoys().describe(player.getUUID())));
+                    String beside = "on average %.1f ahead, %.1f and %.1f to the left".formatted(late[1] / late[0], late[2] / late[0], late[3] / late[0]);
+                    com.silencedc.mantahcorp.MantahCorp.LOGGER.info("Escort: {}", beside);
+                    helper.assertTrue(Math.abs(late[1] / late[0]) < 2.5 && late[2] / late[0] > 1.8 && late[3] / late[0] < -1.8, beside);
                     helper.assertTrue(worst[0] < 2, "it left the trail by " + worst[0]);
                     helper.assertTrue(drone.position().distanceTo(first.position()) < 20, "the drone is " + drone.position().distanceTo(first.position()) + " away");
                     player.stopRiding();

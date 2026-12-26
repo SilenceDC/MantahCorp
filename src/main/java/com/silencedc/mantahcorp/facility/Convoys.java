@@ -52,6 +52,7 @@ public final class Convoys {
     private static final double OFF_TRAIL = 5;
     private static final double LOOK_AHEAD = 4.5;
     private static final double OTHER_FLOOR = 3;
+    private static final int AHEAD_OF_TIME = 8;
     private static final double PATIENCE = 7;
     private static final double LONGEST = 24;
     private static final int LEFT_ALONE = 100;
@@ -333,9 +334,15 @@ public final class Convoys {
     /** Beside its vehicle if there is room, or else between that and the next. */
     @Nullable
     private static Vec3 beside(Run run, ServerLevel level, VehicleEntity lead, Column.Place place) {
+        if (place.side() == 0) {
+            return on(run, lead, place);
+        }
+        // Robots run to where they have to be in a moment, or they would always be a little late.
+        double early = run.speed * AHEAD_OF_TIME;
+        place = new Column.Place(place.behind() - early, place.side(), place.narrow() - early / 2);
         Vec3 spot = on(run, lead, place);
-        if (spot == null || place.side() == 0) {
-            return spot;
+        if (spot == null) {
+            return null;
         }
         Vec3 line = on(run, lead, new Column.Place(place.behind(), 0, 0));
         Vec3 floor = floor(level, spot);
