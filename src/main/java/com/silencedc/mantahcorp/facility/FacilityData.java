@@ -5,6 +5,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.silencedc.mantahcorp.MantahCorp;
 import com.silencedc.mantahcorp.access.PersonnelRecord;
+import com.silencedc.mantahcorp.behavior.Mood;
 import com.silencedc.mantahcorp.center.CameraRecord;
 import com.silencedc.mantahcorp.center.CenterRecord;
 import com.silencedc.mantahcorp.center.IncidentReport;
@@ -29,6 +30,7 @@ import com.silencedc.mantahcorp.security.UnitRecord;
 import com.silencedc.mantahcorp.lab.LabRecord;
 import com.silencedc.mantahcorp.lab.MachineRecord;
 import com.silencedc.mantahcorp.tracking.TrackerRecord;
+import com.silencedc.mantahcorp.vehicle.ConvoyRecord;
 import com.silencedc.mantahcorp.vehicle.VehicleRecord;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -139,6 +141,8 @@ public final class FacilityData extends SavedData {
     private LabRecord lab = LabRecord.EMPTY;
     private final List<UUID> endedWalls = new ArrayList<>();
     private final Map<UUID, VehicleRecord> vehicles = new LinkedHashMap<>();
+    private final Map<UUID, Mood> moods = new LinkedHashMap<>();
+    private final Map<UUID, ConvoyRecord> convoys = new LinkedHashMap<>();
     private final Map<UUID, MachineRecord> machines = new LinkedHashMap<>();
     private CompoundTag unreadable;
 
@@ -162,6 +166,8 @@ public final class FacilityData extends SavedData {
                     data.lab = saved.technology().lab();
                     data.endedWalls.addAll(saved.technology().endedWalls());
                     saved.technology().vehicles().forEach(v -> data.vehicles.put(v.id(), v));
+                    saved.technology().moods().forEach(m -> data.moods.put(m.dinosaur(), m));
+                    saved.technology().convoys().forEach(c -> data.convoys.put(c.owner(), c));
                     saved.technology().machines().forEach(m -> data.machines.put(m.unit(), m));
                 })
                 .ifError(error -> {
@@ -216,7 +222,7 @@ public final class FacilityData extends SavedData {
         Tag encoded = Saved.CODEC.encodeStart(NbtOps.INSTANCE, new Saved(state,
                 new CenterRecord(List.copyOf(cameras.values()), List.copyOf(reports), List.copyOf(species.values()), List.copyOf(service.values())),
                 new OperationsRecord(settings, nextFlight, grids),
-                new TechnologyRecord(lab, List.copyOf(machines.values()), List.copyOf(endedWalls), List.copyOf(vehicles.values())))).getOrThrow();
+                new TechnologyRecord(lab, List.copyOf(machines.values()), List.copyOf(endedWalls), List.copyOf(vehicles.values()), List.copyOf(moods.values()), List.copyOf(convoys.values())))).getOrThrow();
         tag.put(STATE_KEY, encoded);
         if (unreadable != null) {
             tag.put(UNREADABLE_KEY, unreadable);
@@ -249,6 +255,7 @@ public final class FacilityData extends SavedData {
 
     void removeDinosaur(UUID id) {
         dinosaurs.remove(id);
+        moods.remove(id);
         changed(Topic.DINOSAURS);
     }
 
@@ -534,6 +541,30 @@ public final class FacilityData extends SavedData {
             endedWalls.removeFirst();
         }
         changed(Topic.UNITS);
+    }
+
+    /** Null if nobody ever looked. */
+    public Mood mood(UUID dinosaur) {
+        return moods.get(dinosaur);
+    }
+
+    /** Moods change all the time. Open tablets need not see every bit of it. */
+    void put(Mood mood, boolean tell) {
+        moods.put(mood.dinosaur(), mood);
+        setDirty();
+        if (tell) {
+            changed(Topic.BEHAVIOR);
+        }
+    }
+
+    /** Null for somebody who never put one together. */
+    public ConvoyRecord convoy(UUID owner) {
+        return convoys.get(owner);
+    }
+
+    void put(ConvoyRecord convoy) {
+        convoys.put(convoy.owner(), convoy);
+        changed(Topic.VEHICLES);
     }
 
     public Collection<VehicleRecord> vehicles() {

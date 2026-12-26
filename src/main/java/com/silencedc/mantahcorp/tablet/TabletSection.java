@@ -11,14 +11,16 @@ import java.util.Set;
  */
 public enum TabletSection {
     DASHBOARD(Topic.MEDICAL, Topic.DINOSAURS, Topic.UNITS, Topic.INCIDENTS, Topic.AREAS, Topic.LOG, Topic.SETTINGS),
-    DINOSAURS(Topic.MEDICAL, Topic.DINOSAURS, Topic.INCIDENTS, Topic.AREAS, Topic.CONTROL, Topic.SETTINGS),
+    DINOSAURS(Topic.BEHAVIOR, Topic.MEDICAL, Topic.DINOSAURS, Topic.INCIDENTS, Topic.AREAS, Topic.CONTROL, Topic.SETTINGS),
     MAP(Topic.DINOSAURS, Topic.UNITS, Topic.INCIDENTS, Topic.AREAS, Topic.SETTINGS),
+    /** How dinosaurs feel, and experiments. */
+    BEHAVIOR(Topic.BEHAVIOR, Topic.DINOSAURS, Topic.DOMES, Topic.SETTINGS),
     CONTROL(Topic.CONTROL, Topic.DINOSAURS, Topic.SETTINGS),
     UNITS(Topic.UNITS, Topic.SETTINGS),
     /** Walls of drones, and drones around a dinosaur. */
     BARRIERS(Topic.UNITS, Topic.INCIDENTS, Topic.DINOSAURS, Topic.SETTINGS),
     /** Cars and snow machines. */
-    VEHICLES(Topic.VEHICLES, Topic.SETTINGS),
+    VEHICLES(Topic.VEHICLES, Topic.UNITS, Topic.SETTINGS),
     INFRASTRUCTURE(Topic.INFRASTRUCTURE, Topic.SETTINGS),
     DOMES(Topic.DOMES, Topic.SETTINGS),
     ALERTS(Topic.INCIDENTS, Topic.DINOSAURS, Topic.MEDICAL, Topic.SETTINGS),

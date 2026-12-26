@@ -125,7 +125,7 @@ prefixes = ("tablet.mantahcorp.", "command.mantahcorp.", "log.mantahcorp.", "ite
 for path, text in sources.items():
     for key in re.findall(r'translatable\("([\w.]+)"\s*[,)]', text):
         check(key in lang or not key.startswith(prefixes), f"{path.name}: missing translation {key}")
-    if path.name in ("Facility.java", "MindControl.java", "Doors.java", "Elevators.java", "Tracking.java", "Areas.java", "DinosaurTracker.java", "Domes.java", "Bays.java", "Medical.java", "Cameras.java", "CommandCenter.java", "Archive.java", "Storage.java", "Flights.java", "Power.java", "Laboratory.java", "Workshop.java"):
+    if path.name in ("Facility.java", "MindControl.java", "Doors.java", "Elevators.java", "Tracking.java", "Areas.java", "DinosaurTracker.java", "Domes.java", "Bays.java", "Medical.java", "Cameras.java", "CommandCenter.java", "Archive.java", "Storage.java", "Flights.java", "Power.java", "Laboratory.java", "Workshop.java", "Behavior.java"):
         for key in re.findall(r'[^\w]log\(Severity\.\w+,\s*"(\w+)"\s*,', text):
             check(f"log.mantahcorp.{key}" in lang, f"{path.name}: missing translation log.mantahcorp.{key}")
     if path.name == "CenterView.java":
@@ -144,6 +144,23 @@ for project in constants("Project.java"):
 for upgrade in constants("Upgrade.java"):
     for key in ("tablet.mantahcorp.upgrade.%s", "log.mantahcorp.upgrade_ordered.%s", "log.mantahcorp.upgraded.%s", "tablet.mantahcorp.action.upgrade_%s"):
         check(key % upgrade in lang, f"missing translation {key % upgrade}")
+
+# Whatever dinosaurs feel and do has its texts.
+def words(name, enum):
+    body = next(text for path, text in sources.items() if path.name == name)
+    listed = re.search(r"enum " + enum + r" \{(.*?)[;}]", re.sub(r"/\*.*?\*/", "", body, flags=re.S), re.S)[1]
+    return [w.lower() for w in re.findall(r"\b([A-Z_]{3,})\b", listed)]
+
+
+for name, enum, keys in (("Comfort.java", "Cause", ("tablet.mantahcorp.behavior.cause_%s", "log.mantahcorp.stressed.%s")),
+                         ("Temperament.java", "Temperament", ("tablet.mantahcorp.behavior.is_%s", "log.mantahcorp.character.%s")),
+                         ("Mood.java", "Level", ("tablet.mantahcorp.behavior.level_%s",)),
+                         ("Behavior.java", "Kind", ("tablet.mantahcorp.behavior.does_%s",)),
+                         ("LivingSettings.java", "Outbreaks", ("tablet.mantahcorp.setting.value_%s",)),
+                         ("Behavior.java", "Answer", ("message.mantahcorp.behavior.%s",)), ("Chauffeur.java", "Answer", ("message.mantahcorp.vehicle.%s",))):
+    for word in words(name, enum):
+        for key in keys:
+            check(word == "started" or key % word in lang, f"missing translation {key % word}")
 
 # Jurassic Reborn stays behind its gateway.
 for path, text in sources.items():

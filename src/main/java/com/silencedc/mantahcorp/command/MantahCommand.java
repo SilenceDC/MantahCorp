@@ -80,6 +80,8 @@ public final class MantahCommand {
                                         .executes(c -> registerDinosaur(c, StringArgumentType.getString(c, "name"))))))
                         .then(literal("unregister").then(argument("dinosaur", EntityArgument.entity())
                                 .executes(MantahCommand::unregisterDinosaur)))
+                        .then(literal("upset").then(argument("dinosaur", EntityArgument.entity())
+                                .executes(MantahCommand::upsetDinosaur)))
                         .then(literal("assign").then(argument("dinosaur", EntityArgument.entity())
                                 .then(argument("area", StringArgumentType.string()).suggests(AREAS)
                                         .executes(MantahCommand::assign))))
@@ -257,6 +259,17 @@ public final class MantahCommand {
             throw NOT_REGISTERED.create();
         }
         reply(context, "unregistered", entity.getDisplayName());
+        return 1;
+    }
+
+    /** To see an outbreak without waiting for one. */
+    private static int upsetDinosaur(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        Entity entity = EntityArgument.getEntity(context, "dinosaur");
+        if (FacilityEvents.facility().data().dinosaur(entity.getUUID()) == null) {
+            throw NOT_REGISTERED.create();
+        }
+        boolean gate = FacilityEvents.facility().behavior().provoke(entity.getUUID());
+        reply(context, gate ? "upset" : "upset_no_gate", entity.getDisplayName());
         return 1;
     }
 

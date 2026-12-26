@@ -1,6 +1,7 @@
 package com.silencedc.mantahcorp.registry;
 
 import com.silencedc.mantahcorp.MantahCorp;
+import com.silencedc.mantahcorp.behavior.BehaviorPostBlock;
 import com.silencedc.mantahcorp.center.CameraBlock;
 import com.silencedc.mantahcorp.center.CameraBlockEntity;
 import com.silencedc.mantahcorp.center.ConsoleBlock;
@@ -123,6 +124,7 @@ public final class ModBlocks {
     public static final DeferredBlock<SupplyBlock> POWER_GENERATOR = BLOCKS.registerBlock("power_generator",
             properties -> new SupplyBlock(DeviceRecord.Type.GENERATOR, 1, 16, properties), solid().noOcclusion());
 
+    public static final DeferredBlock<BehaviorPostBlock> BEHAVIOR_POST = BLOCKS.registerBlock("behavior_post", BehaviorPostBlock::new, solid().noOcclusion().lightLevel(state -> 7));
     public static final DeferredBlock<SupplyBlock> SAMPLE_ANALYZER = BLOCKS.registerBlock("sample_analyzer",
             properties -> new SupplyBlock(DeviceRecord.Type.ANALYZER, 1, 16, properties), solid().noOcclusion().lightLevel(state -> state.getValue(SupplyBlock.FILL) > 0 ? 6 : 2));
     public static final DeferredBlock<SupplyBlock> ROBOT_WORKBENCH = BLOCKS.registerBlock("robot_workbench",

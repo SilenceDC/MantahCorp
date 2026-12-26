@@ -10,7 +10,9 @@ import com.silencedc.mantahcorp.dinosaur.DinosaurRecord;
 import com.silencedc.mantahcorp.dome.Climate;
 import com.silencedc.mantahcorp.dome.ClimatePreset;
 import com.silencedc.mantahcorp.dome.DomeWeather;
+import com.silencedc.mantahcorp.facility.Behavior;
 import com.silencedc.mantahcorp.facility.Chauffeur;
+import com.silencedc.mantahcorp.facility.Convoys;
 import com.silencedc.mantahcorp.facility.Errands;
 import com.silencedc.mantahcorp.facility.Facility;
 import com.silencedc.mantahcorp.facility.FacilitySettings;
@@ -22,6 +24,7 @@ import com.silencedc.mantahcorp.lab.Project;
 import com.silencedc.mantahcorp.lab.Upgrade;
 import com.silencedc.mantahcorp.network.TabletPayloads;
 import com.silencedc.mantahcorp.network.TrackingPayloads;
+import com.silencedc.mantahcorp.network.VehiclePayloads;
 import com.silencedc.mantahcorp.vehicle.VehicleRecord;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -33,6 +36,7 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.UnaryOperator;
 
@@ -186,7 +190,13 @@ public final class TabletHub {
             case DOME_WEATHER -> climate(player, target, TabletHub::nextWeather);
             case DOME_SKY -> facility.domes().dome(target).ifPresent(dome -> facility.domes().setSky(target, !dome.sky()));
             case DOME_HOLOGRAMS -> facility.domes().dome(target).ifPresent(dome -> facility.domes().setHolograms(target, !dome.holograms()));
-            case DOME_PANEL, AREA_DETAILS, DINOSAUR_PROFILE, DINOSAUR_MAP, DINOSAUR_BRING, VEHICLE_DRIVE -> { }
+            case DOME_PANEL, AREA_DETAILS, DINOSAUR_PROFILE, DINOSAUR_MAP, DINOSAUR_BRING, VEHICLE_DRIVE, VEHICLE_CONVOY -> { }
+            case CONVOY_FOLLOW -> convoy(player, facility.convoys().follow(player));
+            case CONVOY_STOP -> {
+                if (!facility.convoys().stop(player.getUUID())) {
+                    player.sendSystemMessage(Component.translatable("message.mantahcorp.convoy.not_driving"));
+                }
+            }
             case VEHICLE_COME -> vehicle(player, target, facility.chauffeur().call(player, target));
             case VEHICLE_STOP -> player.sendSystemMessage(Component.translatable("message.mantahcorp.vehicle." + (facility.chauffeur().stop(target) ? "stopped" : "not_driving")));
             case DINOSAUR_BRING_ME -> bring(player, target, player.position());
@@ -205,6 +215,13 @@ public final class TabletHub {
             case BARRIER_OFF -> player.sendSystemMessage(Component.translatable("message.mantahcorp.barrier." + (facility.fences().disable(target) ? "off" : "gone")));
             case BARRIER_ALL_OFF -> player.sendSystemMessage(Component.translatable("message.mantahcorp.barrier.all_off", facility.fences().disableAll()));
             case SUPPLY_BRING -> player.sendSystemMessage(Component.translatable("message.mantahcorp.supply." + facility.supplies().request(target).name().toLowerCase(Locale.ROOT), (int) Supplies.FAR));
+            case BEHAVIOR_TEST -> behavior(player, target, facility.behavior().test(target), "testing");
+            case BEHAVIOR_PLAY -> behavior(player, target, facility.behavior().play(target), "playing");
+            case BEHAVIOR_TEACH -> behavior(player, target, facility.behavior().teach(target), "teaching");
+            case BEHAVIOR_CALL -> behavior(player, target, facility.behavior().recall(target), "calling");
+            case BEHAVIOR_SUIT -> player.sendSystemMessage(facility.behavior().suit(target, player.getGameProfile().getName())
+                    .map(climate -> Component.translatable("message.mantahcorp.behavior.suited", Component.translatable("tablet.mantahcorp.dome.preset_" + climate.name().toLowerCase(Locale.ROOT))))
+                    .orElseGet(() -> Component.translatable("message.mantahcorp.behavior.no_dome")));
             case FEEDER_NEXT, FEEDER_PREVIOUS -> player.sendSystemMessage(facility.supplies().changeKeeper(target, action == TabletAction.FEEDER_NEXT));
             case SETTING_NEXT, SETTING_PREVIOUS -> FacilitySettings.Setting.of(target)
                     .ifPresent(s -> facility.change(s, action == TabletAction.SETTING_NEXT, player.getGameProfile().getName()));
@@ -252,19 +269,32 @@ public final class TabletHub {
         }
     }
 
+    private void behavior(ServerPlayer player, UUID dinosaur, Behavior.Answer answer, String started) {
+        DinosaurRecord record = facility.data().dinosaur(dinosaur);
+        player.sendSystemMessage(Component.translatable("message.mantahcorp.behavior." + (answer == Behavior.Answer.STARTED ? started : answer.name().toLowerCase(Locale.ROOT)), record == null ? "?" : record.name()));
+    }
+
     private void vehicle(ServerPlayer player, UUID vehicle, Chauffeur.Answer answer) {
         VehicleRecord record = facility.data().vehicle(vehicle);
         player.sendSystemMessage(Component.translatable("message.mantahcorp.vehicle." + answer.name().toLowerCase(Locale.ROOT), record == null ? "?" : record.name()));
     }
 
-    /** Has a dinosaur brought to a place on the map, or a car driven there. */
-    public void bring(ServerPlayer player, UUID dinosaur, int x, int z) {
-        if (facility.data().vehicle(dinosaur) != null) {
-            if (facility.accessOf(player).allows(TabletAction.VEHICLE_DRIVE.required())) {
-                vehicle(player, dinosaur, facility.chauffeur().drive(player, dinosaur, x + 0.5, null, z + 0.5));
-            }
+    private void convoy(ServerPlayer player, Convoys.Answer answer) {
+        player.sendSystemMessage(Component.translatable("message.mantahcorp.convoy." + answer.name().toLowerCase(Locale.ROOT)));
+    }
+
+    /** Has a car, or a whole convoy, drive to a place on the map. */
+    public void drive(ServerPlayer player, Optional<UUID> vehicle, int x, int z, int heading, boolean abreast) {
+        if (!facility.accessOf(player).allows(TabletAction.VEHICLE_DRIVE.required())) {
             return;
         }
+        Float yaw = heading < 0 ? null : (float) (heading % 360);
+        vehicle.ifPresentOrElse(id -> vehicle(player, id, facility.chauffeur().drive(player, id, x + 0.5, null, z + 0.5, yaw)),
+                () -> convoy(player, facility.convoys().drive(player, x + 0.5, null, z + 0.5, yaw, abreast)));
+    }
+
+    /** Has a dinosaur brought to a place on the map. */
+    public void bring(ServerPlayer player, UUID dinosaur, int x, int z) {
         if (facility.accessOf(player).allows(TabletAction.DINOSAUR_BRING.required())) {
             facility.errands().ground(player.serverLevel(), x, z).ifPresentOrElse(place -> bring(player, dinosaur, place),
                     () -> answer(player, "bring", dinosaur, Errands.Result.NO_GROUND));
@@ -313,6 +343,8 @@ public final class TabletHub {
         if (session.subject == null) {
             PacketDistributor.sendToPlayer(player, new TabletPayloads.ShowView(
                     TabletViews.build(facility, session.section, access, player.level().dimension().location().toString())));
+        } else if (session.section == TabletSection.VEHICLES) {
+            PacketDistributor.sendToPlayer(player, new VehiclePayloads.ShowConvoy(facility.convoys().view(player)));
         } else if (session.section == TabletSection.PADDOCKS) {
             PacketDistributor.sendToPlayer(player, new TrackingPayloads.ShowArea(TabletViews.areaProfile(facility, session.subject, access)));
         } else {

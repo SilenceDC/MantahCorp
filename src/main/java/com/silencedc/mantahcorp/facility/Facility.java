@@ -86,6 +86,7 @@ public final class Facility {
     private final WayFinder wayFinder;
     private final Guide guide;
     private final Chauffeur chauffeur;
+    private final Convoys convoys;
     private final Storage storage;
     private final Fences fences;
     private final Laboratory laboratory;
@@ -93,6 +94,7 @@ public final class Facility {
     private final Supplies supplies;
     private final Feeding feeding;
     private final Flights flights;
+    private final Behavior behavior;
     private final Power power;
     private final Map<UUID, Long> strayReports = new HashMap<>();
     private final TabletHub tablets = new TabletHub(this);
@@ -122,11 +124,13 @@ public final class Facility {
         this.workshop = new Workshop(this);
         this.feeding = new Feeding(this);
         this.flights = new Flights(this);
+        this.behavior = new Behavior(this);
         this.devices = new Devices(this);
         this.elevators = new Elevators(this);
         this.wayFinder = new WayFinder(this);
         this.guide = new Guide(this);
         this.chauffeur = new Chauffeur(this);
+        this.convoys = new Convoys(this);
         this.doors = new Doors(this);
         this.domes = new Domes(this);
         this.security = new SecurityNetwork(new Recorder(), data.automaticResponse(), data.incidents());
@@ -147,6 +151,7 @@ public final class Facility {
         power.tick(now);
         elevators.tick(now);
         wayFinder.tick(now);
+        convoys.tick(now);
         chauffeur.tick(now);
         doors.tick(now);
         domes.tick(now);
@@ -156,6 +161,7 @@ public final class Facility {
         feeding.tick(now);
         supplies.tick(now);
         flights.tick(now);
+        behavior.tick(now);
         laboratory.tick(now);
         if (now % UNIT_SAMPLE_INTERVAL == 0) {
             sampleUnits();
@@ -254,6 +260,10 @@ public final class Facility {
         return feeding;
     }
 
+    public Behavior behavior() {
+        return behavior;
+    }
+
     public Flights flights() {
         return flights;
     }
@@ -284,6 +294,10 @@ public final class Facility {
 
     public WayFinder wayFinder() {
         return wayFinder;
+    }
+
+    public Convoys convoys() {
+        return convoys;
     }
 
     public Chauffeur chauffeur() {
@@ -353,6 +367,7 @@ public final class Facility {
         security.close(dinosaurId);
         tracker.reset(dinosaurId);
         tracker.transfer(dinosaurId, false);
+        behavior.forget(dinosaurId);
         data.removeDinosaur(dinosaurId);
         log(Severity.INFO, "unregistered", record.name(), record.tag());
         return true;

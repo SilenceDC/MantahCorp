@@ -556,6 +556,31 @@ def vehicle_bump(t, i):
     t.add(decay(t.noise(0.3, 1500, 7000), 18), 0.03, 0.25)
 
 
+# --- Behavior ---
+
+@sound("post_call", 1.6, 0.75)
+def post_call(t, i):
+    """Two long whistles, the second one rising."""
+    for at, f in ((0, (620, 640)), (0.6, (640, 980))):
+        t.add(fade(t.tone(0.5, f, "sine", 0.006, 6), 0.04, 0.15), at, 0.8)
+        t.add(fade(t.tone(0.5, (f[0] * 2, f[1] * 2), "sine", 0.006, 6), 0.04, 0.15), at, 0.18)
+    t.wave = echo(t.wave, 0.17, 0.3)
+
+
+@sound("post_play", 0.9, 0.6)
+def post_play(t, i):
+    for k, f in enumerate((784, 988, 1175, 988, 1568)):
+        t.add(decay(t.tone(0.22, f), 11), 0.12 * k, 0.6)
+        t.add(decay(t.tone(0.16, f * 2), 16), 0.12 * k, 0.2)
+
+
+@sound("gate_bang", 1.1, 0.9, variants=2)
+def gate_bang(t, i):
+    t.add(decay(t.noise(0.4, 40, 520), 11), 0, 1.0)
+    t.add(decay(t.metal(1.0, 82 + 14 * i, PLATE, 0.9), 5), 0.01, 1.0)
+    t.add(decay(t.metal(0.5, 240, HOLLOW, 1.4), 9), 0.03, 0.35)
+
+
 def main(wanted):
     folder = ASSETS / "sounds"
     folder.mkdir(exist_ok=True)

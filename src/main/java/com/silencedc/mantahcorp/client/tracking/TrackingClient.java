@@ -4,6 +4,7 @@ import com.silencedc.mantahcorp.tracking.AreaProfile;
 import com.silencedc.mantahcorp.tracking.Boundary;
 import com.silencedc.mantahcorp.tracking.DinosaurProfile;
 import com.silencedc.mantahcorp.tracking.Hologram;
+import com.silencedc.mantahcorp.vehicle.ConvoyView;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 
@@ -21,6 +22,17 @@ public final class TrackingClient {
     public static void openArea(UUID id) {
         Minecraft minecraft = Minecraft.getInstance();
         minecraft.setScreen(new AreaScreen(id, minecraft.screen));
+    }
+
+    public static void openConvoy() {
+        Minecraft minecraft = Minecraft.getInstance();
+        minecraft.setScreen(new ConvoyScreen(minecraft.screen));
+    }
+
+    public static void showConvoy(ConvoyView view) {
+        if (Minecraft.getInstance().screen instanceof ConvoyScreen screen) {
+            screen.show(view);
+        }
     }
 
     public static void plan(BlockPos from, BlockPos to, String name) {

@@ -244,9 +244,15 @@ public final class ProfileScreen extends Screen {
                 : text("growth_stage", body.growth(), Character.toUpperCase(body.stage().charAt(0)) + body.stage().substring(1));
         bar(graphics, f, 1, growth, body.growth() / 100F, 0xFF2E7FC0);
         line(graphics, f, 2, text("area", profile.areaName().map(Component::literal).orElseGet(() -> text("no_area"))));
-        line(graphics, f, 3, text(!body.alive() ? "is_dead" : body.asleep() ? "is_asleep" : "is_awake"));
-        line(graphics, f, 4, text(profile.tracked() ? "is_tracked" : "not_tracked"));
-        line(graphics, f, 5, profile.chip().equals("none") ? text("no_chip") : text("chip", Component.translatable("tablet.mantahcorp.status." + profile.chip())));
+        DinosaurProfile.Mind mind = profile.mind();
+        boolean feels = mind.on() && body.alive();
+        // A chip also sends where it is.
+        Component device = profile.chip().equals("none") ? text(profile.tracked() ? "is_tracked" : "not_tracked") : text("chip", Component.translatable("tablet.mantahcorp.status." + profile.chip()));
+        Component state = text(!body.alive() ? "is_dead" : body.asleep() ? "is_asleep" : "is_awake");
+        line(graphics, f, 3, feels ? text("mood", state, Component.translatable("tablet.mantahcorp.behavior.level_" + mind.level()), mind.stress()) : state);
+        line(graphics, f, 4, device);
+        line(graphics, f, 5, feels ? text("mind", Component.translatable(mind.likes().isEmpty() ? "tablet.mantahcorp.behavior.water" : "tablet.mantahcorp.dome.preset_" + mind.likes()),
+                Component.translatable("tablet.mantahcorp.behavior.is_" + mind.character())) : profile.chip().equals("none") ? text("no_chip") : Component.empty());
         long ago = minecraft.level == null ? 0 : Math.max(0, minecraft.level.getGameTime() - profile.lastSeen()) / 1200;
         line(graphics, f, 6, ago < 1 ? text("seen_now") : text("seen_ago", ago));
     }

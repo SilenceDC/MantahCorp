@@ -44,6 +44,7 @@
     "mantahcorp:power_generator",
     "mantahcorp:battery_bank",
     "mantahcorp:power_distributor",
-    "mantahcorp:solar_panel"
+    "mantahcorp:solar_panel",
+    "mantahcorp:behavior_post"
   ]
 }

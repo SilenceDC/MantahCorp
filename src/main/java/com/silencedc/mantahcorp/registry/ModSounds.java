@@ -54,6 +54,9 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> TOOL_DONE = register("tool_done");
     public static final DeferredHolder<SoundEvent, SoundEvent> TOOL_MARK = register("tool_mark");
     public static final DeferredHolder<SoundEvent, SoundEvent> TREATMENT = register("treatment");
+    public static final DeferredHolder<SoundEvent, SoundEvent> POST_CALL = register("post_call");
+    public static final DeferredHolder<SoundEvent, SoundEvent> POST_PLAY = register("post_play");
+    public static final DeferredHolder<SoundEvent, SoundEvent> GATE_BANG = register("gate_bang");
     public static final DeferredHolder<SoundEvent, SoundEvent> TRUCK_MOTOR = register("truck_motor");
     public static final DeferredHolder<SoundEvent, SoundEvent> VEHICLE_ENGINE = register("vehicle_engine");
     public static final DeferredHolder<SoundEvent, SoundEvent> VEHICLE_ELECTRIC = register("vehicle_electric");

@@ -1,6 +1,6 @@
 # Project status
 
-Version 1.3.0. **Phase 16 (vehicles) is complete, and so is phase 14 (laboratory, robot workshop, building costs).** Phase 15 (living dinosaurs) comes next. Hacking was taken out of the plan. So are **phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (mind control), 5 (containment drones), 6 (facility infrastructure), 7 (autonomous security network), 8 (artificial biome domes), 9 (tracking and paddocks), 9.5 (dinosaur medical care), 10 (complete command tablet and security command center), 11 (quality improvements), 12 (final testing) and 13 (settings, feeding, supply plane, power, two more climates).**
+Version 1.5.0. **Phases 14 (laboratory, robot workshop, building costs), 15 (living dinosaurs) and 16 (vehicles, with convoys) are complete.** Phase 17 (domes for fliers and swimmers) comes next. Hacking was taken out of the plan. So are **phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (mind control), 5 (containment drones), 6 (facility infrastructure), 7 (autonomous security network), 8 (artificial biome domes), 9 (tracking and paddocks), 9.5 (dinosaur medical care), 10 (complete command tablet and security command center), 11 (quality improvements), 12 (final testing) and 13 (settings, feeding, supply plane, power, two more climates).**
 
 "Verified" below means CI checked it in a running game or server, not just that it compiled.
 
@@ -34,6 +34,9 @@ Version 1.3.0. **Phase 16 (vehicles) is complete, and so is phase 14 (laboratory
 | Driving by hand | A real client drives the Monarch and the snowmobile with the keys, and the server follows; speeds in unit tests |
 | Placing, painting, seats, packing up, and saving vehicles | In-game test with all eight |
 | Cars that drive by themselves: around walls, through gates, by elevator, over a bridge, up and down hills, through a corridor and an airlock into a dome, 430 blocks into land that is not loaded; the driver takes over; they give up when there is no way | In-game tests, elevator and hills repeated 15 times; "Drive to..." with real clicks on the tablet |
+| Convoys of cars with B.R.A.D.s and drones beside them: around a wall, through a narrow passage and parked in a row, side by side, by elevator one after the other, and behind a car a person drives | In-game tests, row and elevator repeated 8 times; a convoy of eight inspected in game |
+| Parking the way somebody chose, and dragging the map without choosing a place | In-game test; real clicks and drags on the tablet |
+| Moods, climate preference, character tests, play, training, calling home, and outbreaks | Unit tests for what bothers them; in-game tests, with test, recall and outbreak repeated 12 times; Behavior page inspected |
 | A B.R.A.D. that a person chose looks after a feeding station | In-game test with another one standing closer |
 | Server load | Average tick with 0 robots 0.2 ms, with 25 patrolling robots 0.9 ms, of 50 ms available (CI machine, small room) |
 | B.R.A.D. unit number, name, renaming with a name tag, removal when destroyed | In-game test |
@@ -187,6 +190,10 @@ Version 1.3.0. **Phase 16 (vehicles) is complete, and so is phase 14 (laboratory
 | Robots take a bridge instead of swimming, swim if there is none, and leave the water by themselves; trucks avoid deep water | In-game tests |
 
 ## Works, but not verified in game
+
+- Outbreaks that happen by themselves. The tests start them with a command.
+- Convoys in thick forest or mountains, with trucks, with more than eight members, and with real network delay.
+- Two real players in one car, and cars that drive themselves through thick forest or mountains.
 
 - The effects of advanced medicine, stronger sedatives and long-range sensors. They change one number each.
 - Drones carrying supplies. They use the same code as the B.R.A.D.s.

@@ -148,6 +148,17 @@ public final class JurassicRebornGateway implements DinosaurGateway {
         metabolism.setWater(Math.max(metabolism.getWater(), metabolism.getMaxWater() * 3 / 4));
     }
 
+    /** Jurassic Reborn counts the dinosaur itself. Nobody here has to keep more than four together. */
+    @Override
+    public int company(Entity entity) {
+        return Mth.clamp(((DinosaurEntity) entity).getDinosaur().getMinimumSocialGroup() - 1, 0, 3);
+    }
+
+    @Override
+    public void call(Entity entity) {
+        ((DinosaurEntity) entity).playAmbientSound();
+    }
+
     @Override
     public void wake(Entity entity, boolean force) {
         DinosaurEntity dinosaur = (DinosaurEntity) entity;

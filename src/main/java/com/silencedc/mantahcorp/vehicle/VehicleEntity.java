@@ -145,6 +145,13 @@ public class VehicleEntity extends Entity implements GeoEntity {
         aim = null;
     }
 
+    /** Turns where it stands. True once it looks there. */
+    public boolean turnTo(float yaw) {
+        aim = null;
+        setYRot(Mth.approachDegrees(getYRot(), yaw, 3));
+        return Math.abs(Mth.wrapDegrees(yaw - getYRot())) < 1;
+    }
+
     public double speed() {
         return speed;
     }

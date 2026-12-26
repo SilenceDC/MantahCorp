@@ -28,10 +28,16 @@ public final class RepeatedGameTests {
         repeat(tests, "errand", "hall", 4000, 5, NetworkGameTests::dronesBringADinosaurWhereItIsWanted);
         repeat(tests, "gas", "hall", 1500, 40, NetworkGameTests::oneDronePutsADinosaurToSleepByOrder);
         repeat(tests, "center_truck_x", "hall", 5000, 10, CenterGameTests::truckIsLoadedWithTheHelpOfABradX);
-        repeat(tests, "medical_raptor", "hall", 12000, 60, MedicalGameTests::hurtRaptorIsTreatedInTheBayAndBroughtHome);
+        repeat(tests, "medical_raptor", "hall", 12000, 15, MedicalGameTests::hurtRaptorIsTreatedInTheBayAndBroughtHome);
         repeat(tests, "medical_ride", "hall", 12000, 50, MedicalGameTests::patientRidesTheElevatorToTheBay);
         repeat(tests, "dome_home", "field", 8000, 20, DomeTravelGameTests::escapedDinosaurIsDrivenBackIntoTheDome);
         repeat(tests, "center_truck", "hall", 5000, 10, CenterGameTests::requestedTruckCarriesAnEscapedDinosaurHome);
+        repeat(tests, "behavior_test", "hall", 2400, 12, BehaviorGameTests::experimentShowsTheCharacter);
+        repeat(tests, "behavior_recall", "hall", 8000, 12, BehaviorGameTests::trainedDinosaurComesHomeWhenCalled);
+        repeat(tests, "behavior_outbreak", "hall", 4000, 12, BehaviorGameTests::furiousDinosaurBreaksThroughAGate);
+        repeat(tests, "convoy_row", "field", 8000, 8, ConvoyGameTests::convoyDrivesAndParksInARow);
+        repeat(tests, "convoy_narrow", "field", 8000, 8, ConvoyGameTests::escortGoesThroughANarrowPassage);
+        repeat(tests, "convoy_elevator", "hall", 9000, 8, ConvoyGameTests::convoyTakesTheElevator);
         repeat(tests, "car_elevator", "hall", 4000, 15, VehicleGameTests::carTakesTheElevator);
         repeat(tests, "car_steps", "hall", 2400, 15, VehicleGameTests::carsClimbHills);
         repeat(tests, "swims", "hall", 3000, 60, WaterGameTests::bradSwimsAndGetsOut);

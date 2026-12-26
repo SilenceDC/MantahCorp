@@ -27,7 +27,9 @@ public record DeviceRecord(Type type, String dimension, BlockPos pos, Optional<U
         /** The parts of a power grid. */
         GENERATOR, BATTERY, DISTRIBUTOR, PANEL_SOLAR,
         /** Where samples are analyzed, and where robots are repaired and upgraded. */
-        ANALYZER, WORKBENCH;
+        ANALYZER, WORKBENCH,
+        /** Where experiments with dinosaurs happen. */
+        POST;
 
         static final Codec<Type> CODEC = MoreCodecs.enumByName(Type.class);
     }

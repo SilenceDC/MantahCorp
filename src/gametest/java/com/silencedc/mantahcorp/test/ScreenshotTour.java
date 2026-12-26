@@ -1,5 +1,9 @@
 package com.silencedc.mantahcorp.test;
 
+import com.silencedc.mantahcorp.vehicle.Column;
+import net.minecraft.util.Mth;
+import java.util.ArrayList;
+import com.silencedc.mantahcorp.client.tracking.ConvoyScreen;
 import com.silencedc.mantahcorp.vehicle.VehicleModel;
 import com.silencedc.mantahcorp.vehicle.VehicleEntity;
 import com.silencedc.mantahcorp.MantahCorp;
@@ -189,7 +193,9 @@ public final class ScreenshotTour {
                 home = minecraft().player.blockPosition();
                 wait = 5;
             });
-            if (part.equals("cars")) {
+            if (part.equals("behavior")) {
+                photographBehavior();
+            } else if (part.equals("cars")) {
                 photographVehicles();
             } else {
                 photographCommandCenter();
@@ -213,6 +219,7 @@ public final class ScreenshotTour {
         photographSupplies();
         photographPower();
         photographVehicles();
+        photographBehavior();
         photographLaboratory();
         photographDomes();
         photographHolograms();
@@ -1054,6 +1061,61 @@ public final class ScreenshotTour {
         add("wait for the feed", () -> minecraft().level.getBlockState(studio.offset(-22, 0, 10)).getOptionalValue(SupplyBlock.FILL).orElse(0) > 0, () -> photograph("supply_feeding"));
     }
 
+    /** A paddock with a behavior post, and three dinosaurs that play, one after the other. */
+    private static void photographBehavior() {
+        add("find the paddock with the post", () -> true, () -> {
+            minecraft().options.fov().set(60);
+            minecraft().options.hideGui = true;
+            onServer(player -> {
+                studio = home.offset(0, 0, -3400);
+                player.serverLevel().setDayTime(6000);
+                player.teleportTo(player.serverLevel(), studio.getX() + 0.5, studio.getY() + 6, studio.getZ() + 0.5, 0, 20);
+            });
+            wait = 80;
+        });
+        UUID[] players = new UUID[3];
+        add("build the paddock with the post", () -> true, () -> {
+            onServer(player -> {
+                ServerLevel level = player.serverLevel();
+                Facility facility = FacilityEvents.facility();
+                ContainmentArea pen = ContainmentArea.between(UUID.randomUUID(), "Behavior Paddock", level.dimension().location().toString(),
+                        studio.getX() - 16, studio.getY() - 2, studio.getZ() - 16, studio.getX() + 16, studio.getY() + 12, studio.getZ() + 16);
+                facility.addArea(pen);
+                level.setBlockAndUpdate(studio, block("behavior_post").defaultBlockState());
+                dinosaur(facility, level, "triceratops", "Daisy", studio.offset(-6, 0, 4), pen);
+                dinosaur(facility, level, "velociraptor", "Ziggy", studio.offset(7, 0, 5), pen);
+                facility.data().dinosaurs().stream().filter(d -> d.name().equals("Daisy") || d.name().equals("Ziggy")).forEach(d -> {
+                    players[d.name().equals("Daisy") ? 0 : 1] = d.id();
+                    facility.liveDinosaurs().find(d.id()).ifPresent(entity -> ((Mob) entity).setNoAi(false));
+                });
+            });
+            stand(4, 2.2, -5, 40, 14);
+            wait = 60;
+        });
+        add("start to play", () -> players[0] != null && players[1] != null, () -> {
+            photograph("behavior_post");
+            onServer(player -> {
+                for (int i = 0; i < 2; i++) {
+                    MantahCorp.LOGGER.info("Play: {}", FacilityEvents.facility().behavior().play(players[i]));
+                }
+            });
+            stand(0, 5, -11, 0, 24);
+            wait = 60;
+        });
+        add("photograph the game", () -> true, () -> {
+            photograph("behavior_game");
+            wait = 70;
+        });
+        add("photograph the game again", () -> true, () -> {
+            photograph("behavior_game_2");
+            onServer(player -> {
+                Facility facility = FacilityEvents.facility();
+                facility.areaByName("Behavior Paddock").ifPresent(area -> facility.removeArea(area.id()));
+            });
+            minecraft().options.fov().set(70);
+        });
+    }
+
     /** All cars in a row, from both sides and from inside. Then the player drives one, and is driven. */
     private static void photographVehicles() {
         VehicleModel[] models = VehicleModel.values();
@@ -1095,6 +1157,7 @@ public final class ScreenshotTour {
         drive(VehicleModel.MONARCH, 36, "drive");
         drive(VehicleModel.SNOWMOBILE, 84, "sled");
         BlockPos[] target = new BlockPos[1];
+        List<UUID> convoy = new ArrayList<>();
         add("be driven", () -> true, () -> {
             onServer(player -> {
                 ServerLevel level = player.serverLevel();
@@ -1119,7 +1182,24 @@ public final class ScreenshotTour {
         add("click on the map", () -> tablet() != null && tablet().isLoaded() && tablet().section() == TabletSection.MAP, () -> {
             photograph("car_tablet_map");
             TabletLayout.Rect map = TabletLayout.compute(tablet().width, tablet().height, 2).map();
-            tablet().mouseClicked(map.x() + map.width() * 0.35, map.bottom() - 12, 0);
+            double x = map.x() + map.width() * 0.5;
+            double y = map.y() + map.height() * 0.5;
+            // First somebody drags the map. That must not choose anything.
+            tablet().mouseClicked(x, y, 0);
+            for (int i = 0; i < 10; i++) {
+                tablet().mouseDragged(x, y - 3 * i, 0, 0, -3);
+            }
+            tablet().mouseReleased(x, y - 30, 0);
+            photograph("car_tablet_dragged");
+            tablet().mouseClicked(map.x() + map.width() * 0.35, map.bottom() - 30, 0);
+            tablet().mouseReleased(map.x() + map.width() * 0.35, map.bottom() - 30, 0);
+            tablet().mouseClicked(map.x() + map.width() * 0.6, map.bottom() - 30, 1);
+            tablet().mouseReleased(map.x() + map.width() * 0.6, map.bottom() - 30, 1);
+            wait = 5;
+        });
+        add("press drive there", () -> tablet() != null, () -> {
+            photograph("car_tablet_chosen");
+            press("tablet.mantahcorp.map.go");
             wait = 10;
         });
         add("see it start", () -> own() != null && own().goal().isPresent(), () -> {
@@ -1141,7 +1221,7 @@ public final class ScreenshotTour {
         });
         add("photograph the front at night", () -> true, () -> photograph("car_by_itself_front"));
         add("wait to arrive", () -> own() != null && own().goal().isEmpty(), () -> {
-            double away = Math.hypot(own().getX() - target[0].getX(), own().getZ() - target[0].getZ());
+            double away = Math.hypot(own().getX() - target[0].getX(), own().getZ() - target[0].getZ()) + Math.abs(Mth.wrapDegrees(own().getYRot() - 270));
             if (away > 8) {
                 throw new IllegalStateException("The car stopped " + away + " blocks away");
             }
@@ -1149,10 +1229,77 @@ public final class ScreenshotTour {
             minecraft().options.fov().set(70);
             onServer(player -> {
                 player.serverLevel().setDayTime(6000);
-                player.stopRiding();
             });
             wait = 20;
         });
+        add("put a convoy together", () -> true, () -> {
+            onServer(player -> {
+                Facility facility = FacilityEvents.facility();
+                ServerLevel level = player.serverLevel();
+                player.stopRiding();
+                List<UUID> members = new ArrayList<>();
+                VehicleModel[] cars = {VehicleModel.RANGER, VehicleModel.MONARCH, VehicleModel.SOVEREIGN, VehicleModel.TRAIL_RUNNER};
+                for (int i = 0; i < cars.length; i++) {
+                    VehicleEntity car = car(level, cars[i], studio.offset(-30, 0, 60 - 9 * i), 0);
+                    level.addFreshEntity(car);
+                    facility.chauffeur().seen(car);
+                    members.add(car.getUUID());
+                }
+                for (int i = 0; i < 4; i++) {
+                    SecurityRobot robot = robot(i < 2 ? ModEntities.BRAD : ModEntities.DRONE, level, studio.offset(-26, i < 2 ? 0 : 2, 50 - 6 * i), 0);
+                    level.addFreshEntity(robot);
+                    members.add(i < 2 ? 2 + i : members.size(), robot.unitId());
+                }
+                convoy.addAll(members);
+            });
+            wait = 40;
+        });
+        add("start the convoy", () -> !convoy.isEmpty(), () -> {
+            onServer(player -> {
+                Facility facility = FacilityEvents.facility();
+                facility.convoys().arrange(player.getUUID(), convoy);
+                MantahCorp.LOGGER.info("Convoy: {}", facility.convoys().drive(player, studio.getX() + 30, null, studio.getZ() + 100, 270F, false));
+            });
+            minecraft().options.hideGui = true;
+            stand(-14, 9, 74, 120, 24);
+            wait = 170;
+        });
+        add("photograph the convoy", () -> true, () -> {
+            photograph("convoy_start");
+            for (Entity entity : minecraft().level.entitiesForRendering()) {
+                if (entity.getUUID().equals(convoy.get(1))) {
+                    // From above, in front of it and to the side, where it will be in a moment.
+                    Vec3 ahead = Column.ahead(entity.getYRot());
+                    Vec3 at = entity.position().add(ahead.scale(16)).add(ahead.z * 9, 9, -ahead.x * 9);
+                    Vec3 look = entity.position().add(ahead.scale(4)).subtract(at);
+                    float yaw = (float) (Mth.atan2(look.z, look.x) * Mth.RAD_TO_DEG) - 90;
+                    stand(at.x - studio.getX() - 0.5, 9, at.z - studio.getZ() - 0.5, yaw, 32);
+                }
+            }
+            wait = 12;
+        });
+        add("photograph it again", () -> true, () -> {
+            photograph("convoy_rolling");
+            minecraft().options.hideGui = false;
+            minecraft().setScreen(new TabletScreen(TabletSection.VEHICLES));
+            wait = 20;
+        });
+        add("open the convoy screen", () -> tablet() != null && tablet().isLoaded(), () -> {
+            press("tablet.mantahcorp.action.vehicle_convoy");
+            wait = 20;
+        });
+        add("photograph the convoy screen", () -> minecraft().screen instanceof ConvoyScreen screen && screen.isLoaded(), () -> {
+            photograph("convoy_screen");
+            minecraft().setScreen(null);
+            minecraft().options.hideGui = true;
+            stand(12, 9, 86, 0, 30);
+            wait = 40;
+        });
+        boolean[] parked = new boolean[1];
+        add("wait for the convoy to park", () -> {
+            onServer(player -> parked[0] = FacilityEvents.facility().convoys().state(player.getUUID()).isEmpty());
+            return parked[0];
+        }, () -> photograph("convoy_parked"));
     }
 
     /** With the keys, like everybody does. */

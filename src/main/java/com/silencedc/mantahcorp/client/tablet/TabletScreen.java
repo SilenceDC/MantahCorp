@@ -39,6 +39,9 @@ import java.util.UUID;
  * changing page and closing are the only messages besides button presses.
  */
 public final class TabletScreen extends Screen {
+    /** A hand is never quite still. So many pixels are still a click. */
+    private static final double CLICK = 3;
+
     private final List<TabletButton> navigation = new ArrayList<>();
     private TabletLayout layout;
     private TabletSection section = TabletSection.DASHBOARD;
@@ -64,8 +67,15 @@ public final class TabletScreen extends Screen {
     /** A dinosaur that waits for a click on the map, which says where to bring it. */
     @Nullable
     private UUID bringing;
-    /** It is not a dinosaur but a car. */
-    private boolean drives;
+    /** Somebody chooses where a car or the convoy goes. */
+    @Nullable
+    private DrivePlan drive;
+    private TabletButton go;
+    private TabletButton heading;
+    private TabletButton formation;
+    /** Where the left button went down on the map. A click only counts if the mouse did not move the map. */
+    private boolean pressed;
+    private double moved;
 
     public TabletScreen(TabletSection first) {
         this();
@@ -84,6 +94,9 @@ public final class TabletScreen extends Screen {
         selectAll = null;
         emergency = null;
         lockdown = null;
+        go = null;
+        heading = null;
+        formation = null;
         navigation.clear();
         for (TabletSection target : TabletSection.values()) {
             navigation.add(addRenderableWidget(new TabletButton(layout.navRow(target.ordinal(), TabletSection.values().length),
@@ -124,7 +137,7 @@ public final class TabletScreen extends Screen {
     private int footerRows() {
         return switch (section) {
             case CONTROL, DOMES, DINOSAURS -> 3;
-            case MEDICAL, UNITS, WORKSHOP, INFRASTRUCTURE, PADDOCKS, MAP, SUPPLY -> 2;
+            case MEDICAL, UNITS, WORKSHOP, INFRASTRUCTURE, PADDOCKS, MAP, SUPPLY, BEHAVIOR, VEHICLES -> 2;
             default -> 1;
         };
     }
@@ -153,10 +166,19 @@ public final class TabletScreen extends Screen {
                 addAction(0, 0, 2, TabletAction.BARRIER_OFF);
                 addAction(1, 0, 2, TabletAction.BARRIER_ALL_OFF);
             }
+            case BEHAVIOR -> {
+                addAction(0, 0, 3, TabletAction.BEHAVIOR_TEST);
+                addAction(1, 0, 3, TabletAction.BEHAVIOR_PLAY);
+                addAction(2, 0, 3, TabletAction.BEHAVIOR_TEACH);
+                addAction(0, 1, 3, TabletAction.BEHAVIOR_CALL);
+                addAction(1, 1, 3, TabletAction.BEHAVIOR_SUIT);
+                addAction(2, 1, 3, TabletAction.DINOSAUR_PROFILE);
+            }
             case VEHICLES -> {
                 addAction(0, 0, 3, TabletAction.VEHICLE_DRIVE);
                 addAction(1, 0, 3, TabletAction.VEHICLE_COME);
                 addAction(2, 0, 3, TabletAction.VEHICLE_STOP);
+                addAction(0, 1, 1, TabletAction.VEHICLE_CONVOY);
             }
             case SUPPLY -> {
                 addAction(0, 0, 2, TabletAction.SUPPLY_CALL);
@@ -197,9 +219,28 @@ public final class TabletScreen extends Screen {
                 addAction(1, 2, 2, TabletAction.DINOSAUR_REMOVE_ALL);
             }
             case MAP -> {
-                addAction(0, 0, 3, TabletAction.DINOSAUR_PROFILE);
-                addAction(1, 0, 3, TabletAction.DINOSAUR_BRING);
-                addAction(2, 0, 3, TabletAction.DINOSAUR_SEDATE);
+                if (drive != null) {
+                    int columns = drive.isConvoy() ? 4 : 3;
+                    heading = addRenderableWidget(new TabletButton(layout.footerCell(0, 0, columns), Component.empty(), () -> {
+                        drive.turn();
+                        refreshControls();
+                    }));
+                    if (drive.isConvoy()) {
+                        formation = addRenderableWidget(new TabletButton(layout.footerCell(1, 0, columns), Component.empty(), () -> {
+                            drive.abreast = !drive.abreast;
+                            refreshControls();
+                        }));
+                    }
+                    go = addRenderableWidget(new TabletButton(layout.footerCell(columns - 2, 0, columns), Component.translatable("tablet.mantahcorp.map.go"), () -> {
+                        PacketDistributor.sendToServer(drive.order());
+                        onClose(); // Nobody wants to look at a tablet while the car drives off.
+                    }));
+                    addRenderableWidget(new TabletButton(layout.footerCell(columns - 1, 0, columns), Component.translatable("tablet.mantahcorp.map.cancel"), () -> open(TabletSection.VEHICLES)));
+                } else {
+                    addAction(0, 0, 3, TabletAction.DINOSAUR_PROFILE);
+                    addAction(1, 0, 3, TabletAction.DINOSAUR_BRING);
+                    addAction(2, 0, 3, TabletAction.DINOSAUR_SEDATE);
+                }
                 addRenderableWidget(new TabletButton(layout.footerCell(0, 1, 3), Component.translatable("tablet.mantahcorp.map.me"),
                         () -> map.center(minecraft.player.getX(), minecraft.player.getZ())));
                 addRenderableWidget(new TabletButton(layout.footerCell(1, 1, 3), Component.translatable("tablet.mantahcorp.map.closer"), () -> map.zoom(1)));
@@ -259,7 +300,9 @@ public final class TabletScreen extends Screen {
         Component label = Component.translatable("tablet.mantahcorp.action." + action.name().toLowerCase(Locale.ROOT));
         actionButtons.put(addRenderableWidget(new TabletButton(layout.footerCell(column, row, columns), label,
                 () -> {
-                    if (action.isGeneral()) {
+                    if (action == TabletAction.VEHICLE_CONVOY) {
+                        TrackingClient.openConvoy();
+                    } else if (action.isGeneral()) {
                         send(action, Util.NIL_UUID);
                     } else if (action.isScreen()) {
                         selected.stream().findFirst().ifPresent(target -> openScreen(action, target));
@@ -278,17 +321,20 @@ public final class TabletScreen extends Screen {
                 open(TabletSection.MAP);
                 wanted = target;
             }
-            case VEHICLE_DRIVE -> {
-                open(TabletSection.MAP);
-                bringing = target;
-                drives = true;
-            }
+            case VEHICLE_DRIVE -> chooseRoute(new DrivePlan(target));
             case DINOSAUR_BRING -> {
                 bringing = target.equals(bringing) ? null : target;
                 refreshControls();
             }
             default -> { }
         }
+    }
+
+    /** Shows the map, and the next click on it says where to drive. */
+    public void chooseRoute(DrivePlan plan) {
+        open(TabletSection.MAP);
+        drive = plan;
+        rebuildWidgets();
     }
 
     private void find(MapData.Marker marker) {
@@ -350,7 +396,7 @@ public final class TabletScreen extends Screen {
         query = "";
         wanted = null;
         bringing = null;
-        drives = false;
+        drive = null;
         PacketDistributor.sendToServer(new ViewSection(Optional.of(section)));
         rebuildWidgets(); // Each page has its own buttons.
     }
@@ -421,7 +467,15 @@ public final class TabletScreen extends Screen {
         search.active = !dashboard;
         actionButtons.forEach((button, action) -> button.active = (!selected.isEmpty() || action.isGeneral()) && permits(action)
                 && (section != TabletSection.MAP || selectedMarker().filter(marker -> marker.kind() == MapData.Kind.DINOSAUR).isPresent()));
-        actionButtons.forEach((button, action) -> button.selected = action == TabletAction.DINOSAUR_BRING && bringing != null && !drives);
+        actionButtons.forEach((button, action) -> button.selected = action == TabletAction.DINOSAUR_BRING && bringing != null);
+        if (drive != null && go != null) {
+            go.active = drive.isPlaced();
+            heading.selected = drive.heading >= 0;
+            heading.setMessage(drive.headingText());
+            if (formation != null) {
+                formation.setMessage(Component.translatable("tablet.mantahcorp.map." + (drive.abreast ? "abreast" : "column")));
+            }
+        }
         if (selectAll != null) {
             selectAll.active = visibleRows.stream().anyMatch(row -> row.id().isPresent());
             selectAll.selected = allSelected();
@@ -485,8 +539,12 @@ public final class TabletScreen extends Screen {
         Rect info = layout.mapInfo();
         MapData.Marker marker = selectedMarker().or(() -> map.markerAt(mouseX, mouseY)).orElse(null);
         Component text;
-        if (bringing != null) {
-            text = Component.translatable(drives ? "tablet.mantahcorp.map.drive" : "tablet.mantahcorp.map.where");
+        if (drive != null) {
+            drive.render(graphics, map.projection());
+            text = Component.translatable("tablet.mantahcorp.map." + (drive.isPlaced() ? "drive_ready" : "drive"));
+            marker = null;
+        } else if (bringing != null) {
+            text = Component.translatable("tablet.mantahcorp.map.where");
             marker = null;
         } else if (marker != null) {
             text = Component.translatable(marker.live() ? "tablet.mantahcorp.map.selected" : "tablet.mantahcorp.map.last_seen", marker.name(), marker.detail(),
@@ -577,24 +635,18 @@ public final class TabletScreen extends Screen {
             return true;
         }
         if (section == TabletSection.MAP) {
-            if (button == 0 && map != null && map.area().contains(mouseX, mouseY)) {
-                wanted = null;
-                if (bringing != null) {
-                    PacketDistributor.sendToServer(new Bring(bringing, (int) Math.floor(map.worldX(mouseX)), (int) Math.floor(map.worldZ(mouseY))));
-                    bringing = null;
-                    if (drives) {
-                        onClose(); // Nobody wants to look at a tablet while the car drives off.
-                        return true;
-                    }
-                    refreshControls();
-                    return true;
-                }
-                selected.clear();
-                map.markerAt(mouseX, mouseY).ifPresent(marker -> selected.add(marker.id()));
+            if (map == null || !map.area().contains(mouseX, mouseY)) {
+                return false;
+            }
+            if (button == 1 && drive != null && drive.isPlaced()) {
+                drive.lookAt(map.worldX(mouseX), map.worldZ(mouseY));
                 refreshControls();
                 return true;
             }
-            return false;
+            // What it means shows when the button comes up again: a click, or the end of a drag.
+            pressed = button == 0;
+            moved = 0;
+            return pressed;
         }
         if (button == 0 && layout.list().contains(mouseX, mouseY)) {
             int index = (int) ((mouseY - layout.list().y() + scroll) / TabletLayout.LIST_ROW);
@@ -609,6 +661,34 @@ public final class TabletScreen extends Screen {
     }
 
     @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (button == 0 && pressed) {
+            pressed = false;
+            if (moved <= CLICK && section == TabletSection.MAP && map != null && map.area().contains(mouseX, mouseY)) {
+                clickMap(mouseX, mouseY);
+                return true;
+            }
+        }
+        return super.mouseReleased(mouseX, mouseY, button);
+    }
+
+    private void clickMap(double mouseX, double mouseY) {
+        wanted = null;
+        int x = (int) Math.floor(map.worldX(mouseX));
+        int z = (int) Math.floor(map.worldZ(mouseY));
+        if (drive != null) {
+            drive.place(x, z);
+        } else if (bringing != null) {
+            PacketDistributor.sendToServer(new Bring(bringing, x, z));
+            bringing = null;
+        } else {
+            selected.clear();
+            map.markerAt(mouseX, mouseY).ifPresent(marker -> selected.add(marker.id()));
+        }
+        refreshControls();
+    }
+
+    @Override
     public void tick() {
         if (section == TabletSection.MAP) {
             TrackingClient.readTerrain();
@@ -617,9 +697,12 @@ public final class TabletScreen extends Screen {
 
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
-        if (section == TabletSection.MAP && map != null && map.area().contains(mouseX, mouseY)) {
-            wanted = null; // No longer follow it.
-            map.drag(dragX, dragY);
+        if (section == TabletSection.MAP && map != null && pressed) {
+            moved += Math.abs(dragX) + Math.abs(dragY);
+            if (moved > CLICK) {
+                wanted = null; // No longer follow it.
+                map.drag(dragX, dragY);
+            }
             return true;
         }
         return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);

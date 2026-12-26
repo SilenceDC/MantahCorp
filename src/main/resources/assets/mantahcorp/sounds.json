@@ -129,6 +129,13 @@
       "mantahcorp:gas"
     ]
   },
+  "gate_bang": {
+    "subtitle": "subtitles.mantahcorp.gate_bang",
+    "sounds": [
+      "mantahcorp:gate_bang_1",
+      "mantahcorp:gate_bang_2"
+    ]
+  },
   "gate_close": {
     "subtitle": "subtitles.mantahcorp.gate_close",
     "sounds": [
@@ -169,6 +176,18 @@
     "subtitle": "subtitles.mantahcorp.plane_hatch",
     "sounds": [
       "mantahcorp:plane_hatch"
+    ]
+  },
+  "post_call": {
+    "subtitle": "subtitles.mantahcorp.post_call",
+    "sounds": [
+      "mantahcorp:post_call"
+    ]
+  },
+  "post_play": {
+    "subtitle": "subtitles.mantahcorp.post_play",
+    "sounds": [
+      "mantahcorp:post_play"
     ]
   },
   "power_down": {

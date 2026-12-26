@@ -89,11 +89,36 @@ weather, so any dome can have it.
 | **Polar Crawler**, **Snowmobile** | 4, 2 | Fast on snow and ice. The snowmobile is slow anywhere else |
 
 1. **Drive**: right-click it. Forward, back and the sides steer, jump is the horn, and sneak gets you out. It climbs steps of one block and goes slower on ground it is not made for.
-2. **Let it drive you**: use the Command Tablet in the car, or open its **Vehicles** page and select one. Press **Drive to...** and click on the map. It uses gates, corridors, elevators and airlocks, goes around water, and also drives up to 3000 blocks through the wild. Press forward or back to take over.
+2. **Let it drive you**: use the Command Tablet in the car, or open its **Vehicles** page and select one. Press **Drive to...**, click on the map, and press **Drive there**. Dragging moves the map. With **Looks** or a right-click on the map you choose which way it looks when it is parked. It uses gates, corridors, elevators and airlocks, goes around water, and also drives up to 3000 blocks through the wild. Press forward or back to take over.
 3. **Come to me** brings an empty car to you, and **Stop** stops it.
 4. Use a **dye** on it to paint it, and a **name tag** to name it. Sneak and hit it to pack it up.
 
 A car needs ways 3 blocks wide and 3 high, and an elevator at least 6 blocks long. The snowmobile needs 2 by 2.
+
+### Convoys
+
+Press **Convoy...** on the Vehicles page. Click cars and robots on the left to add them, and move them forward or back on the right: the top one is in front.
+Cars and trucks form the line, and the first car leads. B.R.A.D.s, B.R.A.D.-Xs and drones escort them left and right, each beside the car above it in the list.
+In narrow places they go between the cars until there is room again. A convoy has at least one car and at most 24 members.
+
+- **Drive to...** sends all of them to a place on the map. Choose which way they look, and whether they park in a row or side by side.
+- **Follow front car**: get into the first car and drive. The others follow until you get out.
+- In front of an elevator they take turns. The first car waits for those that fall behind.
+- B.R.A.D.s keep up to about 10 blocks per second. If you drive faster yourself, they fall behind and catch up later.
+- When it is over, the robots guard the spot where they are.
+
+## Living dinosaurs
+
+Registered dinosaurs have moods: calm, uneasy, stressed or distressed. The **Behavior** page shows how each one feels and what bothers it: the climate, hunger,
+thirst, wounds, too little room, no company, a predator nearby, people too close, or boredom. Every species has a climate it likes, and **Suit its dome** sets the dome to it.
+
+A **Behavior Post** in its area, within 48 blocks, makes experiments possible:
+
+- **Test character** finds out whether it is curious, bold, shy or easygoing.
+- **Play** gives it something to do.
+- **Train** takes three lessons, each with a treat from a feeding station or depot close to the post. After that **Call home** works.
+
+Under **Settings** you can switch moods off, and choose how often a distressed dinosaur tries to break a gate open. That is **never** unless you change it.
 
 ## Facility power (off unless you want it)
 

@@ -2,6 +2,9 @@ package com.silencedc.mantahcorp.tablet;
 
 import com.silencedc.mantahcorp.access.AccessLevel;
 import com.silencedc.mantahcorp.access.PersonnelRecord;
+import com.silencedc.mantahcorp.behavior.Comfort;
+import com.silencedc.mantahcorp.behavior.Habitat;
+import com.silencedc.mantahcorp.behavior.Mood;
 import com.silencedc.mantahcorp.center.IncidentReport;
 import com.silencedc.mantahcorp.center.ServiceRecord;
 import com.silencedc.mantahcorp.center.SpeciesRecord;
@@ -88,6 +91,7 @@ public final class TabletViews {
             case PADDOCKS -> data.areas().stream().map(a -> area(facility, a)).toList();
             case BARRIERS -> barriers(facility);
             case VEHICLES -> vehicles(facility);
+            case BEHAVIOR -> behavior(facility);
             case SUPPLY -> supply(facility);
             case POWER -> power(facility);
             case SETTINGS -> settings(facility);
@@ -273,7 +277,7 @@ public final class TabletViews {
             case "out_of_range", "standby", "stored" -> Tone.MUTED;
             case "responding", "low_battery" -> Tone.WARNING;
             case "no_power" -> Tone.ALERT;
-            case "charging", "returning", "following", "driven", "driving", "transporting" -> Tone.NORMAL;
+            case "charging", "returning", "following", "convoy", "driven", "driving", "transporting" -> Tone.NORMAL;
             default -> Tone.GOOD;
         };
     }
@@ -415,7 +419,9 @@ public final class TabletViews {
         return Optional.of(new DinosaurProfile(id, d.name(), d.tag(), d.speciesId(), d.speciesName(),
                 new DinosaurProfile.Body(d.health(), d.maxHealth(), d.growthPercent(), d.asleep(), d.alive(), stage), status(facility, d).key(),
                 tracker != null, facility.displays().chip(id), d.areaId(), d.lastPosition(), d.lastSeen(),
-                tracker == null ? List.of() : tracker.trail(), areas, access));
+                tracker == null ? List.of() : tracker.trail(), areas, access,
+                new DinosaurProfile.Mind(facility.behavior().isOn(), Math.round(facility.behavior().mood(id).stress()), facility.behavior().mood(id).level().key(),
+                        facility.behavior().isMarine(d) ? "" : Habitat.of(d.speciesId()).name().toLowerCase(Locale.ROOT), facility.behavior().mood(id).studied() ? facility.behavior().mood(id).temperament().key() : "unknown")));
     }
 
     static Optional<AreaProfile> areaProfile(Facility facility, UUID id, AccessLevel access) {
@@ -454,10 +460,53 @@ public final class TabletViews {
         return rows;
     }
 
+    /** The one that feels worst comes first. */
+    private static List<TabletRow> behavior(Facility facility) {
+        if (!facility.behavior().isOn()) {
+            return List.of(new TabletRow(Optional.empty(), text("behavior.off"), text("behavior.off.about"), text("setting.value_off"), Tone.MUTED));
+        }
+        return facility.data().dinosaurs().stream().filter(DinosaurRecord::alive)
+                .sorted(Comparator.comparingDouble((DinosaurRecord d) -> -facility.behavior().mood(d.id()).stress()).thenComparing(DinosaurRecord::name)).map(d -> {
+                    Mood mood = facility.behavior().mood(d.id());
+                    MutableComponent detail = Component.empty().append(facility.behavior().activity(d.id()).map(a -> (Component) text("behavior.does_" + a)).orElseGet(() -> causes(facility, d)));
+                    detail.append(" | ").append(text("behavior.likes", likes(facility, d))).append(" | ").append(character(mood));
+                    if (mood.lessons() > 0) {
+                        detail.append(" | ").append(mood.isTrained() ? text("behavior.trained") : text("behavior.lessons", mood.lessons(), Mood.TRAINED));
+                    }
+                    return new TabletRow(Optional.of(d.id()), Component.literal(d.name() + "  ").append(d.speciesName()), detail,
+                            text("behavior.stress", text("behavior.level_" + mood.level().key()), Math.round(mood.stress())), switch (mood.level()) {
+                                case CALM -> Tone.GOOD;
+                                case UNEASY -> Tone.NORMAL;
+                                case STRESSED -> Tone.WARNING;
+                                case DISTRESSED -> Tone.ALERT;
+                            });
+                }).toList();
+    }
+
+    private static Component causes(Facility facility, DinosaurRecord d) {
+        List<Comfort.Strain> strains = facility.behavior().strains(d.id());
+        if (strains.isEmpty()) {
+            return text(facility.liveDinosaurs().find(d.id()).isEmpty() ? "status.out_of_range" : "behavior.fine");
+        }
+        MutableComponent text = Component.empty();
+        for (int i = 0; i < Math.min(3, strains.size()); i++) {
+            text.append(i == 0 ? "" : ", ").append(text("behavior.cause_" + strains.get(i).cause().key()));
+        }
+        return text;
+    }
+
+    private static Component likes(Facility facility, DinosaurRecord d) {
+        return facility.behavior().isMarine(d) ? text("behavior.water") : text("dome.preset_" + Habitat.of(d.speciesId()).name().toLowerCase(Locale.ROOT));
+    }
+
+    private static Component character(Mood mood) {
+        return text("behavior.is_" + (mood.studied() ? mood.temperament().key() : "unknown"));
+    }
+
     private static List<TabletRow> vehicles(Facility facility) {
         List<TabletRow> rows = new ArrayList<>();
         for (VehicleRecord vehicle : facility.data().vehicles()) {
-            String status = facility.chauffeur().status(vehicle);
+            String status = facility.convoys().isMember(vehicle.id()) ? "convoy" : facility.chauffeur().status(vehicle);
             rows.add(new TabletRow(Optional.of(vehicle.id()), Component.literal(vehicle.name()),
                     text("vehicles.detail", Component.translatable(vehicle.model().translationKey()), vehicle.model().seats().size(), position(vehicle.position())),
                     text("vehicles." + status), status.equals("parked") ? Tone.GOOD : Tone.NORMAL));
