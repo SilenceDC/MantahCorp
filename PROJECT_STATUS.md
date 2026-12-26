@@ -1,6 +1,6 @@
 # Project status
 
-Version 1.5.0. **Phases 14 (laboratory, robot workshop, building costs), 15 (living dinosaurs) and 16 (vehicles, with convoys) are complete.** Phase 17 (domes for fliers and swimmers) comes next. Hacking was taken out of the plan. So are **phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (mind control), 5 (containment drones), 6 (facility infrastructure), 7 (autonomous security network), 8 (artificial biome domes), 9 (tracking and paddocks), 9.5 (dinosaur medical care), 10 (complete command tablet and security command center), 11 (quality improvements), 12 (final testing) and 13 (settings, feeding, supply plane, power, two more climates).**
+Version 1.5.1. **Phases 14 (laboratory, robot workshop, building costs), 15 (living dinosaurs) and 16 (vehicles, with convoys) are complete.** Phase 17 (domes for fliers and swimmers) comes next. Hacking was taken out of the plan. So are **phases 1 (foundation), 2 (normal B.R.A.D.), 3 (B.R.A.D.-X), 4 (mind control), 5 (containment drones), 6 (facility infrastructure), 7 (autonomous security network), 8 (artificial biome domes), 9 (tracking and paddocks), 9.5 (dinosaur medical care), 10 (complete command tablet and security command center), 11 (quality improvements), 12 (final testing) and 13 (settings, feeding, supply plane, power, two more climates).**
 
 "Verified" below means CI checked it in a running game or server, not just that it compiled.
 
@@ -35,6 +35,8 @@ Version 1.5.0. **Phases 14 (laboratory, robot workshop, building costs), 15 (liv
 | Placing, painting, seats, packing up, and saving vehicles | In-game test with all eight |
 | Cars that drive by themselves: around walls, through gates, by elevator, over a bridge, up and down hills, through a corridor and an airlock into a dome, 430 blocks into land that is not loaded; the driver takes over; they give up when there is no way | In-game tests, elevator and hills repeated 15 times; "Drive to..." with real clicks on the tablet |
 | Convoys of cars with B.R.A.D.s and drones beside them: around a wall, through a narrow passage and parked in a row, side by side, by elevator one after the other, and behind a car a person drives | In-game tests, row and elevator repeated 8 times; a convoy of eight inspected in game |
+| Convoys wait at an elevator until everybody is through | In-game test with three cars, a B.R.A.D. and a goal far behind the elevator, repeated 6 times |
+| Floors on the map, and sending a car to one of them | Inspected in game with two floors in a hill; in-game test of the order; unit test for the steps from floor to floor |
 | Parking the way somebody chose, and dragging the map without choosing a place | In-game test; real clicks and drags on the tablet |
 | Moods, climate preference, character tests, play, training, calling home, and outbreaks | Unit tests for what bothers them; in-game tests, with test, recall and outbreak repeated 12 times; Behavior page inspected |
 | A B.R.A.D. that a person chose looks after a feeding station | In-game test with another one standing closer |
@@ -192,6 +194,7 @@ Version 1.5.0. **Phases 14 (laboratory, robot workshop, building costs), 15 (liv
 ## Works, but not verified in game
 
 - Outbreaks that happen by themselves. The tests start them with a command.
+- A person who drives the first car of a convoy through an elevator. The same code brings the others up as for a convoy that drives by itself.
 - Convoys in thick forest or mountains, with trucks, with more than eight members, and with real network delay.
 - Two real players in one car, and cars that drive themselves through thick forest or mountains.
 
@@ -254,7 +257,7 @@ Version 1.5.0. **Phases 14 (laboratory, robot workshop, building costs), 15 (liv
 - Every live camera costs about as much as drawing the world 20 times a second more. That was not measured on a real graphics card.
 - A loose predator can kill another dinosaur before any robot gets there.
 - Cameras, and orders to units, need loaded chunks. A camera elsewhere shows "No signal".
-- The live map shows only ground the client has seen, one dimension at a time.
+- The live map shows only ground the client has seen, one dimension at a time. Floors below the ground are drawn only as far as the view distance, and not in the command center.
 - Sleeping dinosaurs of Jurassic Reborn heal quickly by themselves, so a patient may no longer need the bay when help arrives.
 
 - Jurassic Reborn has no illnesses of its own. "Ill" means poison and other harmful effects, hunger and thirst.
@@ -293,7 +296,6 @@ Version 1.5.0. **Phases 14 (laboratory, robot workshop, building costs), 15 (liv
 - A dinosaur that was brought out of its area is not watched until it has been back in it. "Move to..." sends it home. Nothing keeps it at the new place, unless it sleeps or has a chip.
 - Only the B.R.A.D.-X and the drones can put a dinosaur to sleep. The normal B.R.A.D. has nothing to do it with.
 - Registered dinosaurs without an implant or a chip are watched in their area, but not on the map.
-- The map shows the surface. Underground rooms are not drawn, only what is in them.
 - A dome shows at most eight holograms. They belong to the screens, so they go dark with the sky.
 - The figures in holograms stand still while they turn, and always show an adult.
 - A climate changes what one sees and hears, not the blocks: grass stays grass in a desert, and nothing freezes or catches fire. Dinosaurs sleep by the clock of the world, not that of the dome.
