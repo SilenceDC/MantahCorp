@@ -12,26 +12,37 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ColumnTest {
     private static final Member CAR = new Member(5, false);
-    private static final Member BRAD = new Member(1, false);
+    private static final Member BRAD = new Member(1, true);
     private static final Member DRONE = new Member(1, true);
 
     @Test
-    void everybodyHasRoomAndTheOrderStays() {
-        List<Place> places = Column.places(List.of(BRAD, CAR, BRAD, CAR, CAR), 1);
-        assertEquals(0, places.get(1).behind());
-        assertTrue(places.get(0).behind() < -3, "the first one is in front: " + places);
-        assertEquals(places.get(3).behind() + 5 + Column.GAP, places.get(4).behind(), 1e-9);
-        for (int i = 1; i < places.size(); i++) {
-            assertTrue(places.get(i).behind() > places.get(i - 1).behind() + 3, places.toString());
+    void carsFormTheLineAndRobotsTakeNoRoom() {
+        List<Place> with = Column.places(List.of(BRAD, CAR, BRAD, DRONE, CAR, BRAD, CAR), 1);
+        List<Place> without = Column.places(List.of(CAR, CAR, CAR), 0);
+        assertEquals(without.get(1), with.get(4));
+        assertEquals(without.get(2), with.get(6));
+        assertEquals(5 + Column.GAP, with.get(4).behind(), 1e-9);
+    }
+
+    @Test
+    void robotsGoLeftAndRightOfTheCarBeforeThem() {
+        List<Place> places = Column.places(List.of(CAR, CAR, BRAD, DRONE, BRAD, BRAD), 0);
+        assertEquals(places.get(1).behind(), places.get(2).behind(), 1e-9);
+        assertEquals(-places.get(2).side(), places.get(3).side(), 1e-9);
+        for (int i = 2; i < 6; i++) {
+            assertEquals(Column.BESIDE, Math.abs(places.get(i).side()), 1e-9);
+            assertEquals(places.get(1).behind() + 2.5 + Column.GAP / 2, places.get(i).narrow(), 1e-9);
+            for (int k = 2; k < i; k++) {
+                assertTrue(places.get(k).side() != places.get(i).side() || places.get(k).behind() != places.get(i).behind(), places.toString());
+            }
         }
     }
 
     @Test
-    void dronesFlyBesideTheOthersAndTakeNoRoom() {
-        List<Place> with = Column.places(List.of(CAR, DRONE, DRONE, CAR), 0);
-        List<Place> without = Column.places(List.of(CAR, CAR), 0);
-        assertEquals(without.get(1).behind(), with.get(3).behind(), 1e-9);
-        assertEquals(-with.get(1).side(), with.get(2).side(), 1e-9);
+    void sideBySideTheRobotsStandBehindTheirCar() {
+        List<Vec3> spots = Column.parking(new Vec3(0, 64, 0), 0, List.of(CAR, CAR, BRAD, DRONE), 0, true);
+        assertEquals(spots.get(1).x, (spots.get(2).x + spots.get(3).x) / 2, 1e-4);
+        assertTrue(spots.get(2).z < -4, spots.toString());
     }
 
     @Test

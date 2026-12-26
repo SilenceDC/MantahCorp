@@ -34,7 +34,7 @@ Version 1.5.0. **Phases 14 (laboratory, robot workshop, building costs), 15 (liv
 | Driving by hand | A real client drives the Monarch and the snowmobile with the keys, and the server follows; speeds in unit tests |
 | Placing, painting, seats, packing up, and saving vehicles | In-game test with all eight |
 | Cars that drive by themselves: around walls, through gates, by elevator, over a bridge, up and down hills, through a corridor and an airlock into a dome, 430 blocks into land that is not loaded; the driver takes over; they give up when there is no way | In-game tests, elevator and hills repeated 15 times; "Drive to..." with real clicks on the tablet |
-| Convoys of cars, B.R.A.D.s and drones: around a wall and parked in a row, side by side, by elevator one after the other, and behind a car a person drives | In-game tests, row and elevator repeated 8 times; a convoy of eight inspected in game |
+| Convoys of cars with B.R.A.D.s and drones beside them: around a wall, through a narrow passage and parked in a row, side by side, by elevator one after the other, and behind a car a person drives | In-game tests, row and elevator repeated 8 times; a convoy of eight inspected in game |
 | Parking the way somebody chose, and dragging the map without choosing a place | In-game test; real clicks and drags on the tablet |
 | Moods, climate preference, character tests, play, training, calling home, and outbreaks | Unit tests for what bothers them; in-game tests, with test, recall and outbreak repeated 12 times; Behavior page inspected |
 | A B.R.A.D. that a person chose looks after a feeding station | In-game test with another one standing closer |

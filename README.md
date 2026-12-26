@@ -98,7 +98,8 @@ A car needs ways 3 blocks wide and 3 high, and an elevator at least 6 blocks lon
 ### Convoys
 
 Press **Convoy...** on the Vehicles page. Click cars and robots on the left to add them, and move them forward or back on the right: the top one is in front.
-Cars, trucks, B.R.A.D.s, B.R.A.D.-Xs and drones can be mixed, up to 24. The first car leads, and a convoy needs at least one car.
+Cars and trucks form the line, and the first car leads. B.R.A.D.s, B.R.A.D.-Xs and drones escort them left and right, each beside the car above it in the list.
+In narrow places they go between the cars until there is room again. A convoy has at least one car and at most 24 members.
 
 - **Drive to...** sends all of them to a place on the map. Choose which way they look, and whether they park in a row or side by side.
 - **Follow front car**: get into the first car and drive. The others follow until you get out.

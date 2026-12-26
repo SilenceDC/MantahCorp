@@ -987,6 +987,7 @@
   "tablet.mantahcorp.control.detail": "%s | %s | %s/%s HP",
   "tablet.mantahcorp.convoy.away": "%s m",
   "tablet.mantahcorp.convoy.back": "Move back",
+  "tablet.mantahcorp.convoy.beside": "beside %s.",
   "tablet.mantahcorp.convoy.done": "Done",
   "tablet.mantahcorp.convoy.drive": "Drive to...",
   "tablet.mantahcorp.convoy.follow": "Follow front car",

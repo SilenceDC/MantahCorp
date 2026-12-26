@@ -101,6 +101,25 @@ public final class ConvoyScreen extends Screen {
         PacketDistributor.sendToServer(new ArrangeConvoy(order));
     }
 
+    /** Beside the car that has the fewest robots so far. */
+    private int placeForRobot() {
+        int best = view.members().size();
+        int fewest = Integer.MAX_VALUE;
+        int with = 0;
+        for (int i = view.members().size() - 1; i >= 0; i--) {
+            if (!view.members().get(i).vehicle()) {
+                with++;
+                continue;
+            }
+            if (with <= fewest) {
+                fewest = with;
+                best = i + 1 + with;
+            }
+            with = 0;
+        }
+        return best;
+    }
+
     private void move(int by) {
         List<UUID> order = order();
         int from = order.indexOf(chosen);
@@ -134,11 +153,11 @@ public final class ConvoyScreen extends Screen {
         }
         others.show(lines);
         lines = new ArrayList<>();
-        boolean led = false;
+        int cars = 0;
         for (ConvoyView.Entry entry : view.members()) {
-            boolean leads = entry.vehicle() && !led;
-            led |= leads;
-            lines.add(new ScrollList.Line(Component.literal(entry.name()), text(leads ? "leads" : "place", lines.size() + 1), entry.vehicle() ? CAR : ROBOT, entry.id().equals(chosen)));
+            cars += entry.vehicle() ? 1 : 0;
+            String place = !entry.vehicle() ? "beside" : cars == 1 ? "leads" : "place";
+            lines.add(new ScrollList.Line(Component.literal(entry.name()), text(place, Math.max(1, cars)), entry.vehicle() ? CAR : ROBOT, entry.id().equals(chosen)));
         }
         members.show(lines);
     }
@@ -176,7 +195,7 @@ public final class ConvoyScreen extends Screen {
             if (index >= 0 && !view.isUnderWay() && view.members().size() < ConvoyRecord.MOST) {
                 List<UUID> order = order();
                 chosen = view.others().get(index).id();
-                order.add(chosen);
+                order.add(view.others().get(index).vehicle() ? order.size() : placeForRobot(), chosen);
                 arrange(order);
                 return true;
             }

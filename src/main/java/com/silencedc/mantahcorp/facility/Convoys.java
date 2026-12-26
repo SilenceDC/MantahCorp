@@ -16,7 +16,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -290,7 +293,7 @@ public final class Convoys {
                 return new Column.Member(vehicle.model().length(), false);
             }
             UnitType type = unit == null ? UnitType.BRAD : unit.type();
-            return new Column.Member(type == UnitType.TRANSPORTER ? 6 : 1, type == UnitType.DRONE);
+            return new Column.Member(type == UnitType.TRANSPORTER ? 6 : 1, type != UnitType.TRANSPORTER);
         }).toList();
     }
 
@@ -325,6 +328,22 @@ public final class Convoys {
             ahead = next.distanceTo(at) < 0.1 ? Column.ahead(lead.getYRot()) : next.subtract(at).multiply(1, 0, 1).normalize();
         }
         return at.add(new Vec3(ahead.z, 0, -ahead.x).scale(place.side()));
+    }
+
+    /** Beside its vehicle if there is room, or else between that and the next. */
+    @Nullable
+    private static Vec3 beside(Run run, ServerLevel level, VehicleEntity lead, Column.Place place) {
+        Vec3 spot = on(run, lead, place);
+        if (spot == null || place.side() == 0) {
+            return spot;
+        }
+        Vec3 line = on(run, lead, new Column.Place(place.behind(), 0, 0));
+        Vec3 floor = floor(level, spot);
+        if (line != null && floor != null && Math.abs(floor.y - line.y) < 2 && level.clip(new ClipContext(line.add(0, 1.3, 0), floor.add(0, 1.3, 0),
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty())).getType() == HitResult.Type.MISS) {
+            return floor;
+        }
+        return on(run, lead, new Column.Place(place.narrow(), Math.signum(place.side()) * 0.6, 0));
     }
 
     /** The floor closest to a height, with room above. */
@@ -464,7 +483,7 @@ public final class Convoys {
                 continue;
             }
             Column.Place place = run.places.get(i);
-            Vec3 spot = on(run, lead, place);
+            Vec3 spot = beside(run, level, lead, place);
             if (spot == null) {
                 continue;
             }

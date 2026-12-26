@@ -71,8 +71,48 @@ public final class ConvoyGameTests {
                         helper.assertTrue(Math.abs(at.z - 62.5) < 1.5, cars.get(i).model() + " stands at " + at);
                         helper.assertTrue(i == 0 ? Math.abs(at.x - 24.5) < 1.5 : at.x > helper.relativeVec(cars.get(i - 1).position()).x + 6, cars.get(i).model() + " stands at " + at);
                     }
-                    helper.assertTrue(brad.position().distanceTo(second.position()) < 12 && scout.position().distanceTo(first.position()) < 14, "the robots are at %s and %s".formatted(helper.relativeVec(brad.position()), helper.relativeVec(scout.position())));
+                    Vec3 beside = brad.position().subtract(first.position());
+                    helper.assertTrue(Math.abs(beside.x) < 4 && Math.abs(beside.z) > 1.5 && beside.horizontalDistance() < 6 && bradX.position().distanceTo(second.position()) < 6 && scout.position().distanceTo(first.position()) < 10, "the robots are at %s and %s".formatted(helper.relativeVec(brad.position()), helper.relativeVec(scout.position())));
                     helper.assertTrue(farthest[0] < 40, "a B.R.A.D. fell behind by " + farthest[0]);
+                    finish(helper, player);
+                })
+                .thenSucceed();
+    }
+
+    /** A passage where nobody fits beside a car, and room again behind it. */
+    @GameTest(template = "field", batch = "convoy_narrow", timeoutTicks = 8000, skyAccess = true)
+    public static void escortGoesThroughANarrowPassage(GameTestHelper helper) {
+        BatchCleanup.reset(helper.getLevel());
+        fill(helper, new BlockPos(0, 2, 28), new BlockPos(28, 5, 44), Blocks.STONE);
+        fill(helper, new BlockPos(33, 2, 28), new BlockPos(63, 5, 44), Blocks.STONE);
+        ServerPlayer player = VehicleGameTests.rider(helper, AccessLevel.STAFF);
+        PlayerGameTests.stand(helper, player, 5, 5);
+        VehicleEntity first = VehicleGameTests.car(helper, ModEntities.MONARCH.get(), new BlockPos(30, 2, 18));
+        VehicleEntity second = VehicleGameTests.car(helper, ModEntities.RANGER.get(), new BlockPos(30, 2, 9));
+        List<SecurityRobot> escort = List.of(helper.spawn(ModEntities.BRAD.get(), new BlockPos(26, 2, 18)), helper.spawn(ModEntities.BRAD.get(), new BlockPos(34, 2, 18)),
+                helper.spawn(ModEntities.BRAD_X.get(), new BlockPos(26, 2, 9)), helper.spawn(ModEntities.BRAD.get(), new BlockPos(34, 2, 9)));
+        BlockPos goal = helper.absolutePos(new BlockPos(30, 2, 60));
+        int[] rolling = new int[2];
+        helper.onEachTick(() -> {
+            if (facility().convoys().state(player.getUUID()).filter("rolling"::equals).isPresent() && first.speed() > 0.1 && helper.relativeVec(first.position()).z < 27) {
+                rolling[0]++;
+                Vec3 off = helper.relativeVec(escort.get(0).position()).subtract(helper.relativeVec(first.position()));
+                rolling[1] += Math.abs(off.x) > 1.6 && Math.abs(off.z) < 5 ? 1 : 0;
+            }
+        });
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(escort.stream().allMatch(robot -> facility().data().unit(robot.unitId()) != null), "not registered"))
+                .thenExecute(() -> {
+                    facility().convoys().arrange(player.getUUID(), List.of(first.getUUID(), escort.get(0).unitId(), escort.get(1).unitId(), second.getUUID(), escort.get(2).unitId(), escort.get(3).unitId()));
+                    facility().tablets().drive(player, Optional.empty(), goal.getX(), goal.getZ(), 0, false);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(facility().convoys().state(player.getUUID()).isEmpty(), facility().convoys().describe(player.getUUID())))
+                .thenExecute(() -> {
+                    helper.assertTrue(rolling[1] > rolling[0] / 2, "beside the car in only %d of %d ticks".formatted(rolling[1], rolling[0]));
+                    for (int i = 0; i < 4; i++) {
+                        Vec3 off = escort.get(i).position().subtract((i < 2 ? first : second).position());
+                        helper.assertTrue(Math.abs(off.x) > 1.5 && off.horizontalDistance() < 6.5, "robot " + i + " stands at " + off + " from its car");
+                    }
                     finish(helper, player);
                 })
                 .thenSucceed();
