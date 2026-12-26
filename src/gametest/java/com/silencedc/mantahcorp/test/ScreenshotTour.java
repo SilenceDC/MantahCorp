@@ -1259,12 +1259,14 @@ public final class ScreenshotTour {
                 facility.convoys().arrange(player.getUUID(), convoy);
                 MantahCorp.LOGGER.info("Convoy: {}", facility.convoys().drive(player, studio.getX() + 30, null, studio.getZ() + 100, 270F, false));
             });
-            stand(-20, 5, 66, 125, 18);
+            minecraft().options.hideGui = true;
+            stand(-14, 9, 74, 120, 24);
             wait = 100;
         });
         add("photograph the convoy", () -> true, () -> {
             photograph("convoy_start");
-            wait = 60;
+            stand(-6, 10, 104, 125, 22);
+            wait = 70;
         });
         add("photograph it again", () -> true, () -> {
             photograph("convoy_rolling");
