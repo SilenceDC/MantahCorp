@@ -249,8 +249,8 @@ public final class TabletScreen extends Screen {
                             map.showLevelOf(minecraft.player.getX(), minecraft.player.getY(), minecraft.player.getZ());
                         }));
                 Rect corner = layout.map();
-                addRenderableWidget(new TabletButton(new Rect(corner.right() - 34, corner.y() + 2, 32, 12), Component.translatable("tablet.mantahcorp.map.up"), () -> map.up()));
-                addRenderableWidget(new TabletButton(new Rect(corner.right() - 34, corner.y() + 16, 32, 12), Component.translatable("tablet.mantahcorp.map.down"), () -> map.down()));
+                addRenderableWidget(new TabletButton(new Rect(corner.right() - 44, corner.y() + 2, 42, 12), Component.translatable("tablet.mantahcorp.map.up"), () -> map.up()));
+                addRenderableWidget(new TabletButton(new Rect(corner.right() - 44, corner.y() + 16, 42, 12), Component.translatable("tablet.mantahcorp.map.down"), () -> map.down()));
                 addRenderableWidget(new TabletButton(layout.footerCell(1, 1, 3), Component.translatable("tablet.mantahcorp.map.closer"), () -> map.zoom(1)));
                 addRenderableWidget(new TabletButton(layout.footerCell(2, 1, 3), Component.translatable("tablet.mantahcorp.map.farther"), () -> map.zoom(-1)));
             }

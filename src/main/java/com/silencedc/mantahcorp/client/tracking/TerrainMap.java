@@ -196,7 +196,9 @@ final class TerrainMap {
         boolean feet = isFree(level, pos.set(x, at + ABOVE + FAR, z));
         for (int y = at + ABOVE + FAR; y >= at - BELOW - FAR; y--) {
             boolean below = isFree(level, pos.set(x, y - 1, z));
-            if (feet && head && !below && (best == SOLID || far(y, at) < far(best, at))) {
+            // The top of a hill is no floor for somebody who looks for corridors below it.
+            boolean outside = y > at + ABOVE && level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) <= y;
+            if (feet && head && !below && !outside && (best == SOLID || far(y, at) < far(best, at))) {
                 best = y;
             }
             air |= feet && y >= at && y <= at + 1;

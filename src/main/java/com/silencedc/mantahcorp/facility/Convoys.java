@@ -544,7 +544,7 @@ public final class Convoys {
             tell(run, "together");
         }
         run.split = split;
-        boolean boards = facility.chauffeur().isRiding(run.lead) && run.crossings.stream().allMatch(Crossing::isOver);
+        boolean boards = facility.chauffeur().isBoarding(run.lead) && run.crossings.stream().allMatch(Crossing::isOver);
         if (run.goal != null && split) {
             if (now - run.waitingSince > WAIT_AT_MOST || boards && firstBefore(run, run.crossings.getLast()) >= 0 && waitForOthers(run) > 0) {
                 // Somebody cannot come, or there is another elevator before there is room for all. Each goes on by itself.

@@ -208,10 +208,10 @@ public final class Chauffeur {
         }
     }
 
-    /** On its way into, in, or out of an elevator. */
-    boolean isRiding(UUID id) {
+    /** In front of an elevator, or on its way in. */
+    boolean isBoarding(UUID id) {
         Trip trip = trips.get(id);
-        return trip != null && trip.ride != null;
+        return trip != null && trip.ride != null && !trip.arrived;
     }
 
     /** Ends a trip without a word. */
