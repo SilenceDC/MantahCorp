@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "L L",
+    "IGI"
+  ],
+  "key": {
+    "L": {
+      "item": "minecraft:prismarine_crystals"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "G": {
+      "item": "minecraft:redstone_block"
+    }
+  },
+  "result": {
+    "id": "mantahcorp:water_drone_station",
+    "count": 1
+  }
+}

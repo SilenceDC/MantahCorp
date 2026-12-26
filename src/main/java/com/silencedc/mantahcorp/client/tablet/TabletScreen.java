@@ -165,8 +165,9 @@ public final class TabletScreen extends Screen {
                 addAction(0, 0, 1, TabletAction.CLEAR_REPORTS);
             }
             case BARRIERS -> {
-                addAction(0, 0, 2, TabletAction.BARRIER_OFF);
-                addAction(1, 0, 2, TabletAction.BARRIER_ALL_OFF);
+                addAction(0, 0, 3, TabletAction.BARRIER_OFF);
+                addAction(1, 0, 3, TabletAction.BARRIER_ALL_OFF);
+                addAction(2, 0, 3, TabletAction.SEA_GATE);
             }
             case BEHAVIOR -> {
                 addAction(0, 0, 3, TabletAction.BEHAVIOR_TEST);

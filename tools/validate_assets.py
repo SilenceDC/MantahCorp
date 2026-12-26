@@ -82,7 +82,7 @@ for text in sources.values():
                 for bone in ("root", "paint", "glass", "head", "tail", "steer"):
                     check(bone in names, f"entity {name}: missing bone {bone}")
                 continue
-            own = {"drone": "DroneEntity.java", "transporter": "TransporterEntity.java", "seaplane": "SeaplaneEntity.java"}
+            own = {"drone": "DroneEntity.java", "transporter": "TransporterEntity.java", "seaplane": "SeaplaneEntity.java", "water_drone": "WaterDroneEntity.java"}
             users = [t for p, t in sources.items() if (p.name == own[name] if name in own else p.name not in own.values())]
             for clip in re.findall(r'thenLoop\("(\w+)"\)', "".join(users)):
                 check(clip in clips["animations"], f"entity {name}: missing animation {clip}")

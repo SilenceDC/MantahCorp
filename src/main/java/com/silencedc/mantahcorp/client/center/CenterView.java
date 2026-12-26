@@ -562,8 +562,9 @@ public final class CenterView {
                 new Command(t("rename"), one != null, typing == Field.UNIT, false, () -> write(Field.UNIT, o.units().stream().filter(u -> u.id().equals(one)).map(Overview.Unit::name).findFirst().orElse("")))));
         if (p.interactive) {
             room = searchBar(room);
-            int wide = (room.width() - 8) / 5;
-            for (int i = 0; i < 5; i++) {
+            int tabs = UnitType.values().length + 1;
+            int wide = (room.width() - 2 * (tabs - 1)) / tabs;
+            for (int i = 0; i < tabs; i++) {
                 UnitType type = i == 0 ? null : UnitType.values()[i - 1];
                 long count = o.units().stream().filter(u -> type == null || u.type() == type).count();
                 p.button(new Rect(room.x() + i * (wide + 2), room.y(), wide, 12), t("type." + (type == null ? "all" : type.name().toLowerCase(Locale.ROOT)), count), true, kind == type, add -> kind = type);

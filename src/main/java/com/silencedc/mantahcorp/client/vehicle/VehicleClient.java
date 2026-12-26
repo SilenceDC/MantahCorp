@@ -3,11 +3,13 @@ package com.silencedc.mantahcorp.client.vehicle;
 import com.silencedc.mantahcorp.MantahCorp;
 import com.silencedc.mantahcorp.network.VehiclePayloads;
 import com.silencedc.mantahcorp.vehicle.VehicleEntity;
+import com.silencedc.mantahcorp.vehicle.VehicleModel;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.tags.FluidTags;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -38,6 +40,11 @@ public final class VehicleClient {
     @SubscribeEvent
     static void onTick(ClientTickEvent.Post event) {
         Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.player != null && minecraft.player.getVehicle() instanceof VehicleEntity submarine && submarine.model().medium() == VehicleModel.Medium.DIVES) {
+            boolean drives = minecraft.screen == null && submarine.getFirstPassenger() == minecraft.player;
+            submarine.setRise(!drives ? 0 : minecraft.options.keyJump.isDown() ? 1 : minecraft.options.keySprint.isDown() ? -1 : 0);
+            return; // The key of the horn lifts it.
+        }
         if (minecraft.player != null && minecraft.screen == null && minecraft.player.tickCount % HORN_INTERVAL == 0 && minecraft.options.keyJump.isDown()
                 && minecraft.player.getVehicle() instanceof VehicleEntity vehicle && vehicle.getFirstPassenger() == minecraft.player) {
             PacketDistributor.sendToServer(VehiclePayloads.Horn.INSTANCE);
@@ -56,6 +63,15 @@ public final class VehicleClient {
         if (vehicle.goal().isPresent()) {
             BlockPos goal = vehicle.goal().get();
             trip = Component.translatable("hud.mantahcorp.trip", Math.round(Math.hypot(goal.getX() + 0.5 - vehicle.getX(), goal.getZ() + 0.5 - vehicle.getZ())));
+        }
+        if (vehicle.model().medium() == VehicleModel.Medium.DIVES && trip == null && minecraft.level != null) {
+            BlockPos.MutableBlockPos pos = vehicle.blockPosition().mutable();
+            int deep = 0;
+            while (deep < 200 && minecraft.level.getFluidState(pos).is(FluidTags.WATER)) {
+                pos.move(0, 1, 0);
+                deep++;
+            }
+            trip = Component.translatable("hud.mantahcorp.depth", deep);
         }
         int width = Math.max(minecraft.font.width(speed), trip == null ? 0 : minecraft.font.width(trip)) + 12;
         int top = trip == null ? y + 11 : y;

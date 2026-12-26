@@ -25,6 +25,7 @@ import com.silencedc.mantahcorp.lab.Upgrade;
 import com.silencedc.mantahcorp.network.TabletPayloads;
 import com.silencedc.mantahcorp.network.TrackingPayloads;
 import com.silencedc.mantahcorp.network.VehiclePayloads;
+import com.silencedc.mantahcorp.sea.SeaWall;
 import com.silencedc.mantahcorp.tracking.CollarRecord;
 import com.silencedc.mantahcorp.vehicle.VehicleRecord;
 import net.minecraft.network.chat.Component;
@@ -215,6 +216,14 @@ public final class TabletHub {
             }
             case SUPPLY_CALL -> player.sendSystemMessage(Component.translatable("message.mantahcorp.flight." + facility.flights().call(player).name().toLowerCase(Locale.ROOT)));
             case BARRIER_OFF -> player.sendSystemMessage(Component.translatable("message.mantahcorp.barrier." + (facility.fences().disable(target) ? "off" : "gone")));
+            case SEA_GATE -> {
+                SeaWall gate = facility.data().seaWall(target);
+                if (gate == null || !gate.gate()) {
+                    player.sendSystemMessage(Component.translatable("message.mantahcorp.buoy.no_gate"));
+                } else {
+                    facility.buoys().setOpen(target, !gate.open());
+                }
+            }
             case BARRIER_ALL_OFF -> player.sendSystemMessage(Component.translatable("message.mantahcorp.barrier.all_off", facility.fences().disableAll()));
             case SUPPLY_BRING -> player.sendSystemMessage(Component.translatable("message.mantahcorp.supply." + facility.supplies().request(target).name().toLowerCase(Locale.ROOT), (int) Supplies.FAR));
             case BEHAVIOR_TEST -> behavior(player, target, facility.behavior().test(target), "testing");

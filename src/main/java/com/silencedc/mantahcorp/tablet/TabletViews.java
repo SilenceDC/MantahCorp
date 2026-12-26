@@ -35,6 +35,7 @@ import com.silencedc.mantahcorp.medical.BayRecord;
 import com.silencedc.mantahcorp.medical.HistoryEntry;
 import com.silencedc.mantahcorp.medical.MedicalCase;
 import com.silencedc.mantahcorp.medical.MedicalCase.Stage;
+import com.silencedc.mantahcorp.sea.SeaWall;
 import com.silencedc.mantahcorp.security.Incident;
 import com.silencedc.mantahcorp.security.SecurityUnit;
 import com.silencedc.mantahcorp.security.UnitRecord;
@@ -484,6 +485,17 @@ public final class TabletViews {
             DinosaurRecord dinosaur = facility.data().dinosaur(incident.dinosaurId());
             rows.add(new TabletRow(Optional.of(incident.dinosaurId()), text("barriers.ring", dinosaur == null ? "?" : dinosaur.name()),
                     text("barriers.ring_detail", incident.crewCount(UnitType.DRONE)), text("barriers.active"), Tone.WARNING));
+        }
+        for (SeaWall wall : facility.data().seaWalls()) {
+            if (wall.gate()) {
+                rows.add(new TabletRow(Optional.of(wall.id()), text("barriers.sea_gate"),
+                        text("barriers.sea_detail", (int) Math.round(wall.length()), "%d, %d".formatted((wall.a().getX() + wall.b().getX()) / 2, (wall.a().getZ() + wall.b().getZ()) / 2)),
+                        text(wall.open() ? "barriers.open" : "barriers.shut"), wall.open() ? Tone.WARNING : Tone.GOOD));
+            }
+        }
+        int walls = (int) facility.data().seaWalls().stream().filter(wall -> !wall.gate()).count();
+        if (walls > 0) {
+            rows.add(new TabletRow(Optional.empty(), text("barriers.sea_walls", walls), text("barriers.sea_about"), text("barriers.up"), Tone.GOOD));
         }
         return rows;
     }

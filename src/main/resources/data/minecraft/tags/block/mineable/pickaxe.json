@@ -48,6 +48,9 @@
     "mantahcorp:power_distributor",
     "mantahcorp:power_cable",
     "mantahcorp:solar_panel",
-    "mantahcorp:behavior_post"
+    "mantahcorp:behavior_post",
+    "mantahcorp:water_drone_station",
+    "mantahcorp:sea_buoy",
+    "mantahcorp:gate_buoy"
   ]
 }

@@ -194,6 +194,20 @@ def drone():
             art.putpixel((x, y), tuple(round(255 * (c + (1 - c) * hot * .7)) for c in (1.0, .42, .04)) + (round(255 * min(1, light)),))
     art.save(OUT / "entity/barrier.png")
 
+    # The wall between two buoys: a net of light that ripples, and repeats at every edge.
+    size, art = 128, Image.new("RGBA", (128, 128))
+    for y in range(size):
+        for x in range(size):
+            u, v = 2 * math.pi * x / size, 2 * math.pi * y / size
+            light = .16
+            for a, b in ((4, 4), (4, -4)):
+                wave = math.sin((a * u + b * v) / 2 + .35 * math.sin(2 * v) + .35 * math.sin(2 * u))
+                light += .55 * math.exp(-(abs(wave) / .13) ** 2) + .16 * math.exp(-abs(wave) / .3)
+            light = min(1, light)
+            hot = max(0, light - .6) / .4
+            art.putpixel((x, y), tuple(round(255 * (c + (1 - c) * hot * .6)) for c in (.12, .72, 1.0)) + (round(225 * light),))
+    art.save(OUT / "entity/sea_barrier.png")
+
     for frame in range(3):
         state, puff = random.Random(70 + frame), Image.new("L", (32, 32))
         d = ImageDraw.Draw(puff)

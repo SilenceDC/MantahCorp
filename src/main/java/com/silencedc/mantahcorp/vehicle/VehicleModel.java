@@ -18,7 +18,12 @@ public enum VehicleModel {
     MONARCH_ELECTRIC(new Motor(1.1, 0.045, 5.5, 1, 0.8, 0.6), Sound.ELECTRIC, 0xDEE4EC, 5.9, seats(7.4, 14, -2, 12, 28)),
     SOVEREIGN(new Motor(1.1, 0.028, 6, 1, 0.7, 0.5), Sound.ELECTRIC, 0x2C284A, 5.8, seats(6.8, 12.4, 1, 20)),
     POLAR_CRAWLER(new Motor(0.6, 0.015, 2.5, 0.85, 0.9, 1), Sound.TRACKS, 0xCC4228, 5.8, seats(7.4, 19, -21, -7)),
-    SNOWMOBILE(new Motor(1.2, 0.040, 4, 0.3, 0.35, 1), Sound.SLED, 0x246EBE, 3.3, List.of(seat(0, 14, 5), seat(0, 15.4, 15)));
+    SNOWMOBILE(new Motor(1.2, 0.040, 4, 0.3, 0.35, 1), Sound.SLED, 0x246EBE, 3.3, List.of(seat(0, 14, 5), seat(0, 15.4, 15))),
+    PATROL_BOAT(new Motor(1.0, 0.018, 7, 1, 1, 1), Sound.ENGINE, 0xE2E6E8, 6.2, seats(5.6, 19, 2, 20), Medium.SURFACE),
+    SUBMARINE(new Motor(0.62, 0.014, 4.5, 1, 1, 1), Sound.ELECTRIC, 0xE8B026, 5.5, seats(5.8, 14.4, -1, 16), Medium.DIVES);
+
+    /** Where it can drive. */
+    public enum Medium { LAND, SURFACE, DIVES }
 
     public enum Sound { ENGINE, ELECTRIC, TRACKS, SLED }
 
@@ -30,8 +35,14 @@ public enum VehicleModel {
     private final int color;
     private final double length;
     private final List<Vec3> seats;
+    private final Medium medium;
 
     VehicleModel(Motor motor, Sound sound, int color, double length, List<Vec3> seats) {
+        this(motor, sound, color, length, seats, Medium.LAND);
+    }
+
+    VehicleModel(Motor motor, Sound sound, int color, double length, List<Vec3> seats, Medium medium) {
+        this.medium = medium;
         this.motor = motor;
         this.sound = sound;
         this.color = color;
@@ -52,6 +63,10 @@ public enum VehicleModel {
             seats.add(seat(-x, y, z));
         }
         return List.copyOf(seats);
+    }
+
+    public Medium medium() {
+        return medium;
     }
 
     public Motor motor() {

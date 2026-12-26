@@ -244,6 +244,7 @@ final class CenterMap {
             case BRAD_X -> "101101010101101";
             case DRONE -> "110101101101110";
             case TRANSPORTER -> "111010010010010";
+            case WATER_DRONE -> "010101111101101";
         };
         for (int i = 0; i < 15; i++) {
             if (dots.charAt(i) == '1') {

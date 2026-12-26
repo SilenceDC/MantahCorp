@@ -4,14 +4,25 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 /** How many units of each type an incident calls for. */
-public record ResponsePlan(int brads, int bradXs, int drones) {
+public record ResponsePlan(int brads, int bradXs, int drones, int waterDrones) {
+    public ResponsePlan(int brads, int bradXs, int drones) {
+        this(brads, bradXs, drones, 0);
+    }
+
+    /** For one that swims. */
+    public static ResponsePlan inWater(int waterDrones) {
+        return new ResponsePlan(0, 0, 0, waterDrones);
+    }
+
     /** A containment formation always needs exactly four drones. */
     public static final int FORMATION_SIZE = 4;
 
     public static final Codec<ResponsePlan> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.intRange(0, 64).fieldOf("brads").forGetter(ResponsePlan::brads),
             Codec.intRange(0, 64).fieldOf("brad_xs").forGetter(ResponsePlan::bradXs),
-            Codec.intRange(0, 64).fieldOf("drones").forGetter(ResponsePlan::drones)
+            Codec.intRange(0, 64).fieldOf("drones").forGetter(ResponsePlan::drones),
+            // Added in 1.7.0.
+            Codec.intRange(0, 64).optionalFieldOf("water_drones", 0).forGetter(ResponsePlan::waterDrones)
     ).apply(i, ResponsePlan::new));
 
     public static ResponsePlan forSize(float width, float height) {
@@ -30,11 +41,12 @@ public record ResponsePlan(int brads, int bradXs, int drones) {
             case BRAD -> brads;
             case BRAD_X -> bradXs;
             case DRONE -> drones;
+            case WATER_DRONE -> waterDrones;
             case TRANSPORTER -> 0; // Called separately, once the dinosaur sleeps.
         };
     }
 
     public int total() {
-        return brads + bradXs + drones;
+        return brads + bradXs + drones + waterDrones;
     }
 }

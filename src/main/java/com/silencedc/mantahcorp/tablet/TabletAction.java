@@ -75,6 +75,8 @@ public enum TabletAction {
     DOME_PANEL(AccessLevel.STAFF),
     BARRIER_OFF(AccessLevel.SECURITY),
     BARRIER_ALL_OFF(AccessLevel.SECURITY),
+    /** Opens or closes the gate between two buoys. */
+    SEA_GATE(AccessLevel.STAFF),
     /** The next click on the map says where. */
     VEHICLE_DRIVE(AccessLevel.STAFF),
     VEHICLE_COME(AccessLevel.STAFF),

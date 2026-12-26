@@ -120,7 +120,9 @@ final class DinosaurTracker {
         ContainmentMonitor monitor = monitors.computeIfAbsent(record.id(), id -> new ContainmentMonitor(knownEscaped));
         switch (monitor.sample(inside)) {
             case ESCAPED -> {
-                ResponsePlan plan = ResponsePlan.forSize(reading.width(), reading.height());
+                // Whoever swims is fetched by those that swim, if there are any.
+                int swimmers = reading.marine() ? facility.security().available(UnitType.WATER_DRONE, record.lastPosition().dimension()) : 0;
+                ResponsePlan plan = swimmers > 0 ? ResponsePlan.inWater(Math.min(2, swimmers)) : ResponsePlan.forSize(reading.width(), reading.height());
                 if (transfers.remove(record.id())) {
                     facility.security().requestTransfer(record.id(), record.lastPosition(), plan, now, reading.asleep());
                 } else {
