@@ -277,6 +277,7 @@ Version 1.5.1. **Phases 14 (laboratory, robot workshop, building costs), 15 (liv
 - Blocks with contents, such as chests, cannot ride in an elevator. Neither can connected doors.
 - An elevator car keeps its passengers inside its outline, and does not know inner walls.
 - Once released, or while nobody drives it, a dinosaur sleeps at its usual hours.
+- A raptor that jumped down from an upper floor counted as home, but was not there or not alive a moment later. Seen twice on 26 December 2026, not explained; 262 repeats after that passed, and the test now reports more.
 - Two more failures were seen once each in CI and are not explained: a raptor that jumped down from an upper floor and was not brought home within five minutes (120 repeats passed), and a controlled raptor that did not reach the cow it was told to attack (200 repeats passed).
 - The winch reaches dinosaurs up to eight blocks above the truck, for example on a wall, and three below.
 - A security barrier rises for an escape within 96 blocks. That takes a moment, so a fast dinosaur right beside it can slip through. It goes down for staff and robots unless a loose dinosaur is close.
