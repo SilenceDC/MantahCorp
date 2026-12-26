@@ -100,7 +100,8 @@ final class DinosaurTracker {
             reset(record.id());
             return;
         }
-        boolean inside = facility.areas().contains(area, record.lastPosition());
+        // With a collar it may go farther than its area.
+        boolean inside = facility.areas().contains(area, record.lastPosition()) || facility.collars().covers(record.id(), record.lastPosition());
         if (record.away()) {
             // Somebody had it brought out. Once it is back it is watched again.
             if (!inside && !transfers.contains(record.id())) {

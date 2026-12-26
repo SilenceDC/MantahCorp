@@ -43,6 +43,7 @@ import net.minecraft.world.level.block.FenceBlock;
 import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.TransparentBlock;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
@@ -84,6 +85,11 @@ public final class ModBlocks {
     /** Strong enough that no dinosaur or explosion gets through by accident. */
     public static final DeferredBlock<DomeGlassBlock> DOME_GLASS = BLOCKS.registerBlock("dome_glass", DomeGlassBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.NONE).strength(4, 1200).sound(SoundType.GLASS).noOcclusion()
+                    .isValidSpawn((state, level, pos, type) -> false).isRedstoneConductor((state, level, pos) -> false)
+                    .isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos) -> false));
+    /** Holds dinosaurs, but not rain or light. */
+    public static final DeferredBlock<TransparentBlock> AVIARY_NET = BLOCKS.registerBlock("aviary_net", TransparentBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.NONE).strength(4, 1200).sound(SoundType.CHAIN).noOcclusion().forceSolidOff()
                     .isValidSpawn((state, level, pos, type) -> false).isRedstoneConductor((state, level, pos) -> false)
                     .isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos) -> false));
     public static final DeferredBlock<Block> DOME_FRAME = BLOCKS.registerSimpleBlock("dome_frame", solid().strength(5, 1200));

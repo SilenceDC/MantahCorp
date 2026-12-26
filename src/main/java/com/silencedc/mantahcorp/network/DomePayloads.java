@@ -74,7 +74,7 @@ public final class DomePayloads {
                 return;
             }
         }
-        Domes.Plan plan = facility.domes().build(player.serverLevel(), p.center, name, shape, p.facing, p.entrances, p.dig, p.supports);
+        Domes.Plan plan = facility.domes().build(player.serverLevel(), p.center, name, shape, p.facing, p.entrances, p.dig, p.supports, p.net);
         tell(player, plan.name().toLowerCase(Locale.ROOT));
     }
 
@@ -154,7 +154,7 @@ public final class DomePayloads {
         }
     }
 
-    public record BuildDome(BlockPos center, String name, int radius, int height, Direction facing, DomeEntrances entrances, boolean dig, boolean supports) implements CustomPacketPayload {
+    public record BuildDome(BlockPos center, String name, int radius, int height, Direction facing, DomeEntrances entrances, boolean dig, boolean supports, boolean net) implements CustomPacketPayload {
         public static final Type<BuildDome> TYPE = DomePayloads.type("build_dome");
         static final StreamCodec<RegistryFriendlyByteBuf, BuildDome> STREAM_CODEC = StreamCodec.of(
                 (buf, p) -> {
@@ -166,9 +166,10 @@ public final class DomePayloads {
                     buf.writeEnum(p.entrances);
                     buf.writeBoolean(p.dig);
                     buf.writeBoolean(p.supports);
+                    buf.writeBoolean(p.net);
                 },
                 buf -> new BuildDome(buf.readBlockPos(), buf.readUtf(64), buf.readVarInt(), buf.readVarInt(),
-                        buf.readEnum(Direction.class), buf.readEnum(DomeEntrances.class), buf.readBoolean(), buf.readBoolean()));
+                        buf.readEnum(Direction.class), buf.readEnum(DomeEntrances.class), buf.readBoolean(), buf.readBoolean(), buf.readBoolean()));
 
         @Override
         public Type<BuildDome> type() {

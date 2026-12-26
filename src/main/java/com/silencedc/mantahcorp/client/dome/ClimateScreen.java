@@ -13,6 +13,7 @@ import com.silencedc.mantahcorp.network.DomePayloads.Change;
 import com.silencedc.mantahcorp.network.DomePayloads.ChangeDome;
 import com.silencedc.mantahcorp.network.DomePayloads.SetClimate;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -43,6 +44,7 @@ public final class ClimateScreen extends Screen {
     private Climate known;
     private boolean sky;
     private boolean supports;
+    private final boolean net;
     private boolean holograms;
     private boolean draggingTemperature;
     private boolean sureToRemove;
@@ -59,6 +61,7 @@ public final class ClimateScreen extends Screen {
         this.known = dome.climate();
         this.sky = dome.sky();
         this.supports = dome.supports();
+        this.net = dome.net();
         this.holograms = dome.holograms();
     }
 
@@ -91,7 +94,7 @@ public final class ClimateScreen extends Screen {
                 () -> change(climate.withClock(!climate.worldClock(), climate.time())));
         clock.selected = !climate.worldClock();
         addRenderableWidget(clock);
-        TabletButton screens = new TabletButton(layout.control(5, 1, 3), text(sky ? "sky_on" : "sky_off"),
+        TabletButton screens = new TabletButton(layout.control(5, 1, 3), text(net ? "sky_real" : sky ? "sky_on" : "sky_off"),
                 () -> PacketDistributor.sendToServer(new ChangeDome(dome, sky ? Change.SKY_OFF : Change.SKY_ON)));
         screens.selected = sky;
         addRenderableWidget(screens);
@@ -103,6 +106,14 @@ public final class ClimateScreen extends Screen {
                 () -> PacketDistributor.sendToServer(new ChangeDome(dome, holograms ? Change.HOLOGRAMS_OFF : Change.HOLOGRAMS_ON)));
         panels.selected = holograms;
         addRenderableWidget(panels);
+        if (net) {
+            // The sky and the weather are the real ones.
+            children().forEach(child -> {
+                if (child instanceof AbstractWidget widget) {
+                    widget.active = false;
+                }
+            });
+        }
         TabletButton remove = new TabletButton(layout.control(6, 1, 3), text(sureToRemove ? "remove_sure" : "remove"), this::remove);
         remove.alarm = true;
         addRenderableWidget(remove);
@@ -148,7 +159,7 @@ public final class ClimateScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double x, double y, int button) {
-        if (button == 0) {
+        if (button == 0 && !net) {
             Rect bar = layout.temperature();
             if (new Rect(bar.x() - 4, bar.y(), bar.width() + 8, bar.height()).contains(x, y)) {
                 draggingTemperature = true;

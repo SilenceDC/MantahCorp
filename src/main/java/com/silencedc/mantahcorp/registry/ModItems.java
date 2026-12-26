@@ -17,6 +17,7 @@ import com.silencedc.mantahcorp.robot.PatrolPlannerItem;
 import com.silencedc.mantahcorp.robot.PatrolRoute;
 import com.silencedc.mantahcorp.robot.RobotItem;
 import com.silencedc.mantahcorp.tablet.CommandTabletItem;
+import com.silencedc.mantahcorp.tracking.ShockCollarItem;
 import com.silencedc.mantahcorp.tracking.TrackingImplantItem;
 import com.silencedc.mantahcorp.vehicle.VehicleItem;
 import com.silencedc.mantahcorp.vehicle.VehicleModel;
@@ -110,12 +111,15 @@ public final class ModItems {
 
     public static final DeferredItem<TrackingImplantItem> TRACKING_IMPLANT = ITEMS.registerItem("tracking_implant",
             TrackingImplantItem::new, new Item.Properties().stacksTo(16));
+    public static final DeferredItem<ShockCollarItem> SHOCK_COLLAR = ITEMS.registerItem("shock_collar",
+            ShockCollarItem::new, new Item.Properties().stacksTo(16));
     public static final DeferredItem<BoundaryToolItem> BOUNDARY_TOOL = ITEMS.registerItem("boundary_tool",
             BoundaryToolItem::new, new Item.Properties().stacksTo(1));
 
     public static final DeferredItem<DomePlannerItem> DOME_PLANNER = ITEMS.registerItem("dome_planner", DomePlannerItem::new, new Item.Properties().stacksTo(1));
     public static final DeferredItem<BlockItem> CLIMATE_PANEL = ITEMS.registerSimpleBlockItem(ModBlocks.CLIMATE_PANEL);
     public static final DeferredItem<BlockItem> DOME_GLASS = ITEMS.registerSimpleBlockItem(ModBlocks.DOME_GLASS);
+    public static final DeferredItem<BlockItem> AVIARY_NET = ITEMS.registerSimpleBlockItem(ModBlocks.AVIARY_NET);
     public static final DeferredItem<BlockItem> DOME_FRAME = ITEMS.registerSimpleBlockItem(ModBlocks.DOME_FRAME);
 
     public static final DeferredItem<VeterinaryScannerItem> VETERINARY_SCANNER = ITEMS.registerItem("veterinary_scanner",

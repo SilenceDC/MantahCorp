@@ -142,6 +142,22 @@ def tracking():
     d.arc((5, 3, 29, 27), 285, 345, fill="#4fb8e8", width=2)
     image.save(OUT / "item/tracking_implant.png")
 
+    # A strap in a ring, a box with a lamp, and two sparks.
+    image = Image.new("RGBA", (32, 32))
+    d = ImageDraw.Draw(image)
+    d.ellipse((3, 3, 28, 25), outline="#15191f", width=6)
+    d.ellipse((4, 4, 27, 24), outline="#5a4030", width=4)
+    d.ellipse((5, 5, 26, 23), outline="#7d5b43", width=1)
+    d.rectangle((9, 18, 22, 29), fill="#15191f")
+    d.rectangle((10, 19, 21, 28), fill="#d9a21e")
+    d.rectangle((10, 19, 21, 20), fill="#ffd257")
+    d.rectangle((12, 22, 15, 25), fill="#0f141a")
+    d.rectangle((13, 23, 14, 24), fill="#ff4a55")
+    d.rectangle((17, 22, 19, 26), fill="#8a6410")
+    for x in (6, 25):
+        d.line([(x, 21), (x - 2, 24), (x + 1, 24), (x - 1, 28)], fill="#8ff4ff")
+    image.save(OUT / "item/shock_collar.png")
+
     image = Image.new("RGBA", (32, 32))
     d = ImageDraw.Draw(image)
     # Two posts with a beam between them, on a handle.
@@ -222,6 +238,18 @@ def domes():
     d.line([(3, 6), (6, 3)], fill=(235, 248, 255, 44))
     d.line([(9, 12), (12, 9)], fill=(235, 248, 255, 30))
     glass.save(OUT / "block/dome_glass.png")
+
+    # Steel ropes with a clamp wherever two of them cross.
+    net = Image.new("RGBA", (16, 16))
+    d = ImageDraw.Draw(net)
+    for i in (3, 11):
+        d.line([(0, i), (15, i)], fill="#79848d")
+        d.line([(i, 0), (i, 15)], fill="#8e99a2")
+    for x in (3, 11):
+        for y in (3, 11):
+            d.point([(x, y)], fill="#c3ccd2")
+            d.point([(x + 1, y), (x, y + 1)], fill="#4c555d")
+    net.save(OUT / "block/aviary_net.png")
 
     frame = grain(32, 32, (150, 158, 165), 3, 21)
     d = ImageDraw.Draw(frame)

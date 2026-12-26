@@ -1,5 +1,6 @@
 package com.silencedc.mantahcorp.test;
 
+import com.silencedc.mantahcorp.client.tracking.CollarScreen;
 import com.silencedc.mantahcorp.vehicle.Column;
 import net.minecraft.util.Mth;
 import java.util.ArrayList;
@@ -1110,8 +1111,45 @@ public final class ScreenshotTour {
             photograph("behavior_game_2");
             onServer(player -> {
                 Facility facility = FacilityEvents.facility();
-                facility.areaByName("Behavior Paddock").ifPresent(area -> facility.removeArea(area.id()));
+                facility.liveDinosaurs().find(players[1]).ifPresent(entity -> facility.collars().putOn(entity, true));
+                facility.tablets().collar(player, players[1]);
             });
+            wait = 20;
+        });
+        add("photograph the settings of a collar", () -> minecraft().screen instanceof CollarScreen, () -> {
+            photograph("collar_settings");
+            minecraft().setScreen(null);
+            onServer(player -> {
+                Facility facility = FacilityEvents.facility();
+                facility.areaByName("Behavior Paddock").ifPresent(area -> facility.removeArea(area.id()));
+                facility.domes().build(player.serverLevel(), studio.offset(0, 0, 70), "Aviary", new DomeShape(20, 28), Direction.NORTH, DomeEntrances.BOTH, false, false, true);
+            });
+            stand(30, 14, 18, 30, 8);
+            wait = 60;
+        });
+        boolean[] built = new boolean[1];
+        add("wait for the aviary", () -> {
+            onServer(player -> built[0] = FacilityEvents.facility().domes().byName("Aviary").filter(dome -> dome.stage() == DomeRecord.Stage.READY).isPresent());
+            return built[0];
+        }, () -> {
+            onServer(player -> {
+                Facility facility = FacilityEvents.facility();
+                ServerLevel level = player.serverLevel();
+                ContainmentArea area = facility.areaByName("Aviary").orElseThrow();
+                for (int i = 0; i < 3; i++) {
+                    dinosaur(facility, level, "pteranodon", "Flyer " + i, studio.offset(-6 + 6 * i, 0, 66 + 3 * i), area);
+                }
+                facility.data().dinosaurs().stream().filter(d -> d.name().startsWith("Flyer")).forEach(d -> facility.liveDinosaurs().find(d.id()).ifPresent(entity -> ((Mob) entity).setNoAi(false)));
+            });
+            wait = 80;
+        });
+        add("photograph the aviary", () -> true, () -> {
+            photograph("aviary_outside");
+            stand(0, 2, 82, 180, -20);
+            wait = 60;
+        });
+        add("photograph the aviary from inside", () -> true, () -> {
+            photograph("aviary_inside");
             minecraft().options.fov().set(70);
         });
     }

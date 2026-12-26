@@ -108,11 +108,18 @@ public final class Domes {
     }
 
     public Plan build(ServerLevel level, BlockPos center, String name, DomeShape shape, Direction facing, DomeEntrances entrances, boolean dig, boolean supports) {
+        return build(level, center, name, shape, facing, entrances, dig, supports, false);
+    }
+
+    /** @param net an aviary under the real sky. That makes no sense in the ground */
+    public Plan build(ServerLevel level, BlockPos center, String name, DomeShape shape, Direction facing, DomeEntrances entrances, boolean intoGround, boolean bars, boolean net) {
+        boolean dig = intoGround && !net;
+        boolean supports = bars || net;
         Plan plan = check(level, center, name, shape, entrances, dig);
         if (plan == Plan.STARTED) {
             Direction front = facing.getAxis().isHorizontal() ? facing : Direction.SOUTH;
             data.put(new DomeRecord(UUID.randomUUID(), name.trim(), level.dimension().location().toString(), center.immutable(), shape, front, entrances, dig, supports,
-                    Stage.BUILDING, 0, true, Climate.of(ClimatePreset.TROPICAL), Optional.empty(), List.of(), true));
+                    Stage.BUILDING, 0, !net, Climate.of(ClimatePreset.TROPICAL), Optional.empty(), List.of(), !net, net));
             facility.log(Severity.INFO, "dome_started", name.trim());
             tellClients();
         }
@@ -256,7 +263,7 @@ public final class Domes {
 
     public boolean setClimate(UUID id, Climate climate, String by) {
         DomeRecord dome = data.dome(id);
-        if (dome == null || dome.climate().equals(climate)) {
+        if (dome == null || dome.net() || dome.climate().equals(climate)) {
             return false;
         }
         data.put(dome.with(climate));
@@ -270,7 +277,7 @@ public final class Domes {
     /** Puts metal bars into the glass, or takes them out again. False while other work goes on. */
     public boolean setSupports(UUID id, boolean supports) {
         DomeRecord dome = data.dome(id);
-        if (dome == null || dome.supports() == supports || dome.stage() != Stage.READY) {
+        if (dome == null || dome.net() || dome.supports() == supports || dome.stage() != Stage.READY) {
             return false;
         }
         data.put(dome.withSupports(supports).at(Stage.REFITTING, 0));
@@ -280,7 +287,7 @@ public final class Domes {
 
     public void setSky(UUID id, boolean on) {
         DomeRecord dome = data.dome(id);
-        if (dome != null && dome.sky() != on) {
+        if (dome != null && !dome.net() && dome.sky() != on) {
             data.put(dome.withSky(on));
             tellClients();
         }
@@ -288,7 +295,7 @@ public final class Domes {
 
     public void setHolograms(UUID id, boolean on) {
         DomeRecord dome = data.dome(id);
-        if (dome != null && dome.holograms() != on) {
+        if (dome != null && !dome.net() && dome.holograms() != on) {
             data.put(dome.withHolograms(on));
             tellClients();
         }

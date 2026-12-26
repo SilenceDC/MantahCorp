@@ -1,5 +1,6 @@
 package com.silencedc.mantahcorp.client.tracking;
 
+import com.silencedc.mantahcorp.network.TrackingPayloads.ShowCollar;
 import com.silencedc.mantahcorp.tracking.AreaProfile;
 import com.silencedc.mantahcorp.tracking.Boundary;
 import com.silencedc.mantahcorp.tracking.DinosaurProfile;
@@ -22,6 +23,15 @@ public final class TrackingClient {
     public static void openArea(UUID id) {
         Minecraft minecraft = Minecraft.getInstance();
         minecraft.setScreen(new AreaScreen(id, minecraft.screen));
+    }
+
+    public static void collar(ShowCollar shown) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.screen instanceof CollarScreen screen && screen.isAbout(shown)) {
+            screen.show(shown);
+        } else {
+            minecraft.setScreen(new CollarScreen(minecraft.screen, shown));
+        }
     }
 
     public static void openConvoy() {

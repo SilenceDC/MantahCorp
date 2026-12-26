@@ -41,6 +41,7 @@ import com.silencedc.mantahcorp.security.UnitRecord;
 import com.silencedc.mantahcorp.tablet.TabletRow.Tone;
 import com.silencedc.mantahcorp.tracking.AreaProfile;
 import com.silencedc.mantahcorp.tracking.Boundary;
+import com.silencedc.mantahcorp.tracking.CollarRecord;
 import com.silencedc.mantahcorp.tracking.DinosaurProfile;
 import com.silencedc.mantahcorp.tracking.MapData;
 import com.silencedc.mantahcorp.tracking.TrackerRecord;
@@ -232,7 +233,7 @@ public final class TabletViews {
         return switch (d.stage()) {
             case BUILDING -> text("dome.building", facility.domes().progress(d));
             case REMOVING -> text("dome.removing", facility.domes().progress(d));
-            case READY, REFITTING -> d.sky() ? text("dome.weather_" + d.climate().sky().name().toLowerCase(Locale.ROOT)) : text("dome.sky_off");
+            case READY, REFITTING -> d.net() ? text("dome.sky_real") : d.sky() ? text("dome.weather_" + d.climate().sky().name().toLowerCase(Locale.ROOT)) : text("dome.sky_off");
         };
     }
 
@@ -400,8 +401,17 @@ public final class TabletViews {
         }
         // The last ones are drawn on top, and those are the dinosaurs.
         List<MapData.Marker> shown = markers.size() > MAX_ROWS ? markers.subList(markers.size() - MAX_ROWS, markers.size()) : markers;
-        return new MapData(dimension, List.copyOf(shown), facility.data().areas().stream().filter(a -> a.dimension().equals(dimension))
-                .limit(MAX_ROWS).map(a -> boundary(facility, a)).toList(), floors(facility, dimension));
+        List<Boundary> borders = new ArrayList<>(facility.data().areas().stream().filter(a -> a.dimension().equals(dimension)).limit(MAX_ROWS).map(a -> boundary(facility, a)).toList());
+        for (CollarRecord collar : facility.data().collars()) {
+            DinosaurRecord d = facility.data().dinosaur(collar.dinosaur());
+            if (collar.on() && d != null && collar.home().dimension().equals(dimension) && borders.size() < 2 * MAX_ROWS) {
+                int x = (int) Math.floor(collar.home().x());
+                int z = (int) Math.floor(collar.home().z());
+                int y = (int) Math.floor(collar.home().y());
+                borders.add(new Boundary(d.name(), true, x - collar.radius(), y, z - collar.radius(), x + collar.radius(), y, z + collar.radius(), Tone.MUTED));
+            }
+        }
+        return new MapData(dimension, List.copyOf(shown), List.copyOf(borders), floors(facility, dimension));
     }
 
     /** Where doors, elevators and domes say that there is a floor. What lies closer than three blocks is one. */
@@ -488,6 +498,10 @@ public final class TabletViews {
                     Mood mood = facility.behavior().mood(d.id());
                     MutableComponent detail = Component.empty().append(facility.behavior().activity(d.id()).map(a -> (Component) text("behavior.does_" + a)).orElseGet(() -> causes(facility, d)));
                     detail.append(" | ").append(text("behavior.likes", likes(facility, d))).append(" | ").append(character(mood));
+                    CollarRecord collar = facility.data().collar(d.id());
+                    if (collar != null) {
+                        detail.append(" | ").append(collar.on() ? text("behavior.collar", collar.radius()) : text("behavior.collar_off"));
+                    }
                     if (mood.lessons() > 0) {
                         detail.append(" | ").append(mood.isTrained() ? text("behavior.trained") : text("behavior.lessons", mood.lessons(), Mood.TRAINED));
                     }

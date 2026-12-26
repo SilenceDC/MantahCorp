@@ -157,7 +157,7 @@ public final class ClientDomes {
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
             DomePreview.render(minecraft, event);
             for (DomeView view : VIEWS.values()) {
-                if (view != inside && view.dome().isIn(minecraft.level)) {
+                if (view != inside && !view.dome().net() && view.dome().isIn(minecraft.level)) {
                     DomeSky.renderGlass(view.dome(), minecraft.level, event, partialTick);
                 }
             }

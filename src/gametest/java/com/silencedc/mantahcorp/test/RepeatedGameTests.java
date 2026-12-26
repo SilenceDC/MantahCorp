@@ -35,6 +35,8 @@ public final class RepeatedGameTests {
         repeat(tests, "behavior_test", "hall", 2400, 12, BehaviorGameTests::experimentShowsTheCharacter);
         repeat(tests, "behavior_recall", "hall", 8000, 12, BehaviorGameTests::trainedDinosaurComesHomeWhenCalled);
         repeat(tests, "behavior_outbreak", "hall", 4000, 12, BehaviorGameTests::furiousDinosaurBreaksThroughAGate);
+        repeat(tests, "collar_raptor", "field", 6000, 8, AviaryGameTests::collarShocksOnceAndBringsItBack);
+        repeat(tests, "collar_flier", "field", 4000, 8, AviaryGameTests::collarBringsAFlierBack);
         repeat(tests, "convoy_row", "field", 8000, 8, ConvoyGameTests::convoyDrivesAndParksInARow);
         repeat(tests, "convoy_narrow", "field", 8000, 8, ConvoyGameTests::escortGoesThroughANarrowPassage);
         repeat(tests, "convoy_together", "field", 10000, 6, ConvoyGameTests::convoyStaysTogetherAtAnElevator);

@@ -87,6 +87,7 @@ public final class Facility {
     private final Guide guide;
     private final Chauffeur chauffeur;
     private final Convoys convoys;
+    private final Collars collars;
     private final Storage storage;
     private final Fences fences;
     private final Laboratory laboratory;
@@ -131,6 +132,7 @@ public final class Facility {
         this.guide = new Guide(this);
         this.chauffeur = new Chauffeur(this);
         this.convoys = new Convoys(this);
+        this.collars = new Collars(this);
         this.doors = new Doors(this);
         this.domes = new Domes(this);
         this.security = new SecurityNetwork(new Recorder(), data.automaticResponse(), data.incidents());
@@ -148,6 +150,7 @@ public final class Facility {
         medical.tick(now);
         security.tick(now);
         mindControl.tick(now);
+        collars.tick(now);
         power.tick(now);
         elevators.tick(now);
         wayFinder.tick(now);
@@ -296,6 +299,10 @@ public final class Facility {
         return wayFinder;
     }
 
+    public Collars collars() {
+        return collars;
+    }
+
     public Convoys convoys() {
         return convoys;
     }
@@ -369,6 +376,7 @@ public final class Facility {
         tracker.transfer(dinosaurId, false);
         behavior.forget(dinosaurId);
         data.removeDinosaur(dinosaurId);
+        collars.forget(dinosaurId);
         log(Severity.INFO, "unregistered", record.name(), record.tag());
         return true;
     }

@@ -6,6 +6,7 @@ import com.silencedc.mantahcorp.behavior.Mood;
 import com.silencedc.mantahcorp.core.MoreCodecs;
 import com.silencedc.mantahcorp.lab.LabRecord;
 import com.silencedc.mantahcorp.lab.MachineRecord;
+import com.silencedc.mantahcorp.tracking.CollarRecord;
 import com.silencedc.mantahcorp.vehicle.ConvoyRecord;
 import com.silencedc.mantahcorp.vehicle.VehicleRecord;
 
@@ -18,10 +19,11 @@ import java.util.UUID;
  * @param vehicles   where the cars are
  * @param moods      how the dinosaurs feel
  * @param convoys    what each person put together
+ * @param collars    which dinosaurs wear one, and how far they may go
  * @param endedWalls barriers that were switched off. Drones that were not loaded then hear of it when they are back
  */
-record TechnologyRecord(LabRecord lab, List<MachineRecord> machines, List<UUID> endedWalls, List<VehicleRecord> vehicles, List<Mood> moods, List<ConvoyRecord> convoys) {
-    static final TechnologyRecord EMPTY = new TechnologyRecord(LabRecord.EMPTY, List.of(), List.of(), List.of(), List.of(), List.of());
+record TechnologyRecord(LabRecord lab, List<MachineRecord> machines, List<UUID> endedWalls, List<VehicleRecord> vehicles, List<Mood> moods, List<ConvoyRecord> convoys, List<CollarRecord> collars) {
+    static final TechnologyRecord EMPTY = new TechnologyRecord(LabRecord.EMPTY, List.of(), List.of(), List.of(), List.of(), List.of(), List.of());
 
     static final Codec<TechnologyRecord> CODEC = RecordCodecBuilder.create(i -> i.group(
             LabRecord.CODEC.optionalFieldOf("lab", LabRecord.EMPTY).forGetter(TechnologyRecord::lab),
@@ -32,6 +34,8 @@ record TechnologyRecord(LabRecord lab, List<MachineRecord> machines, List<UUID> 
             // Added in 1.4.0.
             Mood.CODEC.listOf().optionalFieldOf("moods", List.of()).forGetter(TechnologyRecord::moods),
             // Added in 1.5.0.
-            ConvoyRecord.CODEC.listOf().optionalFieldOf("convoys", List.of()).forGetter(TechnologyRecord::convoys)
+            ConvoyRecord.CODEC.listOf().optionalFieldOf("convoys", List.of()).forGetter(TechnologyRecord::convoys),
+            // Added in 1.6.0.
+            CollarRecord.CODEC.listOf().optionalFieldOf("collars", List.of()).forGetter(TechnologyRecord::collars)
     ).apply(i, TechnologyRecord::new));
 }
