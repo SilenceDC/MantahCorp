@@ -184,7 +184,7 @@ public final class BehaviorGameTests {
     public static void domeCanBeMadeToSuitItsDinosaurs(GameTestHelper helper) {
         BatchCleanup.reset(helper.getLevel());
         helper.setDayTime(4000);
-        var plan = facility().domes().build(helper.getLevel(), helper.absolutePos(new BlockPos(20, 2, 20)), "Moody", new DomeShape(12, 10), Direction.EAST, DomeEntrances.LARGE, false, false);
+        var plan = facility().domes().build(helper.getLevel(), helper.absolutePos(new BlockPos(20, 2, 20)), "Moody", new DomeShape(12, 10), Direction.EAST, DomeEntrances.PEOPLE, false, false);
         UUID id = facility().data().domes().stream().filter(dome -> dome.name().equals("Moody")).findFirst().map(DomeRecord::id).orElse(null);
         helper.assertTrue(id != null, "not built: " + plan);
         Mob[] raptor = new Mob[1];

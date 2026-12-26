@@ -1080,7 +1080,10 @@ public final class ScreenshotTour {
                 level.setBlockAndUpdate(studio, block("behavior_post").defaultBlockState());
                 dinosaur(facility, level, "triceratops", "Daisy", studio.offset(-6, 0, 4), pen);
                 dinosaur(facility, level, "velociraptor", "Ziggy", studio.offset(7, 0, 5), pen);
-                facility.data().dinosaurs().stream().filter(d -> d.name().equals("Daisy") || d.name().equals("Ziggy")).forEach(d -> players[d.name().equals("Daisy") ? 0 : 1] = d.id());
+                facility.data().dinosaurs().stream().filter(d -> d.name().equals("Daisy") || d.name().equals("Ziggy")).forEach(d -> {
+                    players[d.name().equals("Daisy") ? 0 : 1] = d.id();
+                    facility.liveDinosaurs().find(d.id()).ifPresent(entity -> ((Mob) entity).setNoAi(false));
+                });
             });
             stand(4, 2.2, -5, 40, 14);
             wait = 60;
