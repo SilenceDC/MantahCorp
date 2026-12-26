@@ -31,5 +31,7 @@ class MapLevelsTest {
         assertEquals(61, MapLevels.down(65, List.of(), -64, 65));
         assertEquals(-64, MapLevels.down(-62, FLOORS, -64, 65));
         assertEquals(SURFACE, MapLevels.up(64, List.of(), 65));
+        // A floor above the ground is no reason to skip what lies between.
+        assertEquals(24, MapLevels.up(20, List.of(20, 90), 65));
     }
 }

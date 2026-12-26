@@ -27,7 +27,7 @@ final class MapLevels {
         if (level == TerrainMap.SURFACE) {
             return level;
         }
-        int next = floors.stream().filter(floor -> floor >= level + SAME).mapToInt(floor -> floor).min().orElse(level + STEP);
+        int next = floors.stream().filter(floor -> floor >= level + SAME && floor <= top + 1).mapToInt(floor -> floor).min().orElse(level + STEP);
         return next > top + 1 ? TerrainMap.SURFACE : next;
     }
 
