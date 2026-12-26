@@ -408,7 +408,7 @@ public final class TabletViews {
     static List<Integer> floors(Facility facility, String dimension) {
         TreeMap<Integer, Integer> heights = new TreeMap<>();
         facility.data().doors().stream().filter(door -> door.area().dimension().equals(dimension)).forEach(door -> heights.merge(door.area().min().getY(), 1, Integer::sum));
-        facility.data().devices().stream().filter(device -> device.type() == DeviceRecord.Type.FLOOR && device.dimension().equals(dimension))
+        facility.data().devices(DeviceRecord.Type.FLOOR).stream().filter(device -> device.dimension().equals(dimension))
                 .forEach(device -> heights.merge(device.pos().getY() + 1, 3, Integer::sum));
         facility.domes().all().stream().filter(dome -> dome.dimension().equals(dimension)).forEach(dome -> heights.merge(dome.center().getY(), 1, Integer::sum));
         List<Integer> floors = new ArrayList<>();
