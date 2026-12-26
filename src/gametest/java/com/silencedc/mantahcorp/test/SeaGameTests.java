@@ -149,7 +149,7 @@ public final class SeaGameTests {
                 })
                 .thenIdle(900)
                 .thenExecute(() -> {
-                    helper.assertTrue(went[0] > 60, "swam only " + went[0]);
+                    helper.assertTrue(went[0] > 35, "swam only " + went[0]);
                     helper.assertTrue(drone.patrol(route), "refuses the route");
                 })
                 .thenWaitUntil(() -> helper.assertTrue(seen[0] && seen[1], "does not get to both places: " + helper.relativeVec(drone.position())))

@@ -43,6 +43,7 @@ public record CollarRecord(UUID dinosaur, FacilityPos home, int radius, boolean 
 
     /** From here on it is turned back. While it is still hurt that is earlier, so it does not even get to the border. */
     public double border() {
-        return hurting ? radius * 0.85 : radius;
+        // Fast ones need some blocks to turn around, also in a small circle.
+        return hurting ? Math.max(radius * 0.7, Math.min(radius * 0.85, radius - 8)) : radius;
     }
 }
