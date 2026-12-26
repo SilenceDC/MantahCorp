@@ -104,6 +104,7 @@ In narrow places they go between the cars until there is room again. A convoy ha
 - **Drive to...** sends all of them to a place on the map. Choose which way they look, and whether they park in a row or side by side.
 - **Follow front car**: get into the first car and drive. The others follow until you get out.
 - In front of an elevator they take turns. The first car waits for those that fall behind.
+- B.R.A.D.s keep up to about 10 blocks per second. If you drive faster yourself, they fall behind and catch up later.
 - When it is over, the robots guard the spot where they are.
 
 ## Living dinosaurs
