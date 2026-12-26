@@ -66,6 +66,18 @@ Operators can use `/mantah dome build|climate|supports|remove`.
 There are six climates: tropical, rainforest, desert, arctic, foggy swamp and redwood forest. Fog is also a kind of
 weather, so any dome can have it.
 
+### Aviaries
+
+In the plan of a dome, the button for the roof goes from glass to glass with bars to a **steel net**. A net has the real sky and weather, and nothing flies out.
+Dinosaurs that fly can also live in a dome of glass with the artificial sky.
+
+### Shock collars
+
+Put a **Shock Collar** on a sleeping dinosaur, and it may leave its area. Use the collar on it again, or **Shock collar...** on the Behavior page, to choose how far it
+may go (16 to 512 blocks) and where its home is. Close to the border the collar beeps. At the border there is one shock, and the dinosaur turns back by itself.
+There is no other shock until it has healed; until then it is turned back earlier. A collar never takes more than a tenth of its health, and never below 60%.
+If it does not come back within two minutes, the robots fetch it. Sneak and use the collar to take it off.
+
 ## Feeding and supplies
 
 1. Put a **Feeding Station** and a **Water Trough** into a paddock or dome. Hungry and thirsty dinosaurs of that area go there by themselves. No gate opens for them on the way.
