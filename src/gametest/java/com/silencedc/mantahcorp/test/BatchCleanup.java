@@ -444,6 +444,7 @@ public final class BatchCleanup {
 
     /** Also at the start of tests that are repeated, because their batch ends only after the last try. */
     static void reset(ServerLevel level) {
+        java.util.List.copyOf(com.silencedc.mantahcorp.facility.FacilityEvents.facility().buoys().walls()).forEach(wall -> com.silencedc.mantahcorp.facility.FacilityEvents.facility().buoys().removed(level, wall.a()));
         Facility facility = FacilityEvents.facility();
         List.copyOf(facility.data().dinosaurs()).forEach(dinosaur -> facility.unregister(dinosaur.id()));
         List.copyOf(facility.data().domes()).forEach(dome -> facility.domes().forget(dome.id()));

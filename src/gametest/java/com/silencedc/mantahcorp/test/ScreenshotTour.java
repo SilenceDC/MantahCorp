@@ -1157,6 +1157,12 @@ public final class ScreenshotTour {
         });
         add("photograph the aviary from inside", () -> true, () -> {
             photograph("aviary_inside");
+            onServer(player -> {
+                // Later parts of the tour look for the only dome there is.
+                Facility facility = FacilityEvents.facility();
+                facility.data().dinosaurs().stream().filter(d -> d.name().startsWith("Flyer")).map(DinosaurRecord::id).toList().forEach(facility::unregister);
+                facility.domes().byName("Aviary").ifPresent(dome -> facility.domes().forget(dome.id()));
+            });
             minecraft().options.fov().set(70);
         });
     }

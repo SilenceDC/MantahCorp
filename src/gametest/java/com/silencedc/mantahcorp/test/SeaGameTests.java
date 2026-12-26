@@ -67,7 +67,8 @@ public final class SeaGameTests {
         helper.startSequence()
                 .thenIdle(500)
                 .thenExecute(() -> {
-                    helper.assertTrue(far[0] > 21 && far[0] < 24.5, "it got to x = " + far[0]);
+                    // For one tick it may be right at the wall, before it is pushed back.
+                    helper.assertTrue(far[0] > 21 && far[0] < 25.2 && helper.relativeVec(fish.position()).x < 25, "it got to x = " + far[0]);
                     var registries = helper.getLevel().registryAccess();
                     helper.assertTrue(FacilityData.load(facility().data().save(new CompoundTag(), registries), registries).seaWalls().size() == 4, "not saved");
                     facility().tablets().perform(staff, TabletAction.SEA_GATE, gate.id());
