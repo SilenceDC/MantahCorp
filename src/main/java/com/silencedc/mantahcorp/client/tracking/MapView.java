@@ -13,14 +13,17 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.levelgen.Heightmap;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.UUID;
 
 /**
@@ -33,7 +36,7 @@ public final class MapView {
     private static final int UNKNOWN_LINE = 0xFF10306A;
     private static final int TRAIL = 0xFFFFE08A;
 
-    private record Painted(MapProjection projection, int terrain, @Nullable List<Boundary> areas, List<FacilityPos> trail) {}
+    private record Painted(MapProjection projection, int level, int terrain, @Nullable List<Boundary> areas, List<FacilityPos> trail) {}
 
     private final ResourceLocation id = MantahCorp.id("dynamic/map_" + pictures++);
     private int tint = TabletStyle.SCREEN;
@@ -42,6 +45,7 @@ public final class MapView {
     @Nullable
     private Painted painted;
     private MapProjection projection;
+    private int level = TerrainMap.SURFACE;
     @Nullable
     private MapData data;
     private List<FacilityPos> trail = List.of();
@@ -112,6 +116,73 @@ public final class MapView {
                 Math.max(0.5, MapProjection.scaleFor(maxX - minX + 24, maxZ - minZ + 24, projection.area())));
     }
 
+    // --- Levels ---
+
+    public int level() {
+        return level;
+    }
+
+    public boolean isUnderground() {
+        return level != TerrainMap.SURFACE;
+    }
+
+    /** Down to the next floor of the facility, or a few blocks if there is none. */
+    public void down() {
+        level = MapLevels.down(level, floors(), Minecraft.getInstance().level == null ? 0 : Minecraft.getInstance().level.getMinBuildHeight(), top());
+    }
+
+    /** Up to the next floor, and from the highest one to the surface. */
+    public void up() {
+        level = MapLevels.up(level, floors(), top());
+    }
+
+    /** Only a few blocks, for corridors without anything the facility knows. */
+    public void step(int up) {
+        int from = isUnderground() ? level : top();
+        int to = from + Integer.signum(up) * MapLevels.STEP / 2;
+        level = to >= top() ? TerrainMap.SURFACE : Minecraft.getInstance().level == null ? to : Math.max(Minecraft.getInstance().level.getMinBuildHeight(), to);
+    }
+
+    /** The level of a place, or the surface if there is nothing above it but the sky, leaves, or the roof of a house. */
+    public void showLevelOf(double x, double y, double z) {
+        var world = Minecraft.getInstance().level;
+        if (world != null && isHere()) {
+            BlockPos pos = BlockPos.containing(x, y + 0.1, z);
+            int ground = world.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, pos.getX(), pos.getZ());
+            level = world.hasChunkAt(pos) && ground - pos.getY() > MapLevels.ROOF ? pos.getY() : TerrainMap.SURFACE;
+        }
+    }
+
+    /** Where a click on this level means, as a height, or empty for rock. Close beside a floor counts as on it. */
+    public OptionalInt floorAt(int x, int z) {
+        for (int ring = 0; ring <= 2; ring++) {
+            for (int dx = -ring; dx <= ring; dx++) {
+                for (int dz = -ring; dz <= ring; dz++) {
+                    int y = TerrainMap.floor(x + dx, z + dz, level);
+                    if (y != TerrainMap.NONE) {
+                        return OptionalInt.of(y);
+                    }
+                }
+            }
+        }
+        return OptionalInt.empty();
+    }
+
+    private List<Integer> floors() {
+        return data == null ? List.of() : data.floors();
+    }
+
+    /** The height of the ground around the middle of the map, where the surface begins. */
+    private int top() {
+        var world = Minecraft.getInstance().level;
+        BlockPos middle = BlockPos.containing(projection.centerX(), 0, projection.centerZ());
+        return world == null ? 64 : world.hasChunkAt(middle) ? world.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, middle.getX(), middle.getZ()) : world.getSeaLevel();
+    }
+
+    private boolean isOnLevel(double y) {
+        return !isUnderground() || y > level - 5 && y < level + 7;
+    }
+
     public void drag(double x, double y) {
         projection = projection.movedBy(x, y);
     }
@@ -173,6 +244,14 @@ public final class MapView {
                 }
             }
             for (MapData.Marker marker : data.markers()) {
+                if (!isOnLevel(marker.y()) && !marker.id().equals(selected)) {
+                    // On another floor. Only a dot, so nobody looks for it here.
+                    int x = (int) Math.floor(projection.screenX(marker.x() + 0.5));
+                    int y = (int) Math.floor(projection.screenY(marker.z() + 0.5));
+                    graphics.fill(x - 1, y - 1, x + 2, y + 2, 0xFF0A1630);
+                    graphics.fill(x, y, x + 1, y + 1, TabletStyle.TEXT_MUTED);
+                    continue;
+                }
                 mark(graphics, marker, marker.id().equals(selected));
             }
         }
@@ -259,7 +338,7 @@ public final class MapView {
 
     private void paint() {
         List<Boundary> areas = data == null ? null : data.areas();
-        Painted wanted = new Painted(projection, TerrainMap.version(), areas, trail);
+        Painted wanted = new Painted(projection, level, TerrainMap.version(), areas, trail);
         if (Objects.equals(wanted, painted)) {
             return;
         }
@@ -301,7 +380,7 @@ public final class MapView {
                 if (x >> 4 != tileX || z >> 4 != tileZ) {
                     tileX = x >> 4;
                     tileZ = z >> 4;
-                    tile = here ? TerrainMap.tile(tileX, tileZ) : null;
+                    tile = here ? TerrainMap.tile(tileX, tileZ, level) : null;
                 }
                 int color = tile == null ? 0 : tile[(z & 15) * 16 + (x & 15)];
                 if (color == 0) {

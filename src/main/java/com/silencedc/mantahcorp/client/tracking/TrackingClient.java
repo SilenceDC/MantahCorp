@@ -61,7 +61,11 @@ public final class TrackingClient {
 
     /** Called while a map is on the screen. */
     public static void readTerrain() {
-        TerrainMap.tick();
+        readTerrain(TerrainMap.SURFACE);
+    }
+
+    public static void readTerrain(int level) {
+        TerrainMap.tick(level);
     }
 
     private TrackingClient() {}

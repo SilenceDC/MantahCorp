@@ -27,6 +27,7 @@ public final class DrivePlan {
     private final int cars;
     private boolean placed;
     private int x;
+    private Optional<Integer> y = Optional.empty();
     private int z;
     /** In steps of 45 degrees like Minecraft counts them, from the south to the west. Less than 0 if it does not matter. */
     int heading = -1;
@@ -51,8 +52,9 @@ public final class DrivePlan {
         return placed;
     }
 
-    void place(int x, int z) {
+    void place(int x, Optional<Integer> y, int z) {
         this.x = x;
+        this.y = y;
         this.z = z;
         placed = true;
     }
@@ -73,7 +75,7 @@ public final class DrivePlan {
     }
 
     DriveTo order() {
-        return new DriveTo(Optional.ofNullable(vehicle), x, z, heading < 0 ? -1 : heading * 45, abreast);
+        return new DriveTo(Optional.ofNullable(vehicle), x, y, z, heading < 0 ? -1 : heading * 45, abreast);
     }
 
     /** The spots where they will stand, as far as that is clear already, and an arrow. */

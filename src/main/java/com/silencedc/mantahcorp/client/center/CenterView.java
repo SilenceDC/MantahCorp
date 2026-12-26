@@ -957,7 +957,7 @@ public final class CenterView {
             }
             case BRING -> {
                 if (dinosaur != null) {
-                    PacketDistributor.sendToServer(new Bring(dinosaur, at.getX(), at.getZ()));
+                    PacketDistributor.sendToServer(new Bring(dinosaur, at.getX(), Optional.empty(), at.getZ()));
                 }
                 tool = Tool.NONE;
             }

@@ -37,6 +37,7 @@ public final class RepeatedGameTests {
         repeat(tests, "behavior_outbreak", "hall", 4000, 12, BehaviorGameTests::furiousDinosaurBreaksThroughAGate);
         repeat(tests, "convoy_row", "field", 8000, 8, ConvoyGameTests::convoyDrivesAndParksInARow);
         repeat(tests, "convoy_narrow", "field", 8000, 8, ConvoyGameTests::escortGoesThroughANarrowPassage);
+        repeat(tests, "convoy_together", "field", 10000, 6, ConvoyGameTests::convoyStaysTogetherAtAnElevator);
         repeat(tests, "convoy_elevator", "hall", 9000, 8, ConvoyGameTests::convoyTakesTheElevator);
         repeat(tests, "car_elevator", "hall", 4000, 15, VehicleGameTests::carTakesTheElevator);
         repeat(tests, "car_steps", "hall", 2400, 15, VehicleGameTests::carsClimbHills);

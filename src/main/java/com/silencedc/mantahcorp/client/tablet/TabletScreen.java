@@ -76,6 +76,8 @@ public final class TabletScreen extends Screen {
     /** Where the left button went down on the map. A click only counts if the mouse did not move the map. */
     private boolean pressed;
     private double moved;
+    /** The last click was on rock. */
+    private boolean noFloor;
 
     public TabletScreen(TabletSection first) {
         this();
@@ -242,7 +244,13 @@ public final class TabletScreen extends Screen {
                     addAction(2, 0, 3, TabletAction.DINOSAUR_SEDATE);
                 }
                 addRenderableWidget(new TabletButton(layout.footerCell(0, 1, 3), Component.translatable("tablet.mantahcorp.map.me"),
-                        () -> map.center(minecraft.player.getX(), minecraft.player.getZ())));
+                        () -> {
+                            map.center(minecraft.player.getX(), minecraft.player.getZ());
+                            map.showLevelOf(minecraft.player.getX(), minecraft.player.getY(), minecraft.player.getZ());
+                        }));
+                Rect corner = layout.map();
+                addRenderableWidget(new TabletButton(new Rect(corner.right() - 44, corner.y() + 2, 42, 12), Component.translatable("tablet.mantahcorp.map.up"), () -> map.up()));
+                addRenderableWidget(new TabletButton(new Rect(corner.right() - 44, corner.y() + 16, 42, 12), Component.translatable("tablet.mantahcorp.map.down"), () -> map.down()));
                 addRenderableWidget(new TabletButton(layout.footerCell(1, 1, 3), Component.translatable("tablet.mantahcorp.map.closer"), () -> map.zoom(1)));
                 addRenderableWidget(new TabletButton(layout.footerCell(2, 1, 3), Component.translatable("tablet.mantahcorp.map.farther"), () -> map.zoom(-1)));
             }
@@ -339,6 +347,7 @@ public final class TabletScreen extends Screen {
 
     private void find(MapData.Marker marker) {
         map.center(marker.x() + 0.5, marker.z() + 0.5);
+        map.showLevelOf(marker.x() + 0.5, marker.y(), marker.z() + 0.5);
         selected.clear();
         selected.add(marker.id());
     }
@@ -536,15 +545,20 @@ public final class TabletScreen extends Screen {
             return;
         }
         map.render(graphics, font, mouseX, mouseY, selected.stream().findFirst().orElse(null));
+        Rect a = map.area();
+        Component level = map.isUnderground() ? Component.translatable("tablet.mantahcorp.map.level", map.level()) : Component.translatable("tablet.mantahcorp.map.surface");
+        int wide = font.width(level) + 6;
+        graphics.fill(a.x() + 2, a.y() + 2, a.x() + 2 + wide, a.y() + 14, 0xE00A1630);
+        TabletStyle.text(graphics, font, level, a.x() + 5, a.y() + 4, wide, map.isUnderground() ? TabletStyle.TEXT_BRIGHT : TabletStyle.TEXT_MUTED);
         Rect info = layout.mapInfo();
         MapData.Marker marker = selectedMarker().or(() -> map.markerAt(mouseX, mouseY)).orElse(null);
         Component text;
         if (drive != null) {
             drive.render(graphics, map.projection());
-            text = Component.translatable("tablet.mantahcorp.map." + (drive.isPlaced() ? "drive_ready" : "drive"));
+            text = Component.translatable("tablet.mantahcorp.map." + (noFloor ? "no_floor" : drive.isPlaced() ? "drive_ready" : "drive"));
             marker = null;
         } else if (bringing != null) {
-            text = Component.translatable("tablet.mantahcorp.map.where");
+            text = Component.translatable("tablet.mantahcorp.map." + (noFloor ? "no_floor" : "where"));
             marker = null;
         } else if (marker != null) {
             text = Component.translatable(marker.live() ? "tablet.mantahcorp.map.selected" : "tablet.mantahcorp.map.last_seen", marker.name(), marker.detail(),
@@ -676,10 +690,20 @@ public final class TabletScreen extends Screen {
         wanted = null;
         int x = (int) Math.floor(map.worldX(mouseX));
         int z = (int) Math.floor(map.worldZ(mouseY));
+        Optional<Integer> y = Optional.empty();
+        if (map.isUnderground() && (drive != null || bringing != null)) {
+            var floor = map.floorAt(x, z);
+            if (floor.isEmpty()) {
+                noFloor = true;
+                return;
+            }
+            y = Optional.of(floor.getAsInt());
+        }
+        noFloor = false;
         if (drive != null) {
-            drive.place(x, z);
+            drive.place(x, y, z);
         } else if (bringing != null) {
-            PacketDistributor.sendToServer(new Bring(bringing, x, z));
+            PacketDistributor.sendToServer(new Bring(bringing, x, y, z));
             bringing = null;
         } else {
             selected.clear();
@@ -690,8 +714,8 @@ public final class TabletScreen extends Screen {
 
     @Override
     public void tick() {
-        if (section == TabletSection.MAP) {
-            TrackingClient.readTerrain();
+        if (section == TabletSection.MAP && map != null) {
+            TrackingClient.readTerrain(map.level());
         }
     }
 
@@ -712,7 +736,11 @@ public final class TabletScreen extends Screen {
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         if (section == TabletSection.MAP) {
             if (map != null && map.area().contains(mouseX, mouseY) && scrollY != 0) {
-                map.zoom((int) Math.signum(scrollY), mouseX, mouseY);
+                if (hasShiftDown()) {
+                    map.step((int) Math.signum(scrollY));
+                } else {
+                    map.zoom((int) Math.signum(scrollY), mouseX, mouseY);
+                }
             }
             return true;
         }

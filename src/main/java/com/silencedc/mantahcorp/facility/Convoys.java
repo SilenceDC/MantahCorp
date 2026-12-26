@@ -1,5 +1,6 @@
 package com.silencedc.mantahcorp.facility;
 
+import com.silencedc.mantahcorp.infrastructure.ElevatorRecord;
 import com.silencedc.mantahcorp.robot.DroneEntity;
 import com.silencedc.mantahcorp.robot.SecurityRobot;
 import com.silencedc.mantahcorp.security.UnitOrder;
@@ -55,9 +56,31 @@ public final class Convoys {
     /** A convoy that drives by itself leaves the robots something to catch up with. */
     private static final double PACE_OF_ROBOTS = 0.75;
     private static final double PATIENCE = 7;
+    private static final double TOGETHER = 4;
+    /** For one vehicle that does not come out of an elevator. */
+    private static final int WAIT_AT_MOST = 1800;
     private static final double LONGEST = 24;
     private static final int LEFT_ALONE = 100;
     private static final int WAKE_INTERVAL = 40;
+
+    /** An elevator the first car took, between two points of the trail. */
+    private static final class Crossing {
+        final UUID elevator;
+        final int from;
+        final double fromY;
+        int to = Integer.MAX_VALUE;
+        Vec3 exit = Vec3.ZERO;
+
+        Crossing(UUID elevator, int from, double fromY) {
+            this.elevator = elevator;
+            this.from = from;
+            this.fromY = fromY;
+        }
+
+        boolean isOver() {
+            return to != Integer.MAX_VALUE;
+        }
+    }
 
     private static final class Run {
         final UUID owner;
@@ -75,6 +98,14 @@ public final class Convoys {
         long since;
         /** The latest point comes first. */
         final List<Vec3> trail = new ArrayList<>();
+        /** Points of the trail have numbers that stay the same while more are added. This is the number of the latest. */
+        int laid;
+        final List<Crossing> crossings = new ArrayList<>();
+        /** How many of these elevators each vehicle has behind it. */
+        final Map<UUID, Integer> passed = new HashMap<>();
+        long waitingSince;
+        long boardingSince;
+        boolean split;
         final Map<UUID, Long> askedAt = new HashMap<>();
         List<Column.Place> places = List.of();
         Map<UUID, Vec3> spots = new HashMap<>();
@@ -94,6 +125,15 @@ public final class Convoys {
             this.heading = heading;
             this.abreast = abreast;
             this.since = now;
+        }
+
+        /** The number of the point so many blocks behind the first car. */
+        int serial(double behind) {
+            return laid - (int) Math.round(behind / STEP);
+        }
+
+        Vec3 at(int serial) {
+            return trail.get(Mth.clamp(laid - serial, 0, trail.size() - 1));
         }
 
         int index(UUID member) {
@@ -259,6 +299,11 @@ public final class Convoys {
         smaller.heightKnown = run.heightKnown;
         smaller.state = run.state;
         smaller.trail.addAll(run.trail);
+        smaller.laid = run.laid;
+        smaller.crossings.addAll(run.crossings);
+        smaller.passed.putAll(run.passed);
+        smaller.waitingSince = run.waitingSince;
+        smaller.split = run.split;
         smaller.before = run.before;
         smaller.started = run.started;
         smaller.arrived = run.arrived;
@@ -429,10 +474,12 @@ public final class Convoys {
         double away = lead.position().subtract(last).horizontalDistance();
         for (int i = 1; i * STEP <= away && i < 20; i++) {
             run.trail.addFirst(last.lerp(lead.position(), i * STEP / away));
+            run.laid++;
         }
         while (run.trail.size() > LONGEST_TRAIL) {
             run.trail.removeLast();
         }
+        watchElevators(run, lead);
     }
 
     /** At first they line up straight behind it, as far as there is room. */
@@ -480,8 +527,7 @@ public final class Convoys {
     }
 
     private void roll(Run run, ServerLevel level, VehicleEntity lead, long now) {
-        if (run.goal != null && (run.arrived || facility.chauffeur().isRiding(run.lead) || facility.elevators().isCarrying(lead))) {
-            // At the goal, or into an elevator, which takes them one after the other. From here each finds its own spot.
+        if (run.goal != null && run.arrived) {
             startParking(run, level, lead, now);
             return;
         }
@@ -493,6 +539,26 @@ public final class Convoys {
             }
         }
         double worst = others(run, level, lead, now, true);
+        boolean split = isSplit(run, level);
+        if (run.split && !split && run.goal == null) {
+            tell(run, "together");
+        }
+        run.split = split;
+        boolean boards = facility.chauffeur().isBoarding(run.lead) && run.crossings.stream().allMatch(Crossing::isOver);
+        if (run.goal != null && split) {
+            if (now - run.waitingSince > WAIT_AT_MOST || boards && firstBefore(run, run.crossings.getLast()) >= 0 && waitForOthers(run) > 0) {
+                // Somebody cannot come, or there is another elevator before there is room for all. Each goes on by itself.
+                startParking(run, level, lead, now);
+                return;
+            }
+            facility.chauffeur().limit(run.lead, 0.3, waitForOthers(run));
+            return;
+        }
+        run.boardingSince = boards ? run.boardingSince : now;
+        if (run.goal != null && boards && worst > TOGETHER && now - run.boardingSince < GATHER_AT_MOST) {
+            facility.chauffeur().limit(run.lead, 0.3, 0); // Nobody goes into an elevator before all are there.
+            return;
+        }
         if (run.goal != null) {
             double most = robots(run).stream().mapToDouble(SecurityRobot::sprintPace).min().orElse(9) * PACE_OF_ROBOTS;
             facility.chauffeur().limit(run.lead, most, Mth.clamp(1.3 - Math.max(0, worst - PATIENCE) / (LONGEST - PATIENCE) * 1.3, 0, 1));
@@ -508,46 +574,77 @@ public final class Convoys {
                 continue;
             }
             Column.Place place = run.places.get(i);
+            VehicleRecord record = data.vehicle(id);
+            if (record != null) {
+                worst = Math.max(worst, car(run, i, record, now, rolling));
+                continue;
+            }
+            // As far behind its vehicle as always, also where that one waits for an elevator.
+            double behind = (run.laid - target(run, i)) * STEP;
+            double row = place.behind() - run.places.get(Column.escorted(column(run), i)).behind();
+            place = new Column.Place(behind == 0 ? place.behind() : behind + row, place.side(), place.narrow() - place.behind() + behind + row);
             Vec3 spot = beside(run, level, lead, place);
             if (spot == null) {
                 continue;
             }
-            VehicleRecord record = data.vehicle(id);
-            if (record == null) {
-                run.spots.put(id, spot);
-                Vec3 next = on(run, lead, new Column.Place(place.behind() - 1, 0, 0));
-                Vec3 here = on(run, lead, new Column.Place(place.behind(), 0, 0));
-                Vec3 way = next == null || here == null ? Vec3.ZERO : next.subtract(here).multiply(1, 0, 1);
-                run.headings.put(id, way.lengthSqr() < 0.01 ? Column.ahead(lead.getYRot()) : way.normalize());
-                SecurityRobot robot = robots(run).stream().filter(r -> r.unitId().equals(id)).findFirst().orElse(null);
-                if (robot != null) {
-                    if (robot.order() == UnitOrder.STANDBY || robot.order() == UnitOrder.CHARGE && robot.batteryLevel() > 0.5F) {
-                        robot.guard(robot.blockPosition());
-                    }
-                    // Whoever has to charge comes later. The others wait, but not for ever.
-                    if (robot.level() == level && robot.batteryLevel() > 0.15F) {
-                        worst = Math.max(worst, Math.max(0, robot.position().subtract(spot).horizontalDistance() - (robot instanceof DroneEntity ? 6 : 2)));
-                    }
+            run.spots.put(id, spot);
+            Vec3 next = on(run, lead, new Column.Place(place.behind() - 1, 0, 0));
+            Vec3 here = on(run, lead, new Column.Place(place.behind(), 0, 0));
+            Vec3 way = next == null || here == null ? Vec3.ZERO : next.subtract(here).multiply(1, 0, 1);
+            run.headings.put(id, way.lengthSqr() < 0.01 ? Column.ahead(lead.getYRot()) : way.normalize());
+            SecurityRobot robot = robots(run).stream().filter(r -> r.unitId().equals(id)).findFirst().orElse(null);
+            if (robot != null) {
+                if (robot.order() == UnitOrder.STANDBY || robot.order() == UnitOrder.CHARGE && robot.batteryLevel() > 0.5F) {
+                    robot.guard(robot.blockPosition());
                 }
-                continue;
+                // Whoever has to charge comes later. The others wait, but not for ever.
+                if (robot.level() == level && robot.batteryLevel() > 0.15F) {
+                    worst = Math.max(worst, Math.max(0, robot.position().subtract(spot).horizontalDistance() - (robot instanceof DroneEntity ? 6 : 2)));
+                }
             }
-            worst = Math.max(worst, car(run, id, record, spot, place.behind(), now, rolling));
         }
         return worst;
     }
 
-    private double car(Run run, UUID id, VehicleRecord record, Vec3 spot, double behind, long now, boolean rolling) {
+    /** @param rolling whether the first car drives */
+    private double car(Run run, int member, VehicleRecord record, long now, boolean rolling) {
+        UUID id = record.id();
         VehicleEntity car = facility.chauffeur().live(record).orElse(null);
         boolean onItsOwn = facility.chauffeur().isUnderWay(id);
-        int nearest = 0;
+        int passed = run.passed.getOrDefault(id, 0);
+        Crossing next = passed < run.crossings.size() ? run.crossings.get(passed) : null;
+        int own = run.serial(run.places.get(member).behind());
+        int target = target(run, member);
+        if (next != null && car != null && next.isOver() && !facility.elevators().isCarrying(car) && Math.abs(car.getY() - next.exit.y) < 2
+                && (!onItsOwn || car.position().subtract(next.exit).horizontalDistance() > record.model().length() / 2 + 1 && !isInShaft(next, car.position()))) {
+            // It came out on the other side.
+            run.passed.put(id, passed + 1);
+            run.waitingSince = now;
+            facility.chauffeur().halt(id);
+            return Math.max(0, car.position().subtract(run.at(own)).horizontalDistance());
+        }
+        if (next != null && next.isOver() && firstBefore(run, next) == member && own >= next.to + steps(record.model().length() / 2 + 1)) {
+            // Its turn, and there is room for it behind the elevator.
+            if (!onItsOwn && now - run.askedAt.getOrDefault(id, -(long) CATCH_UP) >= CATCH_UP) {
+                Vec3 to = run.at(own);
+                run.askedAt.put(id, now);
+                facility.chauffeur().send(id, run.dimension, to.x, to.y, to.z, null, message -> { });
+            }
+            return 0;
+        }
+        // Only the stretch of the trail between two elevators is on its floor.
+        int first = Math.max(run.serial(0) - run.trail.size() + 1, passed == 0 ? Integer.MIN_VALUE : run.crossings.get(passed - 1).to);
+        int last = next == null ? run.serial(0) : Math.min(run.serial(0), next.from);
+        int nearest = target;
         double away = Double.MAX_VALUE;
-        for (int i = 0; car != null && i < run.trail.size(); i++) {
-            double distance = run.trail.get(i).distanceTo(car.position());
+        for (int serial = last; car != null && serial >= first; serial--) {
+            double distance = run.at(serial).distanceTo(car.position());
             if (distance < away) {
                 away = distance;
-                nearest = i;
+                nearest = serial;
             }
         }
+        Vec3 spot = run.at(target);
         if (car == null || away > (onItsOwn ? 2 : OFF_TRAIL)) {
             if (!onItsOwn && now - run.askedAt.getOrDefault(id, -(long) CATCH_UP) >= CATCH_UP) {
                 run.askedAt.put(id, now);
@@ -561,25 +658,120 @@ public final class Convoys {
         if (car.goal().isEmpty()) {
             car.setGoal(BlockPos.containing(run.goal == null ? spot : run.goal));
         }
-        double late = nearest * STEP - behind;
-        if (late < 0.4 && !rolling || late < -0.5) {
+        boolean queues = target < own;
+        double late = (target - nearest) * STEP;
+        if (late < 0.4 && (!rolling || queues) || late < -0.5) {
             car.hold();
             return Math.max(0, late);
         }
-        Vec3 aim = run.trail.get(Math.max(0, nearest - (int) (LOOK_AHEAD / STEP)));
-        if (Math.abs(aim.y - car.getY()) > OTHER_FLOOR) {
-            // The first car went to another floor. There is an elevator in between, and each has to take it by itself.
-            run.askedAt.put(id, now);
-            facility.chauffeur().send(id, run.dimension, spot.x, spot.y, spot.z, null, message -> { });
-            return Math.max(0, late);
-        }
-        double pace = Mth.clamp(run.speed + late * 0.05, 0, car.model().motor().top());
+        Vec3 aim = run.at(Math.min(last, nearest + (int) (LOOK_AHEAD / STEP)));
+        double pace = Mth.clamp((queues ? 0 : run.speed) + late * 0.05, 0, car.model().motor().top());
         if (pace < 0.02) {
             car.hold();
         } else {
             car.steerTo(aim, pace);
         }
         return Math.max(0, late);
+    }
+
+    // --- Elevators ---
+
+    private static int steps(double blocks) {
+        return (int) Math.ceil(blocks / STEP);
+    }
+
+    private boolean isInShaft(Crossing crossing, Vec3 place) {
+        return data.elevators().stream().filter(elevator -> elevator.id().equals(crossing.elevator)).anyMatch(elevator -> isInShaft(elevator, place));
+    }
+
+    private static boolean isInShaft(ElevatorRecord elevator, Vec3 place) {
+        AABB shaft = elevator.car().box();
+        return place.x > shaft.minX && place.x < shaft.maxX && place.z > shaft.minZ && place.z < shaft.maxZ;
+    }
+
+    /** Notices when the first car goes into an elevator, and when it comes out on another floor. */
+    private void watchElevators(Run run, VehicleEntity lead) {
+        Crossing now = run.crossings.isEmpty() || run.crossings.getLast().isOver() ? null : run.crossings.getLast();
+        if (now == null) {
+            data.elevators().stream().filter(elevator -> elevator.car().isIn(lead.level()) && isInShaft(elevator, lead.position())).findFirst()
+                    .ifPresent(elevator -> run.crossings.add(new Crossing(elevator.id(), run.serial(0) - 1, lead.getY())));
+        } else if (!isInShaft(now, lead.position()) && !facility.elevators().isCarrying(lead)) {
+            if (Math.abs(lead.getY() - now.fromY) < OTHER_FLOOR) {
+                run.crossings.removeLast(); // It only drove over it.
+                return;
+            }
+            now.to = run.serial(0);
+            now.exit = lead.position();
+            run.passed.put(run.lead, run.crossings.size());
+            run.waitingSince = facility.now();
+            if (run.goal == null && run.members.size() > 1) {
+                tell(run, "wait_elevator");
+            }
+        }
+    }
+
+    /** The first vehicle that still has to take an elevator, or -1. */
+    private int firstBefore(Run run, Crossing crossing) {
+        int number = run.crossings.indexOf(crossing);
+        for (int i = 0; i < run.members.size(); i++) {
+            UUID id = run.members.get(i);
+            if (data.vehicle(id) != null && !id.equals(run.lead) && run.passed.getOrDefault(id, 0) <= number) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /** Where on the trail a member has to be right now. In front of an elevator they line up, and nobody waits inside. */
+    private int target(Run run, int member) {
+        List<Column.Member> column = column(run);
+        int with = Column.escorted(column, member);
+        UUID vehicle = run.members.get(with);
+        double behind = run.places.get(with).behind();
+        double length = column.get(with).length();
+        int serial = run.serial(behind);
+        int passed = run.passed.getOrDefault(vehicle, 0);
+        if (vehicle.equals(run.lead) || data.vehicle(vehicle) == null) {
+            // The first car is where it is. Only those beside it must not wait in the shaft.
+            passed = 0;
+            while (passed < run.crossings.size() && run.crossings.get(passed).isOver() && serial >= run.crossings.get(passed).to + steps(2)) {
+                passed++;
+            }
+        }
+        if (passed < run.crossings.size()) {
+            Crossing next = run.crossings.get(passed);
+            int first = firstBefore(run, next);
+            double line = first < 0 || data.vehicle(vehicle) == null || vehicle.equals(run.lead) ? 0 : behind - run.places.get(first).behind();
+            serial = Math.min(serial, next.from - steps(length / 2 + 1.5 + Math.max(0, line)));
+        }
+        return serial;
+    }
+
+    /** Whether somebody still has to come through an elevator. */
+    private boolean isSplit(Run run, ServerLevel level) {
+        if (run.crossings.isEmpty()) {
+            return false;
+        }
+        Crossing last = run.crossings.getLast();
+        return last.isOver() && (firstBefore(run, last) >= 0 || robots(run).stream().anyMatch(robot -> {
+            Vec3 spot = run.spots.get(robot.unitId());
+            if (spot == null || robot.level() != level || robot.batteryLevel() <= 0.15F) {
+                return false;
+            }
+            double above = robot.getY() - last.exit.y;
+            return spot.distanceTo(robot.position()) < 40 && (above < -2 || above > (robot instanceof DroneEntity ? 6 : 3)) && Math.abs(spot.y - last.exit.y) < 3;
+        }));
+    }
+
+    /** The first car goes on only as far as the next one needs, and waits there until all are through. */
+    private double waitForOthers(Run run) {
+        int first = firstBefore(run, run.crossings.getLast());
+        if (first < 0) {
+            return 0;
+        }
+        double room = run.places.get(first).behind() + column(run).get(first).length() / 2 + 2;
+        double rest = room - (run.serial(0) - run.crossings.getLast().to) * STEP;
+        return Mth.clamp(rest / 6, 0, 0.5);
     }
 
     // --- Parking ---

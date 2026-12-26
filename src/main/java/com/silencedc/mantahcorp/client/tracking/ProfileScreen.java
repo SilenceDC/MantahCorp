@@ -188,7 +188,7 @@ public final class ProfileScreen extends Screen {
 
     @Override
     public void tick() {
-        TerrainMap.tick();
+        TerrainMap.tick(TerrainMap.SURFACE);
     }
 
     // --- Drawing ---

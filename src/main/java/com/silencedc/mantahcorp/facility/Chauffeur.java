@@ -208,10 +208,10 @@ public final class Chauffeur {
         }
     }
 
-    /** On its way into, in, or out of an elevator. */
-    boolean isRiding(UUID id) {
+    /** In front of an elevator, or on its way in. */
+    boolean isBoarding(UUID id) {
         Trip trip = trips.get(id);
-        return trip != null && trip.ride != null;
+        return trip != null && trip.ride != null && !trip.arrived;
     }
 
     /** Ends a trip without a word. */
@@ -451,6 +451,12 @@ public final class Chauffeur {
     /** False once it is out of the elevator, or has to look for another way. */
     private boolean ride(Trip trip, VehicleEntity vehicle, long now) {
         UUID elevator = trip.ride.elevator();
+        if (trip.limit < 0.01 && !trip.arrived && !trip.vehicle.equals(cabins.get(elevator))) {
+            vehicle.hold(); // The rest of its convoy is not here yet.
+            trip.rideSince = now;
+            trip.stillSince = now;
+            return true;
+        }
         if (!trip.vehicle.equals(cabins.computeIfAbsent(elevator, id -> trip.vehicle))) {
             // One car at a time. This one waits in front of it.
             vehicle.steerTo(trip.ride.board(), SLOW);

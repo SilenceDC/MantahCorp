@@ -61,6 +61,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.TreeMap;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -400,7 +401,24 @@ public final class TabletViews {
         // The last ones are drawn on top, and those are the dinosaurs.
         List<MapData.Marker> shown = markers.size() > MAX_ROWS ? markers.subList(markers.size() - MAX_ROWS, markers.size()) : markers;
         return new MapData(dimension, List.copyOf(shown), facility.data().areas().stream().filter(a -> a.dimension().equals(dimension))
-                .limit(MAX_ROWS).map(a -> boundary(facility, a)).toList());
+                .limit(MAX_ROWS).map(a -> boundary(facility, a)).toList(), floors(facility, dimension));
+    }
+
+    /** Where doors, elevators and domes say that there is a floor. What lies closer than three blocks is one. */
+    static List<Integer> floors(Facility facility, String dimension) {
+        TreeMap<Integer, Integer> heights = new TreeMap<>();
+        facility.data().doors().stream().filter(door -> door.area().dimension().equals(dimension)).forEach(door -> heights.merge(door.area().min().getY(), 1, Integer::sum));
+        facility.data().devices(DeviceRecord.Type.FLOOR).stream().filter(device -> device.dimension().equals(dimension))
+                .forEach(device -> heights.merge(device.pos().getY() + 1, 3, Integer::sum));
+        facility.domes().all().stream().filter(dome -> dome.dimension().equals(dimension)).forEach(dome -> heights.merge(dome.center().getY(), 1, Integer::sum));
+        List<Integer> floors = new ArrayList<>();
+        while (!heights.isEmpty()) {
+            int lowest = heights.firstKey();
+            // The height most of them agree on.
+            floors.add(heights.headMap(lowest + 3).entrySet().stream().max(Map.Entry.comparingByValue()).orElseThrow().getKey());
+            heights.headMap(lowest + 3).clear();
+        }
+        return floors;
     }
 
     private static MapData.Marker marker(UUID id, MapData.Kind kind, String name, String detail, String status, FacilityPos p, Tone tone, boolean live) {

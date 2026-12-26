@@ -11,6 +11,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.Comparator;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -90,6 +91,16 @@ public final class Errands {
         }
         facility.security().close(dinosaurId);
         facility.forgetBoundary(dinosaurId);
+    }
+
+    /** Somebody pointed at a level of a map. The floor there, or the closest one within a few blocks. */
+    public Optional<Vec3> floor(ServerLevel level, int x, int y, int z) {
+        if (level.isOutsideBuildHeight(y) || !level.isLoaded(new BlockPos(x, y, z))) {
+            return Optional.empty();
+        }
+        return BlockPos.betweenClosedStream(x - 2, y - 3, z - 2, x + 2, y + 3, z + 2).filter(pos -> !level.getBlockState(pos.below()).getCollisionShape(level, pos.below()).isEmpty()
+                        && level.getBlockState(pos).getCollisionShape(level, pos).isEmpty() && level.getBlockState(pos.above()).getCollisionShape(level, pos.above()).isEmpty())
+                .map(BlockPos::immutable).min(Comparator.comparingDouble(pos -> pos.distSqr(new BlockPos(x, y, z)))).map(Vec3::atBottomCenterOf);
     }
 
     /** Somebody pointed at a map, which has no height. In a dome that means its floor, not its roof. */

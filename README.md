@@ -95,6 +95,11 @@ weather, so any dome can have it.
 
 A car needs ways 3 blocks wide and 3 high, and an elevator at least 6 blocks long. The snowmobile needs 2 by 2.
 
+### Corridors on the map
+
+**Down** and **Up** on the map go from floor to floor of your facility: every height with a door, an elevator stop or a dome. Shift and the mouse wheel moves
+two blocks at a time. Corridors are bright, walls are lines, and rock is dark. **Find me** also finds your floor. Cars, convoys and dinosaurs can be sent to a place on any floor.
+
 ### Convoys
 
 Press **Convoy...** on the Vehicles page. Click cars and robots on the left to add them, and move them forward or back on the right: the top one is in front.
@@ -103,7 +108,8 @@ In narrow places they go between the cars until there is room again. A convoy ha
 
 - **Drive to...** sends all of them to a place on the map. Choose which way they look, and whether they park in a row or side by side.
 - **Follow front car**: get into the first car and drive. The others follow until you get out.
-- In front of an elevator they take turns. The first car waits for those that fall behind.
+- They line up in front of an elevator and take it one after the other. The first car waits behind it until all are through, and then they go on together.
+  If you drive the first car yourself, make some room behind the elevator and wait for the message that everybody is there.
 - B.R.A.D.s keep up to about 10 blocks per second. If you drive faster yourself, they fall behind and catch up later.
 - When it is over, the robots guard the spot where they are.
 

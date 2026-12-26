@@ -378,7 +378,8 @@ public final class NetworkGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(facility().security().incident(id).isEmpty(), "not home: raptor %s, truck %s %s, drones %s, way%s".formatted(
                         at(helper, raptor), at(helper, truck), truck.activity(),
                         drones.stream().map(drone -> at(helper, drone) + drone.activity() + Math.round(drone.batteryLevel() * 100) + "%").toList(), way)))
-                .thenExecute(() -> helper.assertTrue(raptor.isAlive() && facility().isAtHome(id, raptor.position()), "closed too early"))
+                .thenExecute(() -> helper.assertTrue(raptor.isAlive() && facility().isAtHome(id, raptor.position()), "closed too early: %s alive %s removed %s health %s asleep %s tick %s, truck %s %s, way%s".formatted(at(helper, raptor), raptor.isAlive(), raptor.getRemovalReason(), raptor.getHealth(),
+                        FacilityEvents.GATEWAY.read(raptor).asleep(), raptor.tickCount, at(helper, truck), truck.activity(), way)))
                 .thenExecute(() -> BatchCleanup.reset(helper.getLevel()))
                 .thenSucceed();
     }
